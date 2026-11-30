@@ -17,7 +17,7 @@ import {
   trainerCards, urgency,
 } from './port-memory';
 import { Unlocked, unlockedAfter } from './firewall-locks';
-import { LOCK_AFTER, SetPractices, afterAnswer, afterOverrule, afterRound, isRested, lockedSets } from './set-breaks';
+import { LOCK_AFTER, SetPractices, afterAnswer, afterRound, afterSetRound, isRested, lockedSets } from './set-breaks';
 import {
   Asked, CORE_PORTS, GROUPS, MAX_LEVEL, PORT_HOOKS, PortGroup, PortQuestion, QRef, ROUND, buildQuestion, entryOf, isCore, isTransportCard, partOf, pickRound,
   shortName, startOrder,
@@ -433,7 +433,7 @@ export class PortsPageComponent {
     this.progress.setLessonWork(SLUG, 'asked', this.asked);
     this.rulesBefore = this.memory;
     this.linkDrillToRules(q, v.right, now);
-    if (r.rested !== undefined) this.saveSets({ [r.set]: afterAnswer(this.sets[r.set], v.right, now) });
+    if (r.rested !== undefined) this.saveSets({ [r.set]: afterAnswer(this.sets[r.set], now) });
     this.saveRound();
     setTimeout(() => this.nextBtn?.nativeElement.focus());
   }
@@ -460,7 +460,6 @@ export class PortsPageComponent {
     a.right = true;
     a.note = undefined;
     if (a.card) a.review = this.answerCard(q, a.card, a.cardBefore ?? undefined, true, Date.now(), 0, this.speedOf(q, a));
-    if (r.rested !== undefined && this.sets[r.set]) this.saveSets({ [r.set]: afterOverrule(this.sets[r.set]) });
     this.overruleRules(q);
     this.saveRound();
   }
@@ -488,6 +487,7 @@ export class PortsPageComponent {
       this.progress.setLessonWork(SLUG, 'practicedAt', this.practiced);
     }
     if (this.finished && r.rested !== undefined) {
+      this.countMisses(r);
       const opened = afterRound(this.sets, r.set, r.rested);
       r.opened = Object.keys(opened).map(id => this.setTitle(id));
       this.saveSets(opened);
@@ -498,6 +498,7 @@ export class PortsPageComponent {
   }
 
   exit() {
+    if (this.round && !this.finished) this.countMisses(this.round);
     this.round = null;
     this.question = null;
     this.progress.setLessonWork(SLUG, 'round', null);
@@ -544,6 +545,14 @@ export class PortsPageComponent {
   hookForQuestion(q: PortQuestion) { return PORT_HOOKS[q.port]; }
   /** Why the port uses TCP, UDP or both, shown after a TCP or UDP question instead of what the port is for. */
   transportWhy(q: PortQuestion) { return TRANSPORT_WHY[q.port]; }
+
+  /** At the end of a set's round, finished or stopped: its misses go toward the lock if it went badly enough. */
+  private countMisses(r: Round) {
+    const rec = this.sets[r.set];
+    if (r.rested === undefined || !rec) return;
+    const answers = r.answers.filter(a => a);
+    this.saveSets({ [r.set]: afterSetRound(rec, answers.filter(a => !a.right).length, answers.length, Date.now()) });
+  }
 
   private saveRound() {
     this.progress.setLessonWork(SLUG, 'round', this.round ? JSON.parse(JSON.stringify(this.round)) : null);

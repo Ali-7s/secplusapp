@@ -10,7 +10,7 @@
   <section class="drill" aria-label="Drill">
     <header class="d-head">
       <div class="d-title"><span class="set">{{ setTitle(round.set) }}</span>
-        @if (!finished) { <span class="sub">Question {{ round.i + 1 }} of {{ round.refs.length }} · {{ score }} right@if (round.rested !== undefined && misses(round.set); as m) { · <span [class.lock-near]="m >= LOCK_AFTER - 3">{{ m >= LOCK_AFTER ? 'set locks after this round' : m + ' of ' + LOCK_AFTER + ' misses before a break' }}</span> }</span> }
+        @if (!finished) { <span class="sub">Question {{ round.i + 1 }} of {{ round.refs.length }} · {{ score }} right@if (round.rested !== undefined && misses(round.set); as m) { · <span [class.lock-near]="m >= LOCK_AFTER - 3">{{ m }} of {{ LOCK_AFTER }} misses before a break</span> }</span> }
       </div>
       <button type="button" class="btn ghost" (click)="exit()"><mat-icon aria-hidden="true">close</mat-icon> {{ finished ? 'Back to the sets' : 'Stop' }}</button>
     </header>

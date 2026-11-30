@@ -140,6 +140,15 @@ describe('Ports trainer', () => {
     expect(buildQuestion({ kind: 'transport', port: '22' }).check('UDP').right).toBeFalse();
   });
 
+  it('asks TCP or UDP by the protocol\'s name alone, not its port number', () => {
+    const prompts = PORTS.map(p => buildQuestion({ kind: 'transport', port: p.port }).prompt);
+    expect(prompts[PORTS.findIndex(p => p.port === '5060/5061')]).toBe('SIP: TCP, UDP or both?');
+    expect(new Set(prompts).size).withContext('two protocols asked the same way').toBe(prompts.length);
+    PORTS.forEach((p, i) => {
+      for (const n of numbersOf(p.port)) expect(new RegExp(`\\b${n}\\b`).test(prompts[i])).withContext(prompts[i]).toBeFalse();
+    });
+  });
+
   it('counts answers in the Reference deck, and TCP or UDP on a card of its own', () => {
     const ids = new Set(referenceCards().map(c => c.id));
     for (const p of PORTS) {

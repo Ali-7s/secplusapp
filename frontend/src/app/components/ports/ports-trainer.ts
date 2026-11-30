@@ -244,7 +244,7 @@ export interface PortQuestion extends QRef {
 export const entryOf = (port: string): PortEntry => PORTS.find(p => p.port === port)!;
 
 /**
- * "SSH on 22: TCP, UDP or both?" has a card of its own, scheduled like the Review cards but kept in the trainer's
+ * "SSH: TCP, UDP or both?" has a card of its own, scheduled like the Review cards but kept in the trainer's
  * work (under this key), not in the Reference deck. It has no say in the port's level.
  */
 export const transportCard = (port: string) => `tr:${port}`;
@@ -314,7 +314,7 @@ function numberQ(e: PortEntry, ref: QRef): PortQuestion {
 function transportQ(e: PortEntry): PortQuestion {
   const want = transportAnswer(e.transport);
   return {
-    kind: 'transport', port: e.port, label: 'TCP or UDP', prompt: `${shortName(e)} on port ${e.port}: TCP, UDP or both?`,
+    kind: 'transport', port: e.port, label: 'TCP or UDP', prompt: `${shortName(e)}: TCP, UDP or both?`,
     choices: ['TCP', 'UDP', 'Both'], answer: want, card: transportCard(e.port),
     check: typed => ({ right: typed.trim().toLowerCase() === want.toLowerCase() }),
   };

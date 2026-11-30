@@ -1,7 +1,7 @@
 import { expectedMs, speedRating } from './answer-speed';
 
 describe('Answer speed', () => {
-  const tcp = 'SSH on port 22: TCP, UDP or both?';
+  const tcp = 'SSH: TCP, UDP or both?';
   const situation = 'A help desk technician needs to log in to a branch office router to change its settings, and the session must be encrypted end to end. Which port?';
 
   it('rates a quick answer Easy, a steady one Good and a slow one Hard', () => {
@@ -18,8 +18,9 @@ describe('Answer speed', () => {
     expect(speedRating(10_000, tcp, 'TCP', true)).withContext('but not for a tap').toBe('good');
   });
 
-  it('counts an answer after a long time away as Good, since it says nothing about recall', () => {
-    expect(speedRating(5 * 60_000, tcp, 'TCP', true)).toBe('good');
+  it('counts an answer after a long time away as Hard, and one with no time measured as Good', () => {
+    expect(speedRating(5 * 60_000, tcp, 'TCP', true)).toBe('hard');
+    expect(speedRating(60 * 60_000, situation, '22', false)).toBe('hard');
     expect(speedRating(undefined, tcp, 'TCP', true)).toBe('good');
   });
 });

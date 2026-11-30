@@ -4,7 +4,7 @@
  * is a review of one of them, so a port answered in a drill is not asked again in Review mode until it is due, and
  * the other way round.
  *
- * The drills add a third card, "SSH on 22: TCP, UDP or both?" (transportCard), kept in the trainer's work. It is
+ * The drills add a third card, "SSH: TCP, UDP or both?" (transportCard), kept in the trainer's work. It is
  * scheduled the same way, but has no say in the level.
  *
  * Its level, 0 to 4, is read from the weaker of the two Review cards:
