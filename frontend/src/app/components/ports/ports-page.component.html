@@ -57,7 +57,7 @@
               <p class="ans">Answer: <strong>{{ q.answer }}</strong></p>
               <p class="use"><strong>Why {{ q.answer === 'Both' ? 'both' : q.answer }}.</strong> {{ transportWhy(q) }}</p>
             } @else {
-              <p class="ans">Answer: <strong [class.mono]="q.answer.length < 28">{{ q.answer }}</strong>&ngsp;<span class="sub">· {{ entryOf(q.port).transport }} {{ entryOf(q.port).port }} · {{ entryOf(q.port).notes }}</span></p>
+              <p class="ans">Answer: <strong [class.mono]="q.answer.length < 28">{{ q.answer }}</strong></p>
               <p class="use"><strong>{{ entryOf(q.port).role }}.</strong> {{ entryOf(q.port).use }}</p>
               @if (hookForQuestion(q); as hook) { <p class="card-note hook"><mat-icon aria-hidden="true">lightbulb</mat-icon> {{ hook }}</p> }
             }
@@ -74,7 +74,7 @@
         <h2><mat-icon aria-hidden="true">{{ score >= round.refs.length * 0.8 ? 'emoji_events' : 'fact_check' }}</mat-icon> {{ score }} of {{ round.refs.length }} right</h2>
         <ul class="moves">
           @for (c of changes(); track c.port) {
-            <li><span class="mono">{{ c.port }}</span> {{ c.name }}
+            <li>{{ c.name }}
               <span class="lv-row" [attr.aria-label]="'level ' + c.from + ' to ' + c.to + ' of 4'">
                 @for (l of levels; track l) { <span class="pip" [class.on]="l <= c.to" [class.lost]="l > c.to && l <= c.from"></span> }
               </span>

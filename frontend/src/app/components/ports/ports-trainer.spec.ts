@@ -149,6 +149,21 @@ describe('Ports trainer', () => {
     });
   });
 
+  it('never leaks one question\'s answer into another about the same port', () => {
+    const transportWords = /\b(TCP|UDP)\b|connection(less|-based)|without a connection|reliabl|guarantee|resend|handshake|forgotten|fire.and.forget|broadcasts a/i;
+    const has = (text: string, n: string) => new RegExp(`\\b${n}\\b`).test(text);
+    for (const p of PORTS) {
+      // TCP or UDP is only for its own question: not in other prompts, nor in what is shown after them.
+      const others = kindsFor(p.port).filter(k => k !== 'transport')
+        .flatMap(kind => partsOf(p.port).map(part => buildQuestion({ kind, port: p.port, part }).prompt));
+      for (const text of [...others, p.role, p.use, PORT_HOOKS[p.port]]) expect(transportWords.test(text)).withContext(`${p.port}: "${text}"`).toBeFalse();
+      // The port's number is never shown where it is not the question or the answer.
+      const numberless = [buildQuestion({ kind: 'transport', port: p.port }).prompt, TRANSPORT_WHY[p.port]];
+      if (SECURE_SWAPS[p.port]) numberless.push(buildQuestion({ kind: 'secure', port: p.port }).prompt);
+      for (const text of numberless) expect(numbersOf(p.port).filter(n => has(text, n))).withContext(`${p.port}: "${text}"`).toEqual([]);
+    }
+  });
+
   it('counts answers in the Reference deck, and TCP or UDP on a card of its own', () => {
     const ids = new Set(referenceCards().map(c => c.id));
     for (const p of PORTS) {
