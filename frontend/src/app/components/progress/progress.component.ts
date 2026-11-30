@@ -11,17 +11,18 @@ import { SyncService } from '../../services/sync.service';
 import { DOMAIN_NAMES, ExamDomain, ExamQuestion, OBJECTIVE_NAMES } from '../../models/exam.model';
 import { EXAM_SPECS, ExamLength, PASSING_SCALED } from '../../utils/exam-engine';
 import { CardRecord, ExamRecord, isBenchmark, objectiveScores } from '../../utils/progress';
-import { isDueCard, isLearning, isMature } from '../../utils/srs';
+import { examStart, isDueCard, isLearning, isMature } from '../../utils/srs';
 import { DeckState, Plan, buildPlan, localDate } from '../../utils/plan';
 import { SY0_701_RETIRES } from '../../content/objectives';
 import { LESSON_META, TRACKS, lessonLabel, trackLessons } from '../networking/lessons/lesson-index';
 import { referenceCards } from '../reference/reference-cards';
-import { MAX_LEVEL } from '../ports/ports-trainer';
-import { adoptOldLevels, isDue, isNew, portLevel, trainerCards } from '../ports/port-memory';
+import { MAX_LEVEL, transportCard } from '../ports/ports-trainer';
+import { adoptOldLevels, isDue, isNew, nameCard, numberCard, portLevel, trainerCards } from '../ports/port-memory';
 import { savedRuleCounts } from '../ports/rule-cards';
 import { PORTS } from '../reference/reference-data';
+import { KIND_LABELS, InsightKind, portInsights } from './port-insights';
 
-interface DeckStats { total: number; studied: number; learning: number; young: number; mature: number; due: number }
+interface DeckStats { total: number; studied: number; learning: number; young: number; mature: number; due: number; last?: number }
 
 /**
  * The Today page: a plan for the day toward your exam date, a readiness estimate, and below it everything the app
@@ -183,7 +184,7 @@ export class ProgressComponent implements OnInit {
 
   /** Glossary cards you get wrong most, for a targeted review. */
   readonly troubleCards = computed(() => Object.entries(this.progress.data().cards)
-    .filter(([, c]) => c.wrong > 0 && !isMature(c) && (c.lapses > 0 || c.state !== 'review' || c.ease < 2.5))
+    .filter(([key, c]) => /^(acr|term):/.test(key) && c.wrong > 0 && !isMature(c) && (c.lapses > 0 || c.state !== 'review' || c.ease < 2.5))
     .sort(([, a], [, b]) => b.wrong - a.wrong || a.ease - b.ease)
     .slice(0, 16)
     .map(([key, c]) => {
@@ -207,13 +208,38 @@ export class ProgressComponent implements OnInit {
       total: levels.length, mastered: levels.filter(l => l >= MAX_LEVEL).length,
       started: PORTS.filter((p, i) => !isNew(p.port, cardOf) && levels[i] < MAX_LEVEL).length,
       due: PORTS.filter(p => isDue(p.port, cardOf, now)).length, rules,
+      last: Math.max(0, ...PORTS.flatMap(p => [nameCard(p.port), numberCard(p.port), transportCard(p.port)]).map(id => cardOf(id)?.at ?? 0)) || undefined,
     };
   });
+
+  // ── Ports trainer stats ───────────────────────────────────────────────
+
+  /** The start of exam day while it is still ahead, so the stats can say what will hold until then. */
+  private readonly examAt = computed(() => {
+    const at = examStart(this.examDate() ?? undefined);
+    return at !== undefined && at > Date.now() ? at : undefined;
+  });
+  readonly examAhead = computed(() => this.examAt() !== undefined);
+  /** Recomputed from the port cards whenever they change, here or in another tab. */
+  readonly insights = computed(() => portInsights(trainerCards(this.progress), this.examAt() ?? Date.now()));
+  readonly kindLabels = KIND_LABELS;
+  readonly accuracy = computed(() => (['name', 'number', 'transport'] as InsightKind[]).map(kind => ({ kind, ...this.insights().byKind[kind] })));
+  readonly portAnswers = computed(() => this.accuracy().reduce((n, a) => n + a.answered, 0));
+  readonly coreAtRisk = computed(() => this.insights().atRisk.filter(a => a.core));
+  readonly otherAtRisk = computed(() => this.insights().atRisk.filter(a => !a.core));
+  riskLabel(kinds: InsightKind[]): string { return kinds.length > 1 ? 'both ways' : KIND_LABELS[kinds[0]].toLowerCase(); }
+  /** "today", "yesterday" or the date. */
+  studiedOn(at: number): string {
+    const day = localDate(at);
+    if (day === this.today) return 'today';
+    if (day === localDate(Date.now() - 86_400_000)) return 'yesterday';
+    return new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
 
   private deckStats(kind: CardKind, names: string[]): DeckStats {
     const cards = this.progress.data().cards;
     const now = Date.now();
-    let studied = 0, learning = 0, young = 0, mature = 0, due = 0;
+    let studied = 0, learning = 0, young = 0, mature = 0, due = 0, last = 0;
     for (const name of names) {
       const c: CardRecord | undefined = cards[cardKey(kind, name)];
       if (!c) continue;
@@ -222,8 +248,9 @@ export class ProgressComponent implements OnInit {
       else if (isMature(c)) mature++;
       else young++;
       if (isDueCard(c, now)) due++;
+      last = Math.max(last, c.at);
     }
-    return { total: names.length, studied, learning, young, mature, due };
+    return { total: names.length, studied, learning, young, mature, due, last: last || undefined };
   }
 
   pct(part: number, whole: number): number { return whole ? Math.round((part / whole) * 100) : 0; }

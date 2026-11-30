@@ -231,6 +231,71 @@
     </section>
   }
 
+  <!-- ── Ports trainer ─────────────────────────────────────────────────── -->
+  @if (portAnswers()) {
+    @let pi = insights();
+    <section class="card">
+      <h2><mat-icon aria-hidden="true">settings_ethernet</mat-icon> Ports trainer</h2>
+      <div class="stats">
+        @for (a of accuracy(); track a.kind) {
+          @let rate = pct(a.right, a.answered);
+          <div class="stat" [class.pass]="a.answered && rate >= 75" [class.weak]="a.answered && rate < 75">
+            <span class="v">{{ a.answered ? rate + '%' : 'none' }}</span>
+            <span class="l">{{ kindLabels[a.kind] }}, {{ a.right }} of {{ a.answered }} right</span>
+          </div>
+        }
+        <div class="stat"><span class="v">{{ pi.solid }} of {{ pi.total }}</span><span class="l">ports solid {{ examAhead() ? 'for exam day' : 'right now' }}</span></div>
+      </div>
+
+      @if (pi.atRisk.length) {
+        <h3>Likely to slip {{ examAhead() ? 'by exam day' : 'soon' }}</h3>
+        @for (group of [{ lead: 'Core', list: coreAtRisk(), max: 26 }, { lead: 'Others', list: otherAtRisk(), max: 10 }]; track group.lead) {
+          @if (group.list.length) {
+            <div class="chips risk">
+              <span class="chip-lead">{{ group.lead }}</span>
+              @for (a of group.list.slice(0, group.max); track a.port) {
+                <a class="chip" routerLink="/ports">{{ a.name }} <span class="tag">{{ riskLabel(a.kinds) }}</span></a>
+              }
+              @if (group.list.length > group.max) { <span class="chip-lead">+{{ group.list.length - group.max }} more</span> }
+            </div>
+          }
+        }
+      }
+
+      @if (pi.transportGaps.length) {
+        <h3>TCP, UDP or both: most missed</h3>
+        <div class="chips">
+          @for (m of pi.transportGaps.slice(0, 8); track m.port) {
+            <a class="chip" routerLink="/ports" [title]="m.right + ' of ' + (m.right + m.wrong) + ' right'">{{ m.name }} <span class="miss">×{{ m.wrong }}</span></a>
+          }
+        </div>
+      }
+
+      <h3>By set <span class="sub">(port to name and name to port)</span></h3>
+      <div class="bars">
+        @for (st of pi.bySet; track st.id) {
+          @if (st.answered) {
+            @let rate = pct(st.right, st.answered);
+            <div class="bar-row">
+              <span class="bar-name">{{ st.title }}</span>
+              <span class="bar"><span [style.width.%]="rate" [class.weak]="rate < 75"></span></span>
+              <span class="bar-val">{{ rate }}% of {{ st.answered }}</span>
+            </div>
+          }
+        }
+      </div>
+
+      @if (pi.mostMissed.length) {
+        <h3>Most missed questions</h3>
+        <div class="chips">
+          @for (m of pi.mostMissed.slice(0, 6); track m.port + m.kind) {
+            <a class="chip" routerLink="/ports" [title]="m.right + ' of ' + (m.right + m.wrong) + ' right'">{{ m.question }} <span class="miss">×{{ m.wrong }}</span></a>
+          }
+        </div>
+      }
+    </section>
+  }
+
   <!-- ── Flashcards ────────────────────────────────────────────────────── -->
   <section class="card">
     <h2><mat-icon aria-hidden="true">style</mat-icon> Flashcards</h2>
@@ -241,6 +306,7 @@
           <div class="bar"><span [style.width.%]="pct(d.s.studied, d.s.total)"></span></div>
           <div class="deck-line"><strong>{{ d.s.studied }}</strong> of {{ d.s.total }} studied · <strong>{{ d.s.due }}</strong> due now</div>
           <div class="deck-line">{{ d.s.learning }} learning · {{ d.s.young }} young · {{ d.s.mature }} mature</div>
+          @if (d.s.last) { <div class="deck-line">Last studied {{ studiedOn(d.s.last) }}</div> }
         </a>
       }
       @let ps = portStats();
@@ -249,6 +315,7 @@
         <div class="bar"><span [style.width.%]="pct(ps.mastered, ps.total)"></span></div>
         <div class="deck-line"><strong>{{ ps.mastered }}</strong> of {{ ps.total }} ports mastered · <strong>{{ ps.started }}</strong> in progress · <strong>{{ ps.due }}</strong> due</div>
         <div class="deck-line">Firewall rules: <strong>{{ ps.rules.due }}</strong> due now · {{ ps.rules.learned }} learned</div>
+        @if (ps.last) { <div class="deck-line">Last studied {{ studiedOn(ps.last) }}</div> }
       </a>
     </div>
   </section>
