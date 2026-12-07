@@ -1,4 +1,4 @@
-import { ChoiceQuestion, ExamDomain, ExamQuestion, MatchQuestion, isPbq } from '../models/exam.model';
+import { ChoiceQuestion, ExamDomain, ExamQuestion, LogQuestion, MatchQuestion, isPbq } from '../models/exam.model';
 import { lessonBySlug } from '../components/networking/lessons/lesson-index';
 
 export interface ExamSpec {
@@ -52,6 +52,8 @@ export interface ExamAnswer {
   picks?: string[];
   /** Ordering PBQ: item indexes in the learner's order. */
   order?: number[];
+  /** Log PBQ: the lines selected as malicious. The attack type picked is `choices[0]`. */
+  lines?: number[];
 }
 
 export interface GradedPart {
@@ -60,6 +62,8 @@ export interface GradedPart {
   expected: string;
   ok: boolean;
   why: string;
+  /** The label is a log line, shown in code type. */
+  code?: boolean;
 }
 
 export interface GradedQuestion {
@@ -140,6 +144,7 @@ export function buildExam(pool: readonly ExamQuestion[], length: ExamLength, see
   return [...pbqs, ...shuffled(choices, rand)].map(q => {
     const item: ExamItem = { id: q.id };
     if (q.kind === 'single' || q.kind === 'multi') item.optionOrder = shuffled(range(q.options.length), rand);
+    if (q.kind === 'logs') item.optionOrder = shuffled(range(q.attacks.length), rand);
     if (q.kind === 'order') {
       let order = shuffled(range(q.items.length), rand);
       // Never hand out an ordering PBQ that is already solved.
@@ -163,10 +168,12 @@ const MIN_BOARD_PROMPTS = 3;
 export function matchSegments(q: MatchQuestion): MatchSegment[] {
   const answers = (i: number) => q.prompts[i].choices ?? q.choices ?? [];
   const key = (i: number) => [...answers(i)].sort().join('\u0000');
+  // The bank is shown in alphabetical order, never as stored: the data lists answers in the order of the prompts.
+  const bank = (i: number) => [...answers(i)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' }));
   const out: MatchSegment[] = [];
   let run: number[] = [];
   const flush = () => {
-    if (run.length >= MIN_BOARD_PROMPTS) out.push({ pool: answers(run[0]), prompts: run });
+    if (run.length >= MIN_BOARD_PROMPTS) out.push({ pool: bank(run[0]), prompts: run });
     else for (const i of run) out.push({ pool: null, prompts: [i] });
     run = [];
   };
@@ -194,6 +201,8 @@ export function isAnswered(q: ExamQuestion, a: ExamAnswer | undefined): boolean 
       return q.prompts.every((_, i) => !!a.picks?.[i]);
     case 'order':
       return (a.order?.length ?? 0) === q.items.length;
+    case 'logs':
+      return (a.lines?.length ?? 0) > 0 && (a.choices?.length ?? 0) > 0;
   }
 }
 
@@ -201,7 +210,7 @@ export function isAnswered(q: ExamQuestion, a: ExamAnswer | undefined): boolean 
 export function isStarted(q: ExamQuestion, a: ExamAnswer | undefined): boolean {
   if (!a) return false;
   return (a.choices?.length ?? 0) > 0 || (a.picks ?? []).some(Boolean)
-    || (a.cells ?? []).some(row => !!row && Object.values(row).some(Boolean)) || !!a.order;
+    || (a.cells ?? []).some(row => !!row && Object.values(row).some(Boolean)) || !!a.order || (a.lines?.length ?? 0) > 0;
 }
 
 const same = (x: string | undefined, y: string) => (x ?? '').trim().toLowerCase() === y.trim().toLowerCase();
@@ -227,6 +236,7 @@ export function gradeQuestion(q: ExamQuestion, a: ExamAnswer | undefined, item?:
     const correct = got.length === want.length && got.every((v, i) => v === want[i]);
     return { id: q.id, earned: correct ? 1 : 0, max: 1, correct, answered, parts: [] };
   }
+  if (q.kind === 'logs') return gradeLogs(q, a, answered);
   let parts: GradedPart[] = [];
   if (q.kind === 'firewall') {
     let okCells = 0;
@@ -264,6 +274,30 @@ export function gradeQuestion(q: ExamQuestion, a: ExamAnswer | undefined, item?:
     }));
   }
   return finish(q.id, parts.filter(p => p.ok).length / parts.length, parts, answered);
+}
+
+/**
+ * A log PBQ is worth half for the lines and half for the attack type. Each malicious line found earns its share of
+ * the lines' half and each normal line selected takes one share away, so selecting everything earns nothing.
+ */
+function gradeLogs(q: LogQuestion, a: ExamAnswer | undefined, answered: boolean): GradedQuestion {
+  const picked = new Set(a?.lines ?? []);
+  const label = (bad: boolean) => (bad ? 'Malicious' : 'Normal');
+  const lines: GradedPart[] = q.lines.map((l, i) => ({
+    label: l.text, code: true, given: label(picked.has(i)), expected: label(!!l.malicious), ok: picked.has(i) === !!l.malicious, why: l.why,
+  }));
+  const bad = q.lines.filter(l => l.malicious).length;
+  const found = q.lines.filter((l, i) => l.malicious && picked.has(i)).length;
+  const falseAlarms = q.lines.filter((l, i) => !l.malicious && picked.has(i)).length;
+  const lineScore = bad ? Math.max(0, found - falseAlarms) / bad : 0;
+  const right = q.attacks.find(o => o.correct)!;
+  const mine = q.attacks[a?.choices?.[0] ?? -1];
+  const attackOk = !!mine?.correct;
+  const attack: GradedPart = {
+    label: 'Attack type', given: mine?.text ?? '(blank)', expected: right.text, ok: attackOk,
+    why: attackOk || !mine ? right.why : `${mine.why} ${right.why}`,
+  };
+  return finish(q.id, (lineScore + (attackOk ? 1 : 0)) / 2, [...lines, attack], answered);
 }
 
 function finish(id: string, fraction: number, parts: GradedPart[], answered: boolean): GradedQuestion {

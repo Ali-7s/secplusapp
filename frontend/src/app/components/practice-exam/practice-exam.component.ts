@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatchBoardComponent } from './match-board.component';
+import { LogPickComponent } from './log-pick.component';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
 import { isBenchmark, objectiveScores, weakQuestionIds } from '../../utils/progress';
@@ -13,7 +14,7 @@ import { LessonMeta } from '../networking/networking.model';
 import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
 import { ExhibitComponent } from './exhibit.component';
 import {
-  ChoiceQuestion, DOMAIN_NAMES, ExamDomain, ExamQuestion, FirewallQuestion, MatchQuestion, OBJECTIVE_NAMES, OrderQuestion,
+  ChoiceQuestion, DOMAIN_NAMES, ExamDomain, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OBJECTIVE_NAMES, OrderQuestion,
   isPbq,
 } from '../../models/exam.model';
 import {
@@ -48,11 +49,12 @@ const SEEN_KEY = 'sp-exam-seen';
 
 /** One shared empty list, so a question with no answers yet does not look changed on every check. */
 const NO_PICKS: string[] = [];
+const NO_LINES: number[] = [];
 
 @Component({
   selector: 'app-practice-exam',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, DragDropModule, MatchBoardComponent, GuessToggleComponent, ExhibitComponent],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, DragDropModule, MatchBoardComponent, LogPickComponent, GuessToggleComponent, ExhibitComponent],
   templateUrl: './practice-exam.component.html',
   styleUrl: './practice-exam.component.scss',
 })
@@ -314,6 +316,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   asFirewall(q: ExamQuestion): FirewallQuestion { return q as FirewallQuestion; }
   asMatch(q: ExamQuestion): MatchQuestion { return q as MatchQuestion; }
   asOrder(q: ExamQuestion): OrderQuestion { return q as OrderQuestion; }
+  asLogs(q: ExamQuestion): LogQuestion { return q as LogQuestion; }
 
   needed(q: ChoiceQuestion): number { return correctIndexes(q).length; }
 
@@ -346,6 +349,22 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     const a = this.answerFor(id);
     a.picks ??= [];
     a.picks[i] = value;
+    this.save();
+  }
+
+  linesOf(id: string): number[] { return this.answers[id]?.lines ?? NO_LINES; }
+  toggleLine(id: string, i: number) {
+    if (this.locked(id)) return;
+    const a = this.answerFor(id);
+    const lines = new Set(a.lines ?? []);
+    lines.has(i) ? lines.delete(i) : lines.add(i);
+    a.lines = [...lines].sort((x, y) => x - y);
+    this.save();
+  }
+  attackOf(id: string): number | undefined { return this.answers[id]?.choices?.[0]; }
+  setAttack(id: string, option: number) {
+    if (this.locked(id)) return;
+    this.answerFor(id).choices = [option];
     this.save();
   }
 
@@ -451,6 +470,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       case 'firewall': return 'PBQ · Firewall rules';
       case 'match': return 'PBQ · Configure / match';
       case 'order': return 'PBQ · Sequence';
+      case 'logs': return 'PBQ · Log analysis';
       case 'multi': return `Select ${this.needed(q)}`;
       default: return 'Multiple choice';
     }

@@ -122,6 +122,16 @@ describe('practice exam pool', () => {
       } else if (q.kind === 'order') {
         if (q.items.length < 4) problems.push(`${q.id}: too few steps`);
         q.items.forEach(it => { if (words(it.why) < 8) problems.push(`${q.id}: ${it.text} why`); });
+      } else if (q.kind === 'logs') {
+        // Picking every line or none must never pay, so each log needs both kinds, and enough lines to choose from.
+        const bad = q.lines.filter(l => l.malicious).length;
+        if (q.lines.length < 6 || bad < 2 || q.lines.length - bad < 2) problems.push(`${q.id}: needs 6+ lines, 2+ malicious, 2+ normal`);
+        if (new Set(q.lines.map(l => l.text)).size !== q.lines.length) problems.push(`${q.id}: repeated line`);
+        q.lines.forEach((l, i) => { if (words(l.why) < 8) problems.push(`${q.id}: line ${i + 1} why`); });
+        if (q.attacks.length < 4 || q.attacks.filter(a => a.correct).length !== 1) problems.push(`${q.id}: needs 4+ attacks, one correct`);
+        if (new Set(q.attacks.map(a => a.text)).size !== q.attacks.length) problems.push(`${q.id}: repeated attack`);
+        q.attacks.forEach(a => { if (words(a.why) < 8) problems.push(`${q.id}: ${a.text} why`); });
+        if (!q.source.trim()) problems.push(`${q.id}: no source`);
       }
     }
     expect(problems).toEqual([]);

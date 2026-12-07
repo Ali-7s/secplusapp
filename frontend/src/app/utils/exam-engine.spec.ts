@@ -1,4 +1,4 @@
-import { ChoiceQuestion, ExamQuestion, FirewallQuestion, MatchQuestion, OrderQuestion } from '../models/exam.model';
+import { ChoiceQuestion, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OrderQuestion } from '../models/exam.model';
 import { EXAM_SPECS, PASSING_SCALED, buildExam, examSize, gradeExam, gradeQuestion, isAnswered, matchSegments, normalizePort, scaledScore } from './exam-engine';
 
 const why = 'because this explanation is long enough';
@@ -30,6 +30,12 @@ const match: MatchQuestion = {
 const order: OrderQuestion = {
   id: 'order', domain: 4, objective: '4.8', kind: 'order', stem: 'Order them', takeaway: why,
   items: [{ text: 'first', why }, { text: 'second', why }, { text: 'third', why }, { text: 'fourth', why }],
+};
+
+const logs: LogQuestion = {
+  id: 'logs', domain: 2, objective: '2.4', kind: 'logs', stem: 'Pick the bad lines', takeaway: why, source: 'Access log',
+  lines: [{ text: 'ok 1', why }, { text: 'bad 1', malicious: true, why }, { text: 'ok 2', why }, { text: 'bad 2', malicious: true, why }],
+  attacks: [{ text: 'Brute force', why }, { text: 'Password spraying', correct: true, why: 'spraying why' }, { text: 'Replay', why: 'replay why' }],
 };
 
 function pool(): ExamQuestion[] {
@@ -113,6 +119,13 @@ describe('exam engine', () => {
     expect(matchSegments(runs).map(s => s.prompts)).toEqual([[0, 1, 2], [3], [4]]);
   });
 
+  it('lists a board\'s answers alphabetically, never in the stored order that follows the prompts', () => {
+    const answers = ['Vishing', 'smishing', 'Rule 10', 'Rule 2', 'Pretexting'];
+    const q: MatchQuestion = { ...match, choices: answers, prompts: answers.slice(0, 3).map(a => ({ label: a, answer: a, why })) };
+    expect(matchSegments(q)[0].pool).toEqual(['Pretexting', 'Rule 2', 'Rule 10', 'smishing', 'Vishing']);
+    expect(q.choices).toEqual(answers);
+  });
+
   it('never starts an ordering PBQ in the solved order', () => {
     const p: ExamQuestion[] = [order, ...pool().filter(q => q.kind === 'single')];
     for (let seed = 0; seed < 200; seed++) {
@@ -144,6 +157,32 @@ describe('exam engine', () => {
 
     expect(gradeQuestion(order, { order: [0, 1, 2, 3] }).correct).toBeTrue();
     expect(gradeQuestion(order, { order: [1, 0, 2, 3] }).earned).toBe(1.5);
+  });
+
+  it('grades a log PBQ on the lines found and the attack, with no credit for picking every line', () => {
+    const full = gradeQuestion(logs, { lines: [1, 3], choices: [1] });
+    expect(full.correct).toBeTrue();
+    expect(full.earned).toBe(3);
+    expect(full.parts.length).toBe(5);
+    expect(full.parts.every(p => p.ok)).toBeTrue();
+
+    const half = gradeQuestion(logs, { lines: [1], choices: [1] });
+    expect(half.earned).toBe(2.25);
+    expect(half.parts[3]).toEqual(jasmine.objectContaining({ given: 'Normal', expected: 'Malicious', ok: false, code: true }));
+
+    expect(gradeQuestion(logs, { lines: [0, 1, 2, 3], choices: [1] }).earned).toBe(1.5);
+    expect(gradeQuestion(logs, { lines: [1, 3], choices: [] }).earned).toBe(1.5);
+    expect(gradeQuestion(logs, { lines: [1, 2, 3], choices: [1] }).earned).toBe(2.25);
+
+    const wrongAttack = gradeQuestion(logs, { lines: [1, 3], choices: [2] }).parts[4];
+    expect(wrongAttack).toEqual(jasmine.objectContaining({ given: 'Replay', expected: 'Password spraying', ok: false }));
+    expect(wrongAttack.why).toBe('replay why spraying why');
+  });
+
+  it('counts a log PBQ as answered once a line and an attack are picked', () => {
+    expect(isAnswered(logs, { lines: [1] })).toBeFalse();
+    expect(isAnswered(logs, { choices: [1] })).toBeFalse();
+    expect(isAnswered(logs, { lines: [1], choices: [0] })).toBeTrue();
   });
 
   it('marks a typed port by its value, however it was written', () => {

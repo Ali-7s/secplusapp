@@ -157,7 +157,24 @@ export interface OrderQuestion extends ExamQuestionBase {
   items: OrderItem[];
 }
 
-export type ExamQuestion = ChoiceQuestion | FirewallQuestion | MatchQuestion | OrderQuestion;
+export interface LogEntry {
+  text: string;
+  /** A line that shows the attack. The rest is the normal traffic around it. */
+  malicious?: boolean;
+  why: string;
+}
+
+/** PBQ: select the log lines that show malicious activity, then name the attack they show. */
+export interface LogQuestion extends ExamQuestionBase {
+  kind: 'logs';
+  /** Where the lines come from, shown above them ("Web server access log"). */
+  source: string;
+  lines: LogEntry[];
+  /** The attack types offered; exactly one is correct. */
+  attacks: ExamOption[];
+}
+
+export type ExamQuestion = ChoiceQuestion | FirewallQuestion | MatchQuestion | OrderQuestion | LogQuestion;
 
 export const DOMAIN_NAMES: Record<ExamDomain, string> = {
   1: 'General Security Concepts',
@@ -168,7 +185,7 @@ export const DOMAIN_NAMES: Record<ExamDomain, string> = {
 };
 
 export function isPbq(q: ExamQuestion): boolean {
-  return q.kind === 'firewall' || q.kind === 'match' || q.kind === 'order';
+  return q.kind === 'firewall' || q.kind === 'match' || q.kind === 'order' || q.kind === 'logs';
 }
 
 /** Short names for the SY0-701 exam objectives, for progress and weak-spot lists. */

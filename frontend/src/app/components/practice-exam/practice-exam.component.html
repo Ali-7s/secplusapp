@@ -177,6 +177,10 @@
           @case ('match') {
             <app-match-board [question]="asMatch(q)" [picks]="picksOf(q.id)" [disabled]="locked(q.id)" (picked)="setPick(q.id, $event.index, $event.value)" />
           }
+          @case ('logs') {
+            <app-log-pick [question]="asLogs(q)" [selected]="linesOf(q.id)" [attack]="attackOf(q.id)" [order]="item.optionOrder ?? []"
+              [disabled]="locked(q.id)" (toggled)="toggleLine(q.id, $event)" (attackPicked)="setAttack(q.id, $event)" />
+          }
           @case ('order') {
             @let o = asOrder(q);
             <p class="hint"><mat-icon aria-hidden="true">swap_vert</mat-icon> Drag or use the arrows. First at the top.</p>
@@ -342,7 +346,7 @@
           <li [class.correct]="p.ok" [class.picked-wrong]="!p.ok">
             <div class="part-head">
               <mat-icon aria-hidden="true">{{ p.ok ? 'check' : 'close' }}</mat-icon>
-              <strong [class.code]="q.codeLabels">{{ p.label }}</strong>
+              <strong [class.code]="q.codeLabels || p.code">{{ p.label }}</strong>
             </div>
             @if (p.ok) {
               <p class="part-ans">{{ p.expected }}</p>

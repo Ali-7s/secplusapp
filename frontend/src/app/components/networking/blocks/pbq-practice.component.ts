@@ -76,7 +76,7 @@ export class PbqPracticeComponent implements OnChanges {
     this.loading = true;
     this.content.getPracticeExam().subscribe({
       next: pool => {
-        const mine = pool.filter((q): q is PbqQuestion => isPbq(q) && q.lesson === this.fromLesson);
+        const mine = pool.filter((q): q is PbqQuestion => isPbq(q) && q.kind !== 'logs' && q.lesson === this.fromLesson);
         const byId = new Map(mine.map(q => [q.id, q]));
         const kept = (saved?.ids ?? []).map(id => byId.get(id)).filter((q): q is PbqQuestion => !!q);
         if (kept.length) {
