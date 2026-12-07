@@ -2,9 +2,12 @@
  * The Ports trainer stats on the Today page, read straight from the port cards (the two Review cards and the drills'
  * TCP/UDP card), so they change with every answer. Lists name the protocol only, never its number or transport:
  * the page is not a drill, but it must not hand over a drill's answer either.
+ *
+ * The lists rank by the memory model's forecast for the day asked about, not by lifetime misses: a miss cuts a card's
+ * stability, so a recent miss ranks high, and a port missed often long ago but answered well since drops off.
  */
 
-import { recallNow } from '../../utils/srs';
+import { SrsCard, difficultyOf, recallNow } from '../../utils/srs';
 import { PORTS } from '../reference/reference-data';
 import { CardLookup, nameCard, numberCard } from '../ports/port-memory';
 import { GROUPS, entryOf, isCore, shortName, transportCard } from '../ports/ports-trainer';
@@ -14,14 +17,22 @@ export const INSIGHT_KINDS: InsightKind[] = ['name', 'number', 'transport'];
 /** The trainer's own names for its question types. */
 export const KIND_LABELS: Record<InsightKind, string> = { name: 'Port to name', number: 'Name to port', transport: 'TCP, UDP or both' };
 
-/** A port is solid when both its cards would still be recalled this surely at the time asked about. */
+/** A card is solid when it would still be recalled this surely at the time asked about; a port, when both its Review cards are. */
 export const SOLID_RECALL = 0.9;
-/** A TCP/UDP card answered right less often than this is a gap. */
-export const GAP_RATE = 0.75;
 
 export interface Tally { right: number; answered: number }
-export interface AtRisk { port: string; name: string; core: boolean; kinds: InsightKind[]; recall: number }
-export interface Missed { port: string; kind: InsightKind; name: string; question: string; right: number; wrong: number }
+interface Ranked {
+  port: string;
+  name: string;
+  /** Chance of recalling it at the time asked about: the weaker direction for a port. */
+  recall: number;
+  /** The memory model's difficulty, 1 to 10, which rises with each miss: breaks ties. */
+  difficulty: number;
+}
+/** A started port that is not solid, and which of its two directions are not. */
+export interface StudyItem extends Ranked { core: boolean; kinds: InsightKind[] }
+/** A TCP/UDP card that is not solid. */
+export interface TransportItem extends Ranked { right: number; wrong: number }
 export interface SetTally extends Tally { id: string; title: string }
 
 export interface PortInsights {
@@ -30,61 +41,62 @@ export interface PortInsights {
   started: number;
   solid: number;
   total: number;
-  /** Started ports that are not solid: core ports first, then the least likely to be recalled. */
-  atRisk: AtRisk[];
-  /** TCP/UDP cards below GAP_RATE, most misses first. */
-  transportGaps: Missed[];
+  /** Started ports that are not solid: core ports first, each group likeliest to be forgotten first. */
+  studyNext: StudyItem[];
+  /** TCP/UDP cards that are not solid, likeliest to be forgotten first. */
+  transportNext: TransportItem[];
   /** Port to name and name to port answers, per set, in the trainer's order. */
   bySet: SetTally[];
-  /** Port to name and name to port cards, most misses first. */
-  mostMissed: Missed[];
 }
 
-const ids = (port: string): Record<InsightKind, string> => ({ name: nameCard(port), number: numberCard(port), transport: transportCard(port) });
-
-export function questionText(port: string, kind: InsightKind): string {
-  const name = shortName(entryOf(port));
-  return kind === 'name' ? `Port ${port}: which protocol?` : kind === 'number' ? `${name}: which port?` : `${name}: TCP, UDP or both?`;
-}
+const byRisk = (a: Ranked, b: Ranked) => a.recall - b.recall || b.difficulty - a.difficulty;
 
 /** Everything the stats show, as recall stands at `at` (the exam day, or now). */
 export function portInsights(cardOf: CardLookup, at: number): PortInsights {
   const byKind = Object.fromEntries(INSIGHT_KINDS.map(k => [k, { right: 0, answered: 0 }])) as Record<InsightKind, Tally>;
   const perPort = new Map<string, Tally>();
-  const missed: Missed[] = [];
-  const atRisk: AtRisk[] = [];
+  const studyNext: StudyItem[] = [];
+  const transportNext: TransportItem[] = [];
   let started = 0, solid = 0;
+  const recallOf = (card: SrsCard | undefined) => recallNow(card, at) ?? 0;
 
   for (const { port } of PORTS) {
-    const id = ids(port);
+    const name = shortName(entryOf(port));
+    const cards: Record<InsightKind, SrsCard | undefined> = {
+      name: cardOf(nameCard(port)), number: cardOf(numberCard(port)), transport: cardOf(transportCard(port)),
+    };
     const own: Tally = { right: 0, answered: 0 };
     for (const kind of INSIGHT_KINDS) {
-      const card = cardOf(id[kind]);
+      const card = cards[kind];
       if (!card) continue;
       byKind[kind].right += card.right;
       byKind[kind].answered += card.right + card.wrong;
       if (kind !== 'transport') { own.right += card.right; own.answered += card.right + card.wrong; }
-      if (card.wrong) missed.push({ port, kind, name: shortName(entryOf(port)), question: questionText(port, kind), right: card.right, wrong: card.wrong });
     }
     perPort.set(port, own);
 
-    const recall = (['name', 'number'] as const).map(kind => ({ kind, r: recallNow(cardOf(id[kind]), at) ?? 0 }));
-    if (!cardOf(id.name) && !cardOf(id.number)) continue;
+    const tr = cards.transport;
+    if (tr && recallOf(tr) < SOLID_RECALL) {
+      transportNext.push({ port, name, recall: recallOf(tr), difficulty: difficultyOf(tr), right: tr.right, wrong: tr.wrong });
+    }
+
+    if (!cards.name && !cards.number) continue;
     started++;
+    // A direction never answered counts as not known yet.
+    const recall = (['name', 'number'] as const).map(kind => ({ kind, r: recallOf(cards[kind]) }));
     const weak = recall.filter(x => x.r < SOLID_RECALL);
     if (!weak.length) { solid++; continue; }
-    atRisk.push({ port, name: shortName(entryOf(port)), core: isCore(port), kinds: weak.map(x => x.kind), recall: Math.min(...recall.map(x => x.r)) });
+    const difficulty = Math.max(...(['name', 'number'] as const).map(k => cards[k]).filter((c): c is SrsCard => !!c).map(difficultyOf));
+    studyNext.push({ port, name, core: isCore(port), kinds: weak.map(x => x.kind), recall: Math.min(...recall.map(x => x.r)), difficulty });
   }
 
-  const rate = (m: { right: number; wrong: number }) => m.right / (m.right + m.wrong);
   return {
     byKind, started, solid, total: PORTS.length,
-    atRisk: atRisk.sort((a, b) => Number(b.core) - Number(a.core) || a.recall - b.recall),
-    transportGaps: missed.filter(m => m.kind === 'transport' && rate(m) < GAP_RATE).sort((a, b) => b.wrong - a.wrong || rate(a) - rate(b)),
+    studyNext: studyNext.sort((a, b) => Number(b.core) - Number(a.core) || byRisk(a, b)),
+    transportNext: transportNext.sort(byRisk),
     bySet: GROUPS.map(g => g.ports.reduce<SetTally>((t, p) => {
       const own = perPort.get(p);
       return own ? { ...t, right: t.right + own.right, answered: t.answered + own.answered } : t;
     }, { id: g.id, title: g.title, right: 0, answered: 0 })),
-    mostMissed: missed.filter(m => m.kind !== 'transport').sort((a, b) => b.wrong - a.wrong || rate(a) - rate(b)),
   };
 }

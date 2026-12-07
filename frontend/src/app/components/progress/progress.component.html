@@ -247,14 +247,14 @@
         <div class="stat"><span class="v">{{ pi.solid }} of {{ pi.total }}</span><span class="l">ports solid {{ examAhead() ? 'for exam day' : 'right now' }}</span></div>
       </div>
 
-      @if (pi.atRisk.length) {
-        <h3>Likely to slip {{ examAhead() ? 'by exam day' : 'soon' }}</h3>
-        @for (group of [{ lead: 'Core', list: coreAtRisk(), max: 26 }, { lead: 'Others', list: otherAtRisk(), max: 10 }]; track group.lead) {
+      @if (pi.studyNext.length) {
+        <h3>Study next <span class="sub">(likeliest to slip {{ examAhead() ? 'by exam day' : 'soon' }} first)</span></h3>
+        @for (group of [{ lead: 'Core', list: coreNext(), max: 26 }, { lead: 'Others', list: otherNext(), max: 10 }]; track group.lead) {
           @if (group.list.length) {
             <div class="chips risk">
               <span class="chip-lead">{{ group.lead }}</span>
               @for (a of group.list.slice(0, group.max); track a.port) {
-                <a class="chip" routerLink="/ports">{{ a.name }} <span class="tag">{{ riskLabel(a.kinds) }}</span></a>
+                <a class="chip" routerLink="/ports" [title]="recallTitle(a.recall)">{{ a.name }} <span class="tag">{{ riskLabel(a.kinds) }}</span></a>
               }
               @if (group.list.length > group.max) { <span class="chip-lead">+{{ group.list.length - group.max }} more</span> }
             </div>
@@ -262,11 +262,11 @@
         }
       }
 
-      @if (pi.transportGaps.length) {
-        <h3>TCP, UDP or both: most missed</h3>
+      @if (pi.transportNext.length) {
+        <h3>TCP, UDP or both: study next</h3>
         <div class="chips">
-          @for (m of pi.transportGaps.slice(0, 8); track m.port) {
-            <a class="chip" routerLink="/ports" [title]="m.right + ' of ' + (m.right + m.wrong) + ' right'">{{ m.name }} <span class="miss">×{{ m.wrong }}</span></a>
+          @for (m of pi.transportNext.slice(0, 8); track m.port) {
+            <a class="chip" routerLink="/ports" [title]="recallTitle(m.recall) + ' · ' + m.right + ' of ' + (m.right + m.wrong) + ' right'">{{ m.name }}</a>
           }
         </div>
       }
@@ -284,15 +284,6 @@
           }
         }
       </div>
-
-      @if (pi.mostMissed.length) {
-        <h3>Most missed questions</h3>
-        <div class="chips">
-          @for (m of pi.mostMissed.slice(0, 6); track m.port + m.kind) {
-            <a class="chip" routerLink="/ports" [title]="m.right + ' of ' + (m.right + m.wrong) + ' right'">{{ m.question }} <span class="miss">×{{ m.wrong }}</span></a>
-          }
-        </div>
-      }
     </section>
   }
 

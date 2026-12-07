@@ -2,7 +2,7 @@ import { SrsCard } from '../../utils/srs';
 import { PORTS } from '../reference/reference-data';
 import { nameCard, numberCard } from '../ports/port-memory';
 import { GROUPS, transportCard } from '../ports/ports-trainer';
-import { GAP_RATE, SOLID_RECALL, portInsights, questionText } from './port-insights';
+import { SOLID_RECALL, portInsights } from './port-insights';
 
 const DAY = 86_400_000;
 const NOW = new Date(2026, 10, 29, 12).getTime();
@@ -38,10 +38,10 @@ describe('port insights (Today page)', () => {
       [nameCard('389')]: card(),                                                     // core, number never answered
     }), examAt);
     expect(s.solid).toBe(1);
-    expect(s.atRisk.map(a => a.port)).toEqual(['389', '161/162', '1194']);
-    expect(s.atRisk.find(a => a.port === '161/162')!.kinds).toEqual(['number']);
-    expect(s.atRisk.find(a => a.port === '1194')!.kinds).toEqual(['name']);
-    expect(s.atRisk.every(a => a.recall < SOLID_RECALL)).toBeTrue();
+    expect(s.studyNext.map(a => a.port)).toEqual(['389', '161/162', '1194']);
+    expect(s.studyNext.find(a => a.port === '161/162')!.kinds).toEqual(['number']);
+    expect(s.studyNext.find(a => a.port === '1194')!.kinds).toEqual(['name']);
+    expect(s.studyNext.every(a => a.recall < SOLID_RECALL)).toBeTrue();
   });
 
   it('reads the same cards for a later day, so a port fades from solid to at risk', () => {
@@ -50,18 +50,29 @@ describe('port insights (Today page)', () => {
     expect(portInsights(cards, NOW + 10 * DAY).solid).toBe(0);
   });
 
-  it('lists TCP/UDP gaps below the gap rate, most misses first, and leaves the rest out', () => {
+  it('ranks study next by the forecast, not lifetime misses: a port missed often but known now drops off', () => {
     const s = portInsights(lookup({
-      [transportCard('53')]: card({ right: 7, wrong: 14 }),
-      [transportCard('1194')]: card({ right: 6, wrong: 14 }),
-      [transportCard('500')]: card({ right: 6, wrong: 9 }),
-      [transportCard('22')]: card({ right: 9, wrong: 1 }),
-    }), NOW);
-    expect(s.transportGaps.map(m => m.port)).toEqual(['1194', '53', '500']);
-    expect(s.transportGaps.every(m => m.right / (m.right + m.wrong) < GAP_RATE)).toBeTrue();
+      [nameCard('587')]: card(), [numberCard('587')]: card({ right: 20, wrong: 23, stability: 60 }), // fixed since
+      [nameCard('22')]: card(), [numberCard('22')]: card({ right: 9, wrong: 1, stability: 0.2 }),   // missed just now
+      [nameCard('53')]: card(), [numberCard('53')]: card({ right: 5, wrong: 2, stability: 3 }),
+      [nameCard('443')]: card(), [numberCard('443')]: card({ stability: 3, difficulty: 8 }),          // same forecast, harder
+    }), NOW + 5 * DAY);
+    expect(s.studyNext.map(a => a.port)).toEqual(['22', '443', '53']);
+    expect(s.studyNext.map(a => a.recall)).toEqual([...s.studyNext.map(a => a.recall)].sort((a, b) => a - b));
   });
 
-  it('counts only port to name and name to port answers per set, and lists most missed questions', () => {
+  it('ranks TCP/UDP cards the same way and leaves out the ones that will hold', () => {
+    const s = portInsights(lookup({
+      [transportCard('53')]: card({ right: 7, wrong: 14, stability: 90 }),
+      [transportCard('1194')]: card({ right: 6, wrong: 3, stability: 0.5 }),
+      [transportCard('500')]: card({ right: 6, wrong: 1, stability: 4 }),
+    }), NOW + 5 * DAY);
+    expect(s.transportNext.map(m => m.port)).toEqual(['1194', '500']);
+    expect(s.transportNext[0]).toEqual(jasmine.objectContaining({ right: 6, wrong: 3 }));
+    expect(s.started).toBe(0);
+  });
+
+  it('counts only port to name and name to port answers per set', () => {
     const mail = GROUPS.find(g => g.id === 'mail')!;
     const s = portInsights(lookup({
       [numberCard('587')]: card({ right: 20, wrong: 23 }),
@@ -70,7 +81,6 @@ describe('port insights (Today page)', () => {
     }), NOW);
     expect(s.bySet.find(t => t.id === 'mail')).toEqual({ id: 'mail', title: mail.title, right: 32, answered: 62 });
     expect(s.bySet.map(t => t.id)).toEqual(GROUPS.map(g => g.id));
-    expect(s.mostMissed.map(m => m.question)).toEqual([questionText('587', 'number'), questionText('465', 'name')]);
   });
 
   it('never shows a port number or transport next to a protocol name', () => {
@@ -78,17 +88,14 @@ describe('port insights (Today page)', () => {
     for (const { port } of PORTS) {
       cards[nameCard(port)] = card({ stability: 0.2, wrong: 2, right: 1 });
       cards[numberCard(port)] = card({ stability: 0.2, wrong: 2, right: 1 });
-      cards[transportCard(port)] = card({ wrong: 2, right: 1 });
+      cards[transportCard(port)] = card({ stability: 0.2, wrong: 2, right: 1 });
     }
     const s = portInsights(lookup(cards), NOW + DAY);
-    const named = [...s.atRisk, ...s.transportGaps];
+    const named = [...s.studyNext, ...s.transportNext];
     expect(named.length).toBeGreaterThan(PORTS.length);
     for (const a of named) {
       for (const n of a.port.split(/[/-]/)) expect(a.name).withContext(a.port).not.toContain(n);
       expect(a.name).not.toMatch(/\b(TCP|UDP)\b/);
-    }
-    for (const m of s.mostMissed.filter(x => x.kind === 'number')) {
-      for (const n of m.port.split(/[/-]/)) expect(m.question).withContext(m.port).not.toContain(n);
     }
   });
 });

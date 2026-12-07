@@ -225,9 +225,13 @@ export class ProgressComponent implements OnInit {
   readonly kindLabels = KIND_LABELS;
   readonly accuracy = computed(() => (['name', 'number', 'transport'] as InsightKind[]).map(kind => ({ kind, ...this.insights().byKind[kind] })));
   readonly portAnswers = computed(() => this.accuracy().reduce((n, a) => n + a.answered, 0));
-  readonly coreAtRisk = computed(() => this.insights().atRisk.filter(a => a.core));
-  readonly otherAtRisk = computed(() => this.insights().atRisk.filter(a => !a.core));
+  readonly coreNext = computed(() => this.insights().studyNext.filter(a => a.core));
+  readonly otherNext = computed(() => this.insights().studyNext.filter(a => !a.core));
   riskLabel(kinds: InsightKind[]): string { return kinds.length > 1 ? 'both ways' : KIND_LABELS[kinds[0]].toLowerCase(); }
+  /** The forecast behind a chip's place in the list, for its tooltip. */
+  recallTitle(recall: number): string {
+    return `About ${Math.round(recall * 100)}% likely to be recalled ${this.examAhead() ? 'on exam day' : 'now'}`;
+  }
   /** "today", "yesterday" or the date. */
   studiedOn(at: number): string {
     const day = localDate(at);
