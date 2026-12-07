@@ -146,6 +146,19 @@
         }
       </div>
     }
+  } @else if (timeUsed()) {
+    <div class="done">
+      <mat-icon aria-hidden="true">timer</mat-icon>
+      <h3>That's today's {{ cardMinutes() }} for cards.</h3>
+      <p>
+        @if (queue().reviewCount) { The {{ queue().reviewCount }} still due here are the ones you are least likely to forget, so they can wait for tomorrow. }
+        The other {{ otherMinutes() }} of your day are for lessons and practice.
+      </p>
+      <div class="more">
+        <a mat-flat-button routerLink="/today"><mat-icon>today</mat-icon> Back to Today</a>
+        <button type="button" mat-stroked-button (click)="keepGoing()"><mat-icon>play_arrow</mat-icon> Keep going today</button>
+      </div>
+    </div>
   } @else {
     <div class="done">
       <mat-icon aria-hidden="true">celebration</mat-icon>
@@ -161,7 +174,12 @@
       @if (queue().held) {
         <p>{{ queue().held }} {{ queue().held === 1 ? 'card waits' : 'cards wait' }} until tomorrow, because you answered the other direction of {{ queue().held === 1 ? 'that port' : 'those ports' }} today.</p>
       }
-      @if (unseenCount()) {
+      @if (newHeldByTime()) {
+        <p>Today's card time has no room left for new {{ noun() }}s. {{ unseenCount() }} are still unseen.</p>
+        <div class="more">
+          <button type="button" mat-stroked-button (click)="keepGoing()"><mat-icon>play_arrow</mat-icon> Keep going today</button>
+        </div>
+      } @else if (unseenCount()) {
         <p>You have reached today's limit of {{ progress.data().review.newPerDay }} new {{ noun() }}s. {{ unseenCount() }} are still unseen.</p>
         <div class="more">
           <button type="button" mat-stroked-button (click)="studyMore(10)"><mat-icon>add</mat-icon> 10 more new cards</button>

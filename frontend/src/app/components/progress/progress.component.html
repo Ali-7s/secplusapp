@@ -49,6 +49,14 @@
           <input type="date" [min]="today" (change)="setExamDate($event)" />
         </label>
       }
+      <label class="date-field">
+        Minutes a day
+        <select (change)="setMinutesPerDay($event)">
+          <option value="" [selected]="minutesPerDay() === null">No limit</option>
+          @for (m of minuteChoices; track m) { <option [value]="m" [selected]="minutesPerDay() === m">{{ formatMinutes(m) }}</option> }
+          @if (minutesPerDay() !== null && !minuteChoices.includes($any(minutesPerDay()))) { <option [value]="minutesPerDay()" selected>{{ formatMinutes(minutesPerDay()!) }}</option> }
+        </select>
+      </label>
     </div>
     @if (examDate() && examDate()! > retires) {
       <p class="warn"><mat-icon aria-hidden="true">warning</mat-icon> SY0-701 retires on June 11, 2027. This app teaches SY0-701, so book
@@ -67,24 +75,38 @@
         </p>
       }
 
-      <ol class="tasks">
-        @for (task of p.tasks; track task.id) {
-          <li [class.done]="task.done">
-            <mat-icon class="t-icon" aria-hidden="true">{{ task.done ? 'check_circle' : task.icon }}</mat-icon>
-            <div class="t-body">
-              <div class="t-title">{{ task.title }}</div>
-              <div class="t-detail">{{ task.detail }}</div>
-              @if (task.links.length) {
-                <div class="t-links">
-                  @for (link of task.links; track link.label; let first = $first) {
-                    <a [class]="first ? 't-link primary' : 't-link'" [routerLink]="link.path" [queryParams]="link.query ?? null">{{ link.label }}</a>
-                  }
-                </div>
-              }
-            </div>
-          </li>
+      <p class="day-time">
+        @if (p.time.budget) {
+          About {{ formatMinutes(p.time.planned) }} {{ p.time.used ? 'to go' : '' }} today, within your {{ formatMinutes(p.time.budget) }}.
+        } @else {
+          About {{ formatMinutes(p.time.planned) }} today. Set your minutes a day to fit it.
         }
+      </p>
+      <ol class="tasks">
+        @for (task of todayTasks(); track task.id) { <ng-container *ngTemplateOutlet="taskItem; context: { $implicit: task }" /> }
       </ol>
+      @if (laterTasks().length) {
+        <h3 class="later-head">If you have more time</h3>
+        <ol class="tasks later">
+          @for (task of laterTasks(); track task.id) { <ng-container *ngTemplateOutlet="taskItem; context: { $implicit: task }" /> }
+        </ol>
+      }
+      <ng-template #taskItem let-task>
+        <li [class.done]="task.done">
+          <mat-icon class="t-icon" aria-hidden="true">{{ task.done ? 'check_circle' : task.icon }}</mat-icon>
+          <div class="t-body">
+            <div class="t-title">{{ task.title }}@if (task.minutes && !task.done) { <span class="t-min">{{ formatMinutes(task.minutes) }}</span> }</div>
+            <div class="t-detail">{{ task.detail }}</div>
+            @if (task.links.length) {
+              <div class="t-links">
+                @for (link of task.links; track link.label; let first = $first) {
+                  <a [class]="first ? 't-link primary' : 't-link'" [routerLink]="link.path" [queryParams]="link.query ?? null">{{ link.label }}</a>
+                }
+              </div>
+            }
+          </div>
+        </li>
+      </ng-template>
 
       @if (p.pace; as pace) {
         <p class="pace" [class.behind]="!pace.onTrack">
@@ -179,7 +201,9 @@
                 <td>{{ e.at | date: 'MMM d, h:mm a' }}</td>
                 <td>{{ lengthLabel(e) }}{{ e.mode === 'study' ? ' (study)' : '' }}</td>
                 <td>
-                  @if (isBenchmark(e)) {
+                  @if (isBlankAttempt(e)) {
+                    <span class="score drill" title="Fewer than half the questions were answered, so this attempt does not count toward your scores">Not counted</span>
+                  } @else if (isBenchmark(e)) {
                     <span class="score" [class.pass]="e.scaled >= passing">{{ e.scaled }}</span>
                     @if (e.guessedRight) { <span class="guess-note">{{ e.knownScaled }} without {{ e.guessedRight }} guess{{ e.guessedRight === 1 ? '' : 'es' }}</span> }
                   } @else {

@@ -32,7 +32,11 @@
       @if (lastExam; as last) {
         <a class="last-score" routerLink="/today">
           <mat-icon aria-hidden="true">insights</mat-icon>
-          <span>Last result: <strong>{{ isBenchmark(last) ? last.scaled : last.percent + '%' }}</strong> on a {{ lengthLabel(last.length) }} ({{ last.at | date: 'MMM d' }}). See your progress</span>
+          @if (isBlankAttempt(last)) {
+            <span>Last {{ lengthLabel(last.length) }} ({{ last.at | date: 'MMM d' }}) was mostly unanswered, so it is <strong>not counted</strong>. See your progress</span>
+          } @else {
+            <span>Last result: <strong>{{ isBenchmark(last) ? last.scaled : last.percent + '%' }}</strong> on a {{ lengthLabel(last.length) }} ({{ last.at | date: 'MMM d' }}). See your progress</span>
+          }
           <mat-icon aria-hidden="true">chevron_right</mat-icon>
         </a>
       }
@@ -253,6 +257,9 @@
           @if (benchmark) { <span>{{ grade.percent | number: '1.0-0' }}% of points</span> }
           <span>{{ grade.correctCount }} of {{ items.length }} fully correct</span>
         </div>
+        @if (blank) {
+          <div class="known">Only {{ answeredCount }} of {{ items.length }} answered, so this attempt does not count as a score. The unanswered questions stay unseen.</div>
+        }
         @if (guessedRight) {
           <div class="known">
             @if (benchmark) { Without your {{ guessedRight }} lucky guess{{ guessedRight === 1 ? '' : 'es' }}: <strong>{{ knownScaled }}</strong>. }

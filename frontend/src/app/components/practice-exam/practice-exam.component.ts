@@ -8,7 +8,7 @@ import { MatchBoardComponent } from './match-board.component';
 import { LogPickComponent } from './log-pick.component';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
-import { isBenchmark, objectiveScores, weakQuestionIds } from '../../utils/progress';
+import { isBenchmark, isBlankAttempt, objectiveScores, weakQuestionIds } from '../../utils/progress';
 import { lessonBySlug } from '../networking/lessons/lesson-index';
 import { LessonMeta } from '../networking/networking.model';
 import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
@@ -148,12 +148,12 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   /** Objectives scoring under 75% across past exams, weakest first (at most six). */
   get weakObjectives() {
-    return objectiveScores(this.progress.data().questions, id => this.byId.get(id)).filter(o => o.rate < 0.75).slice(0, 6);
+    return objectiveScores(this.progress.questions(), id => this.byId.get(id)).filter(o => o.rate < 0.75).slice(0, 6);
   }
 
   /** Questions last answered wrong, plus unseen or shaky ones in the weakest objectives. */
   get weakPool(): ExamQuestion[] {
-    const ids = weakQuestionIds(this.progress.data().questions, this.pool, this.weakObjectives.map(o => o.objective));
+    const ids = weakQuestionIds(this.progress.questions(), this.pool, this.weakObjectives.map(o => o.objective));
     return ids.map(id => this.byId.get(id)!).filter(Boolean);
   }
 
@@ -168,6 +168,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   readonly isBenchmark = isBenchmark;
+  readonly isBlankAttempt = isBlankAttempt;
+  /** Fewer than half the questions answered: graded, but not counted as a score. */
+  get blank(): boolean { return isBlankAttempt({ answered: this.answeredCount, correct: this.grade?.correctCount ?? 0, total: this.items.length }); }
   /** A full exam or quick set, whose scaled score estimates the real one; anything else is a drill. */
   get benchmark(): boolean { return isBenchmark({ length: this.length }); }
 
@@ -417,9 +420,12 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         length: this.length, mode: this.mode, scaled: g.scaled, percent: Math.round(g.percent), correct: g.correctCount,
         total: this.items.length, byDomain: byDomain as Record<ExamDomain, number | null>,
         guessedRight: this.guessedRight, knownScaled: this.knownScaled, objective: this.drillObjective,
+        answered: this.answeredCount,
       },
-      // A right answer marked as a guess is remembered as not known, so it stays in the weak spots.
-      this.items.map((it, i) => ({ id: it.id, correct: g.results[i].correct && !this.guessed.has(it.id) })),
+      // A right answer marked as a guess is remembered as not known, so it stays in the weak spots. A question left
+      // unanswered says nothing about what you know, so it is not remembered at all and comes back as unseen.
+      this.items.flatMap((it, i) => (this.answered(this.question(it))
+        ? [{ id: it.id, correct: g.results[i].correct && !this.guessed.has(it.id) }] : [])),
     );
     this.state = 'result';
     this.reviewFilter = this.grade.correctCount === this.items.length ? 'all' : 'wrong';

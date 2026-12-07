@@ -1,3 +1,4 @@
+import { CardTime } from './budget';
 import { ExamRecord } from './progress';
 import { DeckState, PlanInput, buildPlan, daysUntil, pace, phaseFor, readiness, streak } from './plan';
 
@@ -9,7 +10,10 @@ const day = (offset: number) => {
 };
 const deck = (over: Partial<DeckState> = {}): DeckState => ({ label: 'Acronyms', path: '/acronyms', total: 400, studied: 100, due: 0, newLeftToday: 20, ...over });
 const exam = (length: string, scaled: number, at = NOW - DAY, extra: Partial<ExamRecord> = {}): ExamRecord =>
-  ({ at, length, mode: 'exam', scaled, percent: 0, correct: 0, total: 30, byDomain: { 1: null, 2: null, 3: null, 4: null, 5: null }, ...extra });
+  ({ at, length, mode: 'exam', scaled, percent: 0, correct: 20, total: 30, byDomain: { 1: null, 2: null, 3: null, 4: null, 5: null }, ...extra });
+const lesson = (minutes: number) => ({ slug: 'ports', label: 'Lesson 4', section: 'Networking Basics', title: 'Ports', minutes });
+const time = (over: Partial<CardTime> = {}): CardTime =>
+  ({ share: 1440, used: 0, due: 0, dueCards: 0, dueRules: 0, learned: 0, newRoom: 0, keepGoing: false, spent: false, ...over });
 const input = (over: Partial<PlanInput> = {}): PlanInput => ({
   now: NOW, decks: [deck()], newPerDay: 20, exams: [], weakObjectives: [], untestedObjectives: [], missedQuestions: 0, days: {}, ...over,
 });
@@ -89,5 +93,54 @@ describe('study plan', () => {
   it('keeps the last days light', () => {
     const plan = buildPlan(input({ examDate: day(1), exams: [exam('full', 800)] }), 28, 28);
     expect(plan.tasks.map(t => t.id)).toEqual(['rest', 'reviews']);
+  });
+
+  it('does not count a blank attempt as a score or as today\'s practice', () => {
+    const blank = exam('quick', 138, NOW, { correct: 0 });
+    expect(readiness({ exams: [blank], decks: [deck()] }, 0, 28).verdict).toBe('unknown');
+    const practice = buildPlan(input({ exams: [blank] }), 0, 28).tasks.find(t => t.id === 'practice')!;
+    expect([practice.done, practice.title]).toEqual([false, 'Take a quick set for a baseline']);
+  });
+});
+
+describe('study plan with minutes a day', () => {
+  it('gives every task its minutes, and with no limit plans them all', () => {
+    const plan = buildPlan(input({ decks: [deck({ due: 12 })], nextLesson: lesson(41) }), 0, 28);
+    expect(plan.tasks.map(t => [t.id, t.minutes])).toEqual([['reviews', 3], ['new', 15], ['lesson', 41], ['practice', 35]]);
+    expect(plan.time).toEqual({ budget: null, planned: 94, used: 0 });
+    expect(plan.tasks.some(t => t.later)).toBeFalse();
+  });
+
+  it('reviews only what the card time holds, likeliest to be forgotten first, and puts off what does not fit', () => {
+    const plan = buildPlan(input({
+      decks: [deck({ due: 105 })], rulesDue: 58, nextLesson: lesson(41), minutesPerDay: 60, cardTime: time({ dueCards: 105, dueRules: 58 }),
+    }), 0, 28);
+    const [reviews, fresh, lessonTask, practice] = plan.tasks;
+    expect([reviews.title, reviews.minutes]).toEqual(['Review about 56 of 105 due cards and 31 of 58 firewall rules', 24]);
+    expect([fresh.title, fresh.done, fresh.minutes]).toEqual(['No new cards today', true, 0]);
+    expect([practice.minutes, practice.later]).toEqual([35, undefined]);
+    expect(lessonTask.later).toBeTrue();
+    expect(plan.time).toEqual({ budget: 60, planned: 59, used: 0 });
+  });
+
+  it('leaves the rest of the reviews for tomorrow once the card time is used', () => {
+    const t = time({ used: 1500, spent: true, learned: 4 });
+    const plan = buildPlan(input({ decks: [deck({ due: 30 })], rulesDue: 2, minutesPerDay: 60, cardTime: t }), 0, 28);
+    expect(plan.tasks[0]).toEqual(jasmine.objectContaining({ done: true, minutes: 0, title: 'Reviews: today\'s card time is used' }));
+    expect(plan.tasks[0].detail).toContain('The 32 reviews still due');
+    expect(plan.tasks[1].title).toBe('New cards: today\'s share learned');
+    expect(plan.time.used).toBe(25);
+    const going = buildPlan(input({ decks: [deck({ due: 30 })], minutesPerDay: 60, cardTime: { ...t, spent: false, keepGoing: true } }), 0, 28);
+    expect([going.tasks[0].title, going.tasks[1].title]).toEqual(['Review 30 due cards', 'Learn up to 20 new cards']);
+  });
+
+  it('gives card time nothing needs to lessons, and reads part of a lesson that does not fit', () => {
+    const plan = buildPlan(input({
+      examDate: day(60), decks: [deck({ studied: 400 })], exams: [exam('quick', 700)], nextLesson: lesson(41), minutesPerDay: 60, cardTime: time(),
+    }), 1, 28);
+    const lessonTask = plan.tasks.find(t => t.id === 'lesson')!;
+    expect([lessonTask.minutes, lessonTask.later]).toEqual([25, undefined]);
+    expect(lessonTask.detail).toBe('About 25 of its 41 minutes today; it reopens where you stop.');
+    expect(plan.time.planned).toBe(60);
   });
 });

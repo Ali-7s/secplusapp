@@ -94,7 +94,7 @@ table { width: 100%; border-collapse: collapse; font-size: 14px;
   .big { font-size: 40px; font-weight: 900; line-height: 1; color: var(--c-primary); }
   .small { font-size: 14.5px; line-height: 1.5; color: var(--c-text-2); strong { color: var(--c-text); } } }
 .date-field { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--c-text-2);
-  input { height: 38px; padding: 0 10px; border-radius: 10px; font: inherit; font-weight: 600; color: var(--c-text);
+  input, select { height: 38px; padding: 0 10px; border-radius: 10px; font: inherit; font-weight: 600; color: var(--c-text);
     background: var(--c-surface); border: 1px solid var(--c-border-dark); color-scheme: light dark;
     &:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; } } }
 .warn { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 8px 12px; border-radius: var(--r-md); font-size: 14px; line-height: 1.5;
@@ -108,8 +108,13 @@ table { width: 100%; border-collapse: collapse; font-size: 14px;
   .t-icon { flex-shrink: 0; color: var(--c-accent); }
   .t-body { flex: 1; min-width: 0; }
   .t-title { font-weight: 800; color: var(--c-text); }
+  .t-min { margin-left: 8px; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    color: var(--c-text-2); background: var(--c-surface); border: 1px solid var(--c-border); }
   .t-detail { margin-top: 2px; font-size: 13.5px; line-height: 1.5; color: var(--c-text-2); }
   .t-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } }
+.day-time { margin: 12px 0 0; font-size: 14px; font-weight: 700; color: var(--c-text); }
+.later-head { margin: 16px 0 0; font-size: 13px; font-weight: 800; color: var(--c-text-2); }
+.tasks.later { margin-top: 8px; li { opacity: .85; } }
 .card .t-link { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; font-weight: 700;
   text-decoration: none; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border-dark);
   &:hover { border-color: var(--c-accent); }

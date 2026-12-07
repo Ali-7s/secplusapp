@@ -10,7 +10,8 @@ import { CardKind, ProgressService, cardKey } from '../../services/progress.serv
 import { SyncService } from '../../services/sync.service';
 import { DOMAIN_NAMES, ExamDomain, ExamQuestion, OBJECTIVE_NAMES } from '../../models/exam.model';
 import { EXAM_SPECS, ExamLength, PASSING_SCALED } from '../../utils/exam-engine';
-import { CardRecord, ExamRecord, isBenchmark, objectiveScores } from '../../utils/progress';
+import { CardRecord, ExamRecord, countsAsScore, isBenchmark, isBlankAttempt, objectiveScores } from '../../utils/progress';
+import { MINUTE_CHOICES, cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
 import { examStart, isDueCard, isLearning, isMature } from '../../utils/srs';
 import { DeckState, Plan, buildPlan, localDate } from '../../utils/plan';
 import { SY0_701_RETIRES } from '../../content/objectives';
@@ -89,7 +90,7 @@ export class ProgressComponent implements OnInit {
 
   /** Objectives none of whose practice questions you have answered yet. */
   readonly untestedObjectives = computed(() => {
-    const answered = this.progress.data().questions;
+    const answered = this.progress.questions();
     const tested = new Set(this.pool().filter(q => answered[q.id]).map(q => q.objective));
     return Object.keys(OBJECTIVE_NAMES).filter(id => !tested.has(id));
   });
@@ -107,13 +108,15 @@ export class ProgressComponent implements OnInit {
         this.deckState('ref', this.refIds, 'Reference', '/reference'),
       ],
       newPerDay: d.review.newPerDay,
-      nextLesson: next && { slug: next.slug, label: lessonLabel(next), section: TRACKS[next.track].title, title: next.title },
+      nextLesson: next && { slug: next.slug, label: lessonLabel(next), section: TRACKS[next.track].title, title: next.title, minutes: next.minutes },
       exams: d.exams,
       weakObjectives: this.weakObjectives().map(o => o.objective),
       untestedObjectives: this.untestedObjectives(),
       missedQuestions: this.missedCount(),
       days: d.days,
       rulesDue: this.portStats().rules.due,
+      minutesPerDay: minutesPerDay(d),
+      cardTime: cardTime(d, Date.now()),
     }, this.objectives().length, Object.keys(OBJECTIVE_NAMES).length);
   });
 
@@ -123,6 +126,17 @@ export class ProgressComponent implements OnInit {
   }
 
   clearExamDate() { this.progress.setExamDate(null); }
+
+  readonly minuteChoices = MINUTE_CHOICES;
+  readonly minutesPerDay = computed(() => minutesPerDay(this.progress.data()));
+  readonly formatMinutes = formatMinutes;
+  setMinutesPerDay(event: Event) {
+    const n = Number((event.target as HTMLSelectElement).value);
+    this.progress.setMinutesPerDay(Number.isFinite(n) && n > 0 ? n : null);
+  }
+  /** Today's tasks that fit, then the ones for a day with more time. */
+  readonly todayTasks = computed(() => this.plan()?.tasks.filter(t => !t.later) ?? []);
+  readonly laterTasks = computed(() => this.plan()?.tasks.filter(t => t.later) ?? []);
 
   setNewPerDay(n: number) { this.progress.setNewPerDay(n); }
 
@@ -135,9 +149,10 @@ export class ProgressComponent implements OnInit {
   /** Every graded attempt, drills included, for the history table. */
   readonly attempts = computed(() => this.progress.data().exams);
   readonly recentExams = computed(() => [...this.attempts()].reverse().slice(0, 10));
-  /** Only full exams and quick sets: a drill's score says nothing about the whole exam. */
-  readonly exams = computed(() => this.attempts().filter(isBenchmark));
+  /** Only full exams and quick sets that were really taken: a drill's or a blank attempt's score says nothing about the whole exam. */
+  readonly exams = computed(() => this.attempts().filter(countsAsScore));
   readonly isBenchmark = isBenchmark;
+  readonly isBlankAttempt = isBlankAttempt;
   readonly bestScore = computed(() => Math.max(0, ...this.exams().map(e => e.scaled)));
   /** Average of the last three scores, the best single guide to readiness. */
   readonly recentAverage = computed(() => {
@@ -174,11 +189,11 @@ export class ProgressComponent implements OnInit {
 
   readonly objectives = computed(() => {
     const byId = new Map(this.pool().map(q => [q.id, q]));
-    return objectiveScores(this.progress.data().questions, id => byId.get(id), 3);
+    return objectiveScores(this.progress.questions(), id => byId.get(id), 3);
   });
   readonly weakObjectives = computed(() => this.objectives().filter(o => o.rate < 0.75).slice(0, 8));
-  readonly answeredCount = computed(() => Object.keys(this.progress.data().questions).length);
-  readonly missedCount = computed(() => Object.values(this.progress.data().questions).filter(q => !q.last).length);
+  readonly answeredCount = computed(() => Object.keys(this.progress.questions()).length);
+  readonly missedCount = computed(() => Object.values(this.progress.questions()).filter(q => !q.last).length);
 
   objectiveName(o: string): string { return OBJECTIVE_NAMES[o] ?? 'Objective ' + o; }
 

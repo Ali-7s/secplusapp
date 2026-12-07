@@ -10,6 +10,7 @@ import { Coverage, buildRubric, highlight, rate } from '../../utils/key-points';
 import { StudyCard } from '../../utils/study-card';
 import { ContentService } from '../../services/content.service';
 import { CardRecord, ProgressData, studyPrefs } from '../../utils/progress';
+import { cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
 import { RouterLink } from '@angular/router';
 import {
   LEECH_LAPSES, RETENTION_CHOICES, Rating, SrsCard, clampRetention, formatDelay, isLeech, nextCard, previewIntervals, recallNow,
@@ -233,8 +234,20 @@ export class ReviewComponent {
 
   readonly newLeft = computed(() => {
     this.progress.data();
-    return Math.max(0, this.progress.newLeftToday(this.kind()));
+    this.now();
+    return Math.max(0, this.progress.newAllowedNow(this.kind()));
   });
+  /** With minutes a day set: today's card time against them (see budget.ts). */
+  readonly cardTime = computed(() => cardTime(this.progress.data(), this.now()));
+  /** Today's card time is used: the cards still due are the least likely to be forgotten, so they can wait. */
+  readonly timeUsed = computed(() => !!this.cardTime()?.spent);
+  /** New cards held back by the day's card time rather than by the daily limit. */
+  readonly newHeldByTime = computed(() => {
+    this.progress.data();
+    return this.unseenCount() > 0 && this.newLeft() === 0 && this.progress.newLeftToday(this.kind()) > 0;
+  });
+  readonly cardMinutes = computed(() => formatMinutes((this.cardTime()?.share ?? 0) / 60));
+  readonly otherMinutes = computed(() => formatMinutes((minutesPerDay(this.progress.data()) ?? 0) - (this.cardTime()?.share ?? 0) / 60));
 
   /** When each card's twin was last answered, for cards that have one (see StudyCard.sibling). */
   private readonly siblingAt = computed(() => {
@@ -248,6 +261,8 @@ export class ReviewComponent {
 
   readonly queue = computed(() => nextCard(this.cards().map(c => c.id), this.records(), this.now(), this.newLeft(), this.siblingAt()));
   readonly card = computed(() => {
+    // A card on screen stays until it is answered; the stop comes between cards.
+    if (this.timeUsed() && !this.revealedId()) return undefined;
     const id = this.queue().next;
     return id ? this.cards().find(c => c.id === id) : undefined;
   });
@@ -337,6 +352,10 @@ export class ReviewComponent {
     }
     this.restoreDraft(last.name, last.draft);
     this.revealedId.set(last.name);
+  }
+
+  keepGoing() {
+    this.progress.keepGoingToday();
   }
 
   studyMore(extra: number) {

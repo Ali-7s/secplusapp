@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, capDues, countPortDay, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs } from '../utils/progress';
+import { CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, QuestionRecord, capDues, countPortDay, countedQuestions, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs } from '../utils/progress';
+import { cardTime } from '../utils/budget';
 import { Rating, answerOutsideQueue, clampRetention, dayKey, schedule } from '../utils/srs';
 import { ScrollSpot, sameSpot } from '../utils/scroll-spot';
 import { mergeProgress, stableStringify } from '../utils/sync';
@@ -24,6 +25,8 @@ export class ProgressService {
     const d = this.state();
     return d.exams.length > 0 || Object.keys(d.questions).length > 0 || Object.keys(d.cards).length > 0 || Object.keys(d.lessons).length > 0;
   });
+  /** Practice exam question records, without the ones only a blank attempt made (see countedQuestions). */
+  readonly questions = computed<Record<string, QuestionRecord>>(() => countedQuestions(this.state()));
   private askedToPersist = false;
   /** Counts changes made on this device, so sync knows when there is something to send. */
   readonly changes = signal(0);
@@ -132,6 +135,31 @@ export class ProgressService {
   newLeftToday(kind: CardKind): number {
     const a = this.state().review;
     return a.day === dayKey(Date.now()) ? a.newPerDay - a.newToday[kind] : a.newPerDay;
+  }
+
+  /**
+   * New cards Review mode may introduce now: what is left of the deck's daily limit, and with minutes a day set, no
+   * more than the day's card time still has room for once everything due is done (see budget.ts).
+   */
+  newAllowedNow(kind: CardKind): number {
+    const left = this.newLeftToday(kind);
+    const now = Date.now();
+    const t = cardTime(this.state(), now);
+    return !t || t.keepGoing ? left : Math.min(left, t.newRoom);
+  }
+
+  /** The minutes you have for study each day, or null for no limit. */
+  setMinutesPerDay(minutes: number | null) {
+    this.update(d => {
+      if (minutes && minutes > 0) d.plan.minutesPerDay = Math.round(minutes);
+      else delete d.plan.minutesPerDay;
+      d.settingsAt = Date.now();
+    });
+  }
+
+  /** Keep studying cards today after the day's card time is used. */
+  keepGoingToday() {
+    this.update(d => { d.review.pastBudget = dayKey(Date.now()); });
   }
 
   setNewPerDay(n: number) {

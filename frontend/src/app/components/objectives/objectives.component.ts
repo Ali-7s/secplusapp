@@ -161,7 +161,7 @@ export class ObjectivesComponent implements OnInit {
 
   /** Your record on one objective: questions answered and how often right, and its cards studied. */
   stats(v: ObjectiveView) {
-    const answered = this.progress.data().questions;
+    const answered = this.progress.questions();
     let seen = 0, right = 0, distinct = 0;
     for (const id of this.questionIds()[v.id] ?? []) {
       const r = answered[id];

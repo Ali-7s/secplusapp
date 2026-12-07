@@ -3,7 +3,9 @@
  * and an honest readiness estimate. Pure functions over numbers the page gathers, so they can be unit tested.
  */
 
-import { ExamRecord, isBenchmark } from './progress';
+import { ExamRecord, countsAsScore, isBlankAttempt } from './progress';
+import { CARD_SHARE, CardTime, NEW_CARD_SECONDS, REVIEW_SECONDS, RULE_SECONDS } from './budget';
+import { EXAM_SPECS } from './exam-engine';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -32,8 +34,8 @@ export interface PlanInput {
   examDate?: string;
   decks: DeckState[];
   newPerDay: number;
-  /** The next lesson to do, with its label ("Lesson 3", "Topic 1") and the name of its section. */
-  nextLesson?: { slug: string; label: string; section: string; title: string };
+  /** The next lesson to do, with its label ("Lesson 3", "Topic 1"), the name of its section and its length. */
+  nextLesson?: { slug: string; label: string; section: string; title: string; minutes: number };
   exams: ExamRecord[];
   /** Objectives scoring under 75%, weakest first. */
   weakObjectives: string[];
@@ -45,6 +47,9 @@ export interface PlanInput {
   days: Record<string, number>;
   /** Firewall rules in the Ports trainer whose review time has come. */
   rulesDue?: number;
+  /** Minutes a day for study, and today's cards against them (budget.ts); none means no limit. */
+  minutesPerDay?: number | null;
+  cardTime?: CardTime | null;
 }
 
 export interface TaskLink {
@@ -60,7 +65,14 @@ export interface PlanTask {
   detail: string;
   links: TaskLink[];
   done: boolean;
+  /** Roughly how long what is left of it takes. */
+  minutes: number;
+  /** It does not fit in today's minutes. */
+  later?: boolean;
 }
+
+/** Less time than this left for a lesson is not worth opening it. */
+export const MIN_LESSON_MINUTES = 15;
 
 export interface Pace {
   unseen: number;
@@ -85,6 +97,8 @@ export interface Plan {
   daysLeft: number | null;
   phase: Phase;
   tasks: PlanTask[];
+  /** Minutes a day (null for no limit), the minutes the tasks that fit today take, and card minutes already spent. */
+  time: { budget: number | null; planned: number; used: number };
   pace: Pace | null;
   readiness: Readiness;
   streak: number;
@@ -140,7 +154,7 @@ export function pace(decks: DeckState[], daysLeft: number | null, newPerDay: num
 }
 
 export function readiness(input: Pick<PlanInput, 'exams' | 'decks'>, testedObjectives: number, totalObjectives: number): Readiness {
-  const recent = input.exams.filter(isBenchmark).slice(-3);
+  const recent = input.exams.filter(countsAsScore).slice(-3);
   const scores = recent.map(e => e.knownScaled ?? e.scaled);
   const average = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
   const total = input.decks.reduce((s, d) => s + d.total, 0);
@@ -178,15 +192,22 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
         ? 'Skim the reference sheet over breakfast if it calms you, read every question to its last sentence, and flag hard ones to revisit.'
         : 'Do your due reviews and skim the reference sheet. No new material and no full exams now; sleep does more for your score than cramming.',
       links: [{ label: 'Reference sheet', path: '/reference' }],
+      minutes: 0,
     });
   }
 
+  // ── Cards: due reviews first, then new cards with the card time left ──
+  const t = input.minutesPerDay ? input.cardTime ?? null : null;
   const due = input.decks.reduce((s, d) => s + d.due, 0);
   const rules = input.rulesDue ?? 0;
+  const dueSeconds = due * REVIEW_SECONDS + rules * RULE_SECONDS;
+  const cardLeft = t && !t.keepGoing ? Math.max(0, t.share - t.used) : Infinity;
+  const reviewSeconds = Math.min(dueSeconds, cardLeft);
   const reviewDecks = input.decks.filter(d => d.due > 0);
-  const waiting = [due ? `${due} due card${due === 1 ? '' : 's'}` : '', rules ? `${rules} ${due ? '' : 'due '}firewall rule${rules === 1 ? '' : 's'}` : ''].filter(Boolean);
-  tasks.push({
-    id: 'reviews', icon: 'event_repeat', done: !waiting.length,
+  const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+  const waiting = [due ? count(due, 'due card') : '', rules ? `${count(rules, `${due ? '' : 'due '}firewall rule`)}` : ''].filter(Boolean);
+  const reviews: PlanTask = {
+    id: 'reviews', icon: 'event_repeat', done: !waiting.length, minutes: Math.ceil(reviewSeconds / 60),
     title: waiting.length ? `Review ${waiting.join(' and ')}` : 'Reviews: all caught up',
     detail: waiting.length
       ? 'What spaced repetition says you are about to forget. Do these first; they take the least time for the most memory.'
@@ -195,27 +216,51 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
       ...reviewDecks.map(d => ({ label: `${d.label} (${d.due})`, path: d.path, query: { mode: 'review' } })),
       ...(rules ? [{ label: `Firewall rules (${rules})`, path: '/ports', query: { view: 'firewalls' } }] : []),
     ],
-  });
+  };
+  if (waiting.length && t?.spent) {
+    Object.assign(reviews, {
+      done: true, minutes: 0, title: 'Reviews: today\'s card time is used',
+      detail: `The ${count(due + rules, 'review')} still due are the least likely to be forgotten, so they wait for tomorrow.`,
+    });
+  } else if (waiting.length && dueSeconds > cardLeft) {
+    // Review mode shows the likeliest to be forgotten first and stops when the card time is used.
+    const share = cardLeft / dueSeconds;
+    const today = [due ? `${Math.max(1, Math.round(due * share))} of ${due} due cards` : '', rules && Math.round(rules * share) ? `${Math.round(rules * share)} of ${rules} firewall rules` : ''].filter(Boolean);
+    reviews.title = `Review about ${today.join(' and ')}`;
+    reviews.detail = 'The ones you are likeliest to forget come first. Review mode stops when today\'s card time is used; the rest can wait.';
+  }
+  tasks.push(reviews);
 
+  let newSeconds = 0;
   if (phase === 'learn' || phase === 'none' || phase === 'past') {
     const unseen = input.decks.filter(d => d.total > d.studied);
     if (unseen.length) {
-      const left = input.decks.reduce((s, d) => s + Math.min(d.newLeftToday, d.total - d.studied), 0);
-      tasks.push({
-        id: 'new', icon: 'add_card', done: left === 0,
-        title: left ? `Learn up to ${left} new card${left === 1 ? '' : 's'}` : 'New cards: today\'s limit reached',
+      const byLimit = input.decks.reduce((s, d) => s + Math.min(d.newLeftToday, d.total - d.studied), 0);
+      const left = t && !t.keepGoing ? Math.min(byLimit, t.newRoom) : byLimit;
+      newSeconds = left * NEW_CARD_SECONDS;
+      const task: PlanTask = {
+        id: 'new', icon: 'add_card', done: left === 0, minutes: Math.ceil(newSeconds / 60),
+        title: left ? `Learn up to ${count(left, 'new card')}` : 'New cards: today\'s limit reached',
         detail: left
           ? `Review mode introduces up to ${input.newPerDay} new cards a day in each deck and brings them back on schedule.`
           : 'Come back tomorrow for more, or raise the limit in Review mode if your pace needs it.',
         links: left ? unseen.filter(d => d.newLeftToday > 0).map(d => ({ label: d.label, path: d.path, query: { mode: 'review' } })) : [],
-      });
+      };
+      if (t && !left && byLimit) {
+        // New cards are not out of the daily limit; the card time is.
+        task.title = t.learned ? 'New cards: today\'s share learned' : 'No new cards today';
+        task.detail = t.learned ? 'That is all today\'s card time has room for. More tomorrow.' : 'Due reviews fill today\'s card time. New cards come back when there is room.';
+      } else if (t && left) {
+        task.detail = 'As many as today\'s card time has room for after your reviews. Review mode stops there.';
+      }
+      tasks.push(task);
     }
   }
 
   if (input.nextLesson && phase !== 'final') {
     const l = input.nextLesson;
     tasks.push({
-      id: 'lesson', icon: 'lan', done: false,
+      id: 'lesson', icon: 'lan', done: false, minutes: l.minutes,
       title: `${l.label}: ${l.title}`,
       detail: `The next ${l.section} lesson. Finishing its self-check marks it complete.`,
       links: [{ label: 'Open the lesson', path: `/lessons/${l.slug}` }],
@@ -223,10 +268,10 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
   }
 
   if (phase !== 'final') {
-    const benchmarks = input.exams.filter(isBenchmark);
-    const lastFull = [...input.exams].reverse().find(e => e.length === 'full');
-    const practicedToday = [...input.exams].reverse().find(e => on(e.at) && (isBenchmark(e) || e.length === 'weak'));
-    const practice: PlanTask = { id: 'practice', icon: 'assignment', done: false, title: '', detail: '', links: [] };
+    const benchmarks = input.exams.filter(countsAsScore);
+    const lastFull = benchmarks.filter(e => e.length === 'full').pop();
+    const practicedToday = [...input.exams].reverse().find(e => on(e.at) && (countsAsScore(e) || (e.length === 'weak' && !isBlankAttempt(e))));
+    const practice: PlanTask = { id: 'practice', icon: 'assignment', done: false, title: '', detail: '', links: [], minutes: 0 };
     if (practicedToday) {
       const name = { full: 'full exam', quick: 'quick set', weak: 'weak spots set' }[practicedToday.length as 'full' | 'quick' | 'weak'];
       practice.done = true;
@@ -250,36 +295,68 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
       practice.detail = 'Keep your exam skills warm and your readiness estimate current.';
       practice.links = [{ label: 'Start a quick set', path: '/exam', query: { length: 'quick' } }];
     }
+    const length = practice.links[0]?.query?.['length'] as keyof typeof EXAM_SPECS | undefined;
+    if (!practice.done && length) practice.minutes = EXAM_SPECS[length].minutes;
     tasks.push(practice);
 
     const drilled = [...input.exams].reverse().find(e => on(e.at) && e.length === 'objective');
     const next = input.untestedObjectives[0];
     if (drilled) {
       tasks.push({
-        id: 'objective', icon: 'checklist', done: true,
+        id: 'objective', icon: 'checklist', done: true, minutes: 0,
         title: drilled.objective ? `Objective ${drilled.objective} drilled today` : 'Objective drilled today',
         detail: 'Its questions now count toward your weak spots and readiness.',
         links: [{ label: 'All objectives', path: '/objectives' }],
       });
     } else if (next && benchmarks.length) {
       tasks.push({
-        id: 'objective', icon: 'checklist', done: false,
+        id: 'objective', icon: 'checklist', done: false, minutes: EXAM_SPECS.objective.minutes,
         title: `Drill objective ${next}`,
         detail: `${input.untestedObjectives.length} objective${input.untestedObjectives.length === 1 ? ' has' : 's have'} no answered questions yet. A short drill fills the gap.`,
         links: [{ label: `Drill ${next}`, path: '/exam', query: { objective: next } }, { label: 'All objectives', path: '/objectives' }],
       });
     }
   }
+  if (input.minutesPerDay) fitPractice(tasks, input.minutesPerDay, (t ? Math.max(0, cardLeft - reviewSeconds - newSeconds) : 0) / 60);
   return tasks;
+}
+
+/**
+ * Fits lessons and practice into the part of the day not kept for cards, plus any card time nothing needs today.
+ * Practice exams come first, then an objective drill, then the next lesson, which can be read in part: it reopens
+ * where you stop. What does not fit is marked for another day.
+ */
+function fitPractice(tasks: PlanTask[], minutesPerDay: number, spareCardMinutes: number) {
+  let left = minutesPerDay * (1 - CARD_SHARE) + spareCardMinutes;
+  for (const id of ['practice', 'objective', 'lesson'] as const) {
+    const task = tasks.find(x => x.id === id);
+    if (!task || task.done) continue;
+    if (task.minutes <= left) { left -= task.minutes; continue; }
+    if (id === 'lesson' && left >= MIN_LESSON_MINUTES) {
+      const part = Math.floor(left);
+      task.detail = `About ${part} of its ${task.minutes} minutes today; it reopens where you stop.`;
+      task.minutes = part;
+      left = 0;
+      continue;
+    }
+    task.later = true;
+  }
 }
 
 export function buildPlan(input: PlanInput, testedObjectives: number, totalObjectives: number): Plan {
   const daysLeft = input.examDate ? daysUntil(input.examDate, input.now) : null;
   const phase = phaseFor(daysLeft);
+  const tasks = planTasks(input, phase, daysLeft);
+  const budget = input.minutesPerDay ?? null;
   return {
     daysLeft,
     phase,
-    tasks: planTasks(input, phase, daysLeft),
+    tasks,
+    time: {
+      budget,
+      planned: tasks.filter(t => !t.later).reduce((s, t) => s + t.minutes, 0),
+      used: budget && input.cardTime ? Math.round(input.cardTime.used / 60) : 0,
+    },
     pace: phase === 'learn' ? pace(input.decks, daysLeft, input.newPerDay) : null,
     readiness: readiness(input, testedObjectives, totalObjectives),
     streak: streak(input.days, input.now),

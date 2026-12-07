@@ -25,6 +25,8 @@ export interface ExamRecord {
   knownScaled?: number;
   /** The objective an objective drill covered, such as "4.6". */
   objective?: string;
+  /** Questions answered before it was graded. Missing on attempts saved before it was recorded. */
+  answered?: number;
 }
 
 /**
@@ -32,6 +34,28 @@ export interface ExamRecord {
  * predict the real one. Drills cover one objective, networking or weak spots: their scores count as practice only.
  */
 export const isBenchmark = (e: Pick<ExamRecord, 'length'>) => e.length === 'full' || e.length === 'quick';
+
+/**
+ * An attempt graded with fewer than half its questions answered: its score says nothing about what you know.
+ * Older attempts did not record how many were answered; one with no question right at all was left blank.
+ */
+export function isBlankAttempt(e: Pick<ExamRecord, 'answered' | 'correct' | 'total'>): boolean {
+  return e.answered !== undefined ? e.answered * 2 < e.total : e.correct === 0 && e.total >= 10;
+}
+
+/** A full exam or quick set that was really taken: the only attempts whose scores count toward readiness. */
+export const countsAsScore = (e: ExamRecord) => isBenchmark(e) && !isBlankAttempt(e);
+
+/**
+ * The question records that say something about you. Attempts saved before unanswered questions were left out
+ * recorded every question; a blank one marked all of them missed. A record made only by such an attempt (seen once,
+ * at its exact time, never right) is left out, so it neither makes an objective look tested nor weak.
+ */
+export function countedQuestions(d: Pick<ProgressData, 'questions' | 'exams'>): Record<string, QuestionRecord> {
+  const blank = new Set(d.exams.filter(e => e.answered === undefined && isBlankAttempt(e)).map(e => e.at));
+  if (!blank.size) return d.questions;
+  return Object.fromEntries(Object.entries(d.questions).filter(([, q]) => !(blank.has(q.at) && q.seen === 1 && q.right === 0)));
+}
 
 /** How one practice exam question has gone over time. */
 export interface QuestionRecord {
@@ -62,6 +86,8 @@ export interface ReviewSettings {
   typeAnswers?: boolean;
   /** The recall chance reviews are timed for (0.9 if missing). See srs.ts. */
   retention?: number;
+  /** The local day you chose to keep studying cards after the day's minutes for cards were used. */
+  pastBudget?: string;
 }
 
 export const DEFAULT_NEW_PER_DAY = 20;
@@ -70,6 +96,8 @@ export const DEFAULT_NEW_PER_DAY = 20;
 export interface StudyPlan {
   /** Local date of the exam, "2026-12-15". */
   examDate?: string;
+  /** Minutes you have for study each day; the plan fits today into them. None means no limit. */
+  minutesPerDay?: number;
 }
 
 export interface LessonRecord {
@@ -166,6 +194,7 @@ function parseReview(r: unknown): ReviewSettings {
     if (typeof n === 'number' && Number.isFinite(n)) counts[kind] = n;
   }
   const out: ReviewSettings = { ...review, newToday: counts };
+  if (typeof out.pastBudget !== 'string') delete out.pastBudget;
   if (typeof out.retention !== 'number' || !Number.isFinite(out.retention)) delete out.retention;
   else out.retention = clampRetention(out.retention);
   return out;

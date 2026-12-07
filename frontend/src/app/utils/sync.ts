@@ -108,7 +108,7 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
     questions: mergeByTime(x.questions, y.questions),
     cards: mergeByTime(x.cards, y.cards),
     lessons,
-    review: { newPerDay: settings.review.newPerDay, typeAnswers: settings.review.typeAnswers, ...(settings.review.retention !== undefined ? { retention: settings.review.retention } : {}), day: x.review.day > y.review.day ? x.review.day : y.review.day, newToday: { ...counts } },
+    review: { newPerDay: settings.review.newPerDay, typeAnswers: settings.review.typeAnswers, ...(settings.review.retention !== undefined ? { retention: settings.review.retention } : {}), day: x.review.day > y.review.day ? x.review.day : y.review.day, newToday: { ...counts }, ...pastBudget(x, y) },
     plan: { ...settings.plan },
     days,
   };
@@ -119,6 +119,12 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
   if (resetAt) out.resetAt = resetAt;
   // Either copy may have been scheduled under an older exam date, or before the longest wait existed.
   return capDues(out);
+}
+
+/** The later day either device chose to keep studying cards past the day's time. */
+function pastBudget(x: ProgressData, y: ProgressData): { pastBudget?: string } {
+  const day = [x.review.pastBudget, y.review.pastBudget].filter((v): v is string => !!v).sort().pop();
+  return day ? { pastBudget: day } : {};
 }
 
 /** Combines two whole synced copies. */
