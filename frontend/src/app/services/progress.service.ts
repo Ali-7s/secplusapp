@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { CardKind, CardRecord, ExamRecord, LessonRecord, ProgressData, capDues, noNewToday, parseProgress, recordQuestion, studyPrefs } from '../utils/progress';
+import { CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, capDues, countPortDay, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs } from '../utils/progress';
 import { Rating, answerOutsideQueue, clampRetention, dayKey, schedule } from '../utils/srs';
 import { ScrollSpot, sameSpot } from '../utils/scroll-spot';
 import { mergeProgress, stableStringify } from '../utils/sync';
@@ -244,6 +244,7 @@ export class ProgressService {
     } catch { /* storage unavailable */ }
     this.update(d => {
       Object.assign(d, parseProgress(null));
+      delete d.portDays;
       // Settings are reset too, so they count as changed now and win over other devices' older choices.
       d.resetAt = d.settingsAt = Date.now();
     });
@@ -292,7 +293,7 @@ export class ProgressService {
     const today = dayKey(now);
     d.days[today] = (d.days[today] ?? 0) + amount;
     const keys = Object.keys(d.days).sort();
-    for (const k of keys.slice(0, Math.max(0, keys.length - 120))) delete d.days[k];
+    for (const k of keys.slice(0, Math.max(0, keys.length - DAYS_KEPT))) delete d.days[k];
   }
 
   /** Starts fresh new-card counts on a new day. */
@@ -308,8 +309,14 @@ export class ProgressService {
   }
 
   private update(change: (d: ProgressData) => void) {
-    const next = structuredClone(this.state());
+    const before = this.state();
+    const next = structuredClone(before);
     change(next);
+    // Every answer made here passes through this point; copies from other tabs and devices do not, so none counts twice.
+    if (next.resetAt === before.resetAt) {
+      const answers = portAnswersBetween(before, next);
+      if (Object.keys(answers).length) countPortDay(next, dayKey(Date.now()), answers);
+    }
     this.state.set(next);
     this.write(KEY, JSON.stringify(next));
     this.changes.update(n => n + 1);

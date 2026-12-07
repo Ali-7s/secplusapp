@@ -8,7 +8,7 @@
  */
 
 import { dayKey } from './srs';
-import { CARD_KINDS, CardKind, LessonRecord, ProgressData, capDues, parseProgress } from './progress';
+import { CARD_KINDS, CardKind, LessonRecord, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, parseProgress } from './progress';
 
 /** Everything that syncs. Device preferences (theme, lesson view) and an exam in progress stay on each device. */
 export interface SyncPayload {
@@ -55,7 +55,27 @@ function sinceReset(d: ProgressData, resetAt: number): ProgressData {
     cards: keep(d.cards),
     lessons: Object.fromEntries(Object.entries(d.lessons).filter(([, l]) => lessonTime(l) >= resetAt)),
     days: Object.fromEntries(Object.entries(d.days).filter(([day]) => day >= resetDay)),
+    ...(d.portDays ? { portDays: Object.fromEntries(Object.entries(d.portDays).filter(([day]) => day >= resetDay)) } : {}),
   };
+}
+
+/**
+ * Daily Ports trainer answers from two devices. Each device's count for a day only grows (an undo aside), so for each
+ * day and question type the copy with more answers is the newer one. Answers on two devices on the same day are not
+ * added up: the larger count wins, as for the study streak.
+ */
+function mergePortDays(a: Record<string, PortDay> = {}, b: Record<string, PortDay> = {}): Record<string, PortDay> {
+  const out: Record<string, PortDay> = {};
+  for (const day of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const merged: PortDay = {};
+    for (const kind of PORT_ANSWER_KINDS) {
+      const x = a[day]?.[kind], y = b[day]?.[kind];
+      const pick = !x ? y : !y ? x : y[0] + y[1] > x[0] + x[1] ? y : x;
+      if (pick) merged[kind] = [pick[0], pick[1]];
+    }
+    if (Object.keys(merged).length) out[day] = merged;
+  }
+  return out;
 }
 
 /**
@@ -92,6 +112,8 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
     plan: { ...settings.plan },
     days,
   };
+  const portDays = mergePortDays(x.portDays, y.portDays);
+  if (Object.keys(portDays).length) out.portDays = portDays;
   const settingsAt = Math.max(x.settingsAt ?? 0, y.settingsAt ?? 0);
   if (settingsAt) out.settingsAt = settingsAt;
   if (resetAt) out.resetAt = resetAt;

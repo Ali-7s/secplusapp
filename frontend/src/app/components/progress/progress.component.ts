@@ -20,7 +20,7 @@ import { MAX_LEVEL, transportCard } from '../ports/ports-trainer';
 import { adoptOldLevels, isDue, isNew, nameCard, numberCard, portLevel, trainerCards } from '../ports/port-memory';
 import { savedRuleCounts } from '../ports/rule-cards';
 import { PORTS } from '../reference/reference-data';
-import { KIND_LABELS, InsightKind, portInsights } from './port-insights';
+import { KIND_LABELS, InsightKind, WEEK_MIN, WeekTally, portInsights, weekTallies } from './port-insights';
 
 interface DeckStats { total: number; studied: number; learning: number; young: number; mature: number; due: number; last?: number }
 
@@ -225,6 +225,13 @@ export class ProgressComponent implements OnInit {
   readonly kindLabels = KIND_LABELS;
   readonly accuracy = computed(() => (['name', 'number', 'transport'] as InsightKind[]).map(kind => ({ kind, ...this.insights().byKind[kind] })));
   readonly portAnswers = computed(() => this.accuracy().reduce((n, a) => n + a.answered, 0));
+  /** The last 7 days of each question type, against the answers before them. */
+  readonly week = computed(() => weekTallies(this.progress.data().portDays, this.insights().byKind, Date.now()));
+  readonly weekMin = WEEK_MIN;
+  trendText(w: WeekTally): string {
+    const was = `${w.before}% before this week`;
+    return w.trend === 'up' ? `Up from ${was}` : w.trend === 'down' ? `Down from ${was}` : `About the same as ${was}`;
+  }
   readonly coreNext = computed(() => this.insights().studyNext.filter(a => a.core));
   readonly otherNext = computed(() => this.insights().studyNext.filter(a => !a.core));
   riskLabel(kinds: InsightKind[]): string { return kinds.length > 1 ? 'both ways' : KIND_LABELS[kinds[0]].toLowerCase(); }

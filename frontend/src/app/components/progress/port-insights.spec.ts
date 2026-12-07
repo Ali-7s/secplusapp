@@ -2,7 +2,8 @@ import { SrsCard } from '../../utils/srs';
 import { PORTS } from '../reference/reference-data';
 import { nameCard, numberCard } from '../ports/port-memory';
 import { GROUPS, transportCard } from '../ports/ports-trainer';
-import { SOLID_RECALL, portInsights } from './port-insights';
+import { SOLID_RECALL, WEEK_MIN, portInsights, weekTallies } from './port-insights';
+import { dayKey } from '../../utils/srs';
 
 const DAY = 86_400_000;
 const NOW = new Date(2026, 10, 29, 12).getTime();
@@ -97,5 +98,28 @@ describe('port insights (Today page)', () => {
       for (const n of a.port.split(/[/-]/)) expect(a.name).withContext(a.port).not.toContain(n);
       expect(a.name).not.toMatch(/\b(TCP|UDP)\b/);
     }
+  });
+
+  it('sets the last 7 days against the answers before them', () => {
+    const ago = (n: number) => dayKey(new Date(2026, 10, 29 - n, 12).getTime());
+    const portDays = {
+      [ago(0)]: { name: [9, 1] as [number, number], number: [3, 1] as [number, number] },
+      [ago(6)]: { name: [9, 1] as [number, number], transport: [5, 5] as [number, number] },
+      [ago(7)]: { name: [100, 100] as [number, number] },   // eight days ago: not this week
+    };
+    const all = { name: { right: 118, answered: 220 }, number: { right: 80, answered: 100 }, transport: { right: 30, answered: 50 } };
+    const w = weekTallies(portDays, all, NOW);
+    expect(w.name).toEqual({ right: 18, answered: 20, before: 50, trend: 'up' });
+    expect(w.number).toEqual({ right: 3, answered: 4, before: 80, trend: null });         // too few this week
+    expect(w.transport).toEqual({ right: 5, answered: 10, before: 63, trend: 'down' });
+    expect(4).toBeLessThan(WEEK_MIN);
+  });
+
+  it('calls a small change the same, and has nothing to compare with before any history', () => {
+    const portDays = { [dayKey(NOW)]: { name: [16, 4] as [number, number] } };
+    expect(weekTallies(portDays, { name: { right: 97, answered: 120 }, number: { right: 0, answered: 0 }, transport: { right: 0, answered: 0 } }, NOW).name.trend).toBe('same');
+    const fresh = weekTallies(portDays, { name: { right: 16, answered: 20 }, number: { right: 0, answered: 0 }, transport: { right: 0, answered: 0 } }, NOW);
+    expect(fresh.name).toEqual({ right: 16, answered: 20, before: null, trend: null });
+    expect(fresh.number).toEqual({ right: 0, answered: 0, before: null, trend: null });
   });
 });

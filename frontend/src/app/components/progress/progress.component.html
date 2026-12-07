@@ -242,6 +242,19 @@
           <div class="stat" [class.pass]="a.answered && rate >= 75" [class.weak]="a.answered && rate < 75">
             <span class="v">{{ a.answered ? rate + '%' : 'none' }}</span>
             <span class="l">{{ kindLabels[a.kind] }}, {{ a.right }} of {{ a.answered }} right</span>
+            @let w = week()[a.kind];
+            <span class="wk">
+              @if (!w.answered) { None this week yet }
+              @else if (w.answered < weekMin) { This week {{ w.right }} of {{ w.answered }} right }
+              @else {
+                This week <span class="nw">{{ pct(w.right, w.answered) }}% of {{ w.answered }}
+                @if (w.trend) {
+                  <span class="trend" [class]="w.trend" role="img" [attr.aria-label]="trendText(w)" [title]="trendText(w)">
+                    <mat-icon aria-hidden="true">{{ w.trend === 'up' ? 'arrow_upward' : w.trend === 'down' ? 'arrow_downward' : 'arrow_forward' }}</mat-icon>
+                  </span>
+                }</span>
+              }
+            </span>
           </div>
         }
         <div class="stat"><span class="v">{{ pi.solid }} of {{ pi.total }}</span><span class="l">ports solid {{ examAhead() ? 'for exam day' : 'right now' }}</span></div>

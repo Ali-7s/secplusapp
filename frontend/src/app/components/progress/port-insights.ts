@@ -7,7 +7,8 @@
  * stability, so a recent miss ranks high, and a port missed often long ago but answered well since drops off.
  */
 
-import { SrsCard, difficultyOf, recallNow } from '../../utils/srs';
+import { PortDay } from '../../utils/progress';
+import { SrsCard, dayKey, difficultyOf, recallNow } from '../../utils/srs';
 import { PORTS } from '../reference/reference-data';
 import { CardLookup, nameCard, numberCard } from '../ports/port-memory';
 import { GROUPS, entryOf, isCore, shortName, transportCard } from '../ports/ports-trainer';
@@ -21,6 +22,17 @@ export const KIND_LABELS: Record<InsightKind, string> = { name: 'Port to name', 
 export const SOLID_RECALL = 0.9;
 
 export interface Tally { right: number; answered: number }
+/** This week's answers of one type, and whether they beat the answers before this week. */
+export interface WeekTally extends Tally {
+  /** Percent right before this week, or null when there were too few answers to compare. */
+  before: number | null;
+  trend: 'up' | 'down' | 'same' | null;
+}
+
+/** Fewest answers that make a percentage worth comparing. */
+export const WEEK_MIN = 10;
+/** Percentage points this week must differ by to count as up or down. */
+export const TREND_POINTS = 3;
 interface Ranked {
   port: string;
   name: string;
@@ -100,3 +112,29 @@ export function portInsights(cardOf: CardLookup, at: number): PortInsights {
     }, { id: g.id, title: g.title, right: 0, answered: 0 })),
   };
 }
+
+/**
+ * The last 7 days (today included) of each question type, set against everything answered before them. `all` is the
+ * all-time count from the cards, which takes in this week too.
+ */
+export function weekTallies(portDays: Record<string, PortDay> | undefined, all: Record<InsightKind, Tally>, now: number): Record<InsightKind, WeekTally> {
+  const today = new Date(now);
+  const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - i).getTime()));
+  const pct = (t: Tally) => (t.right / t.answered) * 100;
+  return Object.fromEntries(INSIGHT_KINDS.map(kind => {
+    const week: Tally = { right: 0, answered: 0 };
+    for (const day of days) {
+      const t = portDays?.[day]?.[kind];
+      if (t) { week.right += t[0]; week.answered += t[0] + t[1]; }
+    }
+    const earlier: Tally = { right: all[kind].right - week.right, answered: all[kind].answered - week.answered };
+    const before = earlier.answered >= WEEK_MIN ? Math.round(pct(earlier)) : null;
+    let trend: WeekTally['trend'] = null;
+    if (before !== null && week.answered >= WEEK_MIN) {
+      const diff = pct(week) - pct(earlier);
+      trend = diff >= TREND_POINTS ? 'up' : diff <= -TREND_POINTS ? 'down' : 'same';
+    }
+    return [kind, { ...week, before, trend }];
+  })) as Record<InsightKind, WeekTally>;
+}
+

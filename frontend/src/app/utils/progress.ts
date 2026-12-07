@@ -97,6 +97,16 @@ export interface LessonWork {
   at: number;
 }
 
+/** The Ports trainer's question types: port to name, name to port, and TCP, UDP or both. */
+export type PortAnswerKind = 'name' | 'number' | 'transport';
+export const PORT_ANSWER_KINDS: readonly PortAnswerKind[] = ['name', 'number', 'transport'];
+/** Ports trainer answers on one day: [right, wrong] for each question type answered. */
+export type PortDay = Partial<Record<PortAnswerKind, [number, number]>>;
+/** Where the Ports trainer keeps its work, its TCP or UDP cards ("tr:22") among it. */
+export const PORTS_TRAINER_SLUG = 'ports-trainer';
+/** Days of history kept for streaks and the Ports trainer's daily answers. */
+export const DAYS_KEPT = 120;
+
 export interface ProgressData {
   version: 1;
   exams: ExamRecord[];
@@ -108,6 +118,11 @@ export interface ProgressData {
   plan: StudyPlan;
   /** How many things were studied on each local day ("2026-10-26": 41), for streaks. The last 120 days are kept. */
   days: Record<string, number>;
+  /**
+   * Ports trainer answers on each local day, by question type, so the Today page can set this week against all
+   * time. Counted from the port cards' own right and wrong counts (see portAnswersBetween). The last 120 days are kept.
+   */
+  portDays?: Record<string, PortDay>;
   /** When the exam date or new-cards-per-day setting last changed, so sync keeps the newest choice. */
   settingsAt?: number;
   /** When all progress was last reset. Sync drops anything older, so a reset reaches every device. */
@@ -132,6 +147,7 @@ export function parseProgress(raw: string | null): ProgressData {
       review: parseReview(d.review),
       plan: d.plan && typeof d.plan === 'object' ? d.plan : {},
       days: d.days && typeof d.days === 'object' ? d.days : {},
+      ...validPortDays(d.portDays),
       ...(typeof d.settingsAt === 'number' ? { settingsAt: d.settingsAt } : {}),
       ...(typeof d.resetAt === 'number' ? { resetAt: d.resetAt } : {}),
     };
@@ -275,3 +291,73 @@ export function weakQuestionIds(
     .map(q => q.id);
   return [...missed, ...more];
 }
+
+// ── Ports trainer answers per day ───────────────────────────────────────────
+
+const PORT_CARDS: [prefix: string, kind: PortAnswerKind][] = [['ref:port:', 'name'], ['ref:proto:', 'number']];
+const isPair = (v: unknown): v is [number, number] =>
+  Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0);
+
+/** Stored daily answers, with anything malformed dropped; nothing when there are none. */
+function validPortDays(v: unknown): { portDays?: Record<string, PortDay> } {
+  if (!v || typeof v !== 'object') return {};
+  const out: Record<string, PortDay> = {};
+  for (const [day, value] of Object.entries(v as Record<string, unknown>)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !value || typeof value !== 'object') continue;
+    const kinds = Object.fromEntries(PORT_ANSWER_KINDS.map(k => [k, (value as Record<string, unknown>)[k]]).filter(([, t]) => isPair(t)));
+    if (Object.keys(kinds).length) out[day] = kinds;
+  }
+  return Object.keys(out).length ? { portDays: out } : {};
+}
+
+function counts(card: unknown): { right: number; wrong: number } {
+  const c = card as { right?: unknown; wrong?: unknown } | null | undefined;
+  return { right: typeof c?.right === 'number' ? c.right : 0, wrong: typeof c?.wrong === 'number' ? c.wrong : 0 };
+}
+
+/**
+ * The Ports trainer answers made between two copies of the progress, read from the port cards' right and wrong
+ * counts, so every place that answers a port card counts (drills, Review mode, firewall tables), an undo takes its
+ * answer back, and an overruled mark moves one answer from wrong to right. One answer moves each count by at most
+ * one, so a bigger jump (a reset, old levels turned into cards) is not counted.
+ */
+export function portAnswersBetween(before: ProgressData, after: ProgressData): PortDay {
+  const out: PortDay = {};
+  const add = (kind: PortAnswerKind, was: unknown, now: unknown) => {
+    const a = counts(was), b = counts(now);
+    const right = b.right - a.right, wrong = b.wrong - a.wrong;
+    if ((!right && !wrong) || Math.abs(right) > 1 || Math.abs(wrong) > 1) return;
+    const t = (out[kind] ??= [0, 0]);
+    t[0] += right;
+    t[1] += wrong;
+  };
+  const cardKeys = new Set([...Object.keys(before.cards), ...Object.keys(after.cards)]);
+  for (const key of cardKeys) {
+    const kind = PORT_CARDS.find(([prefix]) => key.startsWith(prefix))?.[1];
+    if (kind) add(kind, before.cards[key], after.cards[key]);
+  }
+  const was = before.lessons[PORTS_TRAINER_SLUG]?.work ?? {}, now = after.lessons[PORTS_TRAINER_SLUG]?.work ?? {};
+  for (const key of new Set([...Object.keys(was), ...Object.keys(now)])) {
+    if (key.startsWith('tr:')) add('transport', was[key]?.v, now[key]?.v);
+  }
+  return out;
+}
+
+/** Adds answers to a day's counts (never below zero), keeping the last DAYS_KEPT days. */
+export function countPortDay(d: ProgressData, day: string, answers: PortDay) {
+  const days = (d.portDays ??= {});
+  const counted: PortDay = { ...days[day] };
+  for (const kind of PORT_ANSWER_KINDS) {
+    const add = answers[kind];
+    if (!add) continue;
+    const [r, w] = counted[kind] ?? [0, 0];
+    counted[kind] = [Math.max(0, r + add[0]), Math.max(0, w + add[1])];
+    if (!counted[kind]![0] && !counted[kind]![1]) delete counted[kind];
+  }
+  if (Object.keys(counted).length) days[day] = counted;
+  else delete days[day];
+  const keys = Object.keys(days).sort();
+  for (const k of keys.slice(0, Math.max(0, keys.length - DAYS_KEPT))) delete days[k];
+  if (!Object.keys(days).length) delete d.portDays;
+}
+

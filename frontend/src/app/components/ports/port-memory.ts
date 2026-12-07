@@ -17,6 +17,7 @@
  */
 
 import { ProgressService, cardKey } from '../../services/progress.service';
+import { PORTS_TRAINER_SLUG } from '../../utils/progress';
 import { Rating, ScheduleOptions, SrsCard, isDueCard, recallNow, schedule, stabilityOf } from '../../utils/srs';
 import { SpeedRating } from './answer-speed';
 import { PORTS } from '../reference/reference-data';
@@ -26,7 +27,7 @@ import { Asked, GROUPS, MAX_LEVEL, PortState, QKind, Want, entryOf, isTransportC
 export type CardLookup = (id: string) => SrsCard | undefined;
 
 /** Where the Ports trainer keeps its work, the TCP or UDP cards among it. */
-export const TRAINER_SLUG = 'ports-trainer';
+export const TRAINER_SLUG = PORTS_TRAINER_SLUG;
 
 /** Looks up a port's cards: Review cards in the Reference deck, TCP or UDP cards in the trainer's work. */
 export function trainerCards(progress: ProgressService): CardLookup {
