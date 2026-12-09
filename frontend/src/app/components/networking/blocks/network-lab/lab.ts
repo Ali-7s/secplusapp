@@ -38,6 +38,8 @@ export const SERVICES: Record<string, Service> = {
   smb: { name: 'SMB', protos: ['TCP'], port: 445 },
   sip: { name: 'SIP over TLS', protos: ['TCP'], port: 5061 },
   rtp: { name: 'SRTP', protos: ['UDP'], port: 5004 },
+  modbus: { name: 'Modbus', protos: ['TCP'], port: 502 },
+  rtsp: { name: 'RTSP', protos: ['TCP'], port: 554 },
   mqtts: { name: 'MQTT over TLS', protos: ['TCP'], port: 8883 },
   ntp: { name: 'NTP', protos: ['UDP'], port: 123 },
   dns: { name: 'DNS', protos: ['UDP', 'TCP'], port: 53 },

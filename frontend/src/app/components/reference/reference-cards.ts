@@ -88,6 +88,8 @@ export const PORT_NAMES: Record<string, string[]> = {
   '5004': ['SRTP', 'Secure RTP', 'Secure Real-time Transport Protocol', 'Secure Real-Time Protocol'],
   '5060/5061': ['SIP'],
   '5432': ['PostgreSQL', 'Postgres', 'PostgresSQL'],
+  '502': ['Modbus', 'Modbus TCP', 'Modbus/TCP'],
+  '554': ['RTSP', 'Real Time Streaming Protocol', 'Real-Time Streaming Protocol'],
   '5900': ['VNC'],
   '6514': ['Syslog over TLS', 'Syslog TLS', 'TLS syslog', 'Secure syslog', 'Syslog-TLS'],
   '8080': ['HTTP-Alt', 'HTTP alternate', 'alternate HTTP', 'HTTP proxy', 'HTTP'],

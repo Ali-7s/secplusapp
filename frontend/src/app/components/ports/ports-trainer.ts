@@ -68,6 +68,11 @@ export const GROUPS: PortGroup[] = [
     ports: ['135', '179', '5060/5061', '5004', '1883/8883', '119'],
     hooks: ['BGP is 179, Windows RPC 135.', 'SIP is 5060, or 5061 with TLS, and only sets up the call; the sound itself goes over SRTP on 5004, encrypted.', 'MQTT is 1883, or 8883 with TLS.', 'NNTP (newsgroups) is 119.'],
   },
+  {
+    id: 'extras', title: 'Extras', blurb: 'Not on most exam lists, but the factory and camera scenarios use them.',
+    ports: ['502', '554'],
+    hooks: ['Both sit in the 500s: Modbus 502 runs factory controllers, RTSP 554 streams cameras.', 'Modbus has no login at all, so only named hosts may reach it.', 'The recorder connects to the camera to pull its stream, not the other way round.'],
+  },
 ];
 
 /** Situations that need a port, without naming the protocol. */
@@ -107,6 +112,8 @@ export const SITUATIONS: Record<string, string> = {
   '3306': 'A web shop must reach its open-source MySQL-compatible database.',
   '5004': 'IP phones send the sound of every call encrypted, so nobody on the network can record it.',
   '5432': 'A reporting app must reach its PostgreSQL database, the open-source engine often just called Postgres.',
+  '502': 'A SCADA server reads pressures from the plant\'s PLCs and changes their setpoints, over an industrial protocol with no login at all.',
+  '554': 'The video recorder pulls the live stream from each IP camera.',
   '3389': 'Administrators open a Windows server\'s full graphical desktop remotely.',
   '4500': 'An IPsec VPN must cross a NAT router.',
   '5900': 'Support staff view and control a desktop with a screen-sharing protocol that is often unencrypted.',
@@ -163,6 +170,8 @@ export const PORT_HOOKS: Record<string, string> = {
   '3306': 'MySQL is 3306: databases sit in the thousands.',
   '5004': 'SRTP is 5004: the sound of the call itself, encrypted.',
   '5432': 'PostgreSQL is 5432: count down, 5, 4, 3, 2.',
+  '502': 'Modbus is 502: factory controllers, with no login at all.',
+  '554': 'RTSP is 554: the remote control for a camera\'s live stream.',
   '3389': 'RDP is 3389: "33 89", the Windows desktop.',
   '4500': 'NAT-T is 4500: IPsec wrapped up so it gets through NAT.',
   '5060/5061': 'SIP is 5060, or 5061 with TLS: one up for the locked version.',

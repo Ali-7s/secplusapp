@@ -21,13 +21,13 @@ import { SrsCard, recallNow } from '../../utils/srs';
 import { AH, BOTH, Draft, ESP, ICMP, MIXED, NO_PORT, PortScenario, Rule, TCP, UDP, build, trainerEntry } from './firewall-scenarios';
 import { GROUPS, MAX_LEVEL, isCore } from './ports-trainer';
 
-type ZoneKey = 'corp' | 'guest' | 'dmz' | 'servers' | 'mgmt' | 'devices' | 'voice' | 'iot';
+type ZoneKey = 'corp' | 'guest' | 'dmz' | 'servers' | 'mgmt' | 'devices' | 'voice' | 'iot' | 'ot';
 
 const ZONE_NAMES: Record<ZoneKey, string> = {
   corp: 'Corporate Network', guest: 'Guest Network', dmz: 'Screened Subnet', servers: 'Server Network',
-  mgmt: 'Management Network', devices: 'Network Devices', voice: 'Voice Network', iot: 'IoT Network',
+  mgmt: 'Management Network', devices: 'Network Devices', voice: 'Voice Network', iot: 'IoT Network', ot: 'OT Network',
 };
-const ZONE_ORDER: ZoneKey[] = ['corp', 'guest', 'dmz', 'servers', 'mgmt', 'devices', 'voice', 'iot'];
+const ZONE_ORDER: ZoneKey[] = ['corp', 'guest', 'dmz', 'servers', 'mgmt', 'devices', 'voice', 'iot', 'ot'];
 
 interface HostDef { name: string; zones: ZoneKey[]; icon?: NetHost['icon']; /** Stands for a whole subnet of devices. */ many?: boolean }
 
@@ -59,6 +59,8 @@ const HOSTS: Record<string, HostDef> = {
   pbx: { name: 'Call Manager', zones: ['servers'] },
   broker: { name: 'IoT Broker', zones: ['servers'] },
   news: { name: 'News Server', zones: ['servers'] },
+  scada: { name: 'SCADA Server', zones: ['servers'] },
+  nvr: { name: 'Video Recorder', zones: ['servers'] },
   console: { name: 'Management Console', zones: ['mgmt'] },
   siem: { name: 'Log Collector', zones: ['mgmt'] },
   mon: { name: 'Monitoring Server', zones: ['mgmt'] },
@@ -68,6 +70,9 @@ const HOSTS: Record<string, HostDef> = {
   router: { name: 'Edge Router', zones: ['devices'], icon: 'device' },
   phones: { name: 'IP Phones', zones: ['voice'], icon: 'phone', many: true },
   sensors: { name: 'Sensors', zones: ['iot'], icon: 'device', many: true },
+  cameras: { name: 'IP Cameras', zones: ['iot'], icon: 'camera', many: true },
+  eng: { name: 'Engineering Workstation', zones: ['mgmt'], icon: 'pc' },
+  plcs: { name: 'PLCs', zones: ['ot'], icon: 'device', many: true },
 };
 
 const OUTSIDE: Record<string, string> = {
@@ -417,6 +422,15 @@ export const FLOWS: Flow[] = [
     plain: ['Allow MQTT over TLS from {from} to {to}', '{to} must accept MQTT over TLS from {from}'],
     job: ['{from} can publish readings to {to} over an encrypted connection', '{from} can send measurements to {to} with the lightweight publish and subscribe protocol for small devices, inside TLS', 'Telemetry from {from} must reach {to} encrypted, over the messaging protocol built for IoT'],
     why: 'MQTT over TLS is TCP 8883. Both MQTT ports end in 883.' },
+  // Extras: last, so they are introduced last.
+  { id: 'modbus', set: 'extras', label: 'Modbus', port: '502', proto: TCP, from: ['scada', 'eng'], to: ['plcs'],
+    plain: ['Allow Modbus from {from} to {to}', '{to} must accept Modbus commands from {from}'],
+    job: ['{from} can read measurements from {to} and change their setpoints', '{from} can poll {to} over the old industrial protocol that has no login at all', 'Control commands from {from} must reach {to}, over the industrial protocol built without authentication'],
+    why: 'Modbus, the industrial control protocol, is TCP 502. It has no login at all, so only named hosts should reach it.' },
+  { id: 'rtsp', set: 'extras', label: 'RTSP', port: '554', proto: TCP, from: ['nvr'], to: ['cameras'],
+    plain: ['Allow RTSP from {from} to {to}', '{from} must be able to open RTSP sessions to {to}'],
+    job: ['{from} can pull the live video from {to}', '{from} can play, pause and record the streams of {to}', '{from} must be able to start the live feed of {to}, with the protocol that works like a remote control for video'],
+    why: 'RTSP, which starts and controls camera streams, is TCP 554. The recorder opens the connection to each camera.' },
 ];
 
 const flowById = new Map(FLOWS.map(f => [f.id, f]));
@@ -510,7 +524,7 @@ export const LOOKALIKES: string[][] = [
   ['ldap', 'ldaps'], ['radius', 'radius-acct'], ['radius', 'tacacs'], ['kerberos', 'ldap'],
   ['snmp', 'snmp-trap'], ['syslog', 'syslog-tls'],
   ['ike', 'natt'], ['esp', 'ah'], ['l2tp', 'pptp'], ['ovpn-udp', 'wireguard'],
-  ['mssql', 'oracle', 'mysql', 'postgres'], ['sip', 'sips'], ['sips', 'srtp'], ['mqtt', 'mqtts'],
+  ['mssql', 'oracle', 'mysql', 'postgres'], ['sip', 'sips'], ['sips', 'srtp'], ['mqtt', 'mqtts'], ['srtp', 'rtsp'],
 ];
 /** The facts a fact gets mixed up with. */
 const lookalikesOf = (fact: string) => [...new Set(LOOKALIKES.map(g => g.map(factOf)).filter(g => g.includes(fact)).flat())].filter(x => x !== fact);
@@ -678,7 +692,7 @@ export function buildTable(ref: GeneratedRef): PortScenario {
   const thirds = shuffled([10, 20, 30, 40, 50, 60, 70, 80, 90, 100], rand);
   const subnets: Record<ZoneKey, string> = {
     corp: `10.${a}.${thirds[0]}.0/24`, servers: `10.${a}.${thirds[1]}.0/24`, mgmt: `10.${a}.${thirds[2]}.0/24`,
-    devices: `10.${a}.${thirds[3]}.0/24`, voice: `10.${a}.${thirds[4]}.0/24`, iot: `10.${a}.${thirds[5]}.0/24`,
+    devices: `10.${a}.${thirds[3]}.0/24`, voice: `10.${a}.${thirds[4]}.0/24`, iot: `10.${a}.${thirds[5]}.0/24`, ot: `10.${a}.${thirds[6]}.0/24`,
     dmz: `172.16.${dmz}.0/24`, guest: `192.168.${guest}.0/24`,
   };
 

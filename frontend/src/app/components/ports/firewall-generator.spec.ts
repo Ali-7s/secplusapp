@@ -127,9 +127,11 @@ describe('firewall table generator', () => {
 
   it('stays mostly on the chosen set', () => {
     for (const g of GROUPS) {
+      // Four of its own rules, or all of them for a set with fewer (Extras has two).
+      const want = Math.min(4, new Set(FLOWS.filter(f => f.set === g.id).map(f => factOf(f.id))).size);
       for (const seed of SEEDS) {
         const own = newTable(g.id, NEW, seed).flows.filter(id => flow(id).set === g.id);
-        expect(own.length).withContext(`${g.id} ${seed}`).toBeGreaterThanOrEqual(4);
+        expect(own.length).withContext(`${g.id} ${seed}`).toBeGreaterThanOrEqual(want);
       }
     }
   });
@@ -148,7 +150,7 @@ describe('firewall table generator', () => {
         'snmp', 'snmp-trap', 'syslog', 'syslog-tls', 'ping',
         'ike', 'natt', 'esp', 'ah', 'l2tp', 'pptp', 'ovpn-udp', 'ovpn-tcp', 'wireguard',
         'mssql', 'oracle', 'mysql', 'rpc', 'bgp', 'nntp', 'sip', 'sips', 'mqtt', 'mqtts',
-        'postgres', 'srtp',
+        'postgres', 'srtp', 'modbus', 'rtsp',
       ].sort());
       expect(factOf('telnet-block')).toBe('telnet');
       expect(factOf('pptp-block')).toBe('pptp');

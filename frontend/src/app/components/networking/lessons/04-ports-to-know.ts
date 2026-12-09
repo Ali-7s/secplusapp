@@ -58,6 +58,8 @@ export const PORTS_TO_KNOW: LessonBody = {
         ['Databases', '**MS SQL** `1433`, **Oracle** `1521`, **MySQL** `3306`, **PostgreSQL** `5432`', 'Programs talking to databases. Only the servers that need them should reach these ports'],
         ['Voice', '**SIP** `5060` (and `5061` with TLS)', 'Setting up internet phone calls (VoIP)'],
         ['', '**SRTP** `5004` UDP', 'The sound of the call itself, encrypted. SIP only sets the call up'],
+        ['Extras (rarely on the exam)', '**Modbus** `502`', 'Reading and setting values on factory controllers (PLCs). No login and no encryption'],
+        ['', '**RTSP** `554`', 'A video recorder pulling the live stream from an IP camera'],
       ],
     ),
 

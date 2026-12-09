@@ -44,6 +44,8 @@ export const TRANSPORT_WHY: Record<string, string> = {
   '3306': 'Queries and their results must arrive complete and in order, over a logged-in session.',
   '5004': 'Sound must arrive on time more than complete: a slice of audio that comes late is useless, so resending it would only add delay. UDP sends each slice once, and a lost one is a tiny gap you barely hear.',
   '5432': 'A query and every row of its answer must arrive complete and in order, and the logged-in session stays open between queries.',
+  '502': 'A command that changes a running machine must arrive complete and in order, so it goes over a connection that confirms delivery.',
+  '554': 'Play, pause and stop commands must arrive complete and in order, and the session stays open while the video plays.',
   '3389': 'Your keystrokes, clicks and the session itself need reliable delivery. Newer versions can add UDP for the screen image, where a late frame is useless anyway, but the exam answer is TCP.',
   '4500': 'NAT devices rewrite ports, and IPsec\'s encrypted packets have none. Wrapping them in UDP gives them ports a NAT device can rewrite, without adding resends the tunnelled connections already handle.',
   '5060/5061': 'Call setup messages are small, so UDP is the usual choice, and SIP resends them itself if one is lost. TCP carries messages too big for one packet, and SIP over TLS, since TLS needs a reliable connection.',

@@ -341,6 +341,23 @@ export const SCENARIOS: PortScenario[] = ([
     takeaway: 'SIP is 5060, or 5061 with TLS, and the encrypted sound goes over SRTP on UDP 5004. MQTT is 1883, or 8883 with TLS.',
   },
 
+  // ── Extras ───────────────────────────────────────────────────
+  {
+    id: 'pf-extras', set: 'extras', title: 'A water plant\'s controllers and cameras', firewall: 'FW-PLANT',
+    story: 'A water treatment plant keeps its controllers and its security cameras on their own networks.',
+    zones: [
+      { name: 'OT', subnet: '10.12.1.0/24', hosts: [{ name: 'PLCs', ip: '10.12.1.0/25', icon: 'device' }, { name: 'HMI01', ip: '10.12.1.200', role: 'operator panel', icon: 'device' }] },
+      { name: 'SERVERS', subnet: '10.12.2.0/24', hosts: [{ name: 'SCADA01', ip: '10.12.2.10', role: 'SCADA server' }, { name: 'HIST01', ip: '10.12.2.20', role: 'process historian' }, { name: 'NVR01', ip: '10.12.2.30', role: 'video recorder' }] },
+      { name: 'CAMERAS', subnet: '10.12.3.0/24', hosts: [{ name: 'IP cameras', ip: '10.12.3.0/24', icon: 'camera' }] },
+    ],
+    rules: [
+      { need: 'SCADA01 can read the pump pressures from the PLCs and change their setpoints.', from: 'SCADA01', to: 'PLCs', proto: TCP, port: '502', why: 'Modbus is TCP 502. It has no login at all, so only the SCADA server may reach it.' },
+      { need: 'NVR01 can pull the live video from the IP cameras.', from: 'NVR01', to: 'IP cameras', proto: TCP, port: '554', why: 'RTSP is TCP 554. The recorder opens the connection to each camera, so the recorder is the source.' },
+      { need: 'HMI01 publishes readings to HIST01 over TLS, with the lightweight messaging protocol built for IoT.', from: 'HMI01', to: 'HIST01', proto: TCP, port: '8883', why: 'MQTT over TLS is TCP 8883.' },
+    ],
+    takeaway: 'Modbus is TCP 502 and has no login, so only named hosts reach the controllers. RTSP is TCP 554, opened by the recorder to each camera.',
+  },
+
   // ── Mixed: whole companies ───────────────────────────────────
   {
     id: 'pf-mix-office', set: MIXED, title: 'A small law office', firewall: 'FW-OFFICE',

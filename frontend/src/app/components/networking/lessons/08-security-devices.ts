@@ -160,11 +160,11 @@ export const SECURITY_DEVICES: LessonBody = {
     table(
       ['Network', 'What the pieces are, and the usual rule'],
       [
-        ['**Industrial (OT, ICS, SCADA)**', 'A **PLC** is a small rugged computer that controls a machine; an **HMI** is the operator\'s screen; a **historian** stores process data. Protocols such as Modbus have no security of their own. **Usual rule:** Isolate completely. Allow programming only from one engineering workstation, and only the data flows that are needed.'],
+        ['**Industrial (OT, ICS, SCADA)**', 'A **PLC** is a small rugged computer that controls a machine; an **HMI** is the operator\'s screen; a **historian** stores process data. Protocols such as Modbus (port 502) have no security of their own. **Usual rule:** Isolate completely. Allow programming only from one engineering workstation, and only the data flows that are needed.'],
         ['**Card payments (CDE)**', 'The **cardholder data environment**: every system that stores or handles card numbers. The **PCI DSS** standard requires it to be isolated. **Usual rule:** Only the payment application reaches the card database, and it talks only to the payment processor.'],
         ['**Medical devices**', 'Patient monitors, pumps and scanners, often running old systems that cannot be patched. **Usual rule:** Isolate, allow only their specific data flows, block internet access, and log everything.'],
         ['**Voice (VoIP)**', '**SIP** sets up calls (signaling, 5060, or 5061 with TLS). **RTP** carries the actual audio (media), on UDP 5004 by default; **SRTP** is encrypted RTP. **Usual rule:** Phones reach only the call manager, provisioning and time servers.'],
-        ['**Cameras (IoT)**', 'IP cameras stream to a **network video recorder (NVR)**. **Usual rule:** Cameras may only stream to the recorder and nothing else.'],
+        ['**Cameras (IoT)**', 'A **network video recorder (NVR)** pulls each IP camera\'s live stream (RTSP, port 554) and stores it. **Usual rule:** Only the recorder reaches the cameras, and the cameras reach nothing.'],
       ],
     ),
 

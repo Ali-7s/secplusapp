@@ -246,6 +246,13 @@ export const PORTS: PortEntry[] = [
   { port: '51820', protocol: 'WireGuard', service: 'WireGuard VPN', transport: 'UDP', status: 'secure', notes: 'Modern VPN; minimal attack surface, fast',
     role: 'A modern, lightweight VPN',
     use: 'A newer VPN with a very small codebase and a fixed set of modern ciphers, which makes it fast, simple to configure and easy to audit. It is used for both remote access and site-to-site tunnels.' },
+  // Extras: not on most Security+ port lists, but the factory and camera scenarios need them. Last, so they are met last.
+  { port: '502', protocol: 'Modbus', service: 'Modbus (industrial controllers)', transport: 'TCP', status: 'insecure', notes: 'No login and no encryption; only named hosts in the OT network may reach it',
+    role: 'Reading and setting values on industrial controllers',
+    use: 'SCADA servers, operator panels (HMIs) and engineering workstations use Modbus to read a PLC\'s measurements, such as a pump\'s pressure, and to change its setpoints. It has no logins and no encryption, so any device that can reach the port can send commands. That is why industrial networks are isolated and only named hosts may reach it.' },
+  { port: '554', protocol: 'RTSP', service: 'Real Time Streaming Protocol (camera video)', transport: 'TCP', status: 'insecure', notes: 'Unencrypted, and cameras often keep default passwords; isolate them',
+    role: 'Pulling live video from IP cameras',
+    use: 'A video recorder (NVR) or viewing app connects to each IP camera and asks for its live stream, then plays, pauses or stops it, like a remote control. Plain RTSP is unencrypted and many cameras ship with default passwords, so cameras belong on their own network that only the recorder can reach.' },
 ];
 
 export const CIPHERS: CipherEntry[] = [

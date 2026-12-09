@@ -92,4 +92,7 @@ export const CUES: Record<string, string[]> = {
   srtp: ['the sound of the call itself, encrypted', 'the voice, not the call setup', 'call audio with tamper checks'],
   mqtt: ['publish sensor readings unencrypted', 'lightweight publish and subscribe for IoT, in cleartext'],
   mqtts: ['IoT readings or telemetry, encrypted', 'publish and subscribe inside TLS'],
+  // Extras
+  modbus: ['read or change setpoints on industrial controllers', 'factory control protocol with no login'],
+  rtsp: ['pull the live video from IP cameras', 'remote control for a video stream: play, pause, stop'],
 };
