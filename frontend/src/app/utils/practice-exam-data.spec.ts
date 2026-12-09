@@ -9,6 +9,8 @@ import { EXAM_SPECS, normalizePort } from './exam-engine';
 import { LESSON_META } from '../components/networking/lessons/lesson-index';
 import { LESSON_BODIES } from '../components/networking/lessons/lessons';
 import { ChoiceQuestion, ExamDomain, ExamQuestion, isPbq } from '../models/exam.model';
+import { PORTS } from '../components/reference/reference-data';
+import { portNumbers } from '../components/ports/firewall-scenarios';
 
 describe('practice exam pool', () => {
   let pool: ExamQuestion[];
@@ -135,6 +137,19 @@ describe('practice exam pool', () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  it('only asks a firewall table for ports the Ports trainer teaches', () => {
+    // The learner studies ports in the trainer; a PBQ must never need one it has not taught (SRTP did once).
+    const taught = new Set(PORTS.flatMap(e => portNumbers(e.port)));
+    for (const q of pool) {
+      if (q.kind !== 'firewall') continue;
+      q.rows.forEach((r, i) => {
+        const port = normalizePort(r.answer['Port'] ?? '');
+        if (!/^\d+(-\d+)?$/.test(port)) return;
+        for (const n of port.split('-').map(Number)) expect(taught.has(n)).withContext(`${q.id} rule ${i + 1}: ${n}`).toBeTrue();
+      });
+    }
   });
 
   it('does not make the correct answer the longest option too often', () => {

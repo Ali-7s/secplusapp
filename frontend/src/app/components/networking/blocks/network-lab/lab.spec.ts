@@ -176,6 +176,12 @@ describe('network lab scenarios', () => {
 });
 
 describe('network lab ports', () => {
+  it('uses only services whose port the Ports trainer teaches', () => {
+    for (const [id, s] of Object.entries(SERVICES)) {
+      for (const proto of s.protos) for (const port of [s.port, s.to ?? s.port]) expect(identifyPort(proto, port)).withContext(`${id} ${proto} ${port}`).not.toBeNull();
+    }
+  });
+
   it('reads port rules and matches them by protocol and port', () => {
     expect(parsePortRule('tcp:22')).toEqual({ proto: 'TCP', port: 22 });
     expect(parsePortRule('udp:53')).toEqual({ proto: 'UDP', port: 53 });
@@ -187,7 +193,9 @@ describe('network lab ports', () => {
     expect(serviceMatches('tcp:23', 'ssh')).toBeFalse();
     expect(serviceMatches('udp:22', 'ssh')).toBeFalse();
     expect(serviceMatches('tcp:53', 'dns')).toBeTrue();
-    expect(serviceMatches('udp:20000', 'rtp')).toBeTrue();
+    expect(serviceMatches('udp:5004', 'rtp')).toBeTrue();
+    expect(serviceMatches('tcp:5004', 'rtp')).toBeFalse();
+    expect(serviceMatches('tcp:8883', 'mqtts')).toBeTrue();
     expect(serviceMatches('tcp:443', 'scan')).toBeFalse();
     expect(serviceMatches('any', 'scan')).toBeTrue();
   });

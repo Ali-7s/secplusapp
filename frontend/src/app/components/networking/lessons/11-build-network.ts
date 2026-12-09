@@ -76,7 +76,7 @@ export const BUILD_NETWORK: LessonBody = {
         ['Industrial (OT, ICS, SCADA)', 'PLCs that drive machinery, the operators\' HMI screens, and a historian of process data. Protocols such as Modbus have no security of their own.', 'Isolate it completely. Only one engineering workstation may program the controllers, and only the data flows needed cross into an OT DMZ.'],
         ['Card payments (CDE)', 'The cardholder data environment: every system that stores or handles card numbers. PCI DSS requires it to be isolated.', 'Only the payment application reaches the card store, and it talks only to the payment processor.'],
         ['Medical devices', 'Monitors, pumps and scanners, often on old systems that cannot be patched.', 'Isolate them, allow only their specific data flows, block the internet, and log everything.'],
-        ['Voice (VoIP)', 'Phones. SIP sets up calls (TCP 5060, or 5061 with TLS); RTP carries the audio on a range of UDP ports, and SRTP is RTP encrypted.', 'Phones reach only the call manager, the provisioning server and the time server; the audio flows between phones.'],
+        ['Voice (VoIP)', 'Phones. SIP sets up calls (TCP 5060, or 5061 with TLS); RTP carries the audio (UDP 5004 by default), and SRTP is RTP encrypted.', 'Phones reach only the call manager, the provisioning server and the time server; the audio flows between phones.'],
         ['Cameras (IoT)', 'IP cameras streaming to a network video recorder (NVR).', 'Cameras stream to the recorder and nothing else, never the internet.'],
       ],
       { caption: 'Special networks and their usual rule' },
