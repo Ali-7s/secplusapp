@@ -362,19 +362,25 @@ export const FLOWS: Flow[] = [
     job: ['{from} can connect to {to} with the lean modern VPN that has a small attack surface', '{from} can connect to {to} with the newest of the common VPNs, known for its tiny codebase and fast handshakes', '{from} needs the minimal modern VPN on {to} that uses fixed, up-to-date cryptography instead of negotiating it'],
     why: 'WireGuard is UDP 51820, a modern VPN with a small attack surface.' },
 
-  // ── Databases and the rest ──
-  { id: 'mssql', set: 'other', label: 'Microsoft SQL Server', port: '1433', proto: TCP, from: ['app', 'web'], to: ['db'],
+  // ── Databases ──
+  { id: 'mssql', set: 'databases', label: 'Microsoft SQL Server', port: '1433', proto: TCP, from: ['app', 'web'], to: ['db'],
     plain: ['Allow Microsoft SQL Server connections from {from} to {to}', '{from} must be able to reach {to} on the Microsoft SQL Server port'],
     job: ['{from} can query its Microsoft SQL Server database on {to}', '{from} stores its data in the Microsoft database engine on {to} and has to connect to it', '{from} needs a database connection to {to}, which runs Microsoft\'s SQL product'],
     why: 'Microsoft SQL Server is TCP 1433.' },
-  { id: 'oracle', set: 'other', label: 'Oracle Database', port: '1521', proto: TCP, from: ['app'], to: ['db'],
+  { id: 'oracle', set: 'databases', label: 'Oracle Database', port: '1521', proto: TCP, from: ['app'], to: ['db'],
     plain: ['Allow Oracle database connections from {from} to {to}', '{from} must be able to reach {to} on the Oracle listener port'],
     job: ['{from} can query its Oracle database on {to}', '{from} stores its data in the Oracle engine on {to} and has to connect to its listener', '{from} needs a database connection to {to}, which runs Oracle'],
     why: 'Oracle Database listens on TCP 1521.' },
-  { id: 'mysql', set: 'other', label: 'MySQL', port: '3306', proto: TCP, from: ['app', 'web'], to: ['db'],
+  { id: 'mysql', set: 'databases', label: 'MySQL', port: '3306', proto: TCP, from: ['app', 'web'], to: ['db'],
     plain: ['Allow MySQL connections from {from} to {to}', '{from} must be able to reach {to} on the MySQL port'],
     job: ['{from} can query its MariaDB database on {to}', '{from} stores its data in the open-source database engine on {to} that MariaDB was forked from', '{from} needs a database connection to {to}, which runs MariaDB or the engine it is compatible with'],
     why: 'MySQL and MariaDB share TCP 3306.' },
+  { id: 'postgres', set: 'databases', label: 'PostgreSQL', port: '5432', proto: TCP, from: ['app', 'web'], to: ['db'],
+    plain: ['Allow PostgreSQL connections from {from} to {to}', '{from} must be able to reach {to} on the PostgreSQL port'],
+    job: ['{from} can query its Postgres database on {to}', '{from} stores its data in the open-source engine on {to} that most people just call Postgres', '{from} needs a database connection to {to}, which runs PostgreSQL'],
+    why: 'PostgreSQL listens on TCP 5432.' },
+
+  // ── Voice, routing and the rest ──
   { id: 'rpc', set: 'other', label: 'Windows RPC', port: '135', proto: TCP, from: ['admin', 'jump'], to: ['win'],
     plain: ['Allow Windows RPC endpoint mapper connections from {from} to {to}', 'Permit the Windows RPC endpoint mapper from {from} to {to}'],
     job: ['{from} can start remote management of {to} through the Windows service that tells callers where to connect', '{from} can ask {to} which port a Windows management service is listening on, the first step of a remote procedure call', '{from} manages {to} with Windows tools that first look up where each remote procedure service lives'],
@@ -399,6 +405,10 @@ export const FLOWS: Flow[] = [
     plain: ['Allow SIP over TLS from {from} to {to}', '{to} must accept SIP over TLS from {from}'],
     job: ['{from} can set up encrypted calls through {to}', '{from} can register with {to} using call signaling protected by TLS', 'Call setup messages from {from} must reach {to} encrypted, on the secure signaling port'],
     why: 'SIP over TLS is TCP 5061, one above plain SIP. TLS needs TCP.' },
+  { id: 'srtp', set: 'other', label: 'SRTP', port: '5004', proto: UDP, from: ['phones'], to: ['pbx'],
+    plain: ['Allow SRTP from {from} to {to}', '{to} must accept SRTP from {from}'],
+    job: ['{from} can send the encrypted sound of their calls to {to}', 'The voice itself, not the call setup, must travel from {from} to {to} encrypted so nobody can record it', '{from} can stream call audio to {to} with encryption and tamper checks, on the default media port'],
+    why: 'SRTP, the encrypted call audio, is UDP 5004 by default. SIP only sets the call up; SRTP carries the sound.' },
   { id: 'mqtt', set: 'other', label: 'MQTT', port: '1883', proto: TCP, from: ['sensors'], to: ['broker'],
     plain: ['Allow unencrypted MQTT from {from} to {to}', '{to} must accept plain MQTT from {from}'],
     job: ['{from} can publish readings to {to} without encryption', '{from} can send measurements to {to} with the lightweight publish and subscribe protocol for small devices, in cleartext', 'Telemetry from {from} must reach {to} unencrypted, over the messaging protocol built for IoT'],
@@ -500,7 +510,7 @@ export const LOOKALIKES: string[][] = [
   ['ldap', 'ldaps'], ['radius', 'radius-acct'], ['radius', 'tacacs'], ['kerberos', 'ldap'],
   ['snmp', 'snmp-trap'], ['syslog', 'syslog-tls'],
   ['ike', 'natt'], ['esp', 'ah'], ['l2tp', 'pptp'], ['ovpn-udp', 'wireguard'],
-  ['mssql', 'oracle', 'mysql'], ['sip', 'sips'], ['mqtt', 'mqtts'],
+  ['mssql', 'oracle', 'mysql', 'postgres'], ['sip', 'sips'], ['sips', 'srtp'], ['mqtt', 'mqtts'],
 ];
 /** The facts a fact gets mixed up with. */
 const lookalikesOf = (fact: string) => [...new Set(LOOKALIKES.map(g => g.map(factOf)).filter(g => g.includes(fact)).flat())].filter(x => x !== fact);

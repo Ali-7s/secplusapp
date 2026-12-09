@@ -287,26 +287,39 @@ export const SCENARIOS: PortScenario[] = ([
     takeaway: 'OpenVPN is 1194, UDP preferred. WireGuard is UDP 51820. PPTP is TCP 1723 and should be gone.',
   },
 
-  // ── Databases and the rest ───────────────────────────────────
+  // ── Databases ────────────────────────────────────────────────
   {
-    id: 'pf-data', set: 'other', title: 'Databases, Windows admin and routing', firewall: 'FW-DC',
-    story: 'A data center runs three kinds of database, Windows servers, one old newsgroup server and an edge router that talks to the internet provider.',
+    id: 'pf-databases', set: 'databases', title: 'Four apps, four databases', firewall: 'FW-DATA',
+    story: 'A data center runs four kinds of database, each used by one app. Every app may reach only its own database.',
     zones: [
-      { name: 'APPS', subnet: '10.10.1.0/24', hosts: [{ name: 'HR01', ip: '10.10.1.10', role: 'HR app' }, { name: 'FIN01', ip: '10.10.1.20', role: 'finance app' }, { name: 'SHOP01', ip: '10.10.1.30', role: 'web shop' }] },
-      { name: 'DATA', subnet: '10.10.2.0/24', hosts: [{ name: 'MSSQL01', ip: '10.10.2.10', role: 'Microsoft SQL Server' }, { name: 'ORA01', ip: '10.10.2.20', role: 'Oracle database' }, { name: 'MARIA01', ip: '10.10.2.30', role: 'MariaDB database' }] },
+      { name: 'APPS', subnet: '10.10.1.0/24', hosts: [{ name: 'HR01', ip: '10.10.1.10', role: 'HR app' }, { name: 'FIN01', ip: '10.10.1.20', role: 'finance app' }, { name: 'SHOP01', ip: '10.10.1.30', role: 'web shop' }, { name: 'BI01', ip: '10.10.1.40', role: 'reporting app' }] },
+      { name: 'DATA', subnet: '10.10.2.0/24', hosts: [{ name: 'MSSQL01', ip: '10.10.2.10', role: 'Microsoft SQL Server' }, { name: 'ORA01', ip: '10.10.2.20', role: 'Oracle database' }, { name: 'MARIA01', ip: '10.10.2.30', role: 'MariaDB database' }, { name: 'PG01', ip: '10.10.2.40', role: 'PostgreSQL database' }] },
+    ],
+    rules: [
+      { need: 'HR01 can query its database on MSSQL01.', from: 'HR01', to: 'MSSQL01', proto: TCP, port: '1433', why: 'Microsoft SQL Server is TCP 1433.' },
+      { need: 'FIN01 can query its database on ORA01.', from: 'FIN01', to: 'ORA01', proto: TCP, port: '1521', why: 'Oracle Database listens on TCP 1521. Databases sit in the thousands.' },
+      { need: 'SHOP01 can query its database on MARIA01.', from: 'SHOP01', to: 'MARIA01', proto: TCP, port: '3306', why: 'MariaDB uses the same port as MySQL, TCP 3306.' },
+      { need: 'BI01 can query its Postgres database on PG01.', from: 'BI01', to: 'PG01', proto: TCP, port: '5432', why: 'PostgreSQL listens on TCP 5432: count down, 5, 4, 3, 2.' },
+    ],
+    takeaway: 'SQL Server 1433, Oracle 1521, MySQL and MariaDB 3306, PostgreSQL 5432: databases sit in the thousands.',
+  },
+
+  // ── Voice, routing and the rest ──────────────────────────────
+  {
+    id: 'pf-windows-edge', set: 'other', title: 'Windows admin, routing and an old news server', firewall: 'FW-DC',
+    story: 'A data center has Windows servers, one old newsgroup server and an edge router that talks to the internet provider.',
+    zones: [
       { name: 'WINDOWS', subnet: '10.10.3.0/24', hosts: [{ name: 'ADM02', ip: '10.10.3.5', role: 'admin PC', icon: 'pc' }, { name: 'WIN02', ip: '10.10.3.10', role: 'Windows server' }, { name: 'NEWS01', ip: '10.10.3.20', role: 'old newsgroup server' }] },
       { name: 'EDGE', subnet: '10.10.9.0/24', hosts: [{ name: 'RTR01', ip: '10.10.9.1', role: 'edge router', icon: 'device' }] },
     ],
     outside: [{ name: 'ISP-RTR', ip: '198.51.100.1', role: 'internet provider\'s router' }],
     rules: [
-      { need: 'HR01 can query its database on MSSQL01.', from: 'HR01', to: 'MSSQL01', proto: TCP, port: '1433', why: 'Microsoft SQL Server is TCP 1433.' },
-      { need: 'FIN01 can query its database on ORA01.', from: 'FIN01', to: 'ORA01', proto: TCP, port: '1521', why: 'Oracle Database listens on TCP 1521. Databases sit in the thousands.' },
-      { need: 'SHOP01 can query its database on MARIA01.', from: 'SHOP01', to: 'MARIA01', proto: TCP, port: '3306', why: 'MariaDB uses the same port as MySQL, TCP 3306.' },
       { need: 'ADM02 can manage WIN02 with Windows remote procedure calls, starting at the endpoint mapper.', from: 'ADM02', to: 'WIN02', proto: TCP, port: '135', why: 'The Windows RPC endpoint mapper is TCP 135, and it is a frequent attack surface.' },
       { need: 'RTR01 can open a routing session with the provider\'s router to exchange internet routes.', from: 'RTR01', to: 'ISP-RTR', proto: TCP, port: '179', why: 'BGP exchanges routes between networks over TCP 179.' },
       { need: 'ADM02 can read articles on NEWS01.', from: 'ADM02', to: 'NEWS01', proto: TCP, port: '119', why: 'Newsgroups are NNTP on TCP 119.' },
+      { need: 'ADM02 can ping RTR01 to check that it is up.', from: 'ADM02', to: 'RTR01', proto: ICMP, port: NO_PORT, why: 'Ping is ICMP, which has no ports, so the Port is N/A.' },
     ],
-    takeaway: 'SQL Server 1433, Oracle 1521, MySQL and MariaDB 3306, Windows RPC 135, BGP 179 and NNTP 119.',
+    takeaway: 'Windows RPC 135, BGP 179 and NNTP 119.',
   },
   {
     id: 'pf-voice-iot', set: 'other', title: 'Desk phones and factory sensors', firewall: 'FW-OT',
@@ -323,8 +336,9 @@ export const SCENARIOS: PortScenario[] = ([
       { need: 'Indoor sensors on the isolated factory network publish readings to BROKER01 without encryption.', from: 'Indoor sensors', to: 'BROKER01', proto: TCP, port: '1883', why: 'Plain MQTT, the lightweight IoT messaging protocol, is TCP 1883.' },
       { need: 'Field sensors publish readings to BROKER01 over TLS.', from: 'Field sensors', to: 'BROKER01', proto: TCP, port: '8883', why: 'MQTT over TLS is TCP 8883. Both MQTT ports end in 883.' },
       { need: 'MON02 can ping PBX01 to check that it is up.', from: 'MON02', to: 'PBX01', proto: ICMP, port: NO_PORT, why: 'Ping is ICMP, which has no ports, so the Port is N/A.' },
+      { need: 'New phones send the sound of their calls to PBX01 encrypted, on the default media port.', from: 'New phones', to: 'PBX01', proto: UDP, port: '5004', why: 'SRTP, the encrypted call audio, is UDP 5004 by default. SIP over TLS protects the call setup; SRTP protects the sound itself.' },
     ],
-    takeaway: 'SIP is 5060, or 5061 with TLS. MQTT is 1883, or 8883 with TLS.',
+    takeaway: 'SIP is 5060, or 5061 with TLS, and the encrypted sound goes over SRTP on UDP 5004. MQTT is 1883, or 8883 with TLS.',
   },
 
   // ── Mixed: whole companies ───────────────────────────────────

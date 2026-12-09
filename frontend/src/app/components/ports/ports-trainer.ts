@@ -59,9 +59,14 @@ export const GROUPS: PortGroup[] = [
     hooks: ['IPsec starts with IKE on UDP 500, and switches to 4500 (500 with a 4) to pass through NAT.', 'L2TP is 1701, PPTP 1723: the old tunnels in the 1700s.', 'OpenVPN is 1194; WireGuard is 51820.'],
   },
   {
-    id: 'other', title: 'Databases and the rest', blurb: 'Database servers, routing, Windows RPC, voice and IoT.',
-    ports: ['1433', '1521', '3306', '135', '179', '5060/5061', '1883/8883', '119'],
-    hooks: ['Databases sit in the thousands: SQL Server 1433, Oracle 1521, MySQL 3306.', 'BGP is 179, Windows RPC 135.', 'SIP is 5060, or 5061 with TLS; MQTT is 1883, or 8883 with TLS.', 'NNTP (newsgroups) is 119.'],
+    id: 'databases', title: 'Databases', blurb: 'Where applications keep their data: four database servers.',
+    ports: ['1433', '1521', '3306', '5432'],
+    hooks: ['Databases sit in the thousands: SQL Server 1433, Oracle 1521, MySQL 3306, PostgreSQL 5432.', 'PostgreSQL counts down: 5, 4, 3, 2.', 'Only the app servers that need a database should reach its port, never the internet.'],
+  },
+  {
+    id: 'other', title: 'Voice, routing and the rest', blurb: 'Windows RPC, routing, voice calls, IoT and newsgroups.',
+    ports: ['135', '179', '5060/5061', '5004', '1883/8883', '119'],
+    hooks: ['BGP is 179, Windows RPC 135.', 'SIP is 5060, or 5061 with TLS, and only sets up the call; the sound itself goes over SRTP on 5004, encrypted.', 'MQTT is 1883, or 8883 with TLS.', 'NNTP (newsgroups) is 119.'],
   },
 ];
 
@@ -100,6 +105,8 @@ export const SITUATIONS: Record<string, string> = {
   '1701': 'A VPN uses a layer 2 tunnelling protocol with no encryption of its own, so it is paired with IPsec.',
   '1723': 'An audit finds an old VPN that relies on MS-CHAPv2 and is considered broken. Which port is it on?',
   '3306': 'A web shop must reach its open-source MySQL-compatible database.',
+  '5004': 'IP phones send the sound of every call encrypted, so nobody on the network can record it.',
+  '5432': 'A reporting app must reach its PostgreSQL database, the open-source engine often just called Postgres.',
   '3389': 'Administrators open a Windows server\'s full graphical desktop remotely.',
   '4500': 'An IPsec VPN must cross a NAT router.',
   '5900': 'Support staff view and control a desktop with a screen-sharing protocol that is often unencrypted.',
@@ -154,6 +161,8 @@ export const PORT_HOOKS: Record<string, string> = {
   '1812/1813': 'RADIUS is 1812 for logins and 1813 for accounting.',
   '1883/8883': 'MQTT is 1883, or 8883 with TLS: the 1 becomes an 8.',
   '3306': 'MySQL is 3306: databases sit in the thousands.',
+  '5004': 'SRTP is 5004: the sound of the call itself, encrypted.',
+  '5432': 'PostgreSQL is 5432: count down, 5, 4, 3, 2.',
   '3389': 'RDP is 3389: "33 89", the Windows desktop.',
   '4500': 'NAT-T is 4500: IPsec wrapped up so it gets through NAT.',
   '5060/5061': 'SIP is 5060, or 5061 with TLS: one up for the locked version.',

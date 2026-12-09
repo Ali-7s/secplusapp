@@ -222,9 +222,15 @@ export const PORTS: PortEntry[] = [
   { port: '4500', protocol: 'NAT-T', service: 'IPSec NAT Traversal', transport: 'UDP', status: 'secure', notes: 'Used when IPSec passes through NAT',
     role: 'Getting IPsec through a NAT router',
     use: 'ESP packets have no port numbers, so a home or hotel router doing NAT cannot keep track of them. NAT traversal wraps them in an extra header on port 4500 so they get through. A remote worker\'s IPsec VPN usually starts with IKE and moves to 4500.' },
+  { port: '5004', protocol: 'SRTP', service: 'Secure Real-time Transport Protocol (VoIP audio and video)', transport: 'UDP', status: 'secure', notes: 'Encrypted call media; plain RTP can be recorded',
+    role: 'The encrypted audio and video of calls',
+    use: 'Once SIP has set up a call, the phones send the sound (and video) itself as a stream of RTP packets. SRTP is RTP with encryption and tamper checks added, so nobody on the path can listen in or replay the call. 5004 is the default; phone systems often use a whole range of ports instead, such as 16384 to 32767, set in their configuration.' },
   { port: '5060/5061', protocol: 'SIP', service: 'Session Initiation Protocol (VoIP)', transport: 'UDP/TCP', status: 'neutral', notes: '5061 is TLS; VoIP signaling',
     role: 'Setting up voice calls',
-    use: 'A desk phone or softphone registers with the phone system, then sets up, rings and ends calls. SIP is only the signaling: the audio itself travels separately as RTP. 5060 is unencrypted and 5061 is SIP inside TLS.' },
+    use: 'A desk phone or softphone registers with the phone system, then sets up, rings and ends calls. SIP is only the signaling: the audio itself travels separately as RTP, or SRTP when it is encrypted. 5060 is unencrypted and 5061 is SIP inside TLS.' },
+  { port: '5432', protocol: 'PostgreSQL', service: 'PostgreSQL Database', transport: 'TCP', status: 'neutral', notes: 'Restrict access; never expose to the internet',
+    role: 'Queries to a PostgreSQL database',
+    use: 'An application sends its queries to a PostgreSQL server, the open-source database often just called Postgres, on this port. It is also the database cloud providers most often offer ready-made. Like every database port, only the app servers that need it should reach it.' },
   { port: '5900', protocol: 'VNC', service: 'Virtual Network Computing', transport: 'TCP', status: 'insecure', notes: 'Often cleartext; use only over VPN or SSH tunnel',
     role: 'Screen sharing on any operating system',
     use: 'Seeing and controlling another computer\'s screen, whatever system it runs. Help desks and lab machines use it. Many versions have weak encryption or none, so it should only run through a VPN or an SSH tunnel.' },
@@ -490,6 +496,12 @@ export const REPLACEMENTS: Array<{
     from: { name: 'SNMPv1 / SNMPv2c', port: 'UDP 161/162', why: 'Community strings sent in cleartext; "public" is default' },
     to:   { name: 'SNMPv3', port: 'UDP 161/162', why: 'Adds authentication (SHA) + encryption (AES); per-user security' },
     reason: 'SNMP community strings are essentially cleartext passwords. SNMPv3 is the only version that provides real authentication and encryption.'
+  },
+  {
+    category: 'Voice',
+    from: { name: 'RTP', port: 'UDP 5004', why: 'Call audio and video in cleartext; anyone on the path can record calls' },
+    to:   { name: 'SRTP', port: 'UDP 5004', why: 'Encrypts the media and adds tamper and replay protection' },
+    reason: 'SIP only sets up the call; the sound travels as RTP. SRTP protects the sound itself, so pair it with SIP over TLS (5061) to protect the call setup too.'
   },
   {
     category: 'Remote Desktop',

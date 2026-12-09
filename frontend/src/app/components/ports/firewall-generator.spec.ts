@@ -148,6 +148,7 @@ describe('firewall table generator', () => {
         'snmp', 'snmp-trap', 'syslog', 'syslog-tls', 'ping',
         'ike', 'natt', 'esp', 'ah', 'l2tp', 'pptp', 'ovpn-udp', 'ovpn-tcp', 'wireguard',
         'mssql', 'oracle', 'mysql', 'rpc', 'bgp', 'nntp', 'sip', 'sips', 'mqtt', 'mqtts',
+        'postgres', 'srtp',
       ].sort());
       expect(factOf('telnet-block')).toBe('telnet');
       expect(factOf('pptp-block')).toBe('pptp');
@@ -182,10 +183,10 @@ describe('firewall table generator', () => {
       let memory: RuleMemory = {};
       const met: string[] = [];
       for (let i = 0; i < 40 && met.length < FACTS.length; i++) {
-        for (const fact of factsOf(MIXED, { ...NEW, memory }, 500 + i)) {
-          if (!memory[fact]) met.push(fact);
-          memory = { ...memory, [fact]: learned(60, 1) };
-        }
+        // A table's rows are shuffled, so the rules one table introduces count in the order they were picked.
+        const facts = [...new Set(factsOf(MIXED, { ...NEW, memory }, 500 + i))];
+        met.push(...facts.filter(f => !memory[f]).sort((a, b) => FACTS.indexOf(a) - FACTS.indexOf(b)));
+        for (const fact of facts) memory = { ...memory, [fact]: learned(60, 1) };
       }
       const firstExtra = met.findIndex(f => !isCoreFact(f));
       expect(firstExtra).toBe(FACTS.filter(isCoreFact).length);

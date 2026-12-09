@@ -55,8 +55,9 @@ export const PORTS_TO_KNOW: LessonBody = {
         ['VPN and tunnels', '**IKE** `500` UDP and **NAT-T** `4500` UDP', 'Setting up IPsec VPN tunnels; 4500 lets them work through home routers (lesson 8)'],
         ['', '**L2TP** `1701` UDP and **PPTP** `1723`', 'Older VPN types. L2TP needs IPsec added for encryption. PPTP is broken: do not use it'],
         ['', '**OpenVPN** `1194` and **WireGuard** `51820` UDP', 'Modern VPN software (these are their default ports)'],
-        ['Databases', '**MS SQL** `1433`, **Oracle** `1521`, **MySQL** `3306`', 'Programs talking to databases. Only the servers that need them should reach these ports'],
+        ['Databases', '**MS SQL** `1433`, **Oracle** `1521`, **MySQL** `3306`, **PostgreSQL** `5432`', 'Programs talking to databases. Only the servers that need them should reach these ports'],
         ['Voice', '**SIP** `5060` (and `5061` with TLS)', 'Setting up internet phone calls (VoIP)'],
+        ['', '**SRTP** `5004` UDP', 'The sound of the call itself, encrypted. SIP only sets the call up'],
       ],
     ),
 
@@ -74,6 +75,7 @@ export const PORTS_TO_KNOW: LessonBody = {
         ['LDAP `389`', 'LDAPS `636`', 'Directory lookups wrapped in TLS'],
         ['SNMP v1 and v2c `161`', 'SNMP v3 `161`', 'Adds real logins and encryption. The old versions use a shared password called a "community string", sent in plaintext'],
         ['Syslog `514`', 'Syslog over TLS `6514`', 'Encrypted, reliable log delivery'],
+        ['RTP `5004` (call audio)', 'SRTP `5004`', 'The same stream of sound, encrypted and checked for tampering'],
         ['TFTP `69`', 'SFTP or SCP', 'TFTP has no login and no encryption at all'],
       ],
     ),

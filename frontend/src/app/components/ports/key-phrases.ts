@@ -78,15 +78,18 @@ export const CUES: Record<string, string[]> = {
   'ovpn-udp': ['open-source TLS-based VPN, default faster setup', 'its preferred, connectionless transport'],
   'ovpn-tcp': ['open-source VPN\'s fallback when its preferred transport is blocked', 'slower, connection-based mode for strict networks'],
   wireguard: ['lean modern VPN with a small attack surface', 'tiny codebase, fast handshakes', 'fixed, up-to-date cryptography'],
-  // Databases and the rest
+  // Databases
   mssql: ['Microsoft\'s SQL database engine'],
   oracle: ['Oracle database, connecting to its listener'],
   mysql: ['MariaDB, or the open-source engine it was forked from'],
+  postgres: ['the open-source engine most people just call Postgres'],
+  // Voice, routing and the rest
   rpc: ['Windows service that tells callers where to connect', 'look up which port a Windows management service is on'],
   bgp: ['exchange internet routes', 'peer and announce which networks it can reach', 'path information shared between providers'],
   nntp: ['newsgroup articles', 'Usenet discussion groups'],
   sip: ['call signalling, unencrypted, on either transport', 'set up and end calls in cleartext'],
   sips: ['encrypted call setup', 'call signalling protected by TLS'],
+  srtp: ['the sound of the call itself, encrypted', 'the voice, not the call setup', 'call audio with tamper checks'],
   mqtt: ['publish sensor readings unencrypted', 'lightweight publish and subscribe for IoT, in cleartext'],
   mqtts: ['IoT readings or telemetry, encrypted', 'publish and subscribe inside TLS'],
 };
