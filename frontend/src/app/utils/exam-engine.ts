@@ -13,7 +13,7 @@ export interface ExamSpec {
   networking?: boolean;
 }
 
-/** How each exam is assembled: a few PBQs spread through it, and multiple choice following the SY0-701 domain weights. */
+/** How each exam is assembled. PBQs come first, as on the real exam; the rest follows the SY0-701 domain weights. */
 export const EXAM_SPECS = {
   full: { label: 'Full exam', minutes: 90, pbqs: 5, perDomain: { 1: 10, 2: 19, 3: 15, 4: 24, 5: 17 } },
   quick: { label: 'Quick set', minutes: 35, pbqs: 2, perDomain: { 1: 3, 2: 6, 3: 5, 4: 8, 5: 6 } },
@@ -115,22 +115,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export type SeenCounts = Record<string, number>;
 
 /**
- * Places the PBQs among the other questions: the exam is cut into equal stretches, one per PBQ, and each PBQ lands at a
- * random point in its stretch, never on the stretch's last question, so no two come back to back when there is room.
- */
-function spreadPbqs<T>(pbqs: T[], others: T[], rand: () => number): T[] {
-  const total = pbqs.length + others.length;
-  const at = new Set(pbqs.map((_, k) => {
-    const start = Math.floor((k * total) / pbqs.length);
-    const size = Math.floor(((k + 1) * total) / pbqs.length) - start;
-    return start + Math.floor(rand() * Math.max(1, size - 1));
-  }));
-  let p = 0, o = 0;
-  return range(total).map(i => (at.has(i) ? pbqs[p++] : others[o++]));
-}
-
-/**
- * Draws an exam from the pool: PBQs spread through it, and multiple choice by domain weight in random order.
+ * Draws an exam from the pool: PBQs first, then multiple choice spread by domain weight in random order.
  * Questions seen in fewer past attempts are drawn first, so repeats only start once the pool runs dry.
  */
 export function buildExam(pool: readonly ExamQuestion[], length: ExamLength, seed: number, seen: SeenCounts = {}): ExamItem[] {
@@ -156,7 +141,7 @@ export function buildExam(pool: readonly ExamQuestion[], length: ExamLength, see
   } else {
     choices.push(...freshFirst(pool.filter(q => !isPbq(q))).slice(0, spec.choices));
   }
-  return spreadPbqs(pbqs, shuffled(choices, rand), rand).map(q => {
+  return [...pbqs, ...shuffled(choices, rand)].map(q => {
     const item: ExamItem = { id: q.id };
     if (q.kind === 'single' || q.kind === 'multi') item.optionOrder = shuffled(range(q.options.length), rand);
     if (q.kind === 'logs') item.optionOrder = shuffled(range(q.attacks.length), rand);

@@ -1,4 +1,4 @@
-import { ChoiceQuestion, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OrderQuestion, isPbq } from '../models/exam.model';
+import { ChoiceQuestion, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OrderQuestion } from '../models/exam.model';
 import { EXAM_SPECS, PASSING_SCALED, buildExam, examSize, gradeExam, gradeQuestion, isAnswered, matchSegments, normalizePort, scaledScore } from './exam-engine';
 
 const why = 'because this explanation is long enough';
@@ -46,7 +46,7 @@ function pool(): ExamQuestion[] {
 }
 
 describe('exam engine', () => {
-  it('builds a full exam with its PBQs and the domain weights', () => {
+  it('builds a full exam with PBQs first and the domain weights after', () => {
     const p = pool();
     const items = buildExam(p, 'full', 42);
     const spec = EXAM_SPECS.full;
@@ -54,35 +54,13 @@ describe('exam engine', () => {
     const total = spec.pbqs + Object.values(spec.perDomain).reduce((s, n) => s + n, 0);
     expect(items.length).toBe(total);
     expect(new Set(items.map(i => i.id)).size).toBe(total);
-    const questions = items.map(i => byId.get(i.id)!);
-    expect(questions.filter(isPbq).length).toBe(spec.pbqs);
+    const kinds = items.map(i => byId.get(i.id)!.kind);
+    expect(kinds.slice(0, spec.pbqs).every(k => k === 'firewall' || k === 'match' || k === 'order')).toBeTrue();
+    expect(kinds.slice(spec.pbqs).every(k => k === 'single' || k === 'multi')).toBeTrue();
     for (const d of [1, 2, 3, 4, 5] as const) {
-      const n = questions.filter(q => !isPbq(q) && q.domain === d).length;
+      const n = items.slice(spec.pbqs).filter(i => byId.get(i.id)!.domain === d).length;
       expect(n).withContext(`domain ${d}`).toBe(spec.perDomain[d]);
     }
-  });
-
-  it('spreads the PBQs through the exam, one in each stretch, never two in a row', () => {
-    const p = pool();
-    const byId = new Map(p.map(q => [q.id, q]));
-    const starts = new Set<number>();
-    for (const length of ['full', 'quick'] as const) {
-      const spec = EXAM_SPECS[length];
-      for (let seed = 1; seed <= 200; seed++) {
-        const items = buildExam(p, length, seed);
-        const at = items.map((it, i) => (isPbq(byId.get(it.id)!) ? i : -1)).filter(i => i >= 0);
-        expect(at.length).withContext(`${length} ${seed}`).toBe(spec.pbqs);
-        at.forEach((i, k) => {
-          // The k-th PBQ sits in the k-th equal stretch of the exam.
-          expect(i).withContext(`${length} ${seed}`).toBeGreaterThanOrEqual(Math.floor((k * items.length) / spec.pbqs));
-          expect(i).withContext(`${length} ${seed}`).toBeLessThan(Math.floor(((k + 1) * items.length) / spec.pbqs));
-          if (k) expect(i - at[k - 1]).withContext(`${length} ${seed}`).toBeGreaterThan(1);
-        });
-        if (length === 'full') starts.add(at[0]);
-      }
-    }
-    // Where the first one lands changes from exam to exam.
-    expect(starts.size).toBeGreaterThan(5);
   });
 
   it('rebuilds the same exam from the same seed and a different one from another seed', () => {
@@ -99,8 +77,7 @@ describe('exam engine', () => {
     const items = buildExam(p, 'network', 3);
     expect(items.length).toBe(examSize('network'));
     expect(items.every(i => i.id.startsWith('net-'))).toBeTrue();
-    const ids = items.map(i => i.id);
-    expect(ids.filter(id => id === 'net-fw' || id === 'net-match').sort()).toEqual(['net-fw', 'net-match']);
+    expect(items.slice(0, EXAM_SPECS.network.pbqs).map(i => i.id).sort()).toEqual(['net-fw', 'net-match']);
   });
 
   it('draws questions seen in fewer past attempts first', () => {
@@ -109,8 +86,7 @@ describe('exam engine', () => {
     const seen = Object.fromEntries(first.map(i => [i.id, 1]));
     const second = buildExam(p, 'quick', 12, seen);
     // The pool has 30 per domain, so a second quick set can be made entirely of unseen questions.
-    const byId = new Map(p.map(q => [q.id, q]));
-    expect(second.filter(i => !isPbq(byId.get(i.id)!)).some(i => seen[i.id])).toBeFalse();
+    expect(second.slice(EXAM_SPECS.quick.pbqs).some(i => seen[i.id])).toBeFalse();
     expect(second.length).toBe(examSize('quick'));
   });
 
@@ -118,7 +94,7 @@ describe('exam engine', () => {
     const p = pool().filter(q => !q.id.startsWith('fw'));
     p.push({ ...firewall, id: 'fw-only' }, { ...match, id: 'm2' }, { ...match, id: 'm3' }, { ...order, id: 'o2' });
     for (let seed = 0; seed < 100; seed++) {
-      expect(buildExam(p, 'quick', seed).some(i => i.id === 'fw-only')).toBeTrue();
+      expect(buildExam(p, 'quick', seed).slice(0, EXAM_SPECS.quick.pbqs).some(i => i.id === 'fw-only')).toBeTrue();
     }
   });
 
@@ -126,7 +102,7 @@ describe('exam engine', () => {
     const p = [...pool(), ...Array.from({ length: 20 }, (_, i) => ({ ...match, id: `m-many-${i}` }))];
     const byId = new Map(p.map(q => [q.id, q]));
     for (let seed = 0; seed < 100; seed++) {
-      const kinds = buildExam(p, 'full', seed).map(i => byId.get(i.id)!.kind);
+      const kinds = buildExam(p, 'full', seed).slice(0, EXAM_SPECS.full.pbqs).map(i => byId.get(i.id)!.kind);
       expect(kinds).withContext(`seed ${seed}`).toContain('order');
       expect(kinds).withContext(`seed ${seed}`).toContain('firewall');
     }
