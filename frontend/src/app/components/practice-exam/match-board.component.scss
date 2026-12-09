@@ -7,10 +7,13 @@
 .mrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center;
   padding: 10px 12px; border-radius: var(--r-sm); background: var(--c-surface-2); border: 1px solid var(--c-border);
   .mlabel { color: var(--c-text); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; } }
+.mrow.guessable { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.mrow.guess { background: var(--c-warning-light); border-color: var(--c-warning); }
 .match.code .mrow { grid-template-columns: 1fr; gap: 8px;
   .mlabel { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13px;
     padding: 8px 10px; border-radius: 6px; background: var(--c-surface-3); }
-  select, .slot { max-width: 420px; } }
+  select, .slot { max-width: 420px; }
+  &.guessable { grid-template-columns: minmax(0, 1fr) auto; .mlabel { grid-column: 1 / -1; } } }
 
 select { width: 100%; padding: 8px; border-radius: 6px; font: inherit; font-size: 13px;
   border: 1px solid var(--c-border-dark); background: var(--c-surface); color: var(--c-text);
@@ -47,5 +50,8 @@ select { width: 100%; padding: 8px; border-radius: 6px; font: inherit; font-size
 
 @media (max-width: 600px) {
   .mrow { grid-template-columns: 1fr; gap: 6px; }
+  // The toggle sits beside the label, and the answer gets the full width below.
+  .mrow.guessable { grid-template-columns: minmax(0, 1fr) auto; .mlabel { grid-column: 1; grid-row: 1; } .mguess { grid-column: 2; grid-row: 1; }
+    .slot, select { grid-column: 1 / -1; } }
   select { font-size: 16px; } // below 16px, phones zoom the page on focus
 }

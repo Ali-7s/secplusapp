@@ -3,6 +3,7 @@ import { CdkDragEnd, CdkDragMove, CdkDragStart, DragDropModule } from '@angular/
 import { MatIconModule } from '@angular/material/icon';
 import { MatchQuestion } from '../../models/exam.model';
 import { MatchSegment, matchSegments } from '../../utils/exam-engine';
+import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
 
 const SCROLL_EDGE_TOP = 110;
 const SCROLL_EDGE_BOTTOM = 70;
@@ -16,7 +17,7 @@ const SCROLL_SPEED = 10;
 @Component({
   selector: 'app-match-board',
   standalone: true,
-  imports: [DragDropModule, MatIconModule],
+  imports: [DragDropModule, MatIconModule, GuessToggleComponent],
   templateUrl: './match-board.component.html',
   styleUrl: './match-board.component.scss',
 })
@@ -27,7 +28,12 @@ export class MatchBoardComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) question!: MatchQuestion;
   @Input() picks: readonly (string | null | undefined)[] = [];
   @Input() disabled = false;
+  /** Each prompt gets its own "I'm guessing" toggle. */
+  @Input() guessable = false;
+  /** Prompts marked as guesses. */
+  @Input() guessed: readonly number[] = [];
   @Output() picked = new EventEmitter<{ index: number; value: string }>();
+  @Output() guessToggled = new EventEmitter<number>();
 
   segments: MatchSegment[] = [];
   /** The answer tapped and waiting for a slot. */
@@ -52,6 +58,7 @@ export class MatchBoardComponent implements OnChanges, OnDestroy {
   ngOnDestroy() { cancelAnimationFrame(this.frame); }
 
   isUsed(seg: MatchSegment, option: string) { return seg.prompts.some(i => this.picks[i] === option); }
+  isGuessed(i: number) { return this.guessed.includes(i); }
   isSelected(s: number, option: string) { return this.selected?.seg === s && this.selected.value === option; }
   showsGroup(i: number) {
     const p = this.question.prompts;

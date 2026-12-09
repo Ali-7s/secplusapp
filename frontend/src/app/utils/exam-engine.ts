@@ -300,6 +300,37 @@ function gradeLogs(q: LogQuestion, a: ExamAnswer | undefined, answered: boolean)
   return finish(q.id, (lineScore + (attackOk ? 1 : 0)) / 2, [...lines, attack], answered);
 }
 
+/**
+ * Parts of a question that can each be marked "I'm guessing": the options picked in a multiple choice question (by
+ * option index), and otherwise the parts of its grade (GradedQuestion.parts): firewall rows, matching prompts, and log
+ * lines with the attack type after them. An ordering PBQ has none: its order is one answer.
+ */
+export const hasGuessParts = (q: ExamQuestion) => q.kind === 'multi' || q.kind === 'firewall' || q.kind === 'match' || q.kind === 'logs';
+
+/**
+ * An answer with the right guesses taken out, so they grade as blank. Wrong guesses stay: a wrong extra pick or a
+ * normal log line selected costs points, and taking it out would score the answer without guesses above the answer.
+ */
+export function withoutGuesses(q: ExamQuestion, a: ExamAnswer | undefined, parts: readonly number[]): ExamAnswer | undefined {
+  if (!a || !parts.length) return a;
+  const g = new Set(parts);
+  switch (q.kind) {
+    case 'single':
+    case 'multi': return { ...a, choices: (a.choices ?? []).filter(i => !g.has(i) || !q.options[i]?.correct) };
+    case 'firewall': return { ...a, cells: (a.cells ?? []).map((row, r) => (g.has(r) ? {} : row)) };
+    case 'match': return { ...a, picks: (a.picks ?? []).map((p, i) => (g.has(i) ? '' : p)) };
+    case 'logs': return { ...a, lines: (a.lines ?? []).filter(i => !g.has(i) || !q.lines[i]?.malicious), choices: g.has(q.lines.length) ? [] : a.choices };
+    default: return a;
+  }
+}
+
+/** How many parts marked as guesses were right. A multiple choice question is all or nothing, so it counts once. */
+export function luckyParts(q: ExamQuestion, g: GradedQuestion, parts: readonly number[]): number {
+  if (!parts.length) return 0;
+  if (q.kind === 'single' || q.kind === 'multi') return g.correct ? 1 : 0;
+  return parts.filter(k => g.parts[k]?.ok).length;
+}
+
 function finish(id: string, fraction: number, parts: GradedPart[], answered: boolean): GradedQuestion {
   const earned = Math.round(fraction * PBQ_POINTS * 100) / 100;
   return { id, earned, max: PBQ_POINTS, correct: fraction === 1, answered, parts };

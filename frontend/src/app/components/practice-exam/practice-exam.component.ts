@@ -19,7 +19,8 @@ import {
 } from '../../models/exam.model';
 import {
   EXAM_SPECS, ExamAnswer, ExamGrade, ExamItem, ExamLength, GradedQuestion, PASSING_SCALED,
-  SeenCounts, buildExam, examSize, correctIndexes, gradeExam, gradeQuestion, isAnswered, isStarted, isTypedColumn,
+  SeenCounts, buildExam, examSize, correctIndexes, gradeExam, gradeQuestion, hasGuessParts, isAnswered, isStarted, isTypedColumn, luckyParts,
+  withoutGuesses,
 } from '../../utils/exam-engine';
 
 export type ExamMode = 'exam' | 'study';
@@ -38,6 +39,8 @@ interface SavedAttempt {
   objective?: string;
   /** Questions marked "I'm guessing". Older saves lack it. */
   guessed?: string[];
+  /** Parts of questions marked "I'm guessing" (see hasGuessParts), by question id. Older saves lack it. */
+  guessedParts?: Record<string, number[]>;
   checked: string[];
   index: number;
   deadline: number | null;
@@ -86,6 +89,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   flagged = new Set<string>();
   /** Questions marked "I'm guessing": a right answer still scores, but is remembered as not known yet. */
   guessed = new Set<string>();
+  /** Parts marked "I'm guessing" in a question with several (a rule, a prompt, a pick), by question id. */
+  guessedParts: Record<string, number[]> = {};
   /** Study mode: questions whose answer has been checked (and is now locked). */
   checked = new Set<string>();
   index = 0;
@@ -207,7 +212,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       length: this.length, mode: this.mode, seed,
       items: buildExam(this.length === 'weak' ? this.weakPool : this.length === 'objective' ? this.objectivePool : this.pool, this.length, seed, this.seen),
       objective: this.length === 'objective' ? this.focusObjective ?? undefined : undefined,
-      answers: {}, flagged: [], guessed: [], checked: [],
+      answers: {}, flagged: [], guessed: [], guessedParts: {}, checked: [],
       index: 0, deadline: this.mode === 'exam' ? Date.now() + this.specs[this.length].minutes * 60_000 : null,
     });
   }
@@ -230,6 +235,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.flagged = new Set(a.flagged);
     this.drillObjective = a.objective;
     this.guessed = new Set(a.guessed ?? []);
+    this.guessedParts = { ...(a.guessedParts ?? {}) };
     this.checked = new Set(a.checked);
     this.index = Math.min(a.index, this.items.length - 1);
     this.deadline = a.deadline;
@@ -252,7 +258,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     if (this.state !== 'running') return;
     const attempt: SavedAttempt = {
       length: this.length, mode: this.mode, seed: this.seed, items: this.items, answers: this.answers, flagged: [...this.flagged],
-      objective: this.drillObjective, guessed: [...this.guessed], checked: [...this.checked], index: this.index, deadline: this.deadline,
+      objective: this.drillObjective, guessed: [...this.guessed], guessedParts: this.guessedParts, checked: [...this.checked], index: this.index, deadline: this.deadline,
     };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt)); } catch { /* storage unavailable */ }
   }
@@ -296,6 +302,33 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.save();
   }
 
+  /** Part toggles show while the whole question is not marked as a guess, which already covers every part. */
+  showsPartGuess(q: ExamQuestion): boolean { return hasGuessParts(q) && !this.guessed.has(q.id); }
+  partGuessed(id: string, part: number): boolean { return !this.guessed.has(id) && (this.guessedParts[id]?.includes(part) ?? false); }
+  partsGuessed(id: string): number[] { return this.guessed.has(id) ? NO_LINES : this.guessedParts[id] ?? NO_LINES; }
+
+  togglePartGuess(id: string, part: number) {
+    if (this.locked(id)) return;
+    this.setPartGuess(id, part, !this.partGuessed(id, part));
+    this.save();
+  }
+
+  private setPartGuess(id: string, part: number, on: boolean) {
+    const parts = new Set(this.guessedParts[id] ?? []);
+    on ? parts.add(part) : parts.delete(part);
+    if (parts.size) this.guessedParts = { ...this.guessedParts, [id]: [...parts].sort((x, y) => x - y) };
+    else { const { [id]: _, ...rest } = this.guessedParts; this.guessedParts = rest; }
+  }
+
+  /** Marked as a guess, whole or in part. */
+  isGuessed(id: string): boolean { return this.guessed.has(id) || !!this.guessedParts[id]?.length; }
+  get guessedCount(): number { return this.items.filter(it => this.isGuessed(it.id)).length; }
+
+  /** A guess that was right: the whole question marked and some of it right, or a marked part that was right. */
+  luckyGuess(q: ExamQuestion, g: GradedQuestion): boolean {
+    return this.guessed.has(q.id) ? g.earned > 0 : luckyParts(q, g, this.partsGuessed(q.id)) > 0;
+  }
+
   get answeredCount(): number {
     return this.items.filter(it => isAnswered(this.question(it), this.answers[it.id])).length;
   }
@@ -331,7 +364,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     if (q.kind === 'single') a.choices = [option];
     else {
       const set = new Set(a.choices ?? []);
-      set.has(option) ? set.delete(option) : set.add(option);
+      if (set.has(option)) { set.delete(option); this.setPartGuess(q.id, option, false); }
+      else set.add(option);
       a.choices = [...set];
     }
     this.save();
@@ -360,7 +394,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     if (this.locked(id)) return;
     const a = this.answerFor(id);
     const lines = new Set(a.lines ?? []);
-    lines.has(i) ? lines.delete(i) : lines.add(i);
+    if (lines.has(i)) { lines.delete(i); this.setPartGuess(id, i, false); }
+    else lines.add(i);
     a.lines = [...lines].sort((x, y) => x - y);
     this.save();
   }
@@ -425,7 +460,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       // A right answer marked as a guess is remembered as not known, so it stays in the weak spots. A question left
       // unanswered says nothing about what you know, so it is not remembered at all and comes back as unseen.
       this.items.flatMap((it, i) => (this.answered(this.question(it))
-        ? [{ id: it.id, correct: g.results[i].correct && !this.guessed.has(it.id) }] : [])),
+        ? [{ id: it.id, correct: g.results[i].correct && !this.isGuessed(it.id) }] : [])),
     );
     this.state = 'result';
     this.reviewFilter = this.grade.correctCount === this.items.length ? 'all' : 'wrong';
@@ -451,21 +486,27 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         switch (this.reviewFilter) {
           case 'wrong': return !r.g.correct;
           case 'flagged': return this.flagged.has(r.q.id);
-          case 'guessed': return this.guessed.has(r.q.id);
+          case 'guessed': return this.isGuessed(r.q.id);
           default: return true;
         }
       });
   }
 
-  /** Right (or partly right) answers that were marked as guesses. */
+  /** Questions with a right (or partly right) answer, or a right part, that was marked as a guess. */
   get guessedRight(): number {
-    return this.grade ? this.items.filter((it, i) => this.guessed.has(it.id) && this.grade!.results[i].earned > 0).length : 0;
+    return this.grade ? this.items.filter((it, i) => this.luckyGuess(this.question(it), this.grade!.results[i])).length : 0;
   }
 
-  /** The scaled score counting only what you knew: guessed answers are taken out and graded as blank. */
+  /** The scaled score counting only what you knew: guessed answers and guessed parts are taken out and graded as blank. */
   get knownScaled(): number {
     if (!this.grade) return 0;
-    const known = Object.fromEntries(Object.entries(this.answers).filter(([id]) => !this.guessed.has(id)));
+    const known: Record<string, ExamAnswer> = {};
+    for (const it of this.items) {
+      const a = this.answers[it.id];
+      if (!a || this.guessed.has(it.id)) continue;
+      const k = withoutGuesses(this.question(it), a, this.partsGuessed(it.id));
+      if (k) known[it.id] = k;
+    }
     return gradeExam(this.pool, this.items, known).scaled;
   }
 

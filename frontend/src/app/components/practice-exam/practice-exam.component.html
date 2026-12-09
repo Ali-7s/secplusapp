@@ -155,8 +155,10 @@
                 <thead><tr><th>#</th>@for (c of f.columns; track c) { <th>{{ c }}</th> }</tr></thead>
                 <tbody>
                   @for (row of f.rows; track $index; let r = $index) {
-                    <tr>
-                      <td class="rn">{{ r + 1 }}</td>
+                    <tr [class.guess]="partGuessed(q.id, r)">
+                      <td class="rn"><span class="rn-in">{{ r + 1 }}
+                        @if (showsPartGuess(q)) { <app-guess-toggle compact [on]="partGuessed(q.id, r)" [disabled]="locked(q.id)" [part]="'rule ' + (r + 1)" (toggled)="togglePartGuess(q.id, r)" /> }
+                      </span></td>
                       @for (c of f.columns; track c) {
                         <td>
                           @if (isTypedColumn(c)) {
@@ -179,11 +181,13 @@
             </div>
           }
           @case ('match') {
-            <app-match-board [question]="asMatch(q)" [picks]="picksOf(q.id)" [disabled]="locked(q.id)" (picked)="setPick(q.id, $event.index, $event.value)" />
+            <app-match-board [question]="asMatch(q)" [picks]="picksOf(q.id)" [disabled]="locked(q.id)" (picked)="setPick(q.id, $event.index, $event.value)"
+              [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
           }
           @case ('logs') {
             <app-log-pick [question]="asLogs(q)" [selected]="linesOf(q.id)" [attack]="attackOf(q.id)" [order]="item.optionOrder ?? []"
-              [disabled]="locked(q.id)" (toggled)="toggleLine(q.id, $event)" (attackPicked)="setAttack(q.id, $event)" />
+              [disabled]="locked(q.id)" (toggled)="toggleLine(q.id, $event)" (attackPicked)="setAttack(q.id, $event)"
+              [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
           }
           @case ('order') {
             @let o = asOrder(q);
@@ -209,11 +213,18 @@
             @let c = asChoice(q);
             <div class="options" [attr.role]="c.kind === 'single' ? 'radiogroup' : 'group'">
               @for (oi of item.optionOrder; track oi; let n = $index) {
-                <button class="opt" [class.on]="chosen(q.id, oi)" [disabled]="locked(q.id)"
-                  [attr.role]="c.kind === 'single' ? 'radio' : 'checkbox'" [attr.aria-checked]="chosen(q.id, oi)" (click)="choose(c, oi)">
-                  <span class="oletter" [class.square]="c.kind === 'multi'">{{ letters[n] }}</span>
-                  <span class="otxt">{{ c.options[oi].text }}</span>
-                </button>
+                <div class="opt-row">
+                  <button class="opt" [class.on]="chosen(q.id, oi)" [class.guess]="partGuessed(q.id, oi)" [disabled]="locked(q.id)"
+                    [attr.role]="c.kind === 'single' ? 'radio' : 'checkbox'" [attr.aria-checked]="chosen(q.id, oi)" (click)="choose(c, oi)">
+                    <span class="oletter" [class.square]="c.kind === 'multi'">{{ letters[n] }}</span>
+                    <span class="otxt">{{ c.options[oi].text }}</span>
+                  </button>
+                  @if (showsPartGuess(q)) {
+                    <span class="opt-guess">
+                      @if (chosen(q.id, oi)) { <app-guess-toggle compact [on]="partGuessed(q.id, oi)" [disabled]="locked(q.id)" [part]="'answer ' + letters[n]" (toggled)="togglePartGuess(q.id, oi)" /> }
+                    </span>
+                  }
+                </div>
               }
             </div>
           }
@@ -221,8 +232,11 @@
 
         @if (mode === 'study') {
           @if (locked(q.id)) {
-            @if (guessed.has(q.id) && graded(q, item).earned > 0) {
-              <p class="lucky"><mat-icon aria-hidden="true">help</mat-icon> Right, but you marked it as a guess, so it counts as not known yet and stays in your weak spots.</p>
+            @if (luckyGuess(q, graded(q, item))) {
+              <p class="lucky"><mat-icon aria-hidden="true">help</mat-icon>
+                @if (guessed.has(q.id)) { Right, but you marked it as a guess, so it counts as not known yet and stays in your weak spots. }
+                @else { A part you marked as a guess was right, so this question counts as not known yet and stays in your weak spots. }
+              </p>
             }
             <ng-container [ngTemplateOutlet]="feedback" [ngTemplateOutletContext]="{ q: q, item: item, g: graded(q, item) }"></ng-container>
           } @else {
@@ -291,8 +305,8 @@
       <div class="filters" role="tablist">
         <button role="tab" [attr.aria-selected]="reviewFilter === 'wrong'" [class.on]="reviewFilter === 'wrong'" (click)="reviewFilter = 'wrong'">Missed ({{ wrongCount }})</button>
         <button role="tab" [attr.aria-selected]="reviewFilter === 'flagged'" [class.on]="reviewFilter === 'flagged'" (click)="reviewFilter = 'flagged'">Flagged ({{ flagged.size }})</button>
-        @if (guessed.size) {
-          <button role="tab" [attr.aria-selected]="reviewFilter === 'guessed'" [class.on]="reviewFilter === 'guessed'" (click)="reviewFilter = 'guessed'">Guessed ({{ guessed.size }})</button>
+        @if (guessedCount) {
+          <button role="tab" [attr.aria-selected]="reviewFilter === 'guessed'" [class.on]="reviewFilter === 'guessed'" (click)="reviewFilter = 'guessed'">Guessed ({{ guessedCount }})</button>
         }
         <button role="tab" [attr.aria-selected]="reviewFilter === 'all'" [class.on]="reviewFilter === 'all'" (click)="reviewFilter = 'all'">All ({{ items.length }})</button>
       </div>
@@ -305,7 +319,7 @@
             <span class="chip kind" [class.pbq]="r.q.kind !== 'single' && r.q.kind !== 'multi'">{{ kindLabel(r.q) }}</span>
             <span class="chip">Domain {{ r.q.domain }} · {{ r.q.objective }}</span>
             @if (r.g.max > 1) { <span class="chip pts">{{ r.g.earned }} / {{ r.g.max }} points</span> }
-            @if (guessed.has(r.q.id)) { <span class="chip guessed">{{ r.g.earned > 0 ? 'Lucky guess' : 'Guessed' }}</span> }
+            @if (isGuessed(r.q.id)) { <span class="chip guessed">{{ luckyGuess(r.q, r.g) ? 'Lucky guess' : 'Guessed' }}</span> }
             @if (flagged.has(r.q.id)) { <mat-icon class="flagged" aria-label="Flagged">flag</mat-icon> }
           </div>
           <ng-container [ngTemplateOutlet]="prompt" [ngTemplateOutletContext]="{ q: r.q }"></ng-container>
@@ -334,12 +348,13 @@
         @for (oi of item.optionOrder; track oi; let n = $index) {
           @let opt = q.options[oi];
           @let mine = chosen(q.id, oi);
-          <li [class.correct]="opt.correct" [class.picked-wrong]="mine && !opt.correct">
+          <li [class.correct]="opt.correct" [class.picked-wrong]="mine && !opt.correct" [class.guess]="mine && partGuessed(q.id, oi)">
             <div class="why-head">
               <span class="oletter">{{ letters[n] }}</span>
               <span class="why-text">{{ opt.text }}</span>
               <span class="tags">
                 @if (mine) { <span class="tag mine">Your answer</span> }
+                @if (mine && partGuessed(q.id, oi)) { <span class="tag guess">Guessed</span> }
                 @if (opt.correct) { <span class="tag ok">Correct</span> }
               </span>
             </div>
@@ -350,10 +365,11 @@
     } @else {
       <ul class="parts">
         @for (p of g.parts; track $index) {
-          <li [class.correct]="p.ok" [class.picked-wrong]="!p.ok">
+          <li [class.correct]="p.ok" [class.picked-wrong]="!p.ok" [class.guess]="partGuessed(q.id, $index)">
             <div class="part-head">
               <mat-icon aria-hidden="true">{{ p.ok ? 'check' : 'close' }}</mat-icon>
               <strong [class.code]="q.codeLabels || p.code">{{ p.label }}</strong>
+              @if (partGuessed(q.id, $index)) { <span class="tag guess">{{ p.ok ? 'Lucky guess' : 'Guessed' }}</span> }
             </div>
             @if (p.ok) {
               <p class="part-ans">{{ p.expected }}</p>

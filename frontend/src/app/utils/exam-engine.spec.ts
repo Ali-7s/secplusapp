@@ -1,5 +1,8 @@
 import { ChoiceQuestion, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OrderQuestion } from '../models/exam.model';
-import { EXAM_SPECS, PASSING_SCALED, buildExam, examSize, gradeExam, gradeQuestion, isAnswered, matchSegments, normalizePort, scaledScore } from './exam-engine';
+import {
+  EXAM_SPECS, PASSING_SCALED, buildExam, examSize, gradeExam, gradeQuestion, hasGuessParts, isAnswered, luckyParts, matchSegments, normalizePort,
+  scaledScore, withoutGuesses,
+} from './exam-engine';
 
 const why = 'because this explanation is long enough';
 
@@ -46,6 +49,49 @@ function pool(): ExamQuestion[] {
 }
 
 describe('exam engine', () => {
+  describe('guessing part of a question', () => {
+    it('lets every question with several answers be guessed part by part, but not an ordering task or a single answer', () => {
+      expect([multi, firewall, match, logs].every(hasGuessParts)).toBeTrue();
+      expect(hasGuessParts(order)).toBeFalse();
+      expect(hasGuessParts(single('s', 1))).toBeFalse();
+    });
+
+    it('grades a guessed pick as blank, so a multiple choice answer with a guessed pick is not known', () => {
+      const a = { choices: [0, 1] };
+      expect(gradeQuestion(multi, a).correct).toBeTrue();
+      expect(gradeQuestion(multi, withoutGuesses(multi, a, [1])).correct).toBeFalse();
+      expect(luckyParts(multi, gradeQuestion(multi, a), [1])).toBe(1);
+      expect(luckyParts(multi, gradeQuestion(multi, { choices: [0, 2] }), [2])).toBe(0);
+      // A wrong extra pick marked as a guess still makes the answer wrong.
+      expect(gradeQuestion(multi, withoutGuesses(multi, { choices: [0, 1, 2] }, [2])).correct).toBeFalse();
+    });
+
+    it('takes only the guessed rule, prompt, line or attack type out of a PBQ, and counts the right ones', () => {
+      const fw = { cells: [{ Port: '443', Action: 'Allow' }, { Port: 'Any', Action: 'Deny' }] };
+      expect(gradeQuestion(firewall, withoutGuesses(firewall, fw, [1])).earned).toBe(1.5);
+      expect(luckyParts(firewall, gradeQuestion(firewall, fw), [1])).toBe(1);
+
+      const picks = { picks: ['X', 'X'] };
+      expect(gradeQuestion(match, withoutGuesses(match, picks, [0])).earned).toBe(0);
+      expect(luckyParts(match, gradeQuestion(match, picks), [0, 1])).toBe(1);
+
+      const log = { lines: [1, 3], choices: [1] };
+      expect(gradeQuestion(logs, withoutGuesses(logs, log, [3])).earned).toBe(2.25);
+      // The attack type is the part after the lines.
+      expect(gradeQuestion(logs, withoutGuesses(logs, log, [logs.lines.length])).earned).toBe(1.5);
+      expect(luckyParts(logs, gradeQuestion(logs, log), [3, logs.lines.length])).toBe(2);
+      // A guessed normal line still costs its point: leaving the guess out never scores higher than the answer.
+      const falseAlarm = { lines: [0, 1, 3], choices: [1] };
+      expect(gradeQuestion(logs, withoutGuesses(logs, falseAlarm, [0])).earned).toBe(gradeQuestion(logs, falseAlarm).earned);
+    });
+
+    it('leaves an answer with nothing guessed as it was', () => {
+      const a = { choices: [0, 1] };
+      expect(withoutGuesses(multi, a, [])).toBe(a);
+      expect(withoutGuesses(multi, undefined, [1])).toBeUndefined();
+    });
+  });
+
   it('builds a full exam with PBQs first and the domain weights after', () => {
     const p = pool();
     const items = buildExam(p, 'full', 42);

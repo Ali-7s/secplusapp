@@ -16,7 +16,7 @@
       @let p = question.prompts[i];
       @if (showsGroup(i)) { <h3 class="mgroup">{{ p.group }}</h3> }
       @if (seg.pool; as pool) {
-        <div class="mrow">
+        <div class="mrow" [class.guess]="isGuessed(i)" [class.guessable]="guessable">
           <span class="mlabel">{{ p.label }}</span>
           <div class="slot" [attr.data-slot]="i" [attr.data-seg]="s" [class.hot]="hot === i" [class.armed]="selected?.seg === s" [class.filled]="picks[i]">
             <button type="button" class="slot-btn" [disabled]="disabled" [attr.aria-label]="p.label + ': ' + (picks[i] || 'no answer yet')"
@@ -26,15 +26,17 @@
               <button type="button" class="clear" [attr.aria-label]="'Remove the answer for ' + p.label" (click)="clear(i)"><mat-icon aria-hidden="true">close</mat-icon></button>
             }
           </div>
+          @if (guessable) { <app-guess-toggle class="mguess" compact [on]="isGuessed(i)" [disabled]="disabled" [part]="p.label" (toggled)="guessToggled.emit(i)" /> }
         </div>
       } @else {
-        <label class="mrow">
+        <div class="mrow" [class.guess]="isGuessed(i)" [class.guessable]="guessable">
           <span class="mlabel">{{ p.label }}</span>
-          <select [value]="picks[i] ?? ''" [disabled]="disabled" (change)="picked.emit({ index: i, value: $any($event.target).value })">
+          <select [value]="picks[i] ?? ''" [disabled]="disabled" [attr.aria-label]="p.label" (change)="picked.emit({ index: i, value: $any($event.target).value })">
             <option value="" disabled [selected]="!picks[i]">Select</option>
             @for (o of p.choices ?? question.choices ?? []; track o) { <option [value]="o" [selected]="picks[i] === o">{{ o }}</option> }
           </select>
-        </label>
+          @if (guessable) { <app-guess-toggle class="mguess" compact [on]="isGuessed(i)" [disabled]="disabled" [part]="p.label" (toggled)="guessToggled.emit(i)" /> }
+        </div>
       }
     }
   }
