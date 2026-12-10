@@ -30,6 +30,13 @@ import { ENDPOINTS } from './topics/endpoints';
 import { CONTROLS } from './topics/controls';
 import { PHISHING } from './topics/phishing';
 import { VULNERABILITIES } from './topics/vulnerabilities';
+import { THREATS } from './topics/threats';
+import { ASSETS } from './topics/assets';
+import { AUTOMATION } from './topics/automation';
+import { GOVERNANCE } from './topics/governance';
+import { VENDORS } from './topics/vendors';
+import { AUDITS } from './topics/audits';
+import { AWARENESS } from './topics/awareness';
 
 /** Lesson text, keyed by slug. The list, titles and related cards live in lesson-index.ts. */
 export const LESSON_BODIES: Record<string, LessonBody> = {
@@ -62,6 +69,13 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   controls: CONTROLS,
   phishing: PHISHING,
   vulnerabilities: VULNERABILITIES,
+  threats: THREATS,
+  assets: ASSETS,
+  automation: AUTOMATION,
+  governance: GOVERNANCE,
+  vendors: VENDORS,
+  audits: AUDITS,
+  awareness: AWARENESS,
 };
 
 export function getLesson(slug: string | null | undefined): Lesson | undefined {

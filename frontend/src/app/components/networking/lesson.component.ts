@@ -32,6 +32,12 @@ import { PrivescComponent } from './blocks/privesc.component';
 import { CsrfComponent } from './blocks/csrf.component';
 import { SsrfComponent } from './blocks/ssrf.component';
 import { TraversalComponent } from './blocks/traversal.component';
+import { RaceComponent } from './blocks/race.component';
+import { DisposalComponent } from './blocks/disposal.component';
+import { SoarComponent } from './blocks/soar.component';
+import { ContractComponent } from './blocks/contract.component';
+import { ReconComponent } from './blocks/recon.component';
+import { AwarenessComponent } from './blocks/awareness.component';
 import { MalwareLabComponent } from './blocks/malware-lab.component';
 import { OutbreakComponent } from './blocks/outbreak.component';
 import { DecideComponent } from './blocks/decide.component';
@@ -73,7 +79,7 @@ const CALLOUT_ICONS: Record<CalloutKind, string> = {
   imports: [
     RouterLink, NgTemplateOutlet, MatIconModule, MdPipe, LessonQuizComponent, SequenceComponent, LayerExplorerComponent,
     CidrReaderComponent, HardenListComponent, SpotIssuesComponent, PbqPracticeComponent, FlowComponent, NestedBoxesComponent, PortStripComponent,
-    HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
+    HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, RaceComponent, DisposalComponent, SoarComponent, ContractComponent, ReconComponent, AwarenessComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
     BackupWeekComponent, EvidenceHuntComponent, PasswordPolicyComponent, PermsLabComponent, MdmConsoleComponent,
     ControlSorterComponent, CiaSorterComponent, EmailInspectorComponent, CvssCalcComponent, NetworkLabComponent, CaptureLabComponent,
   ],

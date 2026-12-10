@@ -8,6 +8,12 @@ import { CMDS, CmdId, FixId, PRIV_MISSIONS, PRIV_START, PrivState, run, toggleFi
 import { CSRF_MISSIONS, CsrfGuard, CsrfMission, PAYLOADS, PayloadId, SSRF_MISSIONS, SsrfMission, SsrfTrial, csrf, csrfMissions, preview, ssrfMissions } from '../blocks/forgery';
 import { FilterId, RunAs, TRAV_MISSIONS, TravMission, download, normalize, travMissions } from '../blocks/traversal';
 import { CHALLENGES, CONTROLS as DEFENCES, ControlId, judge, simulate } from '../blocks/outbreak';
+import { RACE_MISSIONS, ROUNDS as RACE_ROUNDS, RaceMission, allOrders, raceMissions, runOrder } from '../blocks/race';
+import { DISPOSAL_MISSIONS, ITEMS as DISPOSAL_ITEMS, METHODS as DISPOSAL_METHODS, Picks, disposalMissions, judge as judgeDisposal } from '../blocks/disposal';
+import { Playbook, SOAR_MISSIONS, START as SOAR_START, runDay, soarMissions } from '../blocks/soar';
+import { CLAUSES, CONTRACT_MISSIONS, ContractMission, DOCS as CONTRACT_DOCS, contractMissions, runContract } from '../blocks/contract';
+import { HOSTS as RECON_HOSTS, RECON_MISSIONS, ReconMission, Step as ReconStep, reconMissions, replay as replayRecon } from '../blocks/recon';
+import { AWARENESS_MISSIONS, AwarenessMission, Program, TOPICS as AWARENESS_TOPICS, awarenessMissions, runYear } from '../blocks/awareness';
 import { Block, CIA_GOALS } from '../networking.model';
 import { mcq } from './dsl';
 import { LESSON_META, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
@@ -744,5 +750,128 @@ describe('the directory traversal lab', () => {
       expect(out(t, 'canon')).withContext(t).toBeFalse();
     }
     expect(download('report.pdf', 'canon', 'www-data').ok).toBeTrue();
+  });
+});
+
+describe('the race condition lab', () => {
+  it('can complete every mission', () => {
+    const done = new Set<RaceMission>();
+    for (const r of RACE_ROUNDS) for (const c of r.codes) for (const o of allOrders(r.id, c.id)) raceMissions(r.id, c.id, o).forEach(m => done.add(m));
+    // The lock mission needs the second request to try while the first holds the lock.
+    raceMissions('bank', 'lock', ['A', 'B', 'A', 'A', 'A', 'A', 'B', 'B', 'B']).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(RACE_MISSIONS.map(m => m.id).sort());
+  });
+
+  it('pays twice only without a lock or an atomic debit, and leaks only when the check comes before the open', () => {
+    const outcomes = (round: 'bank' | 'file', code: string) => new Set(allOrders(round, code as never).map(o => runOrder(round, code as never, o).outcome));
+    expect(outcomes('bank', 'plain').has('double')).toBeTrue();
+    expect(outcomes('bank', 'recheck').has('double')).toBeTrue();
+    expect(outcomes('bank', 'lock').has('double')).toBeFalse();
+    expect(outcomes('bank', 'atomic').has('double')).toBeFalse();
+    expect(outcomes('file', 'check-open').has('leak')).toBeTrue();
+    expect(outcomes('file', 'open-check').has('leak')).toBeFalse();
+    expect(outcomes('file', 'drop').has('leak')).toBeFalse();
+  });
+});
+
+describe('the disposal lab', () => {
+  const pick = (over: Record<string, [string, boolean]> = {}): Picks => {
+    const best: Record<string, [string, boolean]> = { pc: ['overwrite', false], laptop: ['crypto', true], db: ['shred', true], hold: ['keep', false], old: ['shred', true], phone: ['crypto', true], copier: ['overwrite', true] };
+    return Object.fromEntries(DISPOSAL_ITEMS.map(i => { const [m, c] = over[i.id] ?? best[i.id]; return [i.id, { method: m as never, cert: c }]; }));
+  };
+
+  it('has one way to get every item right, and it completes every mission', () => {
+    const done = new Set(disposalMissions(pick()));
+    disposalMissions(pick({ laptop: ['delete', true] })).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(DISPOSAL_MISSIONS.map(m => m.id).sort());
+    for (const i of DISPOSAL_ITEMS) {
+      const good = DISPOSAL_METHODS.filter(m => judgeDisposal(i, m.id, true).status === 'good').map(m => m.id);
+      expect(good.length).withContext(i.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('never lets a quick format, or a magnet on flash, count as sanitized', () => {
+    for (const i of DISPOSAL_ITEMS.filter(x => !x.hold)) expect(judgeDisposal(i, 'delete', true).dataGone).withContext(i.id).toBeFalse();
+    for (const i of DISPOSAL_ITEMS.filter(x => x.media === 'ssd' || x.media === 'phone')) {
+      expect(judgeDisposal(i, 'degauss', true).dataGone).withContext(i.id).toBeFalse();
+      expect(judgeDisposal(i, 'overwrite', true).dataGone).withContext(i.id).toBeFalse();
+    }
+    expect(judgeDisposal(DISPOSAL_ITEMS.find(i => i.hold)!, 'shred', true).status).toBe('spoliation');
+  });
+});
+
+describe('the SOAR playbook lab', () => {
+  const best: Playbook = { enrich: true, pull: true, block: true, reset: true, onClean: 'close', onUnknown: 'analyst', intelDown: 'analyst', ticket: true, reply: true, guard: true };
+
+  it('can complete every mission', () => {
+    const done = new Set(soarMissions(best));
+    soarMissions({ ...best, guard: false }).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(SOAR_MISSIONS.map(m => m.id).sort());
+  });
+
+  it('contains every phish with no harm only with guard rails and escalation, and costs 105 minutes by hand', () => {
+    const day = runDay(best);
+    expect(day.contained).toBe(day.phish);
+    expect(day.harms).toBe(0);
+    expect(runDay(SOAR_START).analyst).toBe(105);
+    expect(runDay({ ...best, guard: false }).results.some(r => r.ownBlock)).toBeTrue();
+    expect(runDay({ ...best, onUnknown: 'malicious' }).harms).toBeGreaterThan(0);
+    expect(runDay({ ...best, intelDown: 'close' }).contained).toBeLessThan(day.phish);
+  });
+});
+
+describe('the vendor contract lab', () => {
+  it('can complete every mission', () => {
+    const clauses = CLAUSES.map(c => c.id);
+    const done = new Set<ContractMission>(contractMissions({ docs: ['nda', 'msa', 'sow', 'sla'], clauses }));
+    contractMissions({ docs: ['mou'], clauses }).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(CONTRACT_MISSIONS.map(m => m.id).sort());
+  });
+
+  it('enforces clauses only from a signed MSA, and flags MOUs, MOAs and BPAs', () => {
+    const clauses = CLAUSES.map(c => c.id);
+    expect(runContract({ docs: ['nda', 'mou', 'sow', 'sla'], clauses }).results.filter(r => !r.ok).length).toBe(clauses.length);
+    expect(runContract({ docs: ['nda', 'msa', 'sow', 'sla'], clauses }).results.every(r => r.ok)).toBeTrue();
+    expect(CONTRACT_DOCS.filter(d => !d.fits).map(d => d.id).sort()).toEqual(['bpa', 'moa', 'mou']);
+  });
+});
+
+describe('the reconnaissance lab', () => {
+  const day = (action: ReconStep['action'], target?: string): ReconStep => ({ action, target, night: false });
+  const night = (action: ReconStep['action'], target?: string): ReconStep => ({ action, target, night: true });
+  const inScope = RECON_HOSTS.filter(h => h.inScope).map(h => h.ip);
+
+  it('can complete every mission with no rule broken', () => {
+    const steps = [day('dns'), day('ct'), day('whois'), day('jobs'), ...inScope.map(ip => night('scan', ip))];
+    expect(reconMissions(steps).sort()).toEqual(RECON_MISSIONS.map(m => m.id).sort() as ReconMission[]);
+    expect(replayRecon(steps).violations).toBe(0);
+  });
+
+  it('flags active steps in business hours, out-of-scope targets, phishing and floods', () => {
+    const st = replayRecon([day('sweep'), night('scan', '198.51.100.77'), night('phish'), night('flood'), night('dns')]);
+    expect(st.log.map(l => !!l.violation)).toEqual([true, true, true, true, false]);
+  });
+
+  it('only needs ports the Ports trainer teaches', () => {
+    const taught = [23, 25, 53, 80, 443, 587, 993];
+    for (const h of RECON_HOSTS) for (const [port] of h.ports) expect(taught).withContext(h.ip).toContain(port);
+  });
+});
+
+describe('the security awareness lab', () => {
+  const all = AWARENESS_TOPICS.map(t => t.id);
+  const best: Program = { onboarding: true, cadence: 'monthly', sims: 'monthly', onClick: 'teach', button: true, topics: all };
+
+  it('can complete every mission', () => {
+    const done = new Set<AwarenessMission>(awarenessMissions(best));
+    awarenessMissions({ ...best, onClick: 'shame' }).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(AWARENESS_MISSIONS.map(m => m.id).sort());
+  });
+
+  it('shows that punishing clicks lowers reporting, and that yearly training is forgotten', () => {
+    expect(runYear({ ...best, onClick: 'shame' }).report).toBeLessThan(runYear(best).report / 2);
+    expect(runYear({ ...best, onClick: 'discipline' }).report).toBeLessThan(runYear(best).report);
+    expect(runYear({ ...best, cadence: 'yearly' }).incidents.filter(i => !i.ok).length).toBeGreaterThan(3);
+    expect(runYear({ ...best, sims: 'none' }).report).toBeLessThan(0.6);
   });
 });

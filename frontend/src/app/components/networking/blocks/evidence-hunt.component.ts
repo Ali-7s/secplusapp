@@ -17,7 +17,7 @@ interface Saved { pins: Record<number, string>; active: number; open: string | n
   template: `
     <section class="w" [attr.aria-label]="title">
       <header class="head">
-        <div class="title"><mat-icon aria-hidden="true">{{ look === 'siem' ? 'manage_search' : 'lan' }}</mat-icon> {{ title }}</div>
+        <div class="title"><mat-icon aria-hidden="true">{{ words.icon }}</mat-icon> {{ title }}</div>
         <div class="count" aria-live="polite">{{ found }} of {{ tasks.length }} found</div>
       </header>
       @if (intro) { <p class="intro" [innerHTML]="intro | md"></p> }
@@ -45,11 +45,11 @@ interface Saved { pins: Record<number, string>; active: number; open: string | n
       <div class="filters">
         <label class="search">
           <mat-icon aria-hidden="true">search</mat-icon>
-          <input type="search" [placeholder]="look === 'siem' ? 'Search events, e.g. an IP or a user' : 'Search packets, e.g. an IP or a word'"
+          <input type="search" [placeholder]="words.search"
             [value]="query" (input)="query = $any($event.target).value; save()" [attr.aria-label]="'Search ' + title" />
         </label>
         @if (sources.length) {
-          <div class="chips" role="radiogroup" [attr.aria-label]="look === 'siem' ? 'Log source' : 'Protocol'">
+          <div class="chips" role="radiogroup" [attr.aria-label]="words.filter">
             <button type="button" role="radio" [attr.aria-checked]="source === ''" [class.on]="source === ''" (click)="setSource('')">All</button>
             @for (s of sources; track s) {
               <button type="button" role="radio" [attr.aria-checked]="source === s" [class.on]="source === s" (click)="setSource(s)">{{ s }}</button>
@@ -74,11 +74,11 @@ interface Saved { pins: Record<number, string>; active: number; open: string | n
           </tbody>
         </table>
       </div>
-      <p class="shown">{{ shown.length }} of {{ rows.length }} {{ look === 'siem' ? 'events' : 'packets' }} shown. Tap one to open it.</p>
+      <p class="shown">{{ shown.length }} of {{ rows.length }} {{ words.many }} shown. Tap one to open it.</p>
 
       @if (openRow; as r) {
         <div class="detail" aria-live="polite">
-          <div class="d-head mono">{{ look === 'siem' ? 'Event' : 'Packet' }} #{{ r.id }}</div>
+          <div class="d-head mono">{{ words.one }} #{{ r.id }}</div>
           <dl>
             @for (c of columns; track c; let j = $index) { <div><dt>{{ c }}</dt><dd class="mono">{{ r.cells[j] }}</dd></div> }
           </dl>
@@ -105,7 +105,7 @@ export class EvidenceHuntComponent implements OnChanges {
 
   @Input({ required: true }) title = '';
   @Input() intro = '';
-  @Input() look: 'siem' | 'pcap' = 'siem';
+  @Input() look: 'siem' | 'pcap' | 'records' = 'siem';
   @Input({ required: true }) columns: string[] = [];
   @Input({ required: true }) rows: HuntRow[] = [];
   @Input({ required: true }) tasks: HuntTask[] = [];
@@ -127,6 +127,13 @@ export class EvidenceHuntComponent implements OnChanges {
   }
 
   private get key(): string { return `hunt:${this.title}`; }
+
+  /** How the rows are named: SIEM events, captured packets, or plain records (an inventory, a questionnaire). */
+  get words() {
+    if (this.look === 'pcap') return { icon: 'lan', search: 'Search packets, e.g. an IP or a word', filter: 'Protocol', many: 'packets', one: 'Packet' };
+    if (this.look === 'records') return { icon: 'fact_check', search: 'Search, e.g. a name or a word', filter: 'Filter', many: 'rows', one: 'Row' };
+    return { icon: 'manage_search', search: 'Search events, e.g. an IP or a user', filter: 'Log source', many: 'events', one: 'Event' };
+  }
   save() { this.work?.set(this.key, { pins: this.pins, active: this.active, open: this.open, query: this.query, source: this.source } satisfies Saved); }
 
   get sources(): string[] { return [...new Set(this.rows.map(r => r.source).filter((s): s is string => !!s))]; }

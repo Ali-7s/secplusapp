@@ -220,6 +220,9 @@ export type Block =
   /** Attack labs, each a self-contained simulation with missions: a DDoS sandbox, ARP poisoning, credential replay,
    *  privilege escalation, CSRF, SSRF and directory traversal. */
   | { type: 'ddos' } | { type: 'onpath' } | { type: 'replay' } | { type: 'privesc' } | { type: 'csrf' } | { type: 'ssrf' } | { type: 'traversal' }
+  /** Labs for the governance and operations topics: a race condition, media disposal, a SOAR playbook, a vendor
+   *  contract, penetration test reconnaissance and a year of security awareness. */
+  | { type: 'race' } | { type: 'disposal' } | { type: 'soar' } | { type: 'contract' } | { type: 'recon' } | { type: 'awareness' }
   /** A scenario told one decision at a time: pick what you would do, see why, then move on. */
   | { type: 'decide'; title: string; intro?: string; steps: DecideStep[] }
   /** Risk calculators: SLE and ALE with a control's yearly value (`ale`), or uptime from MTBF, SLAs and redundancy (`availability`). */
@@ -229,7 +232,7 @@ export type Block =
   /** A week of backups: pick full, incremental or differential and a failure day, see what has to be restored. */
   | { type: 'backups' }
   /** Search and filter a SIEM's events (`siem`) or a packet capture (`pcap`), and pin the evidence each task asks for. */
-  | { type: 'hunt'; title: string; intro?: string; look: 'siem' | 'pcap'; columns: string[]; rows: HuntRow[]; tasks: HuntTask[] }
+  | { type: 'hunt'; title: string; intro?: string; look: 'siem' | 'pcap' | 'records'; columns: string[]; rows: HuntRow[]; tasks: HuntTask[] }
   /** Set a password and lockout policy and see which attacks it stops and which problems it causes. */
   | { type: 'pwpolicy' }
   /** Set Linux file permissions with checkboxes or numbers, and match the tasks. */

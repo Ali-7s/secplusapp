@@ -1,0 +1,90 @@
+import { HuntRow, LessonBody } from '../../networking.model';
+import { exam, h, hunt, lab, mcq, p, recap, table, trap, words } from '../dsl';
+
+const INVENTORY: HuntRow[] = [
+  { id: '1', cells: ['1', 'FIN-PC-01 (desktop)', 'Yes', 'Yes', 'Finance', 'Internal', '2029'] },
+  { id: '2', cells: ['2', 'SALES-LT-14 (laptop)', 'Yes', 'Not for 41 days', 'Sales', 'Confidential', '2028'] },
+  { id: '3', cells: ['3', 'Unknown small Linux device', 'No', 'Yes, on the office VLAN', 'Unknown', 'Unknown', 'Unknown'] },
+  { id: '4', cells: ['4', 'DB-01 (database server)', 'Yes', 'Yes', 'None listed', 'Confidential', '2030'] },
+  { id: '5', cells: ['5', 'FW-EDGE (firewall)', 'Yes', 'Yes', 'IT', 'Internal', 'Ended 2025'] },
+  { id: '6', cells: ['6', 'HR-FILES (file server)', 'Yes', 'Yes', 'HR', 'Not classified', '2029'] },
+  { id: '7', cells: ['7', 'PRN-2F (printer)', 'Yes', 'Yes', 'Facilities', 'Internal', '2028'] },
+  { id: '8', cells: ['8', 'WEB-01 (web server)', 'Yes', 'Yes', 'E-commerce', 'Public', '2030'] },
+  { id: '9', cells: ['9', 'NAS-MKT (storage box)', 'No', 'Yes, on the office VLAN', 'Unknown', 'Unknown', 'Unknown'] },
+  { id: '10', cells: ['10', 'SALES-LT-09 (laptop)', 'Yes', 'Yes', 'Sales', 'Confidential', '2028'] },
+  { id: '11', cells: ['11', 'BACKUP-01 (backup server)', 'Yes', 'Yes', 'IT', 'Confidential', '2027'] },
+];
+
+export const ASSETS: LessonBody = {
+  goals: [
+    'Reconcile an asset inventory against what is really on the network, and give every asset an owner and a classification',
+    'Choose between overwriting, cryptographic erase, degaussing and shredding for each kind of media',
+    'Keep data for its retention period, keep anything under a legal hold, and get a certificate for what leaves',
+  ],
+  blocks: [
+    recap('From topic 17: you cannot patch or scan what you do not know you have. From topic 9: backups are kept until their **retention period** ends. From topic 12: **full-disk encryption** protects the data on a lost laptop.'),
+    words(
+      ['Asset management', 'Knowing what the company owns, who owns each thing and where it is, from purchase to disposal'],
+      ['CMDB', 'Configuration management database: the inventory of assets and how they are set up'],
+      ['Procurement', 'Buying through an approved process, so new assets are vetted and recorded from day one'],
+      ['Enumeration', 'Discovering what is really on the network, for example with a discovery scan'],
+      ['Asset owner', 'The person accountable for an asset and the data on it'],
+      ['Data classification', 'Labelling data by how sensitive it is (public, internal, confidential) so it gets the right protection'],
+      ['Sanitization', 'Removing data so it cannot be recovered, leaving the device usable'],
+      ['Destruction', 'Physically destroying the media: shredding, pulverizing, burning'],
+      ['Degaussing', 'Scrambling magnetic media with a strong magnet; the drive never works again'],
+      ['Cryptographic erase', 'Destroying the key of an encrypted drive, so the data left on it is unreadable'],
+      ['Certificate of destruction', 'A vendor\'s signed proof that media was sanitized or destroyed'],
+      ['Data retention', 'How long data must be kept, and when it must be disposed of'],
+    ),
+
+    h('Reconcile the inventory', { objective: '4.2', keep: 'Compare the CMDB with a discovery scan: devices on the network but not in the CMDB are unknown, maybe shadow IT; assets not seen may be lost or stolen. Every asset needs an owner, a classification and a support end date.' }),
+    p('The CMDB says what the company should have. A discovery scan says what is really there. Asset management lives in the gaps between them.'),
+    hunt('CMDB and discovery scan', 'records', ['#', 'Asset', 'In the CMDB', 'Seen on the network', 'Owner', 'Data classification', 'Support ends'], INVENTORY, [
+      { ask: 'Pin a device on the network that the inventory has **no record** of.', answer: ['3', '9'],
+        hint: 'Compare the CMDB column with the network column.',
+        why: 'Enumeration found it, but procurement never recorded it, so nobody patches or monitors it. Identify it, find who connected it, then add it to the CMDB or remove it.' },
+      { ask: 'Pin the asset that may be **lost or stolen**.', answer: ['2'],
+        hint: 'Look for something the inventory has but the network has not seen for a while.',
+        why: 'A laptop with confidential data that has not been seen for six weeks needs tracking down. If it is gone, check its encryption and revoke its access.' },
+      { ask: 'Pin the recorded asset **nobody is accountable for**.', answer: ['4'],
+        hint: 'Look at the Owner column of assets the CMDB already lists.',
+        why: 'With no owner, nobody approves access, accepts its risks or decides when it is retired. Assigning an owner is the first step of asset accounting.' },
+      { ask: 'Pin the recorded asset whose data has **no classification**.', answer: ['6'],
+        hint: 'Look at the Data classification column of recorded assets.',
+        why: 'HR files are sensitive, but without a label nobody knows how to protect, share or dispose of them. Classification decides the controls.' },
+      { ask: 'Pin the asset **past its end of support**.', answer: ['5'],
+        hint: 'Look at the Support ends column.',
+        why: 'An edge firewall with no more updates is an unpatched door to the internet. Plan to replace it, and record the risk until then.' },
+    ], 'Open a row to see it in full, then pin the one each task asks for.'),
+    exam('Asset management runs the whole life of an asset: **procurement** (bought through an approved process), **assignment** (an owner and a classification), **monitoring** (inventory and enumeration) and **disposal** (sanitized or destroyed, with a certificate).'),
+
+    h('Dispose of it safely', { objective: '4.2', keep: 'Overwrite working hard drives you reuse; cryptographically erase encrypted SSDs and phones (overwriting misses SSD spare blocks; degaussing does nothing to flash); shred or degauss what is broken or done with; keep anything on legal hold; certify what leaves.' }),
+    table(
+      ['Method', 'Works on', 'Device usable after?'],
+      [
+        ['Overwrite (wipe)', 'Working hard drives and tapes', 'Yes'],
+        ['Cryptographic erase', 'Encrypted drives, SSDs and phones', 'Yes'],
+        ['Degauss', 'Magnetic media only: hard drives and tapes', 'No'],
+        ['Shred, pulverize, burn', 'Anything', 'No'],
+      ],
+      { caption: 'Sanitize (keep the device) or destroy (lose it)' },
+    ),
+    lab('disposal'),
+    trap('A legal hold overrides the retention schedule. Tapes past their retention date still have to be kept if legal has put them on hold; destroying them is **spoliation** of evidence.'),
+  ],
+  check: [
+    mcq('A laptop with an SSD and full-disk encryption is being donated. What is the BEST way to sanitize it?',
+      'Cryptographic erase: destroy the encryption key', ['Overwrite every block three times', 'Degauss the drive with a strong magnet', 'Delete the files and do a quick format'],
+      'Destroying the key leaves only unreadable ciphertext and keeps the laptop usable. Overwriting misses an SSD\'s spare blocks, and degaussing does nothing to flash.'),
+    mcq('Backup tapes are past their retention period, but legal has put them under a legal hold. What should happen to them?',
+      'Keep them until the hold is lifted', ['Degauss them, since the retention period has ended', 'Shred them and get a certificate of destruction', 'Overwrite them so they can be reused'],
+      'A legal hold overrides the retention schedule. Destroying the tapes now would be spoliation of evidence.'),
+    mcq('Why get a certificate of destruction from the company that shreds your drives?',
+      'It is proof for auditors that the data was destroyed', ['It transfers ownership of the drives to the shredding company', 'It must be issued before drives may be degaussed', 'It shows the drives are safe to reuse'],
+      'Once media leaves your hands, the certificate is the only evidence that the data on it was really destroyed, which audits and regulators ask for.'),
+    mcq('Which activity finds devices on the network that are missing from the asset inventory?',
+      'Enumeration', ['Data classification', 'Asset ownership', 'Certification'],
+      'Enumeration, such as a discovery scan, lists what is really on the network so it can be compared with the inventory.'),
+  ],
+};
