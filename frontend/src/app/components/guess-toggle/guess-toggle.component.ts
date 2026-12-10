@@ -49,6 +49,6 @@ export class GuessToggleComponent {
   /** The compact toggle has no text, so it says what it is for. */
   protected readonly label = computed(() => (this.compact() ? `I'm guessing ${this.part()}`.trim() : null));
   protected readonly title = computed(() => this.compact()
-    ? 'I\'m guessing this one. If it is right, it still counts as not known yet.'
-    : 'Tick this before answering if you are not sure. A right guess then counts as not known yet and comes back for review.');
+    ? 'A right guess still counts as not known.'
+    : 'Not sure? A right guess still counts as not known.');
 }

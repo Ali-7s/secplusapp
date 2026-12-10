@@ -87,4 +87,28 @@ describe('SyncService data use', () => {
     expect(calls).toEqual(['GET stamp', 'PATCH stamp', 'GET stamp', 'GET', 'PATCH stamp']);
     expect(sync.state()).toBe('synced');
   });
+
+  it('wipes this device only after its latest progress has been sent', async () => {
+    // Stands in for the wipe, which would clear every saved key of the test browser.
+    const wipe = spyOn(progress, 'forgetThisDevice');
+    await sync.turnOn();
+    progress.setExamDate('2026-12-15');
+    TestBed.flushEffects();
+    (window.fetch as jasmine.Spy).and.callFake(async () => { throw new TypeError('Failed to fetch'); });
+    expect(await sync.turnOffAndForget()).withContext('offline: nothing is wiped').toBeFalse();
+    expect(wipe).not.toHaveBeenCalled();
+    expect(sync.code()).not.toBeNull();
+  });
+
+  it('wipes this device once everything is sent', async () => {
+    const wipe = spyOn(progress, 'forgetThisDevice');
+    await sync.turnOn();
+    progress.setExamDate('2026-12-15');
+    TestBed.flushEffects();
+    calls = [];
+    expect(await sync.turnOffAndForget()).toBeTrue();
+    expect(calls).withContext('the change is sent before the wipe').toEqual(['GET stamp', 'PATCH stamp']);
+    expect(wipe).toHaveBeenCalled();
+    expect(sync.code()).toBeNull();
+  });
 });

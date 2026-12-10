@@ -12,7 +12,7 @@ export const SECURITY_DEVICES: LessonBody = {
     'Read host firewall rules and security logs, and recognize common attack patterns in them',
   ],
   blocks: [
-    recap('Packets carry source and destination **IP addresses** and **port numbers** (lesson 2). TCP sets up a **connection** with a handshake before data flows. **Encryption** scrambles data so only the receiver can read it (lesson 1).'),
+    recap('Packets carry source and destination **IP addresses** (lesson 2) and **port numbers** (lesson 4). TCP sets up a **connection** with a handshake before data flows (lesson 3). **Encryption** scrambles data so only the receiver can read it (lesson 1).'),
     words(
       ['Firewall', 'A device or program that checks traffic against a list of rules and allows or blocks it'],
       ['Rule', 'One line in a firewall\'s list: which source, which destination, which port, and allow or block'],
@@ -54,10 +54,10 @@ export const SECURITY_DEVICES: LessonBody = {
 
     pbq('Try it: write your first firewall rules', FIREWALL_GUIDED, {
       given: 1,
-      intro: 'This is the most common PBQ on the exam: a network drawing, a list of requirements, and a rule table to fill in. Rule 1 is done for you as an example. Read why it looks the way it does, then fill in rules 2 to 4 the same way. For each rule, ask: **who** is it from (source), **to what** (destination), **which service** (protocol and port), and **allow or block**?',
+      intro: 'Rule 1 is done for you. Fill in rules 2 to 4 the same way: source, destination, protocol and port, allow or block.',
     }),
     pbq('Try it: trace the packets', FIREWALL_TRACE, {
-      intro: 'The other half of firewall questions: given a rule list, what happens to each connection? Go down the list for each one and stop at the first rule where everything matches.',
+      intro: 'For each connection, stop at the first rule where everything matches.',
     }),
 
     h('Reading rule lists the way exams write them', { objective: '4.5', keep: 'Every rule says where from (source), where to (destination), which port and protocol, and whether to allow or deny. Read a list from the top down.' }),
@@ -247,7 +247,7 @@ export const SECURITY_DEVICES: LessonBody = {
       '**WPS attack**: guessing the short PIN of the "push button" setup feature (WPS) found on many routers.',
     ),
     exam('"Which control stops an attacker setting up an access point with your company\'s network name?" A **wireless intrusion prevention system (WIPS)**, plus 802.1X with certificate checking. "Which Wi-Fi mode gives each user their own login?" Enterprise mode (802.1X with RADIUS).'),
-    pbq('Try it: set up three wireless networks', WIFI_SETUP, { intro: 'Staff, guests and smart devices each need something different.' }),
+    pbq('Try it: set up three wireless networks', WIFI_SETUP),
 
     pbq('Try it: place the servers, pick the firewall', FIREWALL_PLACEMENT),
 
@@ -308,7 +308,7 @@ export const SECURITY_DEVICES: LessonBody = {
         { action: 'Log connections and alert on odd behavior', why: 'Logins from unexpected countries or at strange hours are a sign of a stolen password.' },
       ],
     },
-    examPbqs('security-devices', 'Ready for the real thing? These are the practice exam\'s firewall tables, rule traces and network PBQs, as hard as the exam. Do the guided ones above first. Expect to get rules wrong at first: every rule\'s explanation tells you why.'),
+    examPbqs('security-devices'),
   ],
   check: [
     mcq(

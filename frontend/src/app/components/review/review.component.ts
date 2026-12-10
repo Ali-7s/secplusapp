@@ -9,13 +9,14 @@ import { CardKind, ProgressService, cardKey } from '../../services/progress.serv
 import { Coverage, buildRubric, highlight, rate } from '../../utils/key-points';
 import { StudyCard } from '../../utils/study-card';
 import { ContentService } from '../../services/content.service';
-import { CardRecord, ProgressData, mixupWaiting, studyPrefs } from '../../utils/progress';
+import { CardRecord, mixupWaiting, studyPrefs } from '../../utils/progress';
 import { cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
 import { RouterLink } from '@angular/router';
 import {
   LEECH_LAPSES, RETENTION_CHOICES, Rating, SrsCard, clampRetention, formatDelay, isLeech, nextCard, previewIntervals, recallNow,
 } from '../../utils/srs';
-import { AnswerCheck, Verdict, expansionCheck } from '../../utils/typed-answer';
+import { AnswerCheck, Verdict, expansionWords, meaningsCheck } from '../../utils/typed-answer';
+import { coverIsOn } from '../cover/cover.component';
 
 const RATINGS: ReadonlyArray<{ id: Rating; label: string; key: string }> = [
   { id: 'again', label: 'Again', key: '1' },
@@ -80,7 +81,7 @@ export class ReviewComponent {
   readonly showSettings = signal(false);
   /** The clock the queue is worked out against; it moves on after each answer and every 30 seconds. */
   private readonly now = signal(Date.now());
-  private lastAnswer: { name: string; card: CardRecord | undefined; review: ProgressData['review']; draft: TypedDraft | null } | null = null;
+  private lastAnswer: { name: string; card: CardRecord | undefined; draft: TypedDraft | null } | null = null;
   readonly canUndo = signal(false);
 
   constructor() {
@@ -110,12 +111,15 @@ export class ReviewComponent {
 
   readonly prompt = computed(() => this.card()?.prompt ?? PROMPTS[this.kind()]);
 
+  /** Every word of the deck's expansions, so the check knows a typed word that is a different real word. */
+  private readonly knownWords = computed(() => expansionWords(this.cards().flatMap(c => [c.expansion ?? '', ...(c.alsoAccepts ?? [])])));
+
   /** How the current card marks a typed answer, or null when you compare it yourself. */
   private readonly check = computed<AnswerCheck | null>(() => {
     const c = this.card();
     if (!c) return null;
     if (c.check) return c.check;
-    return this.kind() === 'acr' && c.expansion ? expansionCheck(c.expansion) : null;
+    return this.kind() === 'acr' && c.expansion ? meaningsCheck(c.expansion, c.alsoAccepts ?? [], this.knownWords()) : null;
   });
 
   /** The mark for the typed answer: null before checking, or for a card you compare yourself. */
@@ -241,10 +245,15 @@ export class ReviewComponent {
   readonly cardTime = computed(() => cardTime(this.progress.data(), this.now()));
   /** Today's card time is used: the cards still due are the least likely to be forgotten, so they can wait. */
   readonly timeUsed = computed(() => !!this.cardTime()?.spent);
+  /** New cards held back because the exam is less than two weeks away. */
+  readonly newHeldByExam = computed(() => {
+    this.progress.data();
+    return this.unseenCount() > 0 && this.progress.newCardsPaused(this.now());
+  });
   /** New cards held back by the day's card time rather than by the daily limit. */
   readonly newHeldByTime = computed(() => {
     this.progress.data();
-    return this.unseenCount() > 0 && this.newLeft() === 0 && this.progress.newLeftToday(this.kind()) > 0;
+    return this.unseenCount() > 0 && !this.newHeldByExam() && this.newLeft() === 0 && this.progress.newLeftToday(this.kind()) > 0;
   });
   readonly cardMinutes = computed(() => formatMinutes((this.cardTime()?.share ?? 0) / 60));
   readonly otherMinutes = computed(() => formatMinutes((minutesPerDay(this.progress.data()) ?? 0) - (this.cardTime()?.share ?? 0) / 60));
@@ -328,7 +337,7 @@ export class ReviewComponent {
   answer(rating: Rating) {
     const card = this.card();
     if (!card || !this.revealed() || !this.allowed().has(rating)) return;
-    this.lastAnswer = { name: card.id, card: this.record(), review: structuredClone(this.progress.data().review), draft: this.readDraft() };
+    this.lastAnswer = { name: card.id, card: this.record(), draft: this.readDraft() };
     try { localStorage.removeItem(this.draftKey()); } catch { /* storage unavailable */ }
     this.canUndo.set(true);
     this.progress.answerCard(this.kind(), card.id, rating);
@@ -347,7 +356,7 @@ export class ReviewComponent {
   undo() {
     const last = this.lastAnswer;
     if (!last) return;
-    this.progress.restoreCard(this.kind(), last.name, last.card, last.review);
+    this.progress.restoreCard(this.kind(), last.name, last.card);
     this.undone.emit(last.name);
     this.lastAnswer = null;
     this.canUndo.set(false);
@@ -378,14 +387,20 @@ export class ReviewComponent {
   readonly percent = (r: number) => Math.round(r * 100);
 
   setNewPerDay(event: Event) {
-    const value = Number((event.target as HTMLInputElement).value);
-    if (Number.isFinite(value)) this.progress.setNewPerDay(value);
+    const input = event.target as HTMLInputElement;
+    const value = input.value.trim() === '' ? NaN : Number(input.value);
+    if (Number.isFinite(value) && value >= 0) this.progress.setNewPerDay(value);
+    // An empty or invalid box changes nothing: show the limit that still applies.
+    input.value = String(this.progress.data().review.newPerDay);
   }
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent) {
+    // Keys already handled (the cover screen's Escape, an open menu) or meant for a select list or the cover are not ratings.
+    if (e.defaultPrevented || coverIsOn()) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (target?.closest('[role=combobox], [role=listbox], [role=option], .mat-mdc-select, .cdk-overlay-container')) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       if (this.canUndo()) { e.preventDefault(); this.undo(); }
       return;

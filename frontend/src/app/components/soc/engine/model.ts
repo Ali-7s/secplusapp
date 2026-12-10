@@ -67,8 +67,8 @@ export interface Task {
   /** The model answer: a command, a SIEM query, or (for script tasks) the script body. */
   ref: string;
   compare: Compare;
-  /** For 'contains': text the output must include. */
-  needle?: string;
+  /** For 'contains': text the output must include (every one of them, for a list). */
+  needle?: string | string[];
   /** Strip key= prefixes before comparing, so "src=10.0.4.114" and "10.0.4.114" both count. */
   kv?: boolean;
   /** For SIEM tasks: the column whose order must match the model answer. */

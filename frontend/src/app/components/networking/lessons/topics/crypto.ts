@@ -171,7 +171,7 @@ export const CRYPTO: LessonBody = {
     exam('**DHE** and **ECDHE** (the extra E is for "ephemeral") are what give **perfect forward secrecy (PFS)**. Older TLS that sent the session key encrypted with the server\'s RSA key had no PFS: steal that one key and every recorded session opens.'),
 
     h('Practice: which tool for the job?', { objective: '1.4', keep: 'Ask what the job needs: secrecy, proof of no change, proof of who sent it, a check between two key holders, password storage, or a shared key from scratch. Then pick the tool that does that one job.' }),
-    pbq('Which tool for the job?', CRYPTO_TOOLS, { intro: 'Seven jobs, seven tools. Each tool is used exactly once.' }),
+    pbq('Which tool for the job?', CRYPTO_TOOLS, { intro: 'Each tool is used once.' }),
 
     h('Where encryption is applied, and hiding data without it', { objective: '1.4',
       keep: 'Encryption can cover a whole disk, a partition or volume, a file, a database or a single record, or data on the move. Tokenization, masking and steganography hide data without encrypting it.',
@@ -200,7 +200,7 @@ export const CRYPTO: LessonBody = {
     ),
 
     h('Practice: protect data in each state', { objective: '3.3', keep: 'Data at rest gets disk, database or file encryption; data in transit gets TLS or IPsec; keys belong in a key management service or HSM, never next to the data they protect.' }),
-    examPbqs('crypto', 'These come from the practice exam: close the gaps for data at rest, in transit and in use, and configure encrypted cloud storage with managed keys. They load when you press Start.'),
+    examPbqs('crypto'),
   ],
   check: [
     mcq('Bob wants to send Alice a confidential message using asymmetric encryption. Which key should he encrypt it with?',

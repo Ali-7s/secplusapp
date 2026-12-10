@@ -76,14 +76,14 @@
     @media (max-width: 600px) { padding: 24px 20px; }
 
     .fc-category {
-      font-size: 10px; font-weight: 700; opacity: .7; text-transform: uppercase;
+      font-size: 10px; font-weight: 700; opacity: .9; text-transform: uppercase;
       letter-spacing: .5px; margin-bottom: 14px;
-      background: rgba(255,255,255,.15); padding: 4px 12px; border-radius: 20px;
+      background: rgba(0,0,0,.18); padding: 4px 12px; border-radius: 20px;
     }
     .fc-question { font-size: 36px; font-weight: 800; letter-spacing: -.5px;
       @media (max-width: 600px) { font-size: 28px; }
     }
-    .fc-hint { font-size: 12px; opacity: .5; margin-top: 14px; }
+    .fc-hint { font-size: 12px; opacity: .9; margin-top: 14px; }
   }
 
   .fc-back {
@@ -115,17 +115,6 @@
   mat-icon { color: #15803d; }
 }
 
-.fc-dots {
-  display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 780px;
-  .fc-dot {
-    width: 8px; height: 8px; border-radius: 50%; background: var(--c-border);
-    cursor: pointer; transition: all .2s;
-    &.active { background: #1d4ed8; transform: scale(1.4); }
-    &.known  { background: #059669; }
-    &:hover  { transform: scale(1.3); }
-  }
-}
-
 // ── Browse grid ────────────────────────────────────────────
 .acronyms-grid {
   display: grid;
@@ -152,7 +141,12 @@
 
 .acr-header {
   display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
-  .expand-chevron { margin-left: auto; color: var(--c-muted); font-size: 20px; width: 20px; height: 20px; }
+  .expand-btn {
+    margin-left: auto; display: inline-flex; padding: 2px; border: 0; border-radius: 6px;
+    background: none; color: var(--c-muted); cursor: pointer;
+    &:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+  }
+  .expand-chevron { font-size: 20px; width: 20px; height: 20px; }
 }
 
 .acr-letters {
@@ -184,6 +178,7 @@
   ::ng-deep .acr-link {
     color: var(--c-accent); font-weight: 600; cursor: pointer; border-bottom: 1px dashed var(--c-accent);
     &:hover { background: var(--c-accent-light); border-radius: 3px; }
+    &:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; border-radius: 3px; }
   }
 }
 
@@ -195,23 +190,11 @@
   .related-label { font-size: 11px; color: var(--c-muted); font-weight: 600; }
 
   .rel-chip {
-    font-size: 11px; font-weight: 700; color: var(--c-accent);
+    font: inherit; font-size: 11px; font-weight: 700; color: var(--c-accent);
     background: var(--c-accent-light); border: 1px solid rgba(99,102,241,.2);
     border-radius: 6px; padding: 2px 8px; cursor: pointer; transition: all .15s;
     &:hover { background: var(--c-accent); color: white; }
   }
-}
-
-// ── Loading / error states inside card ─────────────────────
-.detail-loading {
-  display: flex; align-items: center; gap: 8px; padding: 12px 0;
-  color: var(--c-muted); font-size: 13px;
-}
-
-.detail-error {
-  display: flex; align-items: center; gap: 6px; padding: 8px 0;
-  font-size: 12px; color: var(--c-error);
-  mat-icon { font-size: 16px; width: 16px; height: 16px; }
 }
 
 // ── Practical scenario ─────────────────────────────────────
@@ -338,7 +321,6 @@
     }
   }
   .fc-complete { background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.2); color: var(--c-success); mat-icon { color: var(--c-success); } }
-  .fc-dots .fc-dot { &.active { background: var(--c-accent); } }
 
   .rel-chip {
     background: rgba(99,102,241,.15); border-color: rgba(99,102,241,.3);

@@ -41,8 +41,11 @@ export class SyncService {
   readonly code = signal<string | null>(null);
 
   private keys: SyncKeys | null = null;
-  private running = false;
+  /** The sync under way, if any, so a caller can wait for it to finish. */
+  private current: Promise<void> | null = null;
   private again = false;
+  /** This device's change count (ProgressService.changes) that the last finished sync sent, or -1 before one has. */
+  private sentChanges = -1;
   private sendTimer?: ReturnType<typeof setTimeout>;
   private checkTimer?: ReturnType<typeof setInterval>;
   /** The cloud copy as of the last sync, so a check that finds the same version stamp needs no download. */
@@ -103,15 +106,23 @@ export class SyncService {
     try { localStorage.removeItem(SYNC_KEY); } catch { /* storage unavailable */ }
   }
 
-  /** Stops syncing and wipes this device's copy, for leaving a borrowed computer clean. The cloud copy is kept. */
-  async turnOffAndForget() {
-    // Send anything not yet saved, so nothing studied here is lost.
-    if (this.keys) await this.syncNow();
+  /**
+   * Stops syncing and wipes this device's copy, for leaving a borrowed computer clean. The cloud copy is kept.
+   * Everything made here is sent first; if that cannot be confirmed (offline, an error), nothing is wiped and the
+   * answer is false.
+   */
+  async turnOffAndForget(): Promise<boolean> {
+    if (this.code()) {
+      if (!this.keys) return false;
+      await this.syncNow();
+      if (!this.keys || this.state() !== 'synced' || this.sentChanges !== this.progress.changes()) return false;
+    }
     this.stop();
     this.progress.forgetThisDevice();
+    return true;
   }
 
-  /** Runs a sync now instead of waiting for the next one. */
+  /** Runs a sync now instead of waiting for the next one, and waits for it (and any sync under way) to finish. */
   async syncNow() {
     clearTimeout(this.sendTimer);
     await this.run();
@@ -139,6 +150,7 @@ export class SyncService {
     window.removeEventListener('online', this.onVisible);
     this.keys = null;
     this.known = null;
+    this.sentChanges = -1;
     this.code.set(null);
     this.state.set('off');
     this.error.set(null);
@@ -153,16 +165,19 @@ export class SyncService {
     this.sendTimer = setTimeout(() => void this.run(), SEND_DELAY);
   }
 
-  /** One sync at a time; a request during a sync runs another one straight after. */
-  private async run() {
-    if (!this.keys) return;
-    if (this.running) { this.again = true; return; }
-    this.running = true;
+  /** One sync at a time; a request during a sync runs another one straight after, and shares its finish. */
+  private run(): Promise<void> {
+    if (!this.keys) return Promise.resolve();
+    if (this.current) { this.again = true; return this.current; }
+    return (this.current = this.loop());
+  }
+
+  private async loop() {
     try {
       do {
         this.again = false;
         this.state.set('syncing');
-        await this.syncOnce(this.keys);
+        await this.syncOnce(this.keys!);
       } while (this.again && this.keys);
       if (this.keys) {
         this.state.set('synced');
@@ -175,7 +190,7 @@ export class SyncService {
       this.state.set(offline ? 'offline' : 'error');
       this.error.set(offline ? null : e instanceof SyncError ? e.message : 'Sync failed. It will try again shortly.');
     } finally {
-      this.running = false;
+      this.current = null;
     }
   }
 
@@ -184,13 +199,17 @@ export class SyncService {
     for (let attempt = 0; attempt < 4; attempt++) {
       const remote = await this.fetchIfChanged(keys);
       if (keys !== this.keys) return;
+      const changes = this.progress.changes();
       const local = this.localPayload();
       const merged = remote ? mergeSynced(local, remote.payload) : local;
       const mergedText = stableStringify(merged);
       if (mergedText !== stableStringify(local)) this.applyLocal(merged);
-      if (remote && mergedText === stableStringify(remote.payload)) { this.known = remote; return; }
+      if (remote && mergedText === stableStringify(remote.payload)) { this.known = remote; this.sentChanges = changes; return; }
       const updateTime = await this.write(keys, merged, remote?.updateTime);
-      if (updateTime) { if (keys === this.keys) this.known = { payload: merged, updateTime }; return; }
+      if (updateTime) {
+        if (keys === this.keys) { this.known = { payload: merged, updateTime }; this.sentChanges = changes; }
+        return;
+      }
     }
     throw new SyncError('Another device kept saving at the same moment. Sync will try again shortly.');
   }

@@ -178,7 +178,7 @@ const headTail = (tail: boolean): Cmd => c => {
     let body: string;
     if (bytes !== undefined) {
       const b = parseInt(bytes, 10);
-      body = tail ? i.text.slice(-b) : i.text.slice(0, b);
+      body = tail ? (b > 0 ? i.text.slice(-b) : '') : i.text.slice(0, b);
     } else {
       const ls = lines(i.text);
       const neg = !tail && nArg.startsWith('-');
@@ -814,11 +814,13 @@ const xargs: Cmd = c => {
   const items = repl ? lines(text).filter(l => l.trim()) : text.split(/\s+/).filter(Boolean);
   if (!items.length) return o.flags.has('r') || repl ? ok() : c.sh.command(cmd, { text: '', pos: 0 });
   const n = repl ? 1 : Number(last(o, 'n') ?? last(o, 'L') ?? items.length);
+  if (!Number.isInteger(n) || n < 1) return fail(c, `value ${last(o, 'n') ?? last(o, 'L')} for -n option should be >= 1`);
   let out = '';
   let code = 0;
   for (let i = 0; i < items.length; i += n) {
     const chunk = items.slice(i, i + n);
     const words = repl ? cmd.map(w => w.split(repl).join(chunk[0])) : [...cmd, ...chunk];
+    c.sh.tick();
     const r = c.sh.command(words, { text: '', pos: 0 });
     out += r.out;
     if (r.code) code = 123;

@@ -280,7 +280,7 @@ export class LessonComponent {
   /** The lessons in the same section as this one, which the pager steps through. */
   private get siblings() { return this.lesson ? trackLessons(this.lesson.track) : []; }
 
-  /** "Networking Basics · Lesson 3 of 11". */
+  /** "Networking Basics · Lesson 3 of 12". */
   get kicker(): string {
     const l = this.lesson;
     return l ? `${TRACKS[l.track].title} · ${TRACKS[l.track].unit} ${l.number} of ${this.siblings.length}` : '';

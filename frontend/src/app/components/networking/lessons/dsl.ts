@@ -22,7 +22,7 @@ export const secure = callout('secure', 'How to secure it');
 
 /** The lesson's new vocabulary up front, in plain English, so nothing is used before it is explained. */
 export const words = (...rows: [string, string][]): Block =>
-  ({ type: 'table', columns: ['Word', 'What it means'], rows, words: true, caption: 'New words in this lesson. Look one up when it trips you up; there is no need to learn the list.' });
+  ({ type: 'table', columns: ['Word', 'What it means'], rows, words: true });
 
 /** A hands-on PBQ written for the lesson. For firewall tables, `given` rows are filled in as a worked example. */
 export const pbq = (title: string, question: PbqQuestion, opts: { intro?: string; given?: number } = {}): Block =>
@@ -30,7 +30,7 @@ export const pbq = (title: string, question: PbqQuestion, opts: { intro?: string
 
 /** The practice exam's PBQs tagged with this lesson, offered at the end of it. */
 export const examPbqs = (lesson: string, intro?: string): Block =>
-  ({ type: 'pbqs', title: 'Exam-level PBQs on this lesson', lesson, intro: intro ?? 'These come from the practice exam and are as hard as the real thing. Expect to get parts wrong at first: the explanations are where you learn. They load when you press Start.' });
+  ({ type: 'pbqs', title: 'Exam-level PBQs on this lesson', lesson, intro });
 
 /** A short reminder of what this lesson builds on. */
 export const recap = (md: string): Block => tip(md, 'From earlier lessons');

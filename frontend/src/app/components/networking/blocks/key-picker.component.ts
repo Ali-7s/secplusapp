@@ -81,7 +81,7 @@ type Picks = (KeyName | null)[][];
 
       <div class="controls">
         @if (!checked) {
-          <button type="button" class="btn primary" (click)="check()" [attr.aria-disabled]="answered === 0">Check my answers</button>
+          <button type="button" class="btn primary" (click)="check()" [attr.aria-disabled]="!complete">Check my answers</button>
         } @else {
           <button type="button" class="btn" (click)="reset()">Try again</button>
         }
@@ -113,6 +113,8 @@ export class KeyPickerComponent implements OnChanges {
 
   /** Tasks with both halves picked. */
   get answered(): number { return this.picks.filter(p => p[0] && p[1]).length; }
+  /** Checking waits until every task has both answers, so a blank task is never marked wrong. */
+  get complete(): boolean { return this.tasks.length > 0 && this.answered === this.tasks.length; }
   get score(): number { return this.tasks.filter((_, i) => this.isRight(i)).length; }
   isRight(i: number): boolean { return this.picks[i][0] === this.tasks[i].answer[0] && this.picks[i][1] === this.tasks[i].answer[1]; }
 
@@ -123,7 +125,7 @@ export class KeyPickerComponent implements OnChanges {
   }
 
   check() {
-    if (!this.answered) return;
+    if (!this.complete) return;
     this.checked = true;
     this.save();
   }

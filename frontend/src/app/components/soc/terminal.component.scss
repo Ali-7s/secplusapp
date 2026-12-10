@@ -58,6 +58,7 @@
 .ed-bar {
   display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--t-bar); border-bottom: 1px solid var(--t-line); flex-wrap: wrap;
   .ed-name { color: var(--t-fg); font-size: 13px; overflow-wrap: anywhere; }
+  .ed-warn { flex-basis: 100%; color: var(--t-err); font-size: 13px; }
   .spacer { flex: 1; }
 }
 .ed-area {

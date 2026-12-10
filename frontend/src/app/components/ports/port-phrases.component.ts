@@ -1,9 +1,10 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { FLOWS, factLabel, factOf, factPort, factProto, setOfFact } from './firewall-generator';
 import { BOTH, NO_PORT } from './firewall-scenarios';
 import { GROUPS } from './ports-trainer';
 import { CUES, QUALIFIERS } from './key-phrases';
+import { LessonWork } from '../networking/lesson-work.service';
 
 interface Row { says: string[]; name: string; where?: string }
 interface CueSet { title: string; rows: Row[] }
@@ -21,6 +22,8 @@ export function answerOf(fact: string): { name: string; where: string } {
   return { name: factLabel(fact), where: `${proto === BOTH ? 'TCP/UDP' : proto} ${factPort(fact)}` };
 }
 
+const FIND_KEY = 'phrases:find';
+
 /** The Ports trainer's cheat sheet: what a vague firewall requirement says, and the port and protocol it means. */
 @Component({
   selector: 'app-port-phrases',
@@ -37,13 +40,20 @@ export class PortPhrasesComponent {
       rows: CUE_FACTS.filter(fact => setOfFact(fact) === g.id).map(fact => ({ says: CUES[fact] ?? [], ...answerOf(fact) })),
     })),
   ];
-  readonly find = signal('');
+  /** The Ports trainer's saved work, where the search is kept so a refresh keeps it. */
+  private readonly work = inject(LessonWork, { optional: true });
+  readonly find = signal(this.work?.get<string>(FIND_KEY) ?? '');
   readonly shown = computed(() => {
     const q = this.find().trim().toLowerCase();
     if (!q) return this.sets;
     const hit = (r: Row) => [r.name, r.where ?? '', ...r.says].some(x => x.toLowerCase().includes(q));
     return this.sets.map(s => ({ ...s, rows: s.rows.filter(hit) })).filter(s => s.rows.length);
   });
+
+  search(text: string) {
+    this.find.set(text);
+    this.work?.set(FIND_KEY, text ? text : null);
+  }
 
   hits(text: string): boolean {
     const q = this.find().trim().toLowerCase();

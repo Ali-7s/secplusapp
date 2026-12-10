@@ -3,12 +3,20 @@
  * (see reference-cards.ts), so a fix here reaches both.
  */
 
+/** How safe a row is. Every table rates its rows the same way. */
+export type Status = 'secure' | 'insecure' | 'deprecated' | 'neutral';
+
+/** What each rating is called wherever it is shown: the Reference tables, the Ports trainer and the Review cards. */
+export const STATUS_LABEL: Record<Status, string> = {
+  secure: 'Secure', neutral: 'Depends on setup', deprecated: 'Deprecated', insecure: 'Weak or insecure',
+};
+
 export interface PortEntry {
   port: string;
   protocol: string;
   service: string;
   transport: string;
-  status: 'secure' | 'insecure' | 'deprecated' | 'neutral';
+  status: Status;
   notes: string;
   /** The job it does, in a few words: "Server-to-server mail delivery". */
   role: string;
@@ -25,7 +33,7 @@ export interface CipherEntry {
   name: string;
   type: string;
   keySize: string;
-  status: 'secure' | 'insecure' | 'deprecated' | 'neutral';
+  status: Status;
   use: string;
   notes: string;
 }
@@ -33,7 +41,7 @@ export interface CipherEntry {
 export interface HashEntry {
   name: string;
   outputBits: string;
-  status: 'secure' | 'insecure' | 'deprecated' | 'neutral';
+  status: Status;
   use: string;
   notes: string;
 }
@@ -42,7 +50,7 @@ export interface AuthEntry {
   name: string;
   port: string;
   type: string;
-  status: 'secure' | 'insecure' | 'deprecated' | 'neutral';
+  status: Status;
   notes: string;
 }
 
@@ -51,7 +59,7 @@ export interface RefEntry {
   category?: string;
   summary: string;
   detail: string;
-  status: 'secure' | 'insecure' | 'deprecated' | 'neutral';
+  status: Status;
 }
 
 export interface FormulaEntry {
@@ -168,7 +176,7 @@ export const PORTS: PortEntry[] = [
   { port: '465', protocol: 'SMTPS', service: 'SMTP over TLS (implicit)', transport: 'TCP', status: 'secure', notes: 'TLS from the start; legacy but still used',
     role: 'Mail app sending, encrypted from the first byte',
     use: 'The same job as SMTP Submission: a mail app handing an outgoing message to its own provider\'s server. The difference is how encryption starts. 465 opens with TLS immediately (implicit TLS), while Submission connects in cleartext and then upgrades with STARTTLS.' },
-  { port: '500', core: true, protocol: 'IKE', service: 'Internet Key Exchange (IPSec)', transport: 'UDP', status: 'secure', notes: 'Phase 1 & 2 of IPSec tunnel setup',
+  { port: '500', core: true, protocol: 'IKE', service: 'Internet Key Exchange (IPsec)', transport: 'UDP', status: 'secure', notes: 'Phase 1 & 2 of IPsec tunnel setup',
     role: 'Negotiating an IPsec VPN',
     use: 'Before two VPN gateways can encrypt anything they must prove who they are and agree on keys. That negotiation is IKE on port 500. The protected data then travels as ESP (IP protocol 50), or wrapped by NAT traversal when there is NAT in the way.' },
   { port: '514', core: true, protocol: 'Syslog', service: 'System Logging', transport: 'UDP', status: 'insecure', notes: 'No auth, cleartext. Use syslog over TLS',
@@ -201,7 +209,7 @@ export const PORTS: PortEntry[] = [
   { port: '1521', protocol: 'Oracle DB', service: 'Oracle Database', transport: 'TCP', status: 'neutral', notes: 'Restrict network access',
     role: 'Queries to an Oracle database',
     use: 'Applications connect to the Oracle listener on this port to run their queries. The rule is the same as for every database port: reachable only from the application servers that need it.' },
-  { port: '1701', protocol: 'L2TP', service: 'Layer 2 Tunneling Protocol', transport: 'UDP', status: 'neutral', notes: 'No encryption alone; pair with IPSec',
+  { port: '1701', protocol: 'L2TP', service: 'Layer 2 Tunneling Protocol', transport: 'UDP', status: 'neutral', notes: 'No encryption alone; pair with IPsec',
     role: 'A tunnel with no encryption of its own',
     use: 'L2TP builds the tunnel that carries a remote user\'s traffic to the VPN server, but it does not encrypt anything. That is why it is always paired with IPsec: L2TP makes the tunnel and IPsec protects it.' },
   { port: '1723', protocol: 'PPTP', service: 'Point-to-Point Tunneling', transport: 'TCP', status: 'deprecated', notes: 'Broken MS-CHAPv2; do not use',
@@ -219,7 +227,7 @@ export const PORTS: PortEntry[] = [
   { port: '3389', core: true, protocol: 'RDP', service: 'Remote Desktop Protocol', transport: 'TCP', status: 'neutral', notes: 'High-value attack target; enable NLA, limit exposure',
     role: 'A full Windows desktop, remotely',
     use: 'An administrator or remote worker sees and controls a Windows machine\'s whole graphical desktop: screen, keyboard and mouse. Exposed to the internet it is a favorite way in for password guessing and ransomware, so it belongs behind a VPN with Network Level Authentication on.' },
-  { port: '4500', protocol: 'NAT-T', service: 'IPSec NAT Traversal', transport: 'UDP', status: 'secure', notes: 'Used when IPSec passes through NAT',
+  { port: '4500', protocol: 'NAT-T', service: 'IPsec NAT Traversal', transport: 'UDP', status: 'secure', notes: 'Used when IPsec passes through NAT',
     role: 'Getting IPsec through a NAT router',
     use: 'ESP packets have no port numbers, so a home or hotel router doing NAT cannot keep track of them. NAT traversal wraps them in an extra header on port 4500 so they get through. A remote worker\'s IPsec VPN usually starts with IKE and moves to 4500.' },
   { port: '5004', protocol: 'SRTP', service: 'Secure Real-time Transport Protocol (VoIP audio and video)', transport: 'UDP', status: 'secure', notes: 'Encrypted call media; plain RTP can be recorded',
@@ -307,15 +315,15 @@ export const AUTH_PROTOCOLS: AuthEntry[] = [
 ];
 
 export const VPN_PROTOCOLS: AuthEntry[] = [
-  { name: 'IPSec (IKEv2)', port: '500/4500 UDP', type: 'VPN/Tunneling', status: 'secure', notes: 'IKEv2 + IPSec; mobile-friendly (MOBIKE); Suite B compliant' },
-  { name: 'IPSec AH', port: '500 UDP (proto 51)', type: 'VPN', status: 'neutral', notes: 'Integrity + auth only; no encryption. Often replaced by ESP' },
-  { name: 'IPSec ESP', port: '500 UDP (proto 50)', type: 'VPN', status: 'secure', notes: 'Encryption + integrity; AES-GCM preferred mode' },
+  { name: 'IPsec (IKEv2)', port: '500/4500 UDP', type: 'VPN/Tunneling', status: 'secure', notes: 'IKEv2 + IPsec; mobile-friendly (MOBIKE); Suite B compliant' },
+  { name: 'IPsec AH', port: 'IP protocol 51 (no port)', type: 'VPN', status: 'neutral', notes: 'Integrity + auth only; no encryption. Often replaced by ESP' },
+  { name: 'IPsec ESP', port: 'IP protocol 50 (no port)', type: 'VPN', status: 'secure', notes: 'Encryption + integrity; AES-GCM preferred mode' },
   { name: 'SSL/TLS VPN', port: '443 TCP', type: 'VPN', status: 'secure', notes: 'Works through firewalls; clientless via browser portal' },
   { name: 'OpenVPN', port: '1194 UDP/TCP', type: 'VPN', status: 'secure', notes: 'Open-source TLS-based; very flexible; widely trusted' },
   { name: 'WireGuard', port: '51820 UDP', type: 'VPN', status: 'secure', notes: 'Modern, minimal codebase; ChaCha20-Poly1305 + Curve25519' },
-  { name: 'L2TP/IPSec', port: '1701/500/4500 UDP', type: 'VPN', status: 'neutral', notes: 'L2TP tunneling + IPSec encryption; double-encapsulation overhead' },
+  { name: 'L2TP/IPsec', port: '1701/500/4500 UDP', type: 'VPN', status: 'neutral', notes: 'L2TP tunneling + IPsec encryption; double-encapsulation overhead' },
   { name: 'PPTP', port: '1723 TCP', type: 'VPN', status: 'deprecated', notes: 'MS-CHAPv2 broken; do not use' },
-  { name: 'GRE', port: 'Protocol 47', type: 'Tunneling', status: 'neutral', notes: 'No encryption; used to carry other protocols; pair with IPSec' },
+  { name: 'GRE', port: 'Protocol 47', type: 'Tunneling', status: 'neutral', notes: 'No encryption; used to carry other protocols; pair with IPsec' },
 ];
 
 export const WIRELESS: AuthEntry[] = [
@@ -520,7 +528,7 @@ export const REPLACEMENTS: Array<{
   {
     category: 'VPN',
     from: { name: 'PPTP', port: 'TCP 1723', why: 'MS-CHAPv2 is trivially crackable; data encryption is weak' },
-    to:   { name: 'IKEv2/IPSec or WireGuard', port: 'UDP 500+4500 / UDP 51820', why: 'Strong encryption, forward secrecy, modern cipher suites' },
+    to:   { name: 'IKEv2/IPsec or WireGuard', port: 'UDP 500+4500 / UDP 51820', why: 'Strong encryption, forward secrecy, modern cipher suites' },
     reason: 'PPTP was cracked by cloudcracker / asleap attacks. Its MS-CHAPv2 handshake can be captured and cracked offline in hours.'
   },
   // ── Wireless ───────────────────────────────────────────────
@@ -570,7 +578,7 @@ export const REPLACEMENTS: Array<{
   },
   {
     category: 'Stream Cipher',
-    from: { name: 'RC4', port: 'Variable key', why: 'Statistical biases in first bytes; BEAST, RC4 NOMORE attacks' },
+    from: { name: 'RC4', port: 'Variable key', why: 'Biased keystream bytes; RC4 NOMORE and Bar Mitzvah attacks; banned in TLS by RFC 7465' },
     to:   { name: 'ChaCha20-Poly1305', port: '256-bit key', why: 'AEAD stream cipher; no IV reuse issues; fast in software' },
     reason: 'RC4 was banned from TLS by RFC 7465 after researchers demonstrated practical attacks. ChaCha20 is used in TLS 1.3 on mobile/embedded devices.'
   },

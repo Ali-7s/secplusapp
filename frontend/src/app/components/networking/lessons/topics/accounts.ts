@@ -124,7 +124,7 @@ export const ACCOUNTS: LessonBody = {
       '**SMS codes** are better than nothing but the weakest: messages can be intercepted, and phone numbers stolen by SIM swapping.',
       '**Biometrics** are convenient but cannot be changed if copied, so they are best as an unlock for a device, not as the only proof.',
     ),
-    pbq('Name the factor', FACTORS, { intro: 'Six things the sign-in systems can ask for.' }),
+    pbq('Name the factor', FACTORS),
 
     h('File permissions on Linux', { objective: '4.6', keep: 'Linux gives read (4), write (2) and execute (1) to the owner, the group and everyone else. Add them per class for one digit each: 750 is rwxr-x---. On a folder, r lists, w adds or deletes, x lets you enter. Never 777.' }),
     p('Every Linux file has an **owner**, a **group**, and permissions for three classes: the owner, members of the group, and **others** (everyone else). Each class gets **r** (read, worth 4), **w** (write, 2) and **x** (execute, 1). Add them up for one digit per class, and `chmod` sets them: `chmod 640 db.conf` gives rw- to the owner, r-- to the group and nothing to others. `ls -l` shows the same thing as letters: `-rw-r-----`.'),
@@ -141,7 +141,7 @@ export const ACCOUNTS: LessonBody = {
     ),
     analogy('The share permission is the door to the building, and NTFS is the lock on each office. Coming from outside you pass through both, and the tighter one limits you. Staff already inside only meet the office locks.'),
     pbq('Work out the effective access', NTFS, { intro: 'Read both permission tables, then work out what each person can do.' }),
-    examPbqs('accounts', 'This one comes from the practice exam: bring an old password and lockout policy up to a modern standard. It loads when you press Start.'),
+    examPbqs('accounts'),
   ],
   check: [
     mcq('Which password policy change does most to stop password spraying?',

@@ -120,7 +120,7 @@ export const START: LessonBody = {
     p('Bigger networks have names too. A **WAN** (wide area network) links LANs that are far apart, such as a company\'s offices in different cities. A **MAN** (metropolitan area network) covers a city or a campus. The internet is the biggest WAN of all.'),
     exam('Security+ assumes you already know the basics in this course: what addresses, ports, protocols, switches and routers are. It rarely asks about them directly, but it constantly builds questions on top of them ("which device should be placed...", "which port should be blocked..."). That is why this groundwork matters.'),
 
-    pbq('Try it: labels, clients and servers', START_LABELS, { intro: 'A quick check on the three labels and the two roles before you move on. Pick an answer for each line, then check.' }),
+    pbq('Try it: labels, clients and servers', START_LABELS),
 
     hSecure('Why every one of these ideas matters for security', { objective: '2.2', keep: 'Every idea in this lesson is also something attackers abuse, which is why Security+ builds on all of it.' }),
     p('Each idea in this lesson is also something attackers abuse. You will see the defenses in later lessons, but it helps to know now why you are learning each one:'),

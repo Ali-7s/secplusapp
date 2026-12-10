@@ -155,7 +155,6 @@ export class Vfs {
     return [...new Set([...this.dirs, ...this.liveKeys()])].filter(k => k === p || k.startsWith(prefix)).sort();
   }
 
-  /** The analyst's own files and folders, to save between visits. */
   /** The analyst's files: new or changed ones, and the provided ones they deleted. Unchanged provided files are left out. */
   userFiles(): UserFiles {
     const files: Record<string, { text: string; exec?: boolean }> = {};

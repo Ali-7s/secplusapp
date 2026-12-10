@@ -117,6 +117,11 @@ describe('practice exam pool', () => {
           if (words(row.why) < 8) problems.push(`${q.id}: rule ${r + 1} why`);
         });
       } else if (q.kind === 'match') {
+        // When each answer is used once, a spare chip keeps the last answer from being given away.
+        const answers = new Set(q.prompts.map(p => p.answer));
+        if (q.choices && !q.prompts.some(p => p.choices) && answers.size === q.prompts.length && q.choices.length <= answers.size) {
+          problems.push(`${q.id}: needs a spare answer`);
+        }
         q.prompts.forEach(p => {
           if (!(p.choices ?? q.choices ?? []).includes(p.answer)) problems.push(`${q.id}: ${p.label}`);
           if (words(p.why) < 8) problems.push(`${q.id}: ${p.label} why`);
@@ -152,12 +157,30 @@ describe('practice exam pool', () => {
     }
   });
 
-  it('does not make the correct answer the longest option too often', () => {
+  it('gives nothing away by option length', () => {
+    // Where the correct answer ranks by length: 0 when every distractor is shorter, 3 when none is. Each rank should
+    // come up about a quarter of the time, so neither "pick the longest" nor "never the longest" pays.
     const singles = choicesOf(pool).filter(q => q.kind === 'single');
-    const longest = singles.filter(q => {
+    const ranks = [0, 0, 0, 0];
+    const outsized: string[] = [];
+    for (const q of singles) {
       const correct = q.options.find(o => o.correct)!.text.length;
-      return q.options.every(o => o.correct || o.text.length < correct);
+      const others = q.options.filter(o => !o.correct).map(o => o.text.length);
+      ranks[others.filter(n => n >= correct).length]++;
+      if (correct > 1.5 * Math.max(...others)) outsized.push(q.id);
+    }
+    const share = ranks.map(n => n / singles.length);
+    expect(share[0]).withContext('correct answer is the longest').toBeGreaterThanOrEqual(0.15);
+    share.forEach((s, rank) => expect(s).withContext(`length rank ${rank}`).toBeLessThanOrEqual(0.35));
+    expect(outsized).withContext('correct answer far longer than every distractor').toEqual([]);
+
+    // In a multiple-select question, the right options must not simply be the longest ones.
+    const multis = choicesOf(pool).filter(q => q.kind === 'multi');
+    const longestSet = multis.filter(q => {
+      const right = q.options.filter(o => o.correct).map(o => o.text.length);
+      const wrong = q.options.filter(o => !o.correct).map(o => o.text.length);
+      return Math.min(...right) > Math.max(...wrong);
     });
-    expect(longest.length / singles.length).toBeLessThanOrEqual(0.3);
+    expect(longestSet.length / multis.length).withContext(longestSet.map(q => q.id).join(', ')).toBeLessThanOrEqual(0.15);
   });
 });

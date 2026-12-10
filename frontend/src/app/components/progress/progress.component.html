@@ -14,6 +14,13 @@
     </p>
   }
 
+  @if (progress.saveFailed()) {
+    <div class="message error" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>This browser is not saving your progress (storage full or blocked). What you do now is lost on a refresh.</span>
+    </div>
+  }
+
   @if (message(); as m) {
     <div class="message" [class.error]="m.kind === 'error'" role="status">
       <mat-icon aria-hidden="true">{{ m.kind === 'error' ? 'error' : 'check_circle' }}</mat-icon>
@@ -37,7 +44,7 @@
         </div>
         <label class="date-field">
           Exam date
-          <input type="date" [value]="date" [min]="today" (change)="setExamDate($event)" />
+          <input type="date" [value]="date" [min]="today()" (change)="setExamDate($event)" />
         </label>
         <button mat-button (click)="clearExamDate()">Clear</button>
       } @else {
@@ -46,7 +53,7 @@
         </div>
         <label class="date-field">
           Exam date
-          <input type="date" [min]="today" (change)="setExamDate($event)" />
+          <input type="date" [min]="today()" (change)="setExamDate($event)" />
         </label>
       }
       <label class="date-field">
@@ -67,8 +74,8 @@
       @if (p.phase !== 'none') {
         <p class="phase">
           @switch (p.phase) {
-            @case ('learn') { <strong>Learning phase.</strong> Meet new material while there is time; the last two weeks are for review and full exams. }
-            @case ('review') { <strong>Review phase.</strong> No more new cards: due reviews, weak spots and full timed exams. }
+            @case ('learn') { <strong>Learning phase.</strong> New cards until two weeks before the exam. }
+            @case ('review') { <strong>Review phase.</strong> No new cards: due reviews, weak spots and full timed exams. }
             @case ('final') { <strong>Final days.</strong> Keep it light and rest. }
             @case ('past') { <strong>Your exam date has passed.</strong> Set a new date if you are rescheduling. }
           }
@@ -125,7 +132,7 @@
       <h3>Readiness <span class="verdict" [class]="r.verdict">{{ verdictLabel(r.verdict) }}</span></h3>
       <div class="stats">
         <div class="stat" [class.pass]="(r.average ?? 0) >= passing">
-          <span class="v">{{ r.average ?? 'none' }}</span><span class="l">average of your last {{ r.examsCounted || 3 }} full or quick exams</span>
+          <span class="v">{{ r.average ?? 'none' }}</span><span class="l">average of your last {{ r.examsCounted || 3 }} full or quick exams{{ r.guessesOut ? ', lucky guesses taken out' : '' }}</span>
         </div>
         <div class="stat"><span class="v">{{ r.testedObjectives }} of 28</span><span class="l">objectives tested enough to judge</span></div>
         <div class="stat"><span class="v">{{ (r.studiedShare * 100).toFixed(0) }}%</span><span class="l">of all cards studied</span></div>
@@ -159,7 +166,7 @@
       } @else {
       <div class="stats">
         <div class="stat"><span class="v">{{ exams().length }}</span><span class="l">{{ exams().length === 1 ? 'exam' : 'exams' }} graded</span></div>
-        <div class="stat" [class.pass]="recentAverage() >= passing"><span class="v">{{ recentAverage() }}</span><span class="l">{{ exams().length === 1 ? 'your only score' : 'average of the last ' + (exams().length < 3 ? exams().length : 3) }}</span></div>
+        <div class="stat" [class.pass]="recentAverage() >= passing"><span class="v">{{ recentAverage() }}</span><span class="l">{{ exams().length === 1 ? 'your only score' : 'average of the last ' + (exams().length < 3 ? exams().length : 3) }}{{ recentGuessesOut() ? ', lucky guesses taken out' : '' }}</span></div>
         <div class="stat" [class.pass]="bestScore() >= passing"><span class="v">{{ bestScore() }}</span><span class="l">best score</span></div>
         <div class="stat"><span class="v">{{ passing }}</span><span class="l">needed to pass</span></div>
       </div>
@@ -229,7 +236,7 @@
     <section class="card">
       <h2><mat-icon aria-hidden="true">track_changes</mat-icon> Weak spots</h2>
       @if (answeredCount()) {
-        <p class="note">From {{ answeredCount() }} different exam questions you have answered. {{ missedCount() }} were wrong the last time you saw them.</p>
+        <p class="note">From {{ answeredCount() }} different exam questions you have answered. {{ missedCount() }} were not fully right the last time you saw them.</p>
         @if (weakObjectives().length) {
           <ul class="weak-list">
             @for (o of weakObjectives(); track o.objective) {
@@ -237,7 +244,7 @@
                 <span class="obj">{{ o.objective }}</span>
                 <span class="obj-name">{{ objectiveName(o.objective) }}</span>
                 <span class="bar small"><span [style.width.%]="o.rate * 100" class="weak"></span></span>
-                <span class="bar-val">{{ (o.rate * 100).toFixed(0) }}% of {{ o.seen }}</span>
+                <span class="bar-val">{{ (o.rate * 100).toFixed(0) }}% score · {{ o.seen }} answers</span>
               </li>
             }
           </ul>
@@ -251,7 +258,7 @@
 
       @if (mixups().length) {
         <h3>Mix-ups from your exams</h3>
-        <p class="note">What you picked instead of the right answer, until you get that question right. Both flashcards come first in Review.</p>
+        <p class="note">What you picked instead of the right answer.</p>
         <div class="chips">
           @for (m of mixups(); track m.picked + m.right) {
             <a class="chip" [routerLink]="m.link" [queryParams]="{ q: m.rightName }" [title]="'You picked ' + m.pickedName + ' where ' + m.rightName + ' was right. Opens ' + m.rightName + '.'"

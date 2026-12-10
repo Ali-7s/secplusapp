@@ -224,6 +224,24 @@ export function examStart(date: string | undefined): number | undefined {
   return y && m && d ? new Date(y, m - 1, d).getTime() : undefined;
 }
 
+/** Whole days from today to a local date ("2026-12-15"); 0 on the day itself, negative once it has passed. */
+export function daysToDate(date: string, now: number): number {
+  const [y, m, d] = date.split('-').map(Number);
+  const target = new Date(y, m - 1, d).getTime();
+  const today = new Date(new Date(now).getFullYear(), new Date(now).getMonth(), new Date(now).getDate()).getTime();
+  return Math.round((target - today) / DAY);
+}
+
+/** The last stretch before the exam, kept for review and full practice exams: Review mode brings in no new cards. */
+export const REVIEW_WINDOW_DAYS = 14;
+
+/** Whether new cards wait: the exam date is set and is at most REVIEW_WINDOW_DAYS away (today included). */
+export function newCardsPausedFor(examDate: string | undefined, now: number): boolean {
+  if (!examDate) return false;
+  const left = daysToDate(examDate, now);
+  return left >= 0 && left <= REVIEW_WINDOW_DAYS;
+}
+
 export interface ScheduleOptions extends StudyPrefs {
   /** The card's progress key, which seeds the fuzz. Without it intervals are not fuzzed. */
   id?: string;
@@ -321,7 +339,6 @@ export function formatDelay(ms: number): string {
   return `${(days / 365).toFixed(1).replace(/\.0$/, '')}y`;
 }
 
-export const isNewCard = (card: SrsCard | undefined) => !card;
 export const isLearning = (card: SrsCard | undefined) => !!card && card.state !== 'review';
 export const isDueCard = (card: SrsCard | undefined, now: number) => !!card && card.due <= now;
 export const isMature = (card: SrsCard | undefined) => !!card && card.state === 'review' && card.interval >= MATURE_DAYS;

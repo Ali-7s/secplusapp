@@ -6,7 +6,7 @@
     @if (seg.pool; as pool) {
       <div class="bank" role="group" aria-label="Answers" [attr.data-seg]="s">
         @for (o of pool; track o) {
-          <button type="button" class="chip" [class.selected]="isSelected(s, o)" [class.used]="isUsed(seg, o)" [disabled]="disabled" [attr.aria-pressed]="isSelected(s, o)"
+          <button type="button" class="chip" [class.selected]="isSelected(s, o)" [disabled]="disabled" [attr.aria-pressed]="isSelected(s, o)"
             cdkDrag [cdkDragDisabled]="disabled" [cdkDragStartDelay]="{ touch: 120, mouse: 0 }"
             (cdkDragStarted)="dragStarted($event, s)" (cdkDragMoved)="dragMoved($event, s)" (cdkDragEnded)="dragEnded($event, s, o)" (click)="tapAnswer(s, o)">{{ o }}</button>
         }

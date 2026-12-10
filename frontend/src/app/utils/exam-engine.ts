@@ -115,11 +115,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export type SeenCounts = Record<string, number>;
 
 /**
- * Draws an exam from the pool: PBQs first, then multiple choice spread by domain weight in random order.
- * Questions seen in fewer past attempts are drawn first, so repeats only start once the pool runs dry.
- */
-/**
- * Draws an exam from the pool. `rank`, for a weak-spots exam, puts questions with a lower rank first (see
+ * Draws an exam from the pool: PBQs first, then multiple choice spread by domain weight in random order. `rank`, for a weak-spots exam, puts questions with a lower rank first (see
  * weakQuestionRanks); otherwise, and within a rank, the least-seen questions come first.
  */
 export function buildExam(
@@ -201,8 +197,10 @@ export function isAnswered(q: ExamQuestion, a: ExamAnswer | undefined): boolean 
   if (!a) return false;
   switch (q.kind) {
     case 'single':
-    case 'multi':
       return (a.choices?.length ?? 0) > 0;
+    case 'multi':
+      // "Select TWO" with one pick is started, not answered.
+      return (a.choices?.length ?? 0) >= correctIndexes(q).length;
     case 'firewall':
       return q.rows.every((_, r) => q.columns.every(c => !!a.cells?.[r]?.[c]?.trim()));
     case 'match':
@@ -228,7 +226,10 @@ export const isTypedColumn = (column: string) => column === 'Port';
 
 /** A typed port in one form, so "any" and "*", "n/a" and "Not applicable", or "16384 - 32767" and "16384-32767" compare equal. */
 export function normalizePort(text: string): string {
-  const t = text.trim().toLowerCase();
+  // The protocol has its own column, so "TCP 443", "443/tcp" and "port 443" all mean port 443 here.
+  const t = text.trim().toLowerCase()
+    .replace(/^(?:(?:tcp|udp)\s*[/:]?\s*)?(?:ports?\s*[:#]?\s*)?/, '')
+    .replace(/\s*[/:]?\s*(?:tcp|udp)$/, '').trim();
   if (t === 'any' || t === 'all' || t === '*') return 'any';
   if (t === 'n/a' || t === 'na' || t === 'none' || t === 'not applicable') return 'not applicable';
   const m = /^(\d+)(?:\s*(?:-|–|—|to)\s*(\d+))?$/.exec(t);
@@ -272,12 +273,13 @@ export function gradeQuestion(q: ExamQuestion, a: ExamAnswer | undefined, item?:
       why: p.why,
     }));
   } else if (q.kind === 'order') {
-    const order = a?.order ?? item?.itemOrder ?? range(q.items.length);
+    // An order never touched is not an answer: the shuffled starting order would otherwise score by chance.
+    const order = a?.order;
     parts = q.items.map((it, pos) => ({
       label: `Position ${pos + 1}`,
-      given: q.items[order[pos]]?.text ?? '(blank)',
+      given: (order && q.items[order[pos]]?.text) || '(blank)',
       expected: it.text,
-      ok: order[pos] === pos,
+      ok: !!order && order[pos] === pos,
       why: it.why,
     }));
   }

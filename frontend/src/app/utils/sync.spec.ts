@@ -122,6 +122,31 @@ describe('mergeProgress', () => {
     expect(m.days).toEqual({ '2026-10-27': 10, '2026-10-28': 8 });
   });
 
+  it('keeps extra new cards allowed today on one device, so the larger count of cards introduced does not cancel them', () => {
+    // The cloud copy has hit the limit of 20; this device then allowed 10 more.
+    const cloud = progress(d => { d.review.day = '2026-10-28'; d.review.newToday = { acr: 20, term: 0, ref: 0 }; });
+    const here = progress(d => { d.review.day = '2026-10-28'; d.review.newToday = { acr: 20, term: 0, ref: 0 }; d.review.extraToday = { acr: 10, term: 0, ref: 0 }; });
+    expect(mergeProgress(here, cloud).review.extraToday).toEqual({ acr: 10, term: 0, ref: 0 });
+    expect(mergeProgress(cloud, here).review.extraToday).toEqual({ acr: 10, term: 0, ref: 0 });
+    // A new day on either copy starts without any.
+    const tomorrow = progress(d => { d.review.day = '2026-10-29'; });
+    expect(mergeProgress(here, tomorrow).review.extraToday).toBeUndefined();
+  });
+
+  it('keeps a card deleted on one device deleted, unless it was answered again afterwards', () => {
+    const cloud = progress(d => { d.cards['acr:PKI'] = card(100); d.cards['acr:AES'] = card(100); });
+    const here = progress(d => { d.cards['acr:AES'] = card(100); d.removed = { 'acr:PKI': 150 }; });
+    const m = mergeProgress(here, cloud);
+    expect(m.cards['acr:PKI']).toBeUndefined();
+    expect(m.removed).toEqual({ 'acr:PKI': 150 });
+    expect(stableStringify(mergeProgress(cloud, here))).toBe(stableStringify(m));
+    // Answered again on another device after the deletion: the answer wins and the deletion is forgotten.
+    const later = progress(d => { d.cards['acr:PKI'] = card(200); });
+    const again = mergeProgress(m, later);
+    expect(again.cards['acr:PKI'].at).toBe(200);
+    expect(again.removed).toBeUndefined();
+  });
+
   it('lets a reset on one device clear the older progress of another', () => {
     const resetAt = new Date(2026, 9, 28, 12).getTime();
     const wiped = progress(d => { d.resetAt = resetAt; });

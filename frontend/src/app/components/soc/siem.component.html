@@ -9,7 +9,7 @@
     <button type="submit" class="go"><mat-icon aria-hidden="true">search</mat-icon><span>Search</span></button>
   </form>
   <div class="sub">
-    <label class="live"><input type="checkbox" [checked]="live" (change)="live = $any($event.target).checked" /> Live: re-run as events arrive</label>
+    <label class="live"><input type="checkbox" [checked]="live" (change)="setLive($any($event.target).checked)" /> Live: re-run as events arrive</label>
     <button type="button" class="link" (click)="help = !help" [attr.aria-expanded]="help"><mat-icon aria-hidden="true">help_outline</mat-icon> Search help</button>
     <span class="spacer"></span>
     @if (result) { <span class="count" aria-live="polite">{{ countLabel }}</span> }
@@ -113,7 +113,7 @@
         } @else {
           <div class="table-wrap"><table class="grid">
             <thead><tr>@for (c of res.cols; track c) { <th class="mono">{{ c }}</th> }</tr></thead>
-            <tbody>@for (r of res.rows; track $index) { <tr>@for (c of res.cols; track c) { <td class="mono" [class.num]="isNum(r[c])">{{ fmt(r[c]) }}</td> }</tr> }</tbody>
+            <tbody>@for (r of res.rows; track $index) { <tr>@for (c of res.cols; track c) { <td class="mono" [class.num]="isNum(r[c])">{{ fmt(r[c], c) }}</td> }</tr> }</tbody>
           </table></div>
         }
       }
@@ -123,7 +123,7 @@
             <thead><tr>@for (c of res.cols; track c) { <th class="mono">{{ c }}</th> }</tr></thead>
             <tbody>
               @for (r of res.rows.slice(0, 500); track $index) {
-                <tr>@for (c of res.cols; track c) { <td class="mono" [class.num]="isNum(r[c])">{{ fmt(r[c]) }}</td> }</tr>
+                <tr>@for (c of res.cols; track c) { <td class="mono" [class.num]="isNum(r[c])">{{ fmt(r[c], c) }}</td> }</tr>
               } @empty {
                 <tr><td [attr.colspan]="res.cols.length" class="none">No results in this time range.</td></tr>
               }

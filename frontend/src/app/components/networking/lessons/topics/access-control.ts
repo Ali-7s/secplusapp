@@ -131,8 +131,8 @@ export const ACCESS_CONTROL: LessonBody = {
     tip('Access also changes over time. **Provisioning** gives a new joiner the right access, changes follow when people move jobs (to stop "permission creep"), and **deprovisioning** removes everything on the day they leave. Regular **access reviews** catch what was missed.'),
 
     h('Practice: name the model', { objective: '4.6', keep: 'Ask who sets the permission. Owner: DAC. Labels and clearance: MAC. Job title: role-based. A rule for everyone: rule-based. Several attributes together: ABAC. Splitting a task: separation of duties. Only what is needed: least privilege.' }),
-    pbq('Name the model', NAME_THE_MODEL, { intro: 'Seven findings from the audit. Each answer is used once.' }),
-    examPbqs('access-control', 'This one comes from the practice exam: trace requests through a storage bucket\'s policy, including a user in two groups. It loads when you press Start.'),
+    pbq('Name the model', NAME_THE_MODEL, { intro: 'Each answer is used once.' }),
+    examPbqs('access-control'),
   ],
   check: [
     mcq('Documents are labeled Secret or Top Secret, users have clearances, and users cannot change who may read a file. Which model is this?',

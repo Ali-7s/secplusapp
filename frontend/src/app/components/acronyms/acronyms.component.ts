@@ -1,7 +1,7 @@
-import { Component, OnInit, inject, ChangeDetectorRef, DoCheck } from '@angular/core';
+import { Component, OnInit, inject, DoCheck } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,7 +14,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ContentService } from '../../services/content.service';
-import { Acronym, AcronymDetail, variantsSearchText } from '../../models/glossary.model';
+import { Acronym, variantsSearchText } from '../../models/glossary.model';
 import { StudyCard, acronymToCard } from '../../utils/study-card';
 import { LessonMeta } from '../networking/networking.model';
 import { lessonHint, lessonsForCard } from '../networking/lessons/lesson-index';
@@ -25,8 +25,13 @@ import { rankBySearch, searchRank } from '../../utils/search-rank';
 import { ProgressService, cardKey } from '../../services/progress.service';
 import { isDue, smartOrder } from '../../utils/progress';
 import {
-  DeckSession, QuickAnswer, loadDeckSession, loadQuickAnswers, restoreDeck, saveDeckSession, saveQuickAnswers, sessionSignature,
+  DeckSession, QuickAnswer, loadDeckSession, loadQuickAnswers, loadQuickGuesses, restoreDeck, saveDeckSession, saveQuickAnswers,
+  saveQuickGuesses, sessionSignature,
 } from '../../utils/study-session';
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
 @Component({
   selector: 'app-acronyms',
@@ -40,12 +45,11 @@ import {
 export class AcronymsComponent implements OnInit, DoCheck {
   private contentService = inject(ContentService);
   private sanitizer = inject(DomSanitizer);
-  private cdr = inject(ChangeDetectorRef);
   private route = inject(ActivatedRoute);
-
-  private pendingAcronym = '';
+  private router = inject(Router);
 
   allAcronyms: Acronym[] = [];
+  private byName = new Map<string, Acronym>();
   filteredAcronyms: Acronym[] = [];
   loading = false;
   error = '';
@@ -55,12 +59,9 @@ export class AcronymsComponent implements OnInit, DoCheck {
 
   flashcardMode = false;
   expandedAcronym: string | null = null;
-  cardDetails = new Map<string, AcronymDetail>();
-  loadingDetails = new Set<string>();
-  detailErrors = new Set<string>();
   quizSelected = new Map<string, string>();
   /** Quick Checks marked "I'm guessing" before answering: a right guess counts as not known yet. */
-  quizGuessing = new Set<string>();
+  quizGuessing = loadQuickGuesses('acr');
   /** Quick Checks answered on an earlier visit stay answered (with a Try again button). */
   private readonly savedQuick = loadQuickAnswers('acr');
 
@@ -74,6 +75,8 @@ export class AcronymsComponent implements OnInit, DoCheck {
   fcIndex = 0;
   fcFlipped = false;
   fcDone = new Set<number>();
+  /** The last card has been rated: the result shows until the deck is restarted. */
+  fcFinished = false;
 
   // Flip and Review are two ways through the same filtered cards.
   fcMode: FcMode = 'flip';
@@ -85,13 +88,6 @@ export class AcronymsComponent implements OnInit, DoCheck {
       this.quizSelected.set(name, answer.letter);
       if (answer.guess) this.quizGuessing.add(name);
     }
-    const q = this.route.snapshot.queryParamMap.get('q');
-    if (q) this.pendingAcronym = q;
-    // "?mode=review" (from the Today plan) opens the flashcards straight into Review mode.
-    if (this.route.snapshot.queryParamMap.get('mode') === 'review') {
-      this.flashcardMode = true;
-      this.fcMode = 'review';
-    }
     this.load();
   }
 
@@ -100,17 +96,15 @@ export class AcronymsComponent implements OnInit, DoCheck {
     this.contentService.getAcronyms().subscribe({
       next: a => {
         this.allAcronyms = a.sort((x, y) => x.acronym.localeCompare(y.acronym));
+        this.byName = new Map(a.map(x => [x.acronym, x]));
+        this.linkPatterns.clear();
+        this.linked.clear();
         const cats = [...new Set(a.map(x => x.category).filter(Boolean))].sort();
         this.categories = ['All', ...cats];
         this.filter();
         this.loading = false;
-        // A link to one card, or to Review mode, decides the view; otherwise carry on where the last visit stopped.
-        if (!this.pendingAcronym && this.fcMode !== 'review') this.restoreSession();
+        this.openFromLink();
         this.sessionReady = true;
-        if (this.pendingAcronym) {
-          this.navigateToAcronym(this.pendingAcronym);
-          this.pendingAcronym = '';
-        }
       },
       error: e => { this.error = e.message; this.loading = false; }
     });
@@ -127,6 +121,7 @@ export class AcronymsComponent implements OnInit, DoCheck {
     this.studyCards = this.filteredAcronyms.map(acronymToCard);
     this.fcIndex = 0;
     this.fcFlipped = false;
+    this.fcFinished = false;
   }
 
   toggleFlashcardMode() {
@@ -143,16 +138,15 @@ export class AcronymsComponent implements OnInit, DoCheck {
     this.fcFlipped = false;
   }
 
-  fcGoTo(idx: number) { this.fcIndex = idx; this.fcFlipped = false; }
   fcFlip() { this.fcFlipped = !this.fcFlipped; }
 
   fcNext(known: boolean) {
+    if (this.fcFinished) return;
     this.rememberCard(known);
     if (known) this.fcDone.add(this.fcIndex);
     this.fcFlipped = false;
-    if (this.fcIndex < this.deck.length - 1) {
-      this.fcIndex++;
-    }
+    if (this.fcIndex < this.deck.length - 1) this.fcIndex++;
+    else this.fcFinished = true;
   }
 
   fcPrev() {
@@ -163,6 +157,7 @@ export class AcronymsComponent implements OnInit, DoCheck {
     this.buildDeck();
     this.fcIndex = 0;
     this.fcFlipped = false;
+    this.fcFinished = false;
     this.fcDone.clear();
   }
 
@@ -194,39 +189,9 @@ export class AcronymsComponent implements OnInit, DoCheck {
     if (card) this.progress.recordCard('acr', card.acronym, known);
   }
 
-  get fcDeckComplete(): boolean {
-    return this.fcIndex === this.deck.length - 1 && this.fcFlipped;
-  }
-
-  toggleExpand(acronym: Acronym, event: MouseEvent) {
+  toggleExpand(acronym: Acronym, event: Event) {
     event.stopPropagation();
-    const key = acronym.acronym;
-    if (this.expandedAcronym === key) {
-      this.expandedAcronym = null;
-      return;
-    }
-    this.expandedAcronym = key;
-    if (!this.cardDetails.has(key) && !this.loadingDetails.has(key)) {
-      this.loadDetail(acronym);
-    }
-  }
-
-  loadDetail(acronym: Acronym) {
-    const key = acronym.acronym;
-    this.loadingDetails.add(key);
-    this.detailErrors.delete(key);
-    this.contentService.getAcronymDetail(acronym).subscribe({
-      next: d => {
-        this.cardDetails.set(key, d);
-        this.loadingDetails.delete(key);
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.loadingDetails.delete(key);
-        this.detailErrors.add(key);
-        this.cdr.markForCheck();
-      }
-    });
+    this.expandedAcronym = this.expandedAcronym === acronym.acronym ? null : acronym.acronym;
   }
 
   selectQuizOption(acronym: string, letter: string, event: MouseEvent) {
@@ -234,13 +199,14 @@ export class AcronymsComponent implements OnInit, DoCheck {
     if (this.quizSelected.has(acronym)) return;
     this.quizSelected.set(acronym, letter);
     this.saveQuick();
-    const answer = this.cardDetails.get(acronym)?.quizAnswer;
+    const answer = this.byName.get(acronym)?.detail?.quizAnswer;
     if (answer) this.progress.recordCard('acr', acronym, letter === answer && !this.quizGuessing.has(acronym));
   }
 
   toggleQuizGuess(acronym: string) {
     if (this.quizSelected.has(acronym)) return;
     this.quizGuessing.has(acronym) ? this.quizGuessing.delete(acronym) : this.quizGuessing.add(acronym);
+    saveQuickGuesses('acr', this.quizGuessing);
   }
 
   /** Clears an answered Quick Check so it can be taken again. */
@@ -249,6 +215,7 @@ export class AcronymsComponent implements OnInit, DoCheck {
     this.quizSelected.delete(acronym);
     this.quizGuessing.delete(acronym);
     this.saveQuick();
+    saveQuickGuesses('acr', this.quizGuessing);
   }
 
   private saveQuick() {
@@ -282,47 +249,68 @@ export class AcronymsComponent implements OnInit, DoCheck {
       deck: this.deck.map(a => a.acronym),
       index: this.fcIndex,
       done: [...this.fcDone].map(i => this.deck[i]).filter(Boolean).map(a => a.acronym),
+      flipped: this.fcFlipped,
+      finished: this.fcFinished,
     };
   }
 
-  private restoreSession() {
+  /**
+   * Carries on where the last visit stopped, then follows a link to one card (?q=PKI) or to Review mode
+   * (?mode=review, from Today). The link is then dropped from the address, so a refresh keeps the place.
+   */
+  private openFromLink() {
+    const params = this.route.snapshot.queryParamMap;
+    const q = params.get('q');
+    const review = params.get('mode') === 'review';
     const saved = loadDeckSession('acr');
-    if (!saved) return;
+    // Review from Today covers the whole deck, so a session narrowed by a filter is not brought back for it.
+    if (saved && !(review && ((saved.category && saved.category !== 'All') || saved.search))) this.restoreSession(saved);
+    if (review) {
+      this.flashcardMode = true;
+      this.fcMode = 'review';
+    }
+    if (q) this.navigateToAcronym(q);
+    if (params.has('q') || params.has('mode')) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, mode: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+  }
+
+  private restoreSession(saved: DeckSession) {
     if (this.categories.includes(saved.category)) this.selectedCategory = saved.category;
     this.searchText = typeof saved.search === 'string' ? saved.search : '';
     this.fcOrder = saved.order === 'az' ? 'az' : 'smart';
     this.filter();
     this.flashcardMode = !!saved.flashcards;
-    // A session saved in a mode that no longer exists opens as Flip.
-    if (saved.mode !== 'review') this.fcMode = 'flip';
+    this.fcMode = saved.mode === 'review' ? 'review' : 'flip';
     const restored = restoreDeck(saved, this.filteredAcronyms, a => a.acronym);
     if (restored) {
       this.deck = restored.deck;
       this.fcIndex = restored.index;
       this.fcDone = restored.done;
+      this.fcFlipped = !!saved.flipped;
+      this.fcFinished = !!saved.finished && restored.index === restored.deck.length - 1;
     }
   }
 
   isQuizCorrect(acronym: string): boolean {
     const selected = this.quizSelected.get(acronym);
-    const detail = this.cardDetails.get(acronym);
-    return !!selected && !!detail && selected === detail.quizAnswer;
+    return !!selected && selected === this.byName.get(acronym)?.detail?.quizAnswer;
   }
 
-  /** Opens one card. Takes an exact name from a related chip, or any capitalization from a link (?q=vlan). */
-  navigateToAcronym(name: string, event?: MouseEvent) {
+  /** Opens one card in browse mode. Takes an exact name from a related chip, or any capitalization from a link (?q=vlan). */
+  navigateToAcronym(name: string, event?: Event) {
     event?.stopPropagation();
-    const target = this.allAcronyms.find(a => a.acronym === name)
-      ?? this.allAcronyms.find(a => a.acronym.toLowerCase() === name.toLowerCase());
+    const target = this.byName.get(name) ?? this.allAcronyms.find(a => a.acronym.toLowerCase() === name.toLowerCase());
     if (!target) return;
     const acr = target.acronym;
-    this.searchText = '';
-    this.selectedCategory = 'All';
-    this.filter();
-    this.expandedAcronym = acr;
-    if (!this.cardDetails.has(acr) && !this.loadingDetails.has(acr)) {
-      this.loadDetail(target);
+    this.flashcardMode = false;
+    // Filters that would hide the card are cleared; otherwise the flashcard deck and its place stay as they are.
+    if (this.searchText || this.selectedCategory !== 'All') {
+      this.searchText = '';
+      this.selectedCategory = 'All';
+      this.filter();
     }
+    this.expandedAcronym = acr;
     setTimeout(() => {
       document.getElementById('acr-' + acr)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 80);
@@ -335,40 +323,50 @@ export class AcronymsComponent implements OnInit, DoCheck {
     return lessonsForCard('acr', acronym).slice(0, 2);
   }
 
-  onDetailClick(event: MouseEvent) {
+  /** A click, or Enter, on an acronym link in a card's text opens that card. */
+  onDetailClick(event: Event) {
     const el = (event.target as HTMLElement).closest('[data-acr]') as HTMLElement | null;
     if (el?.dataset['acr']) {
+      event.preventDefault();
       this.navigateToAcronym(el.dataset['acr'], event);
     }
   }
 
+  /** One pattern per open card matching every other acronym, longest first ("PCI DSS" before "PCI"). */
+  private linkPatterns = new Map<string, RegExp>();
+  /** Linked text by card and text, so the same HTML object is handed back on every check. */
+  private linked = new Map<string, SafeHtml>();
+
   linkify(text: string, currentAcronym: string): SafeHtml {
-    if (!text) return this.sanitizer.bypassSecurityTrustHtml('');
-    const sorted = [...this.allAcronyms]
-      .filter(a => a.acronym !== currentAcronym)
-      .sort((a, b) => b.acronym.length - a.acronym.length);
-    let result = this.escapeHtml(text);
-    for (const a of sorted) {
-      const esc = a.acronym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      result = result.replace(
-        new RegExp(`(?<![\\w/])${esc}(?![\\w/])`, 'g'),
-        `<span class="acr-link" data-acr="${a.acronym}">${a.acronym}</span>`
-      );
+    const key = `${currentAcronym}\u0000${text}`;
+    let html = this.linked.get(key);
+    if (!html) {
+      html = this.sanitizer.bypassSecurityTrustHtml(this.linkHtml(text ?? '', currentAcronym));
+      this.linked.set(key, html);
     }
-    return this.sanitizer.bypassSecurityTrustHtml(result);
+    return html;
   }
 
-  private escapeHtml(s: string): string {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  /** The text with other acronyms made into links, in one pass so a link is never matched again inside another. */
+  private linkHtml(text: string, currentAcronym: string): string {
+    let re = this.linkPatterns.get(currentAcronym);
+    if (!re) {
+      const names = this.allAcronyms.map(a => a.acronym).filter(n => n !== currentAcronym).sort((a, b) => b.length - a.length);
+      re = new RegExp(`(?<![\\w/])(?:${names.map(escapeRegExp).join('|')})(?![\\w/])`, 'g');
+      this.linkPatterns.set(currentAcronym, re);
+    }
+    let out = '';
+    let last = 0;
+    for (const m of text.matchAll(re)) {
+      const name = escapeHtml(m[0]);
+      out += `${escapeHtml(text.slice(last, m.index))}<span class="acr-link" role="link" tabindex="0" data-acr="${name}">${name}</span>`;
+      last = m.index + m[0].length;
+    }
+    return out + escapeHtml(text.slice(last));
   }
 
   getRelatedList(relatedAcronyms: string): string[] {
     if (!relatedAcronyms) return [];
     return relatedAcronyms.split(/[,;]/).map(s => s.trim()).filter(Boolean);
-  }
-
-  getDetail(acronym: string): AcronymDetail | undefined {
-    return this.cardDetails.get(acronym);
   }
 }

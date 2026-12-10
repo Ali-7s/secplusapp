@@ -61,10 +61,16 @@
   mat-icon { flex: none; margin-top: 1px; color: var(--c-muted); }
   .callout-body { min-width: 0; font-size: 15px; line-height: 1.65; }
   .callout-title { margin-bottom: 3px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--c-text-2); }
-  &.analogy { background: var(--c-warning-light); border-left-color: var(--c-warning); mat-icon { color: var(--c-warning); } }
-  &.exam    { background: var(--c-accent-light);  border-left-color: var(--c-accent);  mat-icon { color: var(--c-accent); } }
   &.secure  { background: var(--c-success-light); border-left-color: var(--c-success); mat-icon { color: var(--c-success); } }
   &.trap    { background: var(--c-error-light);   border-left-color: var(--c-error);   mat-icon { color: var(--c-error); } }
+}
+
+// Analogies and exam tips: the shared blue .card-note (styles.scss), sized for lesson text.
+.card-note.lesson-note {
+  margin: 18px 0; padding: 12px 16px;
+  .callout-body { min-width: 0; font-size: 15px; line-height: 1.65; }
+  .callout-title { margin-bottom: 3px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--c-text-2); }
+  mat-icon { margin-top: 2px; }
 }
 
 // ── Tables ─────────────────────────────────────────────────
@@ -155,18 +161,22 @@ td.mono { font-family: 'Courier New', monospace; font-size: 13px; }
 }
 
 .stepper {
-  margin: 0 0 8px; padding: 6px 0 4px;
+  margin: 0 0 8px; padding: 0;
   .segments { display: flex; gap: 4px; }
+  // A 24px tall button for a finger, drawing an 8px bar in its middle.
   .seg {
-    flex: 1; height: 8px; padding: 0; border: 0; border-radius: 4px; cursor: pointer; background: var(--c-border-dark);
-    &.optional { background: repeating-linear-gradient(90deg, var(--c-border-dark) 0 4px, transparent 4px 7px); }
-    &.done { background: var(--c-success); }
-    &.current { background: var(--c-accent-solid); }
+    position: relative; flex: 1; min-width: 0; height: 24px; padding: 0; border: 0; border-radius: 4px; cursor: pointer; background: transparent;
+    &::before {
+      content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 8px; border-radius: 4px; background: var(--c-border-dark);
+    }
+    &.optional::before { background: repeating-linear-gradient(90deg, var(--c-border-dark) 0 4px, transparent 4px 7px); }
+    &.done::before { background: var(--c-success); }
+    &.current::before { background: var(--c-accent-solid); }
     &.check { flex: 0 0 22px; }
-    &:hover { outline: 2px solid var(--c-border-dark); outline-offset: 1px; }
-    &:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+    &:hover::before { box-shadow: 0 0 0 2px var(--c-border-dark); }
+    &:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 0; }
   }
-  .step-label { margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--c-text-2); }
+  .step-label { margin-top: 0; font-size: 12.5px; font-weight: 700; color: var(--c-text-2); }
 }
 
 .resumed {
@@ -247,7 +257,7 @@ td.mono { font-family: 'Courier New', monospace; font-size: 13px; }
       b { background: var(--c-accent-solid); border-color: var(--c-accent-solid); color: var(--c-on-accent); } }
   }
   p { flex-basis: 100%; margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--c-text-2);
-    a { margin-left: 6px; font-weight: 700; color: var(--c-accent); white-space: nowrap; } }
+    a { margin-left: 6px; font-weight: 700; color: var(--c-primary-mid); white-space: nowrap; } }
 }
 
 // The SY0-701 objectives a lesson teaches, in its header, and the one each part heading belongs to.
@@ -257,14 +267,14 @@ td.mono { font-family: 'Courier New', monospace; font-size: 13px; }
   .obj {
     display: inline-flex; align-items: baseline; gap: 5px; font-size: 12.5px; font-weight: 600; text-decoration: none;
     padding: 3px 10px; border-radius: 14px; border: 1px solid var(--c-border-dark); background: var(--c-surface); color: var(--c-text);
-    strong { color: var(--c-accent); font-weight: 800; }
+    strong { color: var(--c-primary-mid); font-weight: 800; }
     &:hover { border-color: var(--c-accent); background: var(--c-accent-light); }
   }
 }
 .h-obj {
   display: inline-block; vertical-align: 3px; font-size: 11.5px; font-weight: 800; letter-spacing: .2px; line-height: 1;
   padding: 4px 8px; border-radius: 10px; text-decoration: none; white-space: nowrap;
-  background: var(--c-accent-light); color: var(--c-accent); border: 1px solid transparent;
+  background: var(--c-accent-light); color: var(--c-primary-mid); border: 1px solid transparent;
   &::before { content: 'Obj '; font-weight: 700; }
   &:hover { border-color: var(--c-accent); }
 }

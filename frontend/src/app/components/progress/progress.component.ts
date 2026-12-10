@@ -1,4 +1,4 @@
-import { Component, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -14,7 +14,7 @@ import { CardRecord, ExamRecord, countsAsScore, isBenchmark, isBlankAttempt, obj
 import { conceptIndex, conceptParts, recentMixups } from '../../utils/mixups';
 import { MINUTE_CHOICES, cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
 import { examStart, isDueCard, isLearning, isMature } from '../../utils/srs';
-import { DeckState, Plan, buildPlan, localDate } from '../../utils/plan';
+import { DeckState, Plan, averageScore, buildPlan, localDate } from '../../utils/plan';
 import { SY0_701_RETIRES } from '../../content/objectives';
 import { LESSON_META, TRACKS, lessonLabel, trackLessons } from '../networking/lessons/lesson-index';
 import { referenceCards } from '../reference/reference-cards';
@@ -23,6 +23,9 @@ import { adoptOldLevels, isDue, isNew, nameCard, numberCard, portLevel, trainerC
 import { savedRuleCounts } from '../ports/rule-cards';
 import { PORTS } from '../reference/reference-data';
 import { KIND_LABELS, InsightKind, WEEK_MIN, WeekTally, portInsights, weekTallies } from './port-insights';
+
+/** Answers an objective needs before its score is judged (weak spots, readiness, drills). */
+const MIN_ANSWERS = 3;
 
 interface DeckStats { total: number; studied: number; learning: number; young: number; mature: number; due: number; last?: number }
 
@@ -41,8 +44,6 @@ interface DeckStats { total: number; studied: number; learning: number; young: n
 export class ProgressComponent implements OnInit {
   private content = inject(ContentService);
   readonly progress = inject(ProgressService);
-  /** Port levels come from the Review cards; levels the drills kept before that are turned into cards first. */
-  constructor() { adoptOldLevels(this.progress); }
   readonly sync = inject(SyncService);
 
   readonly passing = PASSING_SCALED;
@@ -59,9 +60,22 @@ export class ProgressComponent implements OnInit {
   message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   readonly retires = SY0_701_RETIRES;
-  readonly today = localDate(Date.now());
+  /** The page's clock: it moves on every minute and when the tab comes back into view, so a page left open stays current. */
+  private readonly now = signal(Date.now());
+  readonly today = computed(() => localDate(this.now()));
   private route = inject(ActivatedRoute);
   private injector = inject(Injector);
+
+  constructor() {
+    // Port levels come from the Review cards; levels the drills kept before that are turned into cards first.
+    adoptOldLevels(this.progress);
+    // The page's clock moves on every minute and when the tab comes back into view.
+    const tick = () => this.now.set(Date.now());
+    const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
+    const timer = setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); });
+  }
 
   ngOnInit() {
     forkJoin([this.content.getPracticeExam(), this.content.getAcronyms(), this.content.getTerms()]).subscribe({
@@ -96,7 +110,7 @@ export class ProgressComponent implements OnInit {
 
   private deckState(kind: CardKind, names: string[], label: string, path: string): DeckState {
     const cards = this.progress.data().cards;
-    const now = Date.now();
+    const now = this.now();
     let studied = 0, due = 0;
     for (const name of names) {
       const c = cards[cardKey(kind, name)];
@@ -107,19 +121,22 @@ export class ProgressComponent implements OnInit {
     return { label, path, total: names.length, studied, due, newLeftToday: Math.max(0, this.progress.newLeftToday(kind)) };
   }
 
-  /** Objectives none of whose practice questions you have answered yet. */
+  /** Objectives with too few answers to judge (the readiness rule: three), fewest first, then in exam order. */
   readonly untestedObjectives = computed(() => {
     const answered = this.progress.questions();
-    const tested = new Set(this.pool().filter(q => answered[q.id]).map(q => q.objective));
-    return Object.keys(OBJECTIVE_NAMES).filter(id => !tested.has(id));
+    const seen = new Map<string, number>();
+    for (const q of this.pool()) seen.set(q.objective, (seen.get(q.objective) ?? 0) + (answered[q.id]?.seen ?? 0));
+    const ids = Object.keys(OBJECTIVE_NAMES);
+    return ids.filter(id => (seen.get(id) ?? 0) < MIN_ANSWERS).sort((a, b) => (seen.get(a) ?? 0) - (seen.get(b) ?? 0) || ids.indexOf(a) - ids.indexOf(b));
   });
 
   readonly plan = computed<Plan | null>(() => {
     if (!this.pool().length) return null;
     const d = this.progress.data();
     const next = this.lessons.find(l => !d.lessons[l.slug]?.completedAt);
+    const now = this.now();
     return buildPlan({
-      now: Date.now(),
+      now,
       examDate: d.plan.examDate,
       decks: [
         this.deckState('acr', this.acronymNames(), 'Acronyms', '/acronyms'),
@@ -135,7 +152,7 @@ export class ProgressComponent implements OnInit {
       days: d.days,
       rulesDue: this.portStats().rules.due,
       minutesPerDay: minutesPerDay(d),
-      cardTime: cardTime(d, Date.now()),
+      cardTime: cardTime(d, now),
     }, this.objectives().length, Object.keys(OBJECTIVE_NAMES).length);
   });
 
@@ -173,11 +190,10 @@ export class ProgressComponent implements OnInit {
   readonly isBenchmark = isBenchmark;
   readonly isBlankAttempt = isBlankAttempt;
   readonly bestScore = computed(() => Math.max(0, ...this.exams().map(e => e.scaled)));
-  /** Average of the last three scores, the best single guide to readiness. */
-  readonly recentAverage = computed(() => {
-    const last = this.exams().slice(-3);
-    return last.length ? Math.round(last.reduce((s, e) => s + e.scaled, 0) / last.length) : 0;
-  });
+  /** Average of the last three scores without lucky guesses, the same figure readiness goes by. */
+  readonly recentAverage = computed(() => averageScore(this.exams().slice(-3)) ?? 0);
+  /** Whether lucky guesses were taken out of any of the last three scores. */
+  readonly recentGuessesOut = computed(() => this.exams().slice(-3).some(e => e.knownScaled !== undefined && e.knownScaled !== e.scaled));
 
   /** Per-domain percent averaged over the last five full exams or quick sets. */
   readonly domainAverages = computed(() => this.domains.map(d => {
@@ -208,7 +224,7 @@ export class ProgressComponent implements OnInit {
 
   readonly objectives = computed(() => {
     const byId = new Map(this.pool().map(q => [q.id, q]));
-    return objectiveScores(this.progress.questions(), id => byId.get(id), 3);
+    return objectiveScores(this.progress.questions(), id => byId.get(id), MIN_ANSWERS, this.now());
   });
   readonly weakObjectives = computed(() => this.objectives().filter(o => o.rate < 0.75).slice(0, 8));
   readonly answeredCount = computed(() => Object.keys(this.progress.questions()).length);
@@ -248,7 +264,7 @@ export class ProgressComponent implements OnInit {
   /** The Ports trainer: how many ports are mastered and started, and how its firewall rules stand in their spaced repetition. */
   readonly portStats = computed(() => {
     const cardOf = trainerCards(this.progress);
-    const now = Date.now();
+    const now = this.now();
     const levels = PORTS.map(p => portLevel(p.port, cardOf));
     const rules = savedRuleCounts(this.progress.lessonRecord('ports-trainer')?.work, now);
     return {
@@ -264,16 +280,16 @@ export class ProgressComponent implements OnInit {
   /** The start of exam day while it is still ahead, so the stats can say what will hold until then. */
   private readonly examAt = computed(() => {
     const at = examStart(this.examDate() ?? undefined);
-    return at !== undefined && at > Date.now() ? at : undefined;
+    return at !== undefined && at > this.now() ? at : undefined;
   });
   readonly examAhead = computed(() => this.examAt() !== undefined);
   /** Recomputed from the port cards whenever they change, here or in another tab. */
-  readonly insights = computed(() => portInsights(trainerCards(this.progress), this.examAt() ?? Date.now()));
+  readonly insights = computed(() => portInsights(trainerCards(this.progress), this.examAt() ?? this.now()));
   readonly kindLabels = KIND_LABELS;
   readonly accuracy = computed(() => (['name', 'number', 'transport'] as InsightKind[]).map(kind => ({ kind, ...this.insights().byKind[kind] })));
   readonly portAnswers = computed(() => this.accuracy().reduce((n, a) => n + a.answered, 0));
   /** The last 7 days of each question type, against the answers before them. */
-  readonly week = computed(() => weekTallies(this.progress.data().portDays, this.insights().byKind, Date.now()));
+  readonly week = computed(() => weekTallies(this.progress.data().portDays, this.insights().byKind, this.now()));
   readonly weekMin = WEEK_MIN;
   trendText(w: WeekTally): string {
     const was = `${w.before}% before this week`;
@@ -289,14 +305,14 @@ export class ProgressComponent implements OnInit {
   /** "today", "yesterday" or the date. */
   studiedOn(at: number): string {
     const day = localDate(at);
-    if (day === this.today) return 'today';
-    if (day === localDate(Date.now() - 86_400_000)) return 'yesterday';
+    if (day === this.today()) return 'today';
+    if (day === localDate(this.now() - 86_400_000)) return 'yesterday';
     return new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
 
   private deckStats(kind: CardKind, names: string[]): DeckStats {
     const cards = this.progress.data().cards;
-    const now = Date.now();
+    const now = this.now();
     let studied = 0, learning = 0, young = 0, mature = 0, due = 0, last = 0;
     for (const name of names) {
       const c: CardRecord | undefined = cards[cardKey(kind, name)];
@@ -391,7 +407,11 @@ export class ProgressComponent implements OnInit {
   async forgetDevice() {
     if (!confirm('Remove your progress from this device? Anything not yet synced is sent first, so nothing is lost. Your other devices keep everything.')) return;
     this.syncBusy.set(true);
-    await this.sync.turnOffAndForget();
-    location.reload();
+    if (await this.sync.turnOffAndForget()) {
+      location.reload();
+      return;
+    }
+    this.syncBusy.set(false);
+    this.message.set({ kind: 'error', text: 'Nothing was removed: your latest progress could not be synced first. Try again when you are online.' });
   }
 }

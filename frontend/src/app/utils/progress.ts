@@ -101,6 +101,11 @@ export interface ReviewSettings {
   /** The local day the counts below belong to ("2026-10-26"). */
   day: string;
   newToday: Record<CardKind, number>;
+  /**
+   * New cards added to the day's limit ("10 more new cards", or a first answer taken back). Kept apart from newToday
+   * so both only grow during a day, and a sync that keeps the larger of each loses neither. Missing means none.
+   */
+  extraToday?: Record<CardKind, number>;
   /** False when answers are shown without typing them first. Typing is on unless turned off. */
   typeAnswers?: boolean;
   /** The recall chance reviews are timed for (0.9 if missing). See srs.ts. */
@@ -179,6 +184,29 @@ export interface ProgressData {
    * until each is answered again.
    */
   mixups?: Record<string, number>;
+  /**
+   * Cards deleted on purpose (an undone first answer), by card key, with when. Sync drops any copy of the card from
+   * before then, so another device or tab does not bring it back.
+   */
+  removed?: Record<string, number>;
+}
+
+/** The most card deletions remembered for sync; the oldest give way. */
+export const MAX_REMOVED_CARDS = 500;
+
+/**
+ * Card deletions that still matter, newest kept: a deletion stops mattering once the card has been answered again
+ * after it, because the newer answer wins a sync anyway.
+ */
+export function liveRemovals(removed: Record<string, number> | undefined, cards: Record<string, CardRecord>): Record<string, number> {
+  const live = Object.entries(removed ?? {}).filter(([k, at]) => typeof at === 'number' && Number.isFinite(at) && !(cards[k] && cards[k].at > at));
+  return Object.fromEntries(live.sort(([, a], [, b]) => b - a).slice(0, MAX_REMOVED_CARDS));
+}
+
+/** New cards Review mode may still introduce today in one deck, from the saved daily counts. */
+export function newCardsLeft(review: ReviewSettings, kind: CardKind, today: string): number {
+  if (review.day !== today) return review.newPerDay;
+  return review.newPerDay + (review.extraToday?.[kind] ?? 0) - review.newToday[kind];
 }
 
 /** The most mix-up cards kept waiting; the oldest give way. */
@@ -216,6 +244,7 @@ export function parseProgress(raw: string | null): ProgressData {
       ...(typeof d.settingsAt === 'number' ? { settingsAt: d.settingsAt } : {}),
       ...(typeof d.resetAt === 'number' ? { resetAt: d.resetAt } : {}),
       ...(d.mixups && typeof d.mixups === 'object' ? { mixups: liveMixups(d.mixups, {}) } : {}),
+      ...(d.removed && typeof d.removed === 'object' ? { removed: liveRemovals(d.removed, {}) } : {}),
     };
   } catch {
     return emptyProgress();
@@ -232,6 +261,14 @@ function parseReview(r: unknown): ReviewSettings {
     if (typeof n === 'number' && Number.isFinite(n)) counts[kind] = n;
   }
   const out: ReviewSettings = { ...review, newToday: counts };
+  const extra = noNewToday();
+  let anyExtra = false;
+  for (const kind of CARD_KINDS) {
+    const n = review.extraToday?.[kind];
+    if (typeof n === 'number' && Number.isFinite(n) && n > 0) { extra[kind] = n; anyExtra = true; }
+  }
+  if (anyExtra) out.extraToday = extra;
+  else delete out.extraToday;
   if (typeof out.pastBudget !== 'string') delete out.pastBudget;
   if (typeof out.retention !== 'number' || !Number.isFinite(out.retention)) delete out.retention;
   else out.retention = clampRetention(out.retention);
@@ -399,16 +436,6 @@ export function weakQuestionRanks(
     else if (weak.has(q.objective) && !(r?.last && r.right >= 2)) ranks.set(q.id, r ? 2 : 3);
   }
   return ranks;
-}
-
-/** The weak-spots questions, best first (see weakQuestionRanks). */
-export function weakQuestionIds(
-  questions: Record<string, QuestionRecord>,
-  pool: { id: string; objective: string }[],
-  weakObjectives: string[],
-): string[] {
-  const ranks = weakQuestionRanks(questions, pool, weakObjectives);
-  return [...ranks.keys()].sort((a, b) => ranks.get(a)! - ranks.get(b)!);
 }
 
 // ── Ports trainer answers per day ───────────────────────────────────────────

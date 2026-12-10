@@ -8,7 +8,7 @@ import { CMDS, CmdId, FixId, PRIV_MISSIONS, PRIV_START, PrivState, run, toggleFi
 import { CSRF_MISSIONS, CsrfGuard, CsrfMission, PAYLOADS, PayloadId, SSRF_MISSIONS, SsrfMission, SsrfTrial, csrf, csrfMissions, preview, ssrfMissions } from '../blocks/forgery';
 import { FilterId, RunAs, TRAV_MISSIONS, TravMission, download, normalize, travMissions } from '../blocks/traversal';
 import { CHALLENGES, CONTROLS as DEFENCES, ControlId, judge, simulate } from '../blocks/outbreak';
-import { Block } from '../networking.model';
+import { Block, CIA_GOALS } from '../networking.model';
 import { mcq } from './dsl';
 import { LESSON_META, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
 import { LESSON_BODIES, getLesson, lessonsByObjective } from './lessons';
@@ -18,7 +18,7 @@ import { decidePolicy } from '../blocks/policy-playground.component';
 import { CVSS_TASKS, cvssScore, severity, vectorString } from '../blocks/cvss-calc.component';
 import { CATEGORIES, CONTROLS, TRICKY_CONTROLS, TYPES } from '../blocks/control-sorter.component';
 import { MAILS } from '../blocks/email-inspector.component';
-import { CIA_ATTACKS, CIA_CONTROLS, PILLARS, isRight } from '../blocks/cia-sorter.component';
+import { CIA_ATTACKS, CIA_CONTROLS, isRight } from '../blocks/cia-sorter.component';
 
 describe('mcq', () => {
   it('keeps the right answer pointing at the right option', () => {
@@ -295,6 +295,11 @@ describe('lesson content', () => {
     });
   });
 
+  it('steps through the TCP handshake in the lesson the handshake flashcard points to', () => {
+    const steps = LESSON_BODIES['layers'].blocks.flatMap(b => (b.type === 'sequence' ? b.steps.map(s => s.label) : []));
+    expect(steps.slice(0, 3)).toEqual(['SYN', 'SYN-ACK', 'ACK']);
+  });
+
   it('gives walkthroughs, flows, checklists and exercises real content', () => {
     eachBlock((slug, b) => {
       if (b.type === 'sequence') {
@@ -431,12 +436,12 @@ describe('the CIA triad sorter', () => {
     for (const [name, items] of Object.entries(sets)) {
       for (const c of items) {
         expect(c.hits.length).withContext(c.text).toBeGreaterThan(0);
-        for (const g of [...c.hits, ...(c.also ?? [])]) expect(PILLARS).withContext(c.text).toContain(g);
+        for (const g of [...c.hits, ...(c.also ?? [])]) expect(CIA_GOALS).withContext(c.text).toContain(g);
         for (const g of c.also ?? []) expect(c.hits).withContext(c.text).not.toContain(g);
         expect(c.why.split(/\s+/).length).withContext(c.text).toBeGreaterThanOrEqual(12);
       }
       // Each goal is the whole answer at least once, and some items need two.
-      for (const g of PILLARS) expect(items.some(c => c.hits.length === 1 && c.hits[0] === g)).withContext(`${name} ${g}`).toBeTrue();
+      for (const g of CIA_GOALS) expect(items.some(c => c.hits.length === 1 && c.hits[0] === g)).withContext(`${name} ${g}`).toBeTrue();
       expect(items.some(c => c.hits.length > 1)).withContext(name).toBeTrue();
     }
   });
@@ -677,6 +682,14 @@ describe('the SSRF lab', () => {
       expect(preview(t, ['private']).ok).withContext(t).toBeFalse();
     }
     expect(preview('https://news.example/a', ['private', 'allow', 'scheme', 'imdstoken']).reached).toBe('news');
+  });
+
+  it('answers a file address with a stray % instead of throwing', () => {
+    for (const t of ['file:///etc/%', 'file:///etc/passwd%zz']) {
+      expect(() => preview(t, [])).withContext(t).not.toThrow();
+      expect(preview(t, []).ok).withContext(t).toBeFalse();
+    }
+    expect(preview('file:///etc/pass%77d', []).reached).toBe('file');
   });
 });
 

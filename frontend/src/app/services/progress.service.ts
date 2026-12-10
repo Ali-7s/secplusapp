@@ -1,7 +1,10 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, QuestionRecord, capDues, capReviews, liveMixups, countPortDay, countedQuestions, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs } from '../utils/progress';
+import {
+  CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, QuestionRecord, capDues, capReviews, liveMixups, countPortDay,
+  countedQuestions, mixupWaiting, newCardsLeft, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs,
+} from '../utils/progress';
 import { cardTime } from '../utils/budget';
-import { Rating, answerOutsideQueue, bringForward, clampRetention, dayKey, schedule } from '../utils/srs';
+import { Rating, answerOutsideQueue, bringForward, clampRetention, dayKey, newCardsPausedFor, schedule } from '../utils/srs';
 import { ScrollSpot, sameSpot } from '../utils/scroll-spot';
 import { mergeProgress, stableStringify } from '../utils/sync';
 
@@ -30,6 +33,8 @@ export class ProgressService {
   private askedToPersist = false;
   /** Counts changes made on this device, so sync knows when there is something to send. */
   readonly changes = signal(0);
+  /** A save to this browser's storage failed (storage full or blocked): progress made now is lost on a refresh. */
+  readonly saveFailed = signal(false);
 
   constructor() {
     const onStorage = (e: StorageEvent) => this.fromOtherTab(e);
@@ -123,14 +128,30 @@ export class ProgressService {
     });
   }
 
-  /** Puts a card and the daily counts back as they were before an answer, for Review mode's undo. */
-  restoreCard(kind: CardKind, name: string, card: CardRecord | undefined, review: ProgressData['review']) {
+  /**
+   * Puts a card back as it was before an answer, for Review mode's undo. A card answered for the first time is deleted
+   * (sync keeps it deleted) and its place in today's new cards is given back. Settings are left as they are now.
+   */
+  restoreCard(kind: CardKind, name: string, card: CardRecord | undefined) {
     const key = cardKey(kind, name);
+    const now = Date.now();
     this.update(d => {
-      // The restored card is stamped now, so sync treats the undo as the latest answer.
-      if (card) d.cards[key] = { ...card, at: Math.max(Date.now(), (d.cards[key]?.at ?? 0) + 1) };
-      else delete d.cards[key];
-      d.review = review;
+      if (card) {
+        // The restored card is stamped now, so sync treats the undo as the latest answer. A mix-up flag it still had
+        // before the answer is renewed, since that answer no longer counts.
+        const at = Math.max(now, (d.cards[key]?.at ?? 0) + 1);
+        d.cards[key] = { ...card, at };
+        const flagged = d.mixups?.[key];
+        if (flagged !== undefined && mixupWaiting(flagged, card)) d.mixups = { ...d.mixups, [key]: at + 1 };
+        return;
+      }
+      if (!d.cards[key]) return;
+      delete d.cards[key];
+      d.removed = { ...d.removed, [key]: now };
+      this.rollDay(d, now);
+      const extra = { ...noNewToday(), ...d.review.extraToday };
+      extra[kind]++;
+      d.review.extraToday = extra;
     });
   }
 
@@ -144,7 +165,10 @@ export class ProgressService {
       for (const [name, card] of Object.entries(cards)) {
         const key = cardKey(kind, name);
         if (card) d.cards[key] = card;
-        else delete d.cards[key];
+        else if (d.cards[key]) {
+          delete d.cards[key];
+          d.removed = { ...d.removed, [key]: Date.now() };
+        }
       }
       if (answers) this.studied(d, Date.now(), answers);
     });
@@ -152,17 +176,23 @@ export class ProgressService {
 
   /** New cards Review mode may still introduce today in a deck. */
   newLeftToday(kind: CardKind): number {
-    const a = this.state().review;
-    return a.day === dayKey(Date.now()) ? a.newPerDay - a.newToday[kind] : a.newPerDay;
+    return newCardsLeft(this.state().review, kind, dayKey(Date.now()));
+  }
+
+  /** Whether new cards are paused: the last two weeks before the exam date (the Today plan's review and final days). */
+  newCardsPaused(now = Date.now()): boolean {
+    return newCardsPausedFor(this.state().plan.examDate, now);
   }
 
   /**
-   * New cards Review mode may introduce now: what is left of the deck's daily limit, and with minutes a day set, no
-   * more than the day's card time still has room for once everything due is done (see budget.ts).
+   * New cards Review mode may introduce now: none in the last two weeks before the exam, else what is left of the
+   * deck's daily limit, and with minutes a day set, no more than the day's card time still has room for once
+   * everything due is done (see budget.ts).
    */
   newAllowedNow(kind: CardKind): number {
-    const left = this.newLeftToday(kind);
     const now = Date.now();
+    if (this.newCardsPaused(now)) return 0;
+    const left = this.newLeftToday(kind);
     const t = cardTime(this.state(), now);
     return !t || t.keepGoing ? left : Math.min(left, t.newRoom);
   }
@@ -206,9 +236,12 @@ export class ProgressService {
 
   /** Raises today's new-card limit for one deck. */
   studyMoreNew(kind: CardKind, extra: number) {
+    if (!(extra > 0)) return;
     this.update(d => {
       this.rollDay(d, Date.now());
-      d.review.newToday[kind] -= extra;
+      const counts = { ...noNewToday(), ...d.review.extraToday };
+      counts[kind] += Math.round(extra);
+      d.review.extraToday = counts;
     });
   }
 
@@ -292,6 +325,8 @@ export class ProgressService {
     this.update(d => {
       Object.assign(d, parseProgress(null));
       delete d.portDays;
+      delete d.mixups;
+      delete d.removed;
       // Settings are reset too, so they count as changed now and win over other devices' older choices.
       d.resetAt = d.settingsAt = Date.now();
     });
@@ -346,7 +381,9 @@ export class ProgressService {
   /** Starts fresh new-card counts on a new day. */
   private rollDay(d: ProgressData, now: number) {
     const today = dayKey(now);
-    if (d.review.day !== today) d.review = { ...d.review, day: today, newToday: noNewToday() };
+    if (d.review.day === today) return;
+    d.review = { ...d.review, day: today, newToday: noNewToday() };
+    delete d.review.extraToday;
   }
 
   private lesson(d: ProgressData, slug: string): LessonRecord {
@@ -382,7 +419,12 @@ export class ProgressService {
   }
 
   private write(key: string, value: string) {
-    try { localStorage.setItem(key, value); } catch { /* storage full or unavailable */ }
+    try {
+      localStorage.setItem(key, value);
+      if (this.saveFailed()) this.saveFailed.set(false);
+    } catch {
+      this.saveFailed.set(true);
+    }
   }
 }
 

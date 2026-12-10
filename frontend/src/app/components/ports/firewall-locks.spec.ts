@@ -29,6 +29,12 @@ describe('written scenario locks', () => {
     expect(unlockedAfter({}, table({ set: 'web', first: false }), [MAIL])).toEqual({});
   });
 
+  it('ignores a written scenario tried again, which comes after reading its answers', () => {
+    expect(unlockedAfter({}, table({ id: 'pf-vpn', set: 'vpn', written: true, first: false }), [MAIL])).toEqual({});
+    // Scenarios it did not open stay as they were.
+    expect(unlockedAfter({ 'pf-mail': true }, table({ id: 'pf-vpn', set: 'vpn', written: true, first: false }), [MAIL])).toEqual({ 'pf-mail': true });
+  });
+
   it('locks a scenario again when its retry fails', () => {
     const open = unlockedAfter({}, table({ set: 'web' }), [MAIL]);
     expect(unlockedAfter(open, table({ id: 'pf-mail', set: 'mail', written: true, perfect: false }), [MAIL])).toEqual({});

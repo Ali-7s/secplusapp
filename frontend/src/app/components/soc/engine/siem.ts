@@ -19,7 +19,7 @@ export type SiemResult =
 
 export class SiemError extends Error {}
 
-const TRANSFORMING = new Set(['stats', 'top', 'rare', 'timechart', 'table', 'fields', 'chart']);
+const TRANSFORMING = new Set(['stats', 'top', 'rare', 'timechart', 'table', 'fields']);
 export const SIEM_COMMANDS = ['stats', 'top', 'rare', 'timechart', 'table', 'fields', 'sort', 'head', 'tail', 'dedup', 'where', 'eval', 'rename', 'search'];
 
 /** Splits on | outside quotes. */
@@ -215,7 +215,7 @@ function compileExpr(src: string): Fn {
         case 'round': return r => { const d = args[1] ? num(args[1](r)) : 0; return Math.round(num(args[0](r)) * 10 ** d) / 10 ** d; };
         case 'tonumber': return r => num(args[0](r));
         case 'like': return r => (new RegExp(`^${String(args[1](r)).replace(/[.+?^${}()|[\]\\*]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.')}$`, 'i').test(String(args[0](r))) ? 1 : 0);
-        case 'match': return r => (new RegExp(String(args[1](r))).test(String(args[0](r))) ? 1 : 0);
+        case 'match': return r => (pattern(String(args[1](r))).test(String(args[0](r))) ? 1 : 0);
         case 'substr': return r => String(args[0](r)).substr(num(args[1](r)) - 1, args[2] ? num(args[2](r)) : undefined);
         case 'isnull': return r => (args[0](r) === '' ? 1 : 0);
         case 'isnotnull': return r => (args[0](r) !== '' ? 1 : 0);
@@ -298,10 +298,14 @@ function cmpVals(a: string | undefined, b: string | undefined): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+function pattern(src: string): RegExp {
+  try { return new RegExp(src); } catch { throw new SiemError(`match(): "${src}" is not a valid pattern.`); }
+}
+
 function parseSpan(s: string | undefined): number {
   if (!s) return 300;
   const m = /^(\d+)(s|m|min|h)$/.exec(s);
-  if (!m) throw new SiemError(`span=${s} is not a time span. Use, for example, span=30s, span=1m or span=1h.`);
+  if (!m || Number(m[1]) < 1) throw new SiemError(`span=${s} is not a time span. Use, for example, span=30s, span=1m or span=1h.`);
   return Number(m[1]) * (m[2] === 's' ? 1 : m[2] === 'h' ? 3600 : 60);
 }
 
@@ -446,7 +450,14 @@ export function runSiem(query: string, events: Ev[], range: SiemRange): SiemResu
       case 'rename': {
         const m = /^([\w.()]+)\s+as\s+([\w.]+)$/i.exec(rest.trim());
         if (!m) throw new SiemError('Use: rename oldname as newname');
-        rows = rows.map(r => { const { [m[1]]: v, ...others } = r; return v === undefined ? r : { ...others, [m[2]]: v }; });
+        rows = rows.map(r => {
+          const { [m[1]]: v, ...others } = r;
+          if (v === undefined) return r;
+          const nr = { ...others, [m[2]]: v };
+          const ev = evOf.get(r);
+          if (ev) evOf.set(nr, ev);
+          return nr;
+        });
         if (cols) cols = cols.map(c => (c === m[1] ? m[2] : c));
         break;
       }

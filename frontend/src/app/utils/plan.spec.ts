@@ -1,6 +1,7 @@
 import { CardTime } from './budget';
 import { ExamRecord } from './progress';
-import { DeckState, PlanInput, buildPlan, daysUntil, pace, phaseFor, readiness, streak } from './plan';
+import { DeckState, PlanInput, averageScore, buildPlan, daysUntil, pace, phaseFor, readiness, streak } from './plan';
+import { newCardsPausedFor } from './srs';
 
 const NOW = new Date(2026, 9, 26, 12).getTime();
 const DAY = 24 * 60 * 60 * 1000;
@@ -23,6 +24,14 @@ describe('study plan', () => {
     expect(daysUntil(day(0), NOW)).toBe(0);
     expect(daysUntil(day(30), NOW)).toBe(30);
     expect(daysUntil(day(-2), NOW)).toBe(-2);
+  });
+
+  it('pauses new cards from two weeks before the exam until the exam day', () => {
+    expect(newCardsPausedFor(undefined, NOW)).toBeFalse();
+    expect(newCardsPausedFor(day(15), NOW)).toBeFalse();
+    expect(newCardsPausedFor(day(14), NOW)).toBeTrue();
+    expect(newCardsPausedFor(day(0), NOW)).toBeTrue();
+    expect(newCardsPausedFor(day(-1), NOW)).toBeFalse();
   });
 
   it('moves from learning to review to the final days', () => {
@@ -52,6 +61,9 @@ describe('study plan', () => {
     const exams = [exam('weak', 400), exam('quick', 820), exam('full', 840, NOW - DAY, { knownScaled: 790 }), exam('quick', 810)];
     const r = readiness({ exams, decks: [deck()] }, 28, 28);
     expect(r.average).toBe(807);
+    expect(r.guessesOut).toBeTrue();
+    expect(averageScore(exams.slice(1))).toBe(807);
+    expect(readiness({ exams: [exam('quick', 820)], decks: [deck()] }, 28, 28).guessesOut).toBeFalse();
     expect(r.verdict).toBe('ready');
     expect(readiness({ exams, decks: [deck()] }, 20, 28).verdict).toBe('borderline');
     expect(readiness({ exams: [exam('quick', 700)], decks: [deck()] }, 28, 28).verdict).toBe('not-yet');

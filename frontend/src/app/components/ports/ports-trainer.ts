@@ -77,8 +77,8 @@ export const GROUPS: PortGroup[] = [
 
 /** Situations that need a port, without naming the protocol. */
 export const SITUATIONS: Record<string, string> = {
-  '20': 'A classic FTP download sends the file contents over a separate data connection. Which port does that data come from?',
-  '21': 'An old file server must let users log in and send FTP commands. Which port carries the commands?',
+  '20': 'The old cleartext file transfer protocol sends each file over a second connection in active mode. Which port does the server send it from?',
+  '21': 'An old cleartext file transfer server must let users log in and send commands such as "list this folder". Which port carries the commands?',
   '22': 'An administrator must manage a Linux server remotely over an encrypted command line, and copy files to it securely.',
   '23': 'An audit finds an old switch accepting an unencrypted remote terminal. Which port should be closed?',
   '25': 'Two mail servers hand email to each other across the internet.',
@@ -109,9 +109,9 @@ export const SITUATIONS: Record<string, string> = {
   '1521': 'An application must reach an Oracle database.',
   '1701': 'A VPN uses a layer 2 tunnelling protocol with no encryption of its own, so it is paired with IPsec.',
   '1723': 'An audit finds an old VPN that relies on MS-CHAPv2 and is considered broken. Which port is it on?',
-  '3306': 'A web shop must reach its open-source MySQL-compatible database.',
+  '3306': 'A web shop built on the classic Linux, Apache and PHP stack must reach its database.',
   '5004': 'IP phones send the sound of every call encrypted, so nobody on the network can record it.',
-  '5432': 'A reporting app must reach its PostgreSQL database, the open-source engine often just called Postgres.',
+  '5432': 'A reporting app must reach its database, the open-source engine with the elephant logo that cloud providers most often offer ready-made.',
   '502': 'A SCADA server reads pressures from the plant\'s PLCs and changes their setpoints, over an industrial protocol with no login at all.',
   '554': 'The video recorder pulls the live stream from each IP camera.',
   '3389': 'Administrators open a Windows server\'s full graphical desktop remotely.',
@@ -201,12 +201,12 @@ export const PARTS: Record<string, PortPart[]> = {
     { n: 162, label: 'SNMP traps', situation: 'A switch tells the monitoring server that a fan failed, without being asked. Which port does the monitoring server listen on?' },
   ],
   '989/990': [
-    { n: 990, label: 'FTPS commands', situation: 'A partner\'s FTPS client logs in and sends its commands, inside TLS from the start. Which port carries the commands?' },
-    { n: 989, label: 'FTPS data', situation: 'An FTPS transfer sends the file itself on its own encrypted connection. Which port carries the file?' },
+    { n: 990, label: 'FTPS commands', situation: 'A partner\'s client logs in and sends its file transfer commands inside TLS from the very first byte. Which port carries the commands?' },
+    { n: 989, label: 'FTPS data', situation: 'That TLS-wrapped file transfer sends the file itself on its own encrypted connection. Which port carries the file?' },
   ],
   '1812/1813': [
-    { n: 1812, label: 'RADIUS authentication', situation: 'Wi-Fi access points check each 802.1X login with the central RADIUS server.' },
-    { n: 1813, label: 'RADIUS accounting', situation: 'A VPN gateway reports to the RADIUS server when each user connected and for how long.' },
+    { n: 1812, label: 'RADIUS authentication', situation: 'Wi-Fi access points check each 802.1X login with the central AAA server that encrypts only the password.' },
+    { n: 1813, label: 'RADIUS accounting', situation: 'A VPN gateway tells the central AAA server that encrypts only the password when each user connected and for how long.' },
   ],
   '1883/8883': [
     { n: 1883, label: 'MQTT without encryption', situation: 'IoT sensors on an isolated network publish their readings to a message broker, unencrypted.' },
@@ -283,6 +283,11 @@ const rangeOf = (port: string) => {
   return port.includes('-') ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : ends(port);
 };
 const transportAnswer = (t: string) => (t.includes('/') ? 'Both' : t);
+/** Which port each number belongs to. */
+const numberOwner = new Map(PORTS.flatMap(p => rangeOf(p.port).map(n => [n, p.port] as const)));
+/** Whether the answer to a port's secure question ("SSH on 22") names a number of another port in the round. */
+const swapAnswersAnother = (port: string, round: string[]) =>
+  (SECURE_SWAPS[port]?.to ?? []).some(n => { const o = numberOwner.get(n); return !!o && o !== port && round.includes(o); });
 
 /** "Port 22: which protocol?", or "Port 68: which protocol?" for one number of a pair. */
 function nameQ(e: PortEntry, ref: QRef): PortQuestion {
@@ -304,6 +309,57 @@ function oneNumberCheck(port: string, part: PortPart) {
   };
 }
 
+/**
+ * How "which port?" names each port not in PARTS: short, with only what tells look-alikes apart (SMTP's three ports,
+ * FTP's two). Never a number, and never TCP or UDP (the spec checks).
+ */
+export const NUMBER_ASKS: Record<string, string> = {
+  '20': 'FTP data transfer',
+  '21': 'FTP (logins and commands)',
+  '22': 'SSH (also SFTP and SCP)',
+  '23': 'Telnet',
+  '25': 'SMTP between mail servers',
+  '49': 'TACACS+',
+  '53': 'DNS',
+  '69': 'TFTP',
+  '80': 'HTTP',
+  '88': 'Kerberos',
+  '110': 'POP3',
+  '119': 'NNTP (newsgroups)',
+  '123': 'NTP',
+  '135': 'Windows RPC (the endpoint mapper)',
+  '143': 'IMAP',
+  '179': 'BGP',
+  '389': 'LDAP',
+  '443': 'HTTPS',
+  '445': 'SMB',
+  '465': 'SMTPS (mail sending, TLS from the first byte)',
+  '500': 'IKE (IPsec key exchange)',
+  '514': 'Syslog',
+  '587': 'SMTP submission (mail apps sending, with STARTTLS)',
+  '636': 'LDAPS',
+  '853': 'DNS over TLS',
+  '993': 'IMAPS',
+  '995': 'POP3S',
+  '1194': 'OpenVPN',
+  '1433': 'Microsoft SQL Server',
+  '1521': 'Oracle Database',
+  '1701': 'L2TP',
+  '1723': 'PPTP',
+  '3306': 'MySQL / MariaDB',
+  '3389': 'RDP',
+  '4500': 'IPsec NAT traversal',
+  '5004': 'SRTP (encrypted call audio)',
+  '5432': 'PostgreSQL',
+  '5900': 'VNC',
+  '6514': 'Syslog over TLS',
+  '8080': 'Alternate HTTP (web proxies)',
+  '8443': 'Alternate HTTPS',
+  '51820': 'WireGuard',
+  '502': 'Modbus',
+  '554': 'RTSP (camera streams)',
+};
+
 /** "SSH: which port?" Right with every port it uses, and nothing else. */
 function numberQ(e: PortEntry, ref: QRef): PortQuestion {
   const part = partOf(ref);
@@ -316,7 +372,7 @@ function numberQ(e: PortEntry, ref: QRef): PortQuestion {
   const need = ends(e.port);
   const allowed = rangeOf(e.port);
   return {
-    kind: 'number', port: e.port, label: 'Name to port', prompt: `${e.protocol} (${e.service}): which port${need.length > 1 ? 's' : ''}?`,
+    kind: 'number', port: e.port, label: 'Name to port', prompt: `${NUMBER_ASKS[e.port] ?? e.protocol}: which port${need.length > 1 ? 's' : ''}?`,
     answer: e.port, card: `proto:${e.protocol}`,
     check: typed => {
       const got = numbersIn(typed);
@@ -427,7 +483,7 @@ export const ROUND = 10;
 /**
  * Picks a round that asks each port once, so a set smaller than a round gives a shorter round instead of repeats.
  * When there are more ports than questions, weaker ports and ports with a card due are likelier to make the cut.
- * The order is shuffled, so it says nothing about which ports are weak.
+ * The order is shuffled, so it says nothing about which ports are weak. No answer shown names another port of the round.
  */
 export function pickRound(ports: string[], stateOf: (port: string) => PortState, random: () => number = Math.random, size = ROUND): QRef[] {
   const pool = [...new Set(ports)];
@@ -446,7 +502,8 @@ export function pickRound(ports: string[], stateOf: (port: string) => PortState,
     const j = Math.floor(random() * (i + 1));
     [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
   }
-  return chosen.map(port => nextAsk(port, stateOf(port), random));
+  // The answer to "Telnet: its secure replacement?" is "SSH on 22", so it is not asked in a round that asks about 22.
+  return chosen.map(port => nextAsk(port, stateOf(port), random, swapAnswersAnother(port, chosen) ? ['secure'] : []));
 }
 
 /** The kinds asked before a port is known: all but its secure replacement. */
@@ -468,8 +525,8 @@ const TRANSPORT_FIRST = 1 / 3;
  * Otherwise any kind its level allows, TCP or UDP about half the time. Either way a different kind from last time,
  * and its other number for a port in PARTS.
  */
-function nextAsk(port: string, st: PortState, random: () => number): QRef {
-  const kinds = kindsFor(port).filter(x => st.level >= 2 || EASY.includes(x));
+function nextAsk(port: string, st: PortState, random: () => number, ruledOut: QKind[] = []): QRef {
+  const kinds = kindsFor(port).filter(x => (st.level >= 2 || EASY.includes(x)) && !ruledOut.includes(x));
   const due = kinds.filter(k => wantOf(k, st) === 'due');
   const wanted = due.length ? due : kinds.filter(k => wantOf(k, st) === 'new');
   const parts = PARTS[port];

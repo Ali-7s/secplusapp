@@ -1,9 +1,11 @@
 import { PORTS } from '../reference/reference-data';
 import { PORT_NAMES, referenceCards } from '../reference/reference-cards';
 import {
-  Asked, GROUPS, MAX_LEVEL, PARTS, PORT_HOOKS, PortState, QKind, ROUND, SECURE_SWAPS, SITUATIONS, buildQuestion, kindsFor, pickRound, transportCard,
+  Asked, GROUPS, MAX_LEVEL, NUMBER_ASKS, PARTS, PORT_HOOKS, PortState, QKind, ROUND, SECURE_SWAPS, SITUATIONS, buildQuestion, kindsFor, pickRound,
+  transportCard,
 } from './ports-trainer';
 import { TRANSPORT_WHY } from './transport-why';
+import { mentions } from '../../utils/typed-answer';
 
 /** A seeded random, so round tests are repeatable. */
 function seeded(seed: number) {
@@ -178,6 +180,50 @@ describe('Ports trainer', () => {
   it('says why each port uses TCP, UDP or both', () => {
     expect(Object.keys(TRANSPORT_WHY).sort()).toEqual([...all].sort());
     for (const p of PORTS) expect(TRANSPORT_WHY[p.port].length).withContext(p.port).toBeGreaterThan(40);
+  });
+
+  it('names no other protocol when it says why a port uses TCP or UDP, so it cannot answer that protocol\'s question', () => {
+    for (const p of PORTS) {
+      const text = TRANSPORT_WHY[p.port];
+      const own = [...(PORT_NAMES[p.port] ?? []), p.protocol];
+      for (const o of PORTS.filter(x => x.port !== p.port)) {
+        // "SMTP" inside "SMTP submission" is this port's own name, not another's.
+        const named = [...(PORT_NAMES[o.port] ?? []), o.protocol]
+          .filter(n => !own.includes(n) && mentions(text, n) && !own.some(w => mentions(w, n) && mentions(text, w)));
+        expect(named).withContext(`${p.port} names ${o.port}: "${text}"`).toEqual([]);
+      }
+    }
+  });
+
+  it('asks "which port?" by a short name, never by a number or TCP or UDP', () => {
+    for (const p of PORTS.filter(x => !PARTS[x.port])) {
+      expect(NUMBER_ASKS[p.port]).withContext(p.port).toBeTruthy();
+      const prompt = buildQuestion({ kind: 'number', port: p.port }).prompt;
+      expect(prompt).toBe(`${NUMBER_ASKS[p.port]}: which port?`);
+      expect(prompt.match(/\d{2,}/g)).withContext(prompt).toBeNull();
+      expect(/\b(TCP|UDP)\b/.test(prompt)).withContext(prompt).toBeFalse();
+    }
+    expect(Object.keys(NUMBER_ASKS).every(p => all.includes(p) && !PARTS[p])).toBeTrue();
+  });
+
+  it('shows no answer that names another port of the same round', () => {
+    const owner = new Map(PORTS.flatMap(p => numbersOf(p.port).map(n => [n, p.port] as const)));
+    const rounds = [...GROUPS.map(g => g.ports), all];
+    let swaps = 0;
+    for (const ports of rounds) {
+      for (let s = 1; s <= 40; s++) {
+        const round = pickRound(ports, () => st(3), seeded(s));
+        const asked = new Set(round.map(r => r.port));
+        for (const ref of round) {
+          const q = buildQuestion(ref);
+          if (ref.kind === 'secure') swaps++;
+          const leaked = (q.answer.match(/\b\d{2,5}\b/g) ?? []).filter(n => owner.has(n) && owner.get(n) !== ref.port && asked.has(owner.get(n)!));
+          expect(leaked).withContext(`${ref.kind} ${ref.port}: "${q.answer}" in a round with ${[...asked].join(', ')}`).toEqual([]);
+        }
+      }
+    }
+    // Secure replacements are still asked, when their answer names no port of the round.
+    expect(swaps).toBeGreaterThan(0);
   });
 
   /** A port's state for a round: its level, which cards want a review, and how it was last asked. */

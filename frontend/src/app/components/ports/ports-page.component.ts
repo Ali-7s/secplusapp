@@ -1,8 +1,8 @@
-import { Component, DestroyRef, ElementRef, ViewChild, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, DestroyRef, ElementRef, QueryList, ViewChild, ViewChildren, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { ProgressService, cardKey } from '../../services/progress.service';
-import { PORTS, PortEntry } from '../reference/reference-data';
+import { PORTS, STATUS_LABEL } from '../reference/reference-data';
 import { LessonWork } from '../networking/lesson-work.service';
 import { PbqPracticeComponent } from '../networking/blocks/pbq-practice.component';
 import { ExamAnswer, gradeQuestion, isStarted } from '../../utils/exam-engine';
@@ -10,11 +10,11 @@ import { MIXED, PortScenario, SCENARIOS, portOutcomes, portsRight, trainerEntry 
 import { FACTS, GeneratedRef, RuleMemory, buildTable, newTable } from './firewall-generator';
 import { OldRuleHistory, RuleCounts, comesBack, factsIn, loadMemory, memoryFromHistory, memoryKey, newRulesLeft, rateTable, ruleCounts } from './firewall-memory';
 import { SrsCard, StudyPrefs, formatDelay } from '../../utils/srs';
-import { studyPrefs } from '../../utils/progress';
-import { creditRules, factsOfEntry, reviewCardOf, tableCredits } from './port-links';
+import { PORTS_TRAINER_SLUG, studyPrefs } from '../../utils/progress';
+import { creditReviewCard, creditRules, factsOfEntry, reviewCardOf, tableCredits } from './port-links';
 import {
-  CardLookup, adoptOldLevels, drillAnswer, isDue, isNew, lastAnswered, nextDue, otherSetSince, portLevel, portState, setsPracticed,
-  trainerCards, urgency,
+  CardLookup, adoptOldLevels, drillAnswer, isDrillDue, isNew, lastAnswered, nextDrillDue, otherSetSince, portLevel, portState, portWaits,
+  setsPracticed, trainerCards, urgency,
 } from './port-memory';
 import { Unlocked, unlockedAfter } from './firewall-locks';
 import { LOCK_AFTER, SetPractices, afterAnswer, afterRound, afterSetRound, isRested, lockedSets } from './set-breaks';
@@ -30,8 +30,13 @@ import { SpeedRating, speedRating } from './answer-speed';
  * An answer in a round. `card` is the card it was a review of (none for the secure replacement): a Review card, or the
  * port's TCP or UDP card. It is kept with the card as it was before, so overruling a wrong mark can redo it. `review`
  * is false when it only counted the answer. `ms` is how long it took, which rates a right answer (answer-speed.ts).
+ * `rulesBefore` holds the port's firewall rules as they were before a number answer, for the same reason, until the
+ * round moves on.
  */
-interface Answered { typed: string; right: boolean; note?: string; before: number; card?: string; cardBefore?: SrsCard | null; review?: boolean; ms?: number }
+interface Answered {
+  typed: string; right: boolean; note?: string; before: number; card?: string; cardBefore?: SrsCard | null; review?: boolean; ms?: number;
+  rulesBefore?: Record<string, SrsCard | null>;
+}
 
 /** A round in progress. Saved after every answer, so a refresh lands on the same question. */
 interface Round {
@@ -42,7 +47,7 @@ interface Round {
   opened?: string[];
 }
 
-const SLUG = 'ports-trainer';
+const SLUG = PORTS_TRAINER_SLUG;
 /** How many ports a round of new ports starts with. */
 const NEW_AT_ONCE = 5;
 
@@ -55,7 +60,7 @@ interface SavedScenario { answer?: ExamAnswer; checked?: boolean }
 @Component({
   selector: 'app-ports-page',
   standalone: true,
-  imports: [RouterLink, MatIconModule, PbqPracticeComponent, PortPhrasesComponent],
+  imports: [MatIconModule, PbqPracticeComponent, PortPhrasesComponent],
   providers: [LessonWork],
   templateUrl: './ports-page.component.html',
   styleUrl: './ports-page.component.scss',
@@ -64,7 +69,10 @@ export class PortsPageComponent {
   private progress = inject(ProgressService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private work = inject(LessonWork);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   @ViewChild('answerBox') answerBox?: ElementRef<HTMLInputElement>;
+  @ViewChildren('choiceBtn') choiceBtns?: QueryList<ElementRef<HTMLButtonElement>>;
   @ViewChild('nextBtn') nextBtn?: ElementRef<HTMLButtonElement>;
 
   readonly groups = GROUPS;
@@ -78,9 +86,9 @@ export class PortsPageComponent {
   readonly legend = [
     { level: 0, label: 'new' }, { level: 2, label: 'level 2 of 4' }, { level: MAX_LEVEL, label: 'mastered' }, { level: 2, label: 'due', due: true }, { level: 0, label: 'core port', core: true },
   ];
-  /** A drill answer's firewall rules as they were before it, so overruling a wrong mark can put them back. */
-  private rulesBefore: RuleMemory | null = null;
-  learning = new Set<string>();
+  readonly statusLabel = STATUS_LABEL;
+  /** The sets whose Learn panel is open. */
+  learning = new Set<string>((this.progress.lessonWork(SLUG, 'learning') as string[] | undefined) ?? []);
 
   /** How each port was last asked, so the next round asks it another way. */
   asked: Record<string, Asked> = (this.progress.lessonWork(SLUG, 'asked') as Record<string, Asked> | undefined) ?? {};
@@ -99,7 +107,7 @@ export class PortsPageComponent {
   private hiddenAt: number | null = null;
 
   /** The view last used, unless a link asks for one (the Today page sends due firewall rules here with ?view=firewalls). */
-  view: View = VIEWS.find(v => v === (inject(ActivatedRoute).snapshot.queryParamMap.get('view') ?? this.progress.lessonWork(SLUG, 'view'))) ?? 'drills';
+  view: View = VIEWS.find(v => v === (this.route.snapshot.queryParamMap.get('view') ?? this.progress.lessonWork(SLUG, 'view'))) ?? 'drills';
   scenario: PortScenario | null = this.restoreScenario();
   /** Failed written scenarios whose Try again has been earned back. */
   unlocked: Unlocked = (this.progress.lessonWork(SLUG, 'fw:unlocked') as Unlocked | undefined) ?? {};
@@ -173,6 +181,10 @@ export class PortsPageComponent {
     this.view = view;
     this.clock = Date.now();
     this.progress.setLessonWork(SLUG, 'view', view);
+    // A link's ?view= has done its job; left in the address, a refresh would go back to it.
+    if (this.route.snapshot.queryParamMap.has('view')) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { view: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
   }
 
   openScenario(s: PortScenario | null) {
@@ -254,10 +266,14 @@ export class PortsPageComponent {
 
   categoryTitle(set: string) { return this.scenarioSets.find(x => x.id === set)?.title ?? ''; }
 
-  /** The category offered for unlocking a scenario: the other set whose ports are weakest. */
+  /**
+   * The category offered for unlocking a scenario: the other set with the most rules due, so the table is worth doing
+   * anyway, then the one whose ports are strongest, since only a table with every rule right unlocks.
+   */
   unlockSet(s: PortScenario): string {
     const average = (g: PortGroup) => g.ports.reduce((sum, p) => sum + this.level(p), 0) / g.ports.length;
-    return GROUPS.filter(g => g.id !== s.set).reduce((a, b) => (average(b) < average(a) ? b : a)).id;
+    const better = (a: PortGroup, b: PortGroup) => this.rules(b.id).due - this.rules(a.id).due || average(b) - average(a);
+    return GROUPS.filter(g => g.id !== s.set).reduce((a, b) => (better(a, b) > 0 ? b : a)).id;
   }
 
   /**
@@ -282,10 +298,7 @@ export class PortsPageComponent {
     if (written) {
       // A written scenario's rows are not rules with memory of their own: its answers count on the Review cards the
       // way an answer outside Review mode does (a miss in full, a right answer only starts a new card).
-      this.progress.recordCards('ref', portOutcomes(s, this.savedScenario(s)?.answer?.cells).flatMap(o => {
-        const name = reviewCardOf(o.port);
-        return name ? [{ name, known: o.right }] : [];
-      }));
+      this.creditReviewCards(portOutcomes(s, this.savedScenario(s)?.answer?.cells).map(o => ({ ...o, full: false })), now);
     }
 
     // Each rule of a random table is rated like a Review card, which sets when it comes back.
@@ -296,21 +309,33 @@ export class PortsPageComponent {
       this.memory = { ...this.memory, ...changed };
       this.saveRules(changed);
       // The same answers count on each port's Review card, so Review mode does not ask again what a table just showed.
-      this.progress.recordCards('ref', tableCredits(ref.flows, right).flatMap(c => {
-        const name = reviewCardOf(c.port);
-        return name ? [{ name, known: c.right, review: c.full }] : [];
-      }));
+      this.creditReviewCards(tableCredits(ref.flows, right), now);
     }
     this.refreshBack();
+  }
+
+  /** A table's answers on the ports' Review cards (creditReviewCard), each counted as one answer of the day. */
+  private creditReviewCards(answers: { port: string; right: boolean; full: boolean }[], now: number) {
+    const cards: Record<string, SrsCard> = {};
+    let n = 0;
+    for (const a of answers) {
+      const name = reviewCardOf(a.port);
+      if (!name) continue;
+      cards[name] = creditReviewCard(cards[name] ?? this.cardOf(name), a.right, a.full, now, { ...this.prefs, id: cardKey('ref', name) });
+      n++;
+    }
+    this.progress.saveCards('ref', cards, n);
   }
 
   // ── Overview ────────────────────────────────────────────────────────────
 
   level(port: string) { return portLevel(port, this.cardOf); }
-  /** A started port with a Review card due (or its other card still new). */
-  due(port: string) { return isDue(port, this.cardOf, Date.now()); }
+  /**
+   * A started port with a card the drills would review now: due, or its other Review card still new. A card waiting
+   * for a round of another set does not count (isDrillDue).
+   */
+  due(port: string, now = Date.now()) { return isDrillDue(port, this.cardOf, now, this.practiced); }
   dueIn(g: PortGroup) { return g.ports.filter(p => this.due(p)).length; }
-  get dueAll() { return PORTS.filter(p => this.due(p.port)).length; }
   /** Due ports outside locked sets, which the main drill can ask. */
   get dueOpen() { return this.openPorts().filter(p => this.due(p)).length; }
   /** Ports never studied, in the order to start them: core ports first. */
@@ -333,9 +358,9 @@ export class PortsPageComponent {
     this.sets = { ...this.sets, ...changed };
     this.progress.setLessonWork(SLUG, 'sets', this.sets);
   }
-  /** How long until the next port falls due, when none is due now. */
+  /** How long until the next port the main drill can ask falls due, when none is due now. */
   get nextDueIn(): string | null {
-    const next = Math.min(...PORTS.map(p => nextDue(p.port, this.cardOf) ?? Infinity));
+    const next = Math.min(...this.openPorts().map(p => nextDrillDue(p, this.cardOf, this.practiced) ?? Infinity));
     return Number.isFinite(next) ? formatDelay(Math.max(0, next - Date.now())) : null;
   }
 
@@ -348,39 +373,60 @@ export class PortsPageComponent {
   toggleLearn(g: PortGroup) {
     if (this.learning.has(g.id)) this.learning.delete(g.id);
     else this.learning.add(g.id);
-  }
-
-  rating(e: PortEntry) {
-    return e.status === 'secure' ? 'Encrypted' : e.status === 'insecure' ? 'Cleartext' : e.status === 'deprecated' ? 'Do not use' : 'Depends';
+    this.progress.setLessonWork(SLUG, 'learning', this.learning.size ? [...this.learning] : null);
   }
 
   // ── Rounds ──────────────────────────────────────────────────────────────
 
   setTitle(id: string) {
-    const titles: Record<string, string> = { due: 'Due for review', new: 'New ports', weak: 'Your weakest ports', all: 'Every port' };
+    const titles: Record<string, string> = { due: 'Due for review', new: 'New ports', all: 'Every port' };
     return titles[id] ?? GROUPS.find(g => g.id === id)?.title ?? '';
   }
 
-  /** The overview's main drill: ports due for review, else ports not started yet, else none until something falls due. */
-  get mainDrill(): { set: 'due' | 'new'; label: string } | null {
+  /**
+   * The overview's main drill: ports due for review, else ports not started yet, else a round of another set when
+   * ports wait for one (their last learning step needs it), else none until something falls due.
+   */
+  get mainDrill(): { set: string; label: string } | null {
     const due = this.dueOpen;
     if (due) return { set: 'due', label: `Drill what's due (${due})` };
-    return this.newPorts().length ? { set: 'new', label: this.started ? 'Learn new ports' : 'Start with the first ports' } : null;
+    if (this.newPorts().length) return { set: 'new', label: this.started ? 'Learn new ports' : 'Start with the first ports' };
+    const g = this.breakSet();
+    return g ? { set: g.id, label: `Drill ${g.title}` } : null;
   }
+
+  /** The open set whose round frees the most ports waiting for a round of another set: the one with fewest of its own. */
+  private breakSet(): PortGroup | undefined {
+    const waits = (g: PortGroup) => g.ports.filter(p => portWaits(p, this.cardOf, this.practiced)).length;
+    const open = GROUPS.filter(g => !this.isLocked(g.id));
+    const total = open.reduce((n, g) => n + waits(g), 0);
+    if (!total) return undefined;
+    const best = open.reduce((a, b) => (waits(b) < waits(a) ? b : a));
+    return waits(best) < total ? best : undefined;
+  }
+
+  /** The ports a round of this set would ask now: none for a locked set, or when nothing is due or new. */
+  private portsFor(set: string, now: number): string[] {
+    if (this.isLocked(set)) return [];
+    // The ports closest to forgotten first.
+    if (set === 'due') {
+      return this.openPorts().filter(p => this.due(p, now))
+        .sort((a, b) => urgency(a, this.cardOf, now) - urgency(b, this.cardOf, now)).slice(0, ROUND);
+    }
+    if (set === 'new') return this.newPorts().slice(0, NEW_AT_ONCE);
+    if (set === 'all') return this.openPorts();
+    return GROUPS.find(g => g.id === set)?.ports ?? [];
+  }
+
+  canStart(set: string) { return this.portsFor(set, Date.now()).length > 0; }
 
   start(set: string) {
     const now = Date.now();
-    let ports: string[];
-    if (this.isLocked(set)) return;
-    if (set === 'due') {
-      // The ports closest to forgotten first.
-      ports = this.openPorts().filter(p => isDue(p, this.cardOf, now))
-        .sort((a, b) => urgency(a, this.cardOf, now) - urgency(b, this.cardOf, now)).slice(0, ROUND);
-    } else if (set === 'new') ports = this.newPorts().slice(0, NEW_AT_ONCE);
-    else if (set === 'all') ports = this.openPorts();
-    else ports = GROUPS.find(g => g.id === set)?.ports ?? [];
+    const ports = this.portsFor(set, now);
     if (!ports.length) return;
-    this.round = { set, refs: pickRound(ports, p => portState(p, this.cardOf, now, this.asked[p])), i: 0, answers: [], typed: '' };
+    this.round = {
+      set, refs: pickRound(ports, p => portState(p, this.cardOf, now, this.asked[p], this.practiced)), i: 0, answers: [], typed: '',
+    };
     if (GROUPS.some(g => g.id === set)) this.round.rested = isRested(this.sets[set], now);
     this.load();
     this.saveRound();
@@ -431,7 +477,7 @@ export class PortsPageComponent {
     r.answers[r.i] = a;
     this.asked = { ...this.asked, [q.port]: q.part === undefined ? { kind: q.kind } : { kind: q.kind, part: q.part } };
     this.progress.setLessonWork(SLUG, 'asked', this.asked);
-    this.rulesBefore = this.memory;
+    if (q.kind === 'number' || q.kind === 'situation') a.rulesBefore = Object.fromEntries(factsOfEntry(q.port).map(f => [f, this.memory[f] ?? null]));
     this.linkDrillToRules(q, v.right, now);
     if (r.rested !== undefined) this.saveSets({ [r.set]: afterAnswer(this.sets[r.set], now) });
     this.saveRound();
@@ -460,25 +506,30 @@ export class PortsPageComponent {
     a.right = true;
     a.note = undefined;
     if (a.card) a.review = this.answerCard(q, a.card, a.cardBefore ?? undefined, true, Date.now(), 0, this.speedOf(q, a));
-    this.overruleRules(q);
+    this.overruleRules(q, a);
     this.saveRound();
   }
 
   /** Puts the port's firewall rules back as they were before the wrong mark, then counts the answer as right. */
-  private overruleRules(q: PortQuestion) {
-    const before = this.rulesBefore;
-    this.rulesBefore = null;
-    if (!before || (q.kind !== 'number' && q.kind !== 'situation')) return;
-    const restored: Record<string, unknown> = {};
-    for (const fact of factsOfEntry(q.port)) restored[memoryKey(fact)] = before[fact] ?? null;
-    this.progress.setLessonWorks(SLUG, restored);
-    this.memory = before;
+  private overruleRules(q: PortQuestion, a: Answered) {
+    const before = a.rulesBefore;
+    if (!before) return;
+    a.rulesBefore = undefined;
+    const memory: RuleMemory = { ...this.memory };
+    for (const [fact, card] of Object.entries(before)) {
+      if (card) memory[fact] = card;
+      else delete memory[fact];
+    }
+    this.memory = memory;
+    this.progress.setLessonWorks(SLUG, Object.fromEntries(Object.entries(before).map(([fact, card]) => [memoryKey(fact), card])));
     this.linkDrillToRules(q, true, Date.now());
   }
 
   next() {
     const r = this.round;
     if (!r || !this.answered) return;
+    // Past this answer it can no longer be overruled.
+    delete r.answers[r.i].rulesBefore;
     r.i++;
     r.typed = '';
     if (this.finished) {
@@ -529,7 +580,7 @@ export class PortsPageComponent {
     r.refs.forEach((ref, i) => { if (!first.has(ref.port) && r.answers[i]) first.set(ref.port, r.answers[i].before); });
     const now = Date.now();
     return [...first].map(([port, from]) => {
-      const next = nextDue(port, this.cardOf);
+      const next = nextDrillDue(port, this.cardOf, this.practiced);
       const back = next === undefined ? '' : next <= now ? 'due now' : `back in ${formatDelay(next - now)}`;
       return { port, name: shortName(entryOf(port)), from, to: this.level(port), back };
     });
@@ -540,6 +591,13 @@ export class PortsPageComponent {
     const to = this.level(q.port);
     const from = this.answered ? this.answered.before : to;
     return { from, to, text: from === to ? `Level ${to} of ${MAX_LEVEL}` : `Level ${from} → ${to}` };
+  }
+
+  /** What the live region reads out once a question is answered. */
+  get verdictText(): string {
+    const q = this.question, a = this.answered;
+    if (!q || !a) return '';
+    return [a.right ? 'Right.' : 'Not quite.', a.note, `Answer: ${q.answer}.`].filter(Boolean).join(' ');
   }
 
   hookForQuestion(q: PortQuestion) { return PORT_HOOKS[q.port]; }
@@ -558,8 +616,9 @@ export class PortsPageComponent {
     this.progress.setLessonWork(SLUG, 'round', this.round ? JSON.parse(JSON.stringify(this.round)) : null);
   }
 
+  /** Focuses the answer box, or the first choice of a question answered by picking. */
   private focusAnswer() {
-    setTimeout(() => this.answerBox?.nativeElement.focus());
+    setTimeout(() => (this.answerBox ?? this.choiceBtns?.first)?.nativeElement.focus());
   }
 
 }

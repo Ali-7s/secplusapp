@@ -58,6 +58,7 @@
         <hr />
         <div class="back" role="region" aria-live="polite" aria-label="Answer">
           @if (c.expansion) { <div class="expansion">{{ c.expansion }}</div> }
+          @if (c.alsoAccepts?.length) { <p class="also"><strong>Also:</strong> {{ c.alsoAccepts!.join('; ') }}</p> }
           <p class="definition">{{ c.definition }}</p>
           @if (c.analogy) { <p class="analogy"><strong>Think of it as:</strong> {{ c.analogy }}</p> }
           @if (c.examContext) { <p class="exam"><strong>On the exam:</strong> {{ c.examContext }}</p> }
@@ -95,7 +96,7 @@
           <p class="covers-title" id="covers-title"><strong>A complete answer covers</strong> <small>Tick what yours said</small></p>
           @if (typed().trim()) {
             <p class="you-wrote">You wrote: “{{ typed().trim() }}”</p>
-            <p class="legend"><mark>Marked</mark> words are ones you also used. It only compares words, so judge by meaning.</p>
+            <p class="legend"><mark>Marked</mark> words are ones you also used.</p>
           }
           @if (!pointsReady()) {
             <p class="legend">Loading the key points…</p>
@@ -114,8 +115,8 @@
               <strong>{{ ticks().length }} of {{ rubric().length }} covered.</strong>
               @switch (coverage()) {
                 @case ('nailed') { Rate it however it felt. }
-                @case ('partly') { Partly there: Again or Hard, so it comes back sooner. }
-                @default { Not yet: Again, so it comes back soon. Tick more only if your answer said them. }
+                @case ('partly') { Partly there: Again or Hard. }
+                @default { Not yet: Again. }
               }
             </p>
           }
@@ -128,10 +129,8 @@
             <strong>{{ !v ? 'Compare your answer with the card' : v.right ? 'Right' : 'Not quite' }}</strong>
             @if (typed().trim()) { <p class="you-wrote">You wrote: “{{ typed().trim() }}”</p> }
             @if (v?.note) { <p>{{ v?.note }}</p> }
-            @if (v && !v.right) {
-              <p>A wrong answer can only be rated Again, so the card comes back soon.
-                @if (typed().trim()) { <button type="button" class="link" (click)="countAsRight()">My answer was right</button> }
-              </p>
+            @if (v && !v.right && typed().trim()) {
+              <p><button type="button" class="link" (click)="countAsRight()">My answer was right</button></p>
             }
           </div>
         </div>
@@ -151,7 +150,7 @@
       <mat-icon aria-hidden="true">timer</mat-icon>
       <h3>That's today's {{ cardMinutes() }} for cards.</h3>
       <p>
-        @if (queue().reviewCount) { The {{ queue().reviewCount }} still due here are the ones you are least likely to forget, so they can wait for tomorrow. }
+        @if (queue().reviewCount) { The {{ queue().reviewCount }} still due here wait for tomorrow. }
         The other {{ otherMinutes() }} of your day are for lessons and practice.
       </p>
       <div class="more">
@@ -174,7 +173,9 @@
       @if (queue().held) {
         <p>{{ queue().held }} {{ queue().held === 1 ? 'card waits' : 'cards wait' }} until tomorrow, because you answered the other direction of {{ queue().held === 1 ? 'that port' : 'those ports' }} today.</p>
       }
-      @if (newHeldByTime()) {
+      @if (newHeldByExam()) {
+        <p>No new cards in the last two weeks before your exam. {{ unseenCount() }} {{ noun() }}s are still unseen.</p>
+      } @else if (newHeldByTime()) {
         <p>Today's card time has no room left for new {{ noun() }}s. {{ unseenCount() }} are still unseen.</p>
         <div class="more">
           <button type="button" mat-stroked-button (click)="keepGoing()"><mat-icon>play_arrow</mat-icon> Keep going today</button>

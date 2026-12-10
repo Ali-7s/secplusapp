@@ -11,6 +11,8 @@ export interface StudyCard {
   category: string;
   /** What the letters stand for. Acronym cards only. */
   expansion?: string;
+  /** The acronym's other official meanings (MAC, PAM, RA, RBAC, SAN), also right when typed in Review. */
+  alsoAccepts?: string[];
   definition: string;
   examContext: string;
   /** The everyday comparison on a Key Terms card. */
@@ -30,12 +32,22 @@ export interface StudyCard {
 const splitRelated = (list: string): string[] =>
   (list ?? '').split(/[,;]/).map(s => s.trim()).filter(Boolean);
 
+/** The other meanings listed in an acronym's "has two meanings" comparison, without the card's own. */
+export function otherMeanings(expansion: string, variants: VariantGroup[] | undefined): string[] {
+  const group = variants?.find(g => /\bhas \w+ meanings\b/i.test(g.title));
+  if (!group) return [];
+  const own = expansion.toLowerCase();
+  return group.items.map(i => i.name).filter(n => n && !/^how to tell/i.test(n) && n.toLowerCase() !== own);
+}
+
 export function acronymToCard(a: Acronym): StudyCard {
+  const others = otherMeanings(a.expansion, a.variants);
   return {
     id: a.acronym,
     name: a.acronym,
     category: a.category,
     expansion: a.expansion,
+    ...(others.length ? { alsoAccepts: others } : {}),
     definition: a.definition,
     examContext: a.examContext,
     related: splitRelated(a.relatedAcronyms),

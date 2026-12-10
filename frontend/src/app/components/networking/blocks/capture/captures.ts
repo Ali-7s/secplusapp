@@ -362,8 +362,6 @@ export const CAPTURES: CaptureScenario[] = [
   },
 ];
 
-export const captureById = (id: string) => CAPTURES.find(c => c.id === id);
-
 const memo = new Map<string, Pkt[]>();
 
 /** The capture's packets, built once. */

@@ -1,6 +1,6 @@
 import {
-  CardRecord, DEFAULT_NEW_PER_DAY, capDues, emptyProgress, isBenchmark, objectiveScores, parseProgress, questionScore, recentRate, recordQuestion,
-  smartOrder, weakQuestionIds, weakQuestionRanks,
+  CardRecord, DEFAULT_NEW_PER_DAY, capDues, emptyProgress, isBenchmark, liveRemovals, newCardsLeft, objectiveScores, parseProgress, questionScore,
+  recentRate, recordQuestion, smartOrder, weakQuestionRanks,
 } from './progress';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -96,7 +96,7 @@ describe('weak spots', () => {
   it('builds a weak-spots set from missed questions first, then the weakest objectives', () => {
     const q = { a: recordQuestion(undefined, false, NOW), c: recordQuestion(undefined, true, NOW) };
     const pool = [{ id: 'a', objective: '2.4' }, { id: 'b', objective: '2.4' }, { id: 'c', objective: '4.5' }, { id: 'd', objective: '1.4' }];
-    expect(weakQuestionIds(q, pool, ['2.4'])).toEqual(['a', 'b']);
+    expect(Object.fromEntries(weakQuestionRanks(q, pool, ['2.4']))).toEqual({ a: 1, b: 3 });
   });
 
   it('gives a partly right PBQ partial credit, and lets the latest answers count most', () => {
@@ -130,7 +130,26 @@ describe('weak spots', () => {
     const pool = ['fresh', 'shaky', 'once', 'solid', 'twice', 'fixed', 'elsewhere'].map(id => ({ id, objective: id === 'elsewhere' ? '1.1' : '2.4' }));
     const ranks = weakQuestionRanks(q, pool, ['2.4']);
     expect(Object.fromEntries(ranks)).toEqual({ twice: 0, once: 1, shaky: 2, fixed: 2, fresh: 3 });
-    expect(weakQuestionIds(q, pool, ['2.4'])).toEqual(['twice', 'once', 'shaky', 'fixed', 'fresh']);
+  });
+
+  it('counts new cards left today from the limit, the extra allowance and the cards introduced', () => {
+    const review = { newPerDay: 20, day: '2026-10-28', newToday: { acr: 20, term: 5, ref: 0 }, extraToday: { acr: 10, term: 0, ref: 0 } };
+    expect(newCardsLeft(review, 'acr', '2026-10-28')).toBe(10);
+    expect(newCardsLeft(review, 'term', '2026-10-28')).toBe(15);
+    // A new day starts from the plain limit.
+    expect(newCardsLeft(review, 'acr', '2026-10-29')).toBe(20);
+  });
+
+  it('reads the extra allowance and card deletions defensively', () => {
+    const saved = JSON.stringify({ review: { newPerDay: 20, day: 'x', newToday: {}, extraToday: { acr: 5, term: 'no', ref: -2 } }, removed: { 'acr:PKI': 5, bad: 'x' } });
+    const d = parseProgress(saved);
+    expect(d.review.extraToday).toEqual({ acr: 5, term: 0, ref: 0 });
+    expect(d.removed).toEqual({ 'acr:PKI': 5 });
+  });
+
+  it('forgets a card deletion once the card is answered again after it', () => {
+    const card = { at: 10 } as CardRecord;
+    expect(liveRemovals({ 'acr:A': 5, 'acr:B': 20 }, { 'acr:A': card, 'acr:B': card })).toEqual({ 'acr:B': 20 });
   });
 });
 

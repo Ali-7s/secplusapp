@@ -247,11 +247,12 @@ describe('exam engine', () => {
 
   it('marks a typed port by its value, however it was written', () => {
     const right = (port: string, answer = '443') => normalizePort(port) === normalizePort(answer);
-    for (const typed of ['443', ' 443 ', '0443']) expect(right(typed)).withContext(typed).toBeTrue();
+    for (const typed of ['443', ' 443 ', '0443', '443/tcp', 'TCP 443', 'tcp/443', 'port 443', 'Port: 443', '443 TCP']) expect(right(typed)).withContext(typed).toBeTrue();
     for (const typed of ['any', 'ANY', '*', 'all']) expect(right(typed, 'Any')).withContext(typed).toBeTrue();
     for (const typed of ['n/a', 'N/A', 'none', 'not applicable']) expect(right(typed, 'Not applicable')).withContext(typed).toBeTrue();
     for (const typed of ['16384-32767', '16384 - 32767', '16384–32767', '16384 to 32767']) expect(right(typed, '16384-32767')).withContext(typed).toBeTrue();
-    for (const typed of ['80', '4430', 'https', '', 'any']) expect(right(typed)).withContext(typed).toBeFalse();
+    expect(right('udp 49152-65535', '49152-65535')).toBeTrue();
+    for (const typed of ['80', '4430', 'https', '', 'any', 'tcp', 'port', '443/tcp 80']) expect(right(typed)).withContext(typed).toBeFalse();
 
     const fw = gradeQuestion(firewall, { cells: [{ Port: ' 0443', Action: 'Allow' }, { Port: 'any', Action: 'Deny' }] });
     expect(fw.correct).toBeTrue();
@@ -267,6 +268,19 @@ describe('exam engine', () => {
     expect(isAnswered(firewall, { cells: [{ Port: '443', Action: 'Allow' }] })).toBeFalse();
     expect(isAnswered(match, { picks: ['X', 'Y'] })).toBeTrue();
     expect(isAnswered(order, undefined)).toBeFalse();
+  });
+
+  it('counts "Select TWO" as answered only once two are picked', () => {
+    expect(isAnswered(multi, { choices: [0] })).toBeFalse();
+    expect(isAnswered(multi, { choices: [0, 3] })).toBeTrue();
+    expect(gradeQuestion(multi, { choices: [0] }).correct).toBeFalse();
+  });
+
+  it('gives an ordering task left as dealt no credit, even if some steps start in place', () => {
+    const untouched = gradeQuestion(order, undefined, { id: 'order', itemOrder: [0, 2, 1, 3] });
+    expect(untouched.earned).toBe(0);
+    expect(untouched.answered).toBeFalse();
+    expect(untouched.parts.every(p => !p.ok && p.given === '(blank)')).toBeTrue();
   });
 
   it('scales the score from 100 to 900 and passes at 750', () => {

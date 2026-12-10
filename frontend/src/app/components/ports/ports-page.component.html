@@ -15,6 +15,7 @@
       <button type="button" class="btn ghost" (click)="exit()"><mat-icon aria-hidden="true">close</mat-icon> {{ finished ? 'Back to the sets' : 'Stop' }}</button>
     </header>
     <div class="bar" aria-hidden="true"><div [style.width.%]="(round.answers.length / round.refs.length) * 100"></div></div>
+    <p class="sr-only" aria-live="polite">{{ verdictText }}</p>
 
     @if (question; as q) {
       @let a = answered;
@@ -34,7 +35,7 @@
         @if (q.choices) {
           <div class="choices" role="group" aria-labelledby="port-prompt">
             @for (c of q.choices; track c) {
-              <button type="button" class="choice" [class.picked]="a?.typed === c" [class.is-answer]="a && c === q.answer" [disabled]="!!a" (click)="check(c)">{{ c }}</button>
+              <button #choiceBtn type="button" class="choice" [class.picked]="a?.typed === c" [class.is-answer]="a && c === q.answer" [disabled]="!!a" (click)="check(c)">{{ c }}</button>
             }
           </div>
         } @else {
@@ -48,7 +49,7 @@
         }
 
         @if (a) {
-          <div class="verdict" aria-live="polite">
+          <div class="verdict">
             <p class="v-line"><mat-icon aria-hidden="true">{{ a.right ? 'check_circle' : 'cancel' }}</mat-icon>
               <strong>{{ a.right ? 'Right.' : 'Not quite.' }}</strong>
               @if (a.note) { {{ a.note }} }
@@ -96,8 +97,9 @@
           <p class="lock-line"><mat-icon aria-hidden="true">lock</mat-icon> {{ setTitle(round.set) }} is locked after {{ LOCK_AFTER }} misses. Finish a round of a set you haven't drilled in the last hour to open it.</p>
         }
         <div class="v-acts">
-          @if (!isLocked(round.set)) { <button type="button" class="btn primary" (click)="start(round.set)"><mat-icon aria-hidden="true">replay</mat-icon> Another round</button> }
-          <button type="button" class="btn" [class.primary]="isLocked(round.set)" (click)="exit()">Back to the sets</button>
+          @let again = canStart(round.set);
+          @if (again) { <button type="button" class="btn primary" (click)="start(round.set)"><mat-icon aria-hidden="true">replay</mat-icon> Another round</button> }
+          <button type="button" class="btn" [class.primary]="!again" (click)="exit()">Back to the sets</button>
         </div>
       </div>
     }
@@ -108,7 +110,6 @@
     <button type="button" class="btn ghost" (click)="openScenario(null)"><mat-icon aria-hidden="true">arrow_back</mat-icon> All scenarios</button>
     <span class="sub">@if (s.seed !== undefined) { New every time } @else { Scenario {{ scenarios.indexOf(s) + 1 }} of {{ scenarios.length }} }</span>
   </div>
-  <p class="fw-help">Stuck on a port? The <a routerLink="/reference" [queryParams]="{ tab: 'ports' }">Reference Sheet's port list</a> has them all.</p>
   <app-pbq-practice [title]="s.title" [questions]="[s]" [retryLocked]="locked(s)" (checkedResult)="onScenarioChecked(s)" />
   @if (back; as rulesBack) {
     <p class="fw-back" role="status">
@@ -153,7 +154,9 @@
       <div class="o-num"><strong>{{ all.due }}</strong> {{ all.due === 1 ? 'rule' : 'rules' }} due · <strong>{{ all.learned }}</strong> of {{ ruleTotal }} rules learned · <strong>{{ checkedCount }}</strong> of {{ scenarios.length }} written scenarios checked</div>
       <div class="o-bar" aria-hidden="true"><div [style.width.%]="(all.learned / ruleTotal) * 100"></div></div>
       <div class="o-acts">
-        <button type="button" class="btn primary" (click)="openRandom(MIXED)"><mat-icon aria-hidden="true">shuffle</mat-icon> {{ randomUnfinished(MIXED) ? 'Continue random table' : 'Random table: every set' }}</button>
+        <button type="button" class="btn primary" (click)="openRandom(MIXED)"><mat-icon aria-hidden="true">shuffle</mat-icon>
+          @if (randomUnfinished(MIXED)) { Continue random table } @else { Random table: every set <span class="o-state">· {{ randomState(MIXED) }}</span> }
+        </button>
         @if (firstUnchecked; as f) {
           <button type="button" class="btn" (click)="openScenario(f)"><mat-icon aria-hidden="true">play_arrow</mat-icon> Next written scenario</button>
         }
@@ -164,14 +167,16 @@
       <section class="fw-set">
         <h2>{{ set.title }}</h2>
         <ul>
-          <li>
-            <button type="button" class="fw-item fw-random" (click)="openRandom(set.id)">
-              <mat-icon aria-hidden="true">shuffle</mat-icon>
-              <span class="fw-title">Random table</span>
-              <span class="fw-state" [class.fw-due]="!randomUnfinished(set.id) && rules(set.id).due > 0">{{ randomState(set.id) }}</span>
-              <mat-icon aria-hidden="true">chevron_right</mat-icon>
-            </button>
-          </li>
+          @if (set.id !== MIXED) {
+            <li>
+              <button type="button" class="fw-item fw-random" (click)="openRandom(set.id)">
+                <mat-icon aria-hidden="true">shuffle</mat-icon>
+                <span class="fw-title">Random table</span>
+                <span class="fw-state" [class.fw-due]="!randomUnfinished(set.id) && rules(set.id).due > 0">{{ randomState(set.id) }}</span>
+                <mat-icon aria-hidden="true">chevron_right</mat-icon>
+              </button>
+            </li>
+          }
           @for (item of set.items; track item.id) {
             @let right = rulesRight(item);
             <li>
@@ -192,7 +197,7 @@
   } @else {
 
   <div class="overall">
-    <div class="o-num"><strong>{{ masteredCore }}</strong> of {{ coreTotal }} core ports mastered · <strong>{{ masteredAll }}</strong> of {{ total }} in all · <strong>{{ dueAll }}</strong> due</div>
+    <div class="o-num"><strong>{{ masteredCore }}</strong> of {{ coreTotal }} core ports mastered · <strong>{{ masteredAll }}</strong> of {{ total }} in all · <strong>{{ dueOpen }}</strong> due</div>
     <div class="o-bar" aria-hidden="true"><div [style.width.%]="(masteredAll / total) * 100"></div></div>
     <div class="o-acts">
       @if (mainDrill; as m) {
@@ -217,7 +222,7 @@
           @else if (dueIn(g)) { <span class="g-due">{{ dueIn(g) }} due</span> }
           <span class="g-count" [class.all]="mastered(g) === g.ports.length">{{ mastered(g) }}/{{ g.ports.length }}</span>
         </div>
-        <div class="chips" aria-label="Mastery of each port">
+        <div class="chips" role="group" aria-label="Mastery of each port">
           @for (p of g.ports; track p) {
             <span class="chip mono" [class.core]="isCore(p)" [class.due]="due(p)" [attr.data-level]="level(p)" [attr.title]="shortName(entryOf(p)) + ': level ' + level(p) + ' of 4' + (due(p) ? ', due' : '') + (isCore(p) ? ', core port' : '')">
               {{ p }}<span class="sr-only">, level {{ level(p) }} of 4{{ due(p) ? ', due' : '' }}</span>
@@ -238,7 +243,7 @@
               <li>
                 <div class="l-top"><span class="l-port mono">{{ e.port }}</span><strong>{{ e.protocol }}</strong>
                   <span class="l-level"><span class="lv-row" aria-hidden="true">@for (l of levels; track l) { <span class="pip" [class.on]="l <= level(p)"></span> }</span> Level {{ level(p) }}</span>
-                  <span class="tag">{{ e.transport }}</span><span class="tag" [attr.data-status]="e.status">{{ rating(e) }}</span>
+                  <span class="tag">{{ e.transport }}</span><span class="tag" [attr.data-status]="e.status">{{ statusLabel[e.status] }}</span>
                   @if (e.core) { <span class="tag core">Core</span> }</div>
                 <div class="l-use"><strong>{{ e.role }}.</strong> {{ e.use }}</div>
                 <div class="l-sub">{{ e.service }}. {{ e.notes }}</div>

@@ -3,10 +3,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { COMMANDS } from './engine/commands';
 import { Follow, Shell, needsMore } from './engine/shell';
 import { HOME } from './engine/vfs';
-import { TermLine } from './soc-store';
+import { EditorDraft, TermLine } from './soc-store';
 
+/** Scrollback kept, in lines. One command shows at most MAX_SHOW, so its own output is never trimmed away. */
 const MAX_LINES = 1500;
-const MAX_SHOW = 2000;
+const MAX_SHOW = 1000;
 
 /**
  * The workstation's terminal: a prompt, scrollback, history, Tab completion, tail -f that keeps following while the
@@ -23,14 +24,15 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
   @Input({ required: true }) shell!: Shell;
   /** The shift clock; a running tail -f picks up new lines when it moves. */
   @Input() now = 0;
-  @Input() saved?: { lines: TermLine[]; history: string[]; cwd: string };
+  @Input() saved?: { lines: TermLine[]; history: string[]; cwd: string; editor?: EditorDraft | null };
   @Output() ran = new EventEmitter<{ line: string; out: string }>();
-  @Output() changed = new EventEmitter<{ lines: TermLine[]; history: string[]; cwd: string }>();
+  @Output() changed = new EventEmitter<{ lines: TermLine[]; history: string[]; cwd: string; editor: EditorDraft | null }>();
   @Output() filesChanged = new EventEmitter<void>();
 
   @ViewChild('screen') screen?: ElementRef<HTMLElement>;
   @ViewChild('input') input?: ElementRef<HTMLInputElement>;
   @ViewChild('editorArea') editorArea?: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('stopBtn') stopBtn?: ElementRef<HTMLButtonElement>;
 
   lines: TermLine[] = [];
   history: string[] = [];
@@ -39,7 +41,7 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
   follow: Follow | null = null;
   private histIndex = -1;
   private draft = '';
-  editor: { path: string; text: string; isNew: boolean; saved: boolean } | null = null;
+  editor: EditorDraft | null = null;
   completions: string[] = [];
   readonly symbols = ['|', '-', "'", '"', '$', '/', '~', '*', '>', '{', '}'];
 
@@ -53,7 +55,7 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
   ngOnChanges() {
     if (this.follow && this.shell) {
       const fresh = this.shell.followTick(this.follow);
-      if (fresh) this.print('out', fresh);
+      if (fresh) { this.print('out', fresh); this.emitChange(); }
     }
   }
 
@@ -68,6 +70,7 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
       this.history = this.saved.history ?? [];
       this.shell.history = [...this.history];
       if (this.saved.cwd && this.shell.vfs.isDir(this.saved.cwd)) this.shell.cwd = this.saved.cwd;
+      if (this.saved.editor) this.editor = { ...this.saved.editor };
     }
     if (!this.lines.length) {
       this.lines.push({ k: 'note', t: 'Fernco SOC workstation. Type help for the commands, or try: ls /var/log' });
@@ -88,7 +91,7 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
   }
 
   private emitChange() {
-    this.changed.emit({ lines: this.lines, history: this.history.slice(-200), cwd: this.shell.cwd });
+    this.changed.emit({ lines: this.lines, history: this.history.slice(-200), cwd: this.shell.cwd, editor: this.editor });
   }
 
   private print(k: TermLine['k'], text: string) {
@@ -126,16 +129,20 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
     }
     this.pending = '';
     if (!src.trim()) { queueMicrotask(() => this.scrollDown()); return; }
-    this.history.push(src.replace(/\n/g, '; ').replace(/(do|then|else|\{);/g, '$1'));
+    this.history.push(historyLine(src));
     this.shell.history = [...this.history];
     this.histIndex = -1;
     const before = JSON.stringify(this.shell.vfs.userFiles());
     const res = this.shell.run(src);
+    // history -c empties the shell's list; keep the terminal's (used by the arrow keys) the same.
+    if (this.shell.history.length < this.history.length) this.history = [...this.shell.history];
     if (res.clear) this.lines = [];
     this.print(res.code === 0 || res.out ? 'out' : 'err', res.display);
     if (res.follow) {
       this.follow = res.follow;
       this.print('note', 'Following the file as the shift goes on. Press Ctrl+C (or the Stop button) to stop.');
+      // The command line is gone while following, so the Stop button takes the focus and Ctrl+C.
+      setTimeout(() => this.stopBtn?.nativeElement.focus({ preventScroll: true }));
     }
     if (res.edit) this.openEditor(res.edit);
     this.ran.emit({ line: src, out: res.out });
@@ -149,12 +156,18 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
     this.lines.push({ k: 'in', t: '^C' });
     this.emitChange();
     queueMicrotask(() => this.scrollDown());
+    setTimeout(() => this.focus());
+  }
+
+  followKey(e: KeyboardEvent) {
+    if (e.ctrlKey && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); this.stopFollow(); }
   }
 
   keydown(e: KeyboardEvent) {
     if (e.key === 'Enter') { e.preventDefault(); if (!this.follow) this.submit(); return; }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.recall(e.key === 'ArrowUp' ? -1 : 1); return; }
-    if (e.key === 'Tab') { e.preventDefault(); this.complete(); return; }
+    // Tab completes, but Shift+Tab, or Tab on an empty line, moves the focus on, so the keyboard is never trapped.
+    if (e.key === 'Tab') { if (e.shiftKey || !this.value.trim()) return; e.preventDefault(); this.complete(); return; }
     if (e.ctrlKey && (e.key === 'c' || e.key === 'C')) {
       if (window.getSelection()?.toString()) return;
       e.preventDefault();
@@ -233,6 +246,7 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
     const text = this.shell.vfs.read(path);
     this.editor = { path, text: text ?? '', isNew: text === undefined, saved: text !== undefined };
     if (this.editor.isNew && path.endsWith('.sh')) this.editor.text = '#!/bin/bash\n\n';
+    this.emitChange();
     // After the render: the textarea does not exist until change detection has run.
     setTimeout(() => {
       const el = this.editorArea?.nativeElement;
@@ -251,11 +265,26 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
     if (err) { this.print('err', `nano: ${err}`); return; }
     this.editor.saved = true;
     this.editor.isNew = false;
+    this.editor.warned = false;
     this.filesChanged.emit();
+    this.emitChange();
   }
 
+  editorInput(text: string) {
+    if (!this.editor) return;
+    this.editor.text = text;
+    this.editor.saved = false;
+    this.editor.warned = false;
+    this.emitChange();
+  }
+
+  /** Closes the editor. With unsaved changes the first press only warns, and a second one discards them. */
   closeEditor() {
     if (!this.editor) return;
+    if (!this.editor.saved && !this.editor.warned && this.editor.text.trim() && this.editor.text !== '#!/bin/bash\n\n') {
+      this.editor.warned = true;
+      return;
+    }
     const ed = this.editor;
     this.editor = null;
     this.print('note', ed.saved ? `Saved ${this.editorNameOf(ed.path)}.${ed.path.endsWith('.sh') && !this.shell.vfs.file(ed.path)?.exec ? ` Run it with: bash ${this.editorNameOf(ed.path)}` : ''}` : `Closed ${this.editorNameOf(ed.path)} without saving.`);
@@ -273,9 +302,19 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
       e.preventDefault();
       const el = e.target as HTMLTextAreaElement;
       const s = el.selectionStart;
-      this.editor!.text = this.editor!.text.slice(0, s) + '  ' + this.editor!.text.slice(el.selectionEnd);
-      this.editor!.saved = false;
+      this.editorInput(this.editor!.text.slice(0, s) + '  ' + this.editor!.text.slice(el.selectionEnd));
       queueMicrotask(() => el.setSelectionRange(s + 2, s + 2));
     }
   }
+}
+
+/**
+ * A command typed over several lines, as history shows it: the lines joined with "; ", except after a word that
+ * opens a block (do, then, else, {), which takes a space.
+ */
+export function historyLine(src: string): string {
+  const [first, ...more] = src.split('\n');
+  let joined = first;
+  for (const l of more) joined += (/(^|[\s;])(do|then|else|\{)\s*$/.test(joined) ? ' ' : '; ') + l;
+  return joined;
 }

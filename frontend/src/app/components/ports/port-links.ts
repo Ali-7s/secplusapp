@@ -11,7 +11,7 @@
  *   never moves a schedule forward. Wrong, it sends the rules back like any miss.
  */
 
-import { ScheduleOptions, SrsCard, StudyPrefs, schedule } from '../../utils/srs';
+import { ScheduleOptions, SrsCard, StudyPrefs, answerOutsideQueue, schedule } from '../../utils/srs';
 import { PORTS } from '../reference/reference-data';
 import { FACTS, RuleMemory, factOf, factPort, factProto } from './firewall-generator';
 import { trainerEntry } from './firewall-scenarios';
@@ -83,6 +83,17 @@ export function tableCredits(flows: string[], right: boolean[]): { port: string;
     asked.set(port, seen);
   });
   return [...asked].map(([port, seen]) => ({ port, right: seen.right, full: seen.right && seen.answers.size === answersOf(port).length }));
+}
+
+/**
+ * A port's Review card after a firewall table answered it. Wrong is a miss in full. Right is a review only when the
+ * table gave every number and transport the card asks (`full`); otherwise it counts the way an answer outside Review
+ * mode does. Either way, a card still waiting out a learning step only has the answer counted.
+ */
+export function creditReviewCard(card: SrsCard | undefined, right: boolean, full: boolean, now: number, opts: ScheduleOptions = {}): SrsCard {
+  if (!right) return schedule(card, 'again', now, opts);
+  if (card && card.state !== 'review' && card.due > now) return { ...card, right: card.right + 1, at: now };
+  return full ? schedule(card, 'good', now, opts) : answerOutsideQueue(card, 'good', now, opts);
 }
 
 /**

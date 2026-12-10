@@ -17,16 +17,6 @@
   @media (max-width: 600px) { margin-left: 0; }
 }
 
-.gap-fill-badge {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 11px; font-weight: 600; color: #0f766e;
-  background: #ccfbf1; border: 1px solid #99f6e4;
-  padding: 4px 12px; border-radius: 20px; flex-shrink: 0;
-  mat-spinner { flex-shrink: 0; }
-  mat-icon { font-size: 14px; width: 14px; height: 14px; }
-  &.done { background: #dcfce7; color: #15803d; border-color: #bbf7d0; }
-}
-
 // ── Toolbar ────────────────────────────────────────────────
 .toolbar {
   display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
@@ -80,21 +70,21 @@
   }
 
   .fc-front {
-    background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+    background: linear-gradient(135deg, #065f46 0%, #047857 100%);
     color: white; transform: rotateY(0deg);
     align-items: center; justify-content: center; text-align: center; padding: 40px;
     @media (max-width: 600px) { padding: 24px 20px; }
 
     .fc-category {
-      font-size: 10px; font-weight: 700; opacity: .7; text-transform: uppercase;
+      font-size: 10px; font-weight: 700; opacity: .9; text-transform: uppercase;
       letter-spacing: .5px; margin-bottom: 14px;
-      background: rgba(255,255,255,.15); padding: 4px 12px; border-radius: 20px;
+      background: rgba(0,0,0,.18); padding: 4px 12px; border-radius: 20px;
     }
     .fc-question {
       font-size: 26px; font-weight: 800; line-height: 1.25; letter-spacing: -.3px;
       @media (max-width: 600px) { font-size: 20px; }
     }
-    .fc-hint { font-size: 12px; opacity: .5; margin-top: 14px; }
+    .fc-hint { font-size: 12px; opacity: .9; margin-top: 14px; }
   }
 
   .fc-back {
@@ -125,17 +115,6 @@
   mat-icon { color: #15803d; }
 }
 
-.fc-dots {
-  display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 780px;
-  .fc-dot {
-    width: 8px; height: 8px; border-radius: 50%; background: var(--c-border);
-    cursor: pointer; transition: all .2s;
-    &.active { background: #059669; transform: scale(1.4); }
-    &.known  { background: #059669; }
-    &:hover  { transform: scale(1.3); }
-  }
-}
-
 // ── Browse grid ────────────────────────────────────────────
 .terms-grid {
   display: grid;
@@ -163,7 +142,12 @@
   position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; margin-bottom: 8px; padding-right: 26px;
   .term-name { min-width: 0; overflow-wrap: anywhere; }
   .variants-badge { white-space: nowrap; }
-  .expand-chevron { position: absolute; top: 0; right: 0; color: var(--c-muted); font-size: 20px; width: 20px; height: 20px; }
+  .expand-btn {
+    position: absolute; top: -2px; right: -2px; display: inline-flex; padding: 2px; border: 0; border-radius: 6px;
+    background: none; color: var(--c-muted); cursor: pointer;
+    &:focus-visible { outline: 2px solid #059669; outline-offset: 1px; }
+  }
+  .expand-chevron { font-size: 20px; width: 20px; height: 20px; }
 }
 
 .term-name {
@@ -196,7 +180,7 @@
   .related-label { font-size: 11px; color: var(--c-muted); font-weight: 600; }
   .rel-chip {
     display: inline-flex; align-items: center; gap: 4px;
-    font-size: 11px; font-weight: 700; color: #0f766e;
+    font: inherit; font-size: 11px; font-weight: 700; color: #0f766e;
     background: #ccfbf1; border: 1px solid rgba(5,150,105,.2);
     border-radius: 6px; padding: 2px 8px; cursor: pointer; transition: all .15s;
     &:hover { background: #059669; color: white; }
@@ -212,24 +196,7 @@
       border-color: var(--c-border); cursor: default;
       &:hover { background: var(--c-surface-2); color: var(--c-muted); }
     }
-    &.generating {
-      color: #0f766e; background: #f0fdfa; border-color: #99f6e4;
-      cursor: default; opacity: .75;
-      &:hover { background: #f0fdfa; color: #0f766e; }
-    }
   }
-}
-
-// ── Lazy detail states ─────────────────────────────────────
-.detail-loading {
-  display: flex; align-items: center; gap: 8px; padding: 12px 0;
-  color: var(--c-muted); font-size: 13px;
-}
-
-.detail-error {
-  display: flex; align-items: center; gap: 6px; padding: 8px 0;
-  font-size: 12px; color: var(--c-error);
-  mat-icon { font-size: 16px; width: 16px; height: 16px; }
 }
 
 // ── Scenario & quiz ────────────────────────────────────────
@@ -343,17 +310,13 @@
   }
   .fc-progress-row .fc-known { background: var(--c-success-light); color: var(--c-success); }
   .fc-complete { background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.2); color: var(--c-success); mat-icon { color: var(--c-success); } }
-  .fc-dots .fc-dot { &.active { background: #059669; } }
 
   .rel-chip {
     background: rgba(5,150,105,.15); border-color: rgba(5,150,105,.3); color: #34d399;
     &:hover { background: #059669; color: white; }
     &.acr { background: rgba(96,165,250,.15); border-color: rgba(96,165,250,.35); color: #93c5fd; &:hover { background: #60a5fa; color: #0f172a; } }
     &.no-card { background: var(--c-surface-2); border-color: var(--c-border); color: var(--c-muted); &:hover { background: var(--c-surface-2); color: var(--c-muted); } }
-    &.generating { background: rgba(5,150,105,.08); border-color: rgba(5,150,105,.2); color: #34d399; &:hover { background: rgba(5,150,105,.08); } }
   }
-  .gap-fill-badge { background: rgba(5,150,105,.15); border-color: rgba(5,150,105,.25); color: #34d399;
-    &.done { background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.2); color: #4ade80; } }
 
   .quiz-btn {
     color: var(--c-text);

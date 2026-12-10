@@ -146,7 +146,7 @@ export function buildWorld(shift: Shift, clock = { now: shift.start }): World {
       const key = q.trim().toLowerCase();
       if (kind === 'intel') return shift.intel[key] ?? shift.intel[q.trim()];
       if (kind === 'whois') return shift.whois[key];
-      const ip = dnsTable.get(key) ?? (key.endsWith('.sync-check.example') ? undefined : undefined);
+      const ip = dnsTable.get(key);
       return ip ? `${q}\n  Address: ${ip}` : undefined;
     },
   };

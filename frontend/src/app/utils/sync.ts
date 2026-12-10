@@ -8,7 +8,10 @@
  */
 
 import { SrsCard, dayKey } from './srs';
-import { CARD_KINDS, CardKind, ExamRecord, LessonRecord, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, capReviews, liveMixups, parseProgress } from './progress';
+import {
+  CARD_KINDS, CardKind, CardRecord, ExamRecord, LessonRecord, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, capReviews, liveMixups, liveRemovals,
+  parseProgress,
+} from './progress';
 
 /** Everything that syncs. Device preferences (theme, lesson view) and an exam in progress stay on each device. */
 export interface SyncPayload {
@@ -63,6 +66,7 @@ function sinceReset(d: ProgressData, resetAt: number): ProgressData {
     cards: keep(d.cards),
     lessons: Object.fromEntries(Object.entries(d.lessons).filter(([, l]) => lessonTime(l) >= resetAt)),
     ...(d.mixups ? { mixups: Object.fromEntries(Object.entries(d.mixups).filter(([, at]) => at >= resetAt)) } : {}),
+    ...(d.removed ? { removed: Object.fromEntries(Object.entries(d.removed).filter(([, at]) => at >= resetAt)) } : {}),
     days: Object.fromEntries(Object.entries(d.days).filter(([day]) => day >= resetDay)),
     ...(d.portDays ? { portDays: Object.fromEntries(Object.entries(d.portDays).filter(([day]) => day >= resetDay)) } : {}),
   };
@@ -111,17 +115,33 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
   for (const [day, n] of Object.entries(y.days)) days[day] = Math.max(days[day] ?? 0, n);
 
   const settings = (y.settingsAt ?? 0) > (x.settingsAt ?? 0) ? y : x;
-  const counts = x.review.day === y.review.day
-    ? Object.fromEntries(CARD_KINDS.map(k => [k, Math.max(x.review.newToday[k], y.review.newToday[k])])) as Record<CardKind, number>
-    : (x.review.day > y.review.day ? x : y).review.newToday;
+  // Both daily counts only grow during a day, so on the same day the larger of each is the newer.
+  const sameDay = x.review.day === y.review.day;
+  const later = x.review.day > y.review.day ? x : y;
+  const larger = (p?: Record<CardKind, number>, q?: Record<CardKind, number>) =>
+    Object.fromEntries(CARD_KINDS.map(k => [k, Math.max(p?.[k] ?? 0, q?.[k] ?? 0)])) as Record<CardKind, number>;
+  const counts = sameDay ? larger(x.review.newToday, y.review.newToday) : { ...later.review.newToday };
+  const extra = sameDay ? larger(x.review.extraToday, y.review.extraToday) : larger(later.review.extraToday);
+
+  // A card deleted on purpose stays deleted unless it was answered again after the deletion.
+  const removedAt: Record<string, number> = { ...x.removed };
+  for (const [k, at] of Object.entries(y.removed ?? {})) removedAt[k] = Math.max(removedAt[k] ?? 0, at);
+  const cards: Record<string, CardRecord> = mergeByTime(x.cards, y.cards, newerCard);
+  for (const [k, at] of Object.entries(removedAt)) if (cards[k] && cards[k].at <= at) delete cards[k];
 
   const out: ProgressData = {
     version: 1,
     exams,
     questions: mergeByTime(x.questions, y.questions),
-    cards: mergeByTime(x.cards, y.cards, newerCard),
+    cards,
     lessons,
-    review: { newPerDay: settings.review.newPerDay, typeAnswers: settings.review.typeAnswers, ...(settings.review.retention !== undefined ? { retention: settings.review.retention } : {}), day: x.review.day > y.review.day ? x.review.day : y.review.day, newToday: { ...counts }, ...pastBudget(x, y) },
+    review: {
+      newPerDay: settings.review.newPerDay, typeAnswers: settings.review.typeAnswers,
+      ...(settings.review.retention !== undefined ? { retention: settings.review.retention } : {}),
+      day: later.review.day, newToday: counts,
+      ...(CARD_KINDS.some(k => extra[k] > 0) ? { extraToday: extra } : {}),
+      ...pastBudget(x, y),
+    },
     plan: { ...settings.plan },
     days,
   };
@@ -134,6 +154,8 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
   for (const [k, at] of Object.entries(y.mixups ?? {})) flagged[k] = Math.max(flagged[k] ?? 0, at);
   const mixups = liveMixups(flagged, out.cards);
   if (Object.keys(mixups).length) out.mixups = mixups;
+  const removed = liveRemovals(removedAt, out.cards);
+  if (Object.keys(removed).length) out.removed = removed;
   // Either copy may have been scheduled under an older exam date, or before the longest wait existed.
   return capDues(out);
 }

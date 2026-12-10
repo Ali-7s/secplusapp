@@ -81,7 +81,7 @@ export const ADDRESSES: LessonBody = {
       [
         ['`192.168.1.80`', 'Yes: 192.168.1 matches', 'Sends it directly'],
         ['`192.168.2.10`', 'No: 192.168.2 differs', 'Sends it to the gateway'],
-        ['`8.8.8.8`', 'No: 8.8.8 differs', 'Sends it to the gateway'],
+        ['`203.0.113.8`', 'No: 203.0.113 differs', 'Sends it to the gateway'],
       ],
     ),
     p('Change the mask and the answer changes. With `255.255.0.0`, only the first **two** octets are the network, so `192.168.2.10` **would** count as the same network. That is all a subnet mask does: it tells a device how much of an address is the network, so it knows what it can reach directly.'),
@@ -89,7 +89,7 @@ export const ADDRESSES: LessonBody = {
     p('Why 255 and 0? Remember each octet is 8 switches. **255** is all 8 switches on (`11111111`) and **0** is all 8 off (`00000000`). The mask is really 32 switches in a row: **on means network, off means host**, and the on switches always come first. Usually the split falls between octets, which gives the friendly 255s and 0s. When it falls in the middle of an octet you get values like `255.255.255.192`; the calculator below handles those for you.'),
     p('Two addresses in every subnet are reserved. The first one (host part all zeros, such as `192.168.1.0`) is the name of the network itself. The last one (host part all ones, such as `192.168.1.255`) is the **broadcast** address: a message sent to it reaches **every** device on that network at once. So the devices themselves get `.1` to `.254`.'),
 
-    pbq('Try it: directly, or through the gateway?', ADDRESS_DECISION, { intro: 'This is the decision every device makes before sending anything. Use the mask to compare the network octets.' }),
+    pbq('Try it: directly, or through the gateway?', ADDRESS_DECISION, { intro: 'Use the mask to compare the network octets.' }),
 
     h('CIDR notation: the /24 you keep seeing', { objective: '3.2', keep: '/24 is shorthand for the mask 255.255.255.0. A bigger number after the slash means a smaller network: a /24 holds 254 devices.' }),
     p('Writing the mask in full is clumsy, so we just count how many of the 32 switches are on. **CIDR notation** (pronounced "cider") puts a slash and that count after the address. `255.255.255.0` is three octets of 8 on switches, so 24 on: `192.168.1.0/24`. It means exactly the same as the mask, just shorter.'),
@@ -164,7 +164,7 @@ export const ADDRESSES: LessonBody = {
       label: 'Open the subnetting cheat sheet',
       note: 'The table, the five steps, and a practice panel that gives you as many problems as you want, with the working shown.',
     },
-    pbq('Try it: plan the subnets yourself', SUBNET_GUIDED, { intro: 'Same method, new numbers. Go one subnet at a time and use the five steps. If you get stuck, the worked example above has a subnet of each size.' }),
+    pbq('Try it: plan the subnets yourself', SUBNET_GUIDED, { intro: 'Same five steps, one subnet at a time.' }),
 
     h('Private, public and special addresses', { objective: '3.2', keep: 'Private ranges never cross the internet: 10.x.x.x, 172.16 to 172.31, and 192.168.x.x. 127.0.0.1 means this computer; 169.254.x.x means DHCP failed.' }),
     p('Some address ranges are set aside for special uses. The most important are the **private** ranges. Anyone can use them inside their own network, but they are **never sent across the internet**. That is why millions of homes can all use `192.168.1.x` without clashing: those addresses never leave the home.'),
@@ -210,7 +210,7 @@ export const ADDRESSES: LessonBody = {
       '**Separate by trust.** Put guests, smart devices, servers and staff in their own subnets, so a firewall can sit between them (lesson 6).',
       '**Do not forget IPv6.** If IPv6 is switched on but nobody manages it, it can slip past controls that only cover IPv4. Secure it properly or turn it off where it is not used.',
     ),
-    examPbqs('addresses', 'These come from the practice exam and are as hard as the real thing. One is a full subnet plan with five subnets: do "Carving a network into subnets" and its guided practice first, and keep the Subnetting cheat sheet open beside you. They load when you press Start.'),
+    examPbqs('addresses', 'One is a full subnet plan: keep the Subnetting cheat sheet open.'),
   ],
   check: [
     mcq(

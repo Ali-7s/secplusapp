@@ -138,13 +138,3 @@ export function idp(t: number, f: Record<string, string>): Ev {
   return kvEvent(t, 'idp', 'idp', f);
 }
 
-/** What the SIEM sees for an event: its fields plus the ones every event has. */
-export function field(e: Ev, name: string): string | undefined {
-  switch (name) {
-    case 'source': return e.source;
-    case 'host': return e.host;
-    case '_raw': return e.raw;
-    case '_time': return hms(e.t);
-    default: return e.f[name];
-  }
-}

@@ -111,9 +111,10 @@ const ALGOS: { id: Algo; label: string; note: string }[] = [
 })
 export class HashLabComponent implements OnInit {
   private work = inject(LessonWork, { optional: true });
-  private static readonly KEY = 'hashlab';
+  /** Both halves once shared this key, so one half's save could undo the other's. Each now has its own. */
+  private static readonly OLD_KEY = 'hashlab';
 
-  /** Which half of the lab to show. Both halves share one saved state. */
+  /** Which half of the lab to show. Each half saves its own work. */
   @Input() show: 'digest' | 'salt' = 'digest';
 
   readonly supported = typeof crypto !== 'undefined' && !!crypto.subtle;
@@ -128,10 +129,23 @@ export class HashLabComponent implements OnInit {
   /** Bumped on every change so a slow hash of old text never overwrites a newer one. */
   private run = 0;
 
+  private get key(): string { return `hashlab:${this.show}`; }
+
   ngOnInit() {
-    const saved = this.work?.get<Partial<HashLabState>>(HashLabComponent.KEY);
+    this.moveOldSave();
+    const saved = this.work?.get<Partial<HashLabState>>(this.key);
     this.s = { ...DEFAULTS, ...saved };
     this.update();
+  }
+
+  /** Copies work saved under the old shared key to both halves' keys (unless they have their own), then drops it. */
+  private moveOldSave() {
+    const old = this.work?.get<Partial<HashLabState>>(HashLabComponent.OLD_KEY);
+    if (!old || !this.work) return;
+    for (const half of ['digest', 'salt']) {
+      if (this.work.get(`hashlab:${half}`) === undefined) this.work.set(`hashlab:${half}`, old);
+    }
+    this.work.clear(HashLabComponent.OLD_KEY);
   }
 
   get algoNote(): string { return ALGOS.find(a => a.id === this.s.algo)?.note ?? ''; }
@@ -158,13 +172,13 @@ export class HashLabComponent implements OnInit {
 
   set<K extends keyof HashLabState>(key: K, value: HashLabState[K]) {
     this.s = { ...this.s, [key]: value };
-    this.work?.set(HashLabComponent.KEY, this.s);
+    this.work?.set(this.key, this.s);
     this.update();
   }
 
   reset() {
     this.s = { ...DEFAULTS };
-    this.work?.clear(HashLabComponent.KEY);
+    this.work?.clear(this.key);
     this.update();
   }
 

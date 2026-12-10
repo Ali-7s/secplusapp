@@ -102,7 +102,7 @@ export const PHISHING: LessonBody = {
     pbq('Try it: will this message be delivered?', MAIL_AUTH),
 
     h('Practice: email records at exam level', { objective: '4.5', keep: '-all is a hard fail, include: adds another sender\'s servers, adkim and aspf set strict or relaxed alignment, rua is where reports go, and p= is the policy for failures.' }),
-    examPbqs('phishing', 'This comes from the practice exam: read a company\'s SPF, DKIM and DMARC records, say what each part does, and change them to meet new requirements. It loads when you press Start.'),
+    examPbqs('phishing'),
   ],
   check: [
     mcq('The finance team receives an email from a real supplier\'s address asking them to pay the next invoice into a new bank account. What should they do first?',

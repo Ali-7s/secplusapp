@@ -19,10 +19,15 @@ export interface DeckSession {
   index: number;
   /** Cards marked known in this pass through the deck. */
   done: string[];
+  /** The card on screen shows its answer. */
+  flipped?: boolean;
+  /** The last card has been rated: the deck shows its result until restarted. */
+  finished?: boolean;
 }
 
 const sessionKey = (kind: DeckKind) => `sp-deck-${kind}`;
 const quickKey = (kind: DeckKind) => `sp-quick-${kind}`;
+const guessKey = (kind: DeckKind) => `sp-quick-guess-${kind}`;
 
 function read<T>(key: string): T | null {
   try {
@@ -56,7 +61,7 @@ export function restoreDeck<T>(session: DeckSession, cards: T[], nameOf: (card: 
 
 /** A cheap fingerprint of a session, so it is only written when something actually changed. */
 export const sessionSignature = (s: DeckSession) =>
-  [s.flashcards, s.mode, s.order, s.category, s.search, s.index, s.done.length, s.deck.length, s.deck[0], s.deck[s.index]].join('|');
+  [s.flashcards, s.mode, s.order, s.category, s.search, s.index, s.done.length, s.deck.length, s.deck[0], s.deck[s.index], !!s.flipped, !!s.finished].join('|');
 
 /** A Quick Check answered on a card: the letter picked and whether it was marked as a guess. */
 export interface QuickAnswer { letter: string; guess: boolean }
@@ -68,4 +73,17 @@ export function loadQuickAnswers(kind: DeckKind): Map<string, QuickAnswer> {
 
 export function saveQuickAnswers(kind: DeckKind, answers: ReadonlyMap<string, QuickAnswer>) {
   write(quickKey(kind), Object.fromEntries(answers));
+}
+
+/** Quick Checks marked "I'm guessing" before they were answered. */
+export function loadQuickGuesses(kind: DeckKind): Set<string> {
+  const saved = read<unknown[]>(guessKey(kind));
+  return new Set(Array.isArray(saved) ? saved.filter((n): n is string => typeof n === 'string') : []);
+}
+
+export function saveQuickGuesses(kind: DeckKind, names: ReadonlySet<string>) {
+  if (names.size) write(guessKey(kind), [...names]);
+  else {
+    try { localStorage.removeItem(guessKey(kind)); } catch { /* storage unavailable */ }
+  }
 }

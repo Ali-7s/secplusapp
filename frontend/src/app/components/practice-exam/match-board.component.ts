@@ -57,7 +57,6 @@ export class MatchBoardComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy() { cancelAnimationFrame(this.frame); }
 
-  isUsed(seg: MatchSegment, option: string) { return seg.prompts.some(i => this.picks[i] === option); }
   isGuessed(i: number) { return this.guessed.includes(i); }
   isSelected(s: number, option: string) { return this.selected?.seg === s && this.selected.value === option; }
   showsGroup(i: number) {

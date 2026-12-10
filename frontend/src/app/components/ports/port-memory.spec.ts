@@ -2,8 +2,8 @@ import { SrsCard, schedule } from '../../utils/srs';
 import { referenceCards } from '../reference/reference-cards';
 import { PORTS } from '../reference/reference-data';
 import {
-  CardLookup, OldPortLevel, askedFromOldLevels, cardLevel, cardsFromOldLevels, drillAnswer, isDue, isNew, nameCard, nextDue, numberCard, otherSetSince, portLevel, portState,
-  setsPracticed, urgency,
+  CardLookup, OldPortLevel, askedFromOldLevels, cardLevel, cardsFromOldLevels, drillAnswer, isDrillDue, isDue, isNew, nameCard, nextDrillDue, nextDue, numberCard,
+  otherSetSince, portLevel, portState, portWaits, setsPracticed, urgency,
 } from './port-memory';
 import { MAX_LEVEL, transportCard } from './ports-trainer';
 
@@ -165,6 +165,25 @@ describe('Port memory', () => {
     expect(isDue('22', lookup(strong), NOW)).withContext('never asked TCP or UDP: not due because of it').toBeFalse();
     expect(isDue('25', lookup({ [transportCard('25')]: missed }), NOW + 11 * MIN)).withContext('a new port answered only TCP or UDP').toBeTrue();
     expect(isNew('25', lookup({ [transportCard('25')]: missed }))).toBeTrue();
+  });
+
+  it('leaves a card waiting for a round of another set out of what the drills call due', () => {
+    // Remote access (22) started at NOW, so its last step falls due at NOW + 20 minutes.
+    const first = drillAnswer(undefined, true, NOW).card;
+    const cards = lookup({ [nameCard('22')]: first, [numberCard('22')]: first });
+    const later = NOW + 21 * MIN;
+    const none = {};
+    const otherSet = { web: NOW + 5 * MIN };
+    expect(isDue('22', cards, later)).withContext('Review mode still asks it').toBeTrue();
+    expect(isDrillDue('22', cards, later, none)).withContext('a drill answer would only be counted').toBeFalse();
+    expect(portWaits('22', cards, none)).toBeTrue();
+    expect(portState('22', cards, later, undefined, none).wants).toEqual({ name: false, number: false, transport: 'new' });
+    expect(nextDrillDue('22', cards, none)).toBeUndefined();
+    expect(isDrillDue('22', cards, later, { remote: NOW + 5 * MIN })).withContext('a round of its own set does not count').toBeFalse();
+    expect(isDrillDue('22', cards, later, otherSet)).toBeTrue();
+    expect(portWaits('22', cards, otherSet)).toBeFalse();
+    expect(nextDrillDue('22', cards, otherSet)).toBe(first.due);
+    expect(portState('22', cards, later, undefined, otherSet).wants).toEqual({ name: 'due', number: 'due', transport: 'new' });
   });
 
   describe('levels from before the drills used FSRS', () => {

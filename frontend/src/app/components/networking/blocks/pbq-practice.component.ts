@@ -55,13 +55,26 @@ export class PbqPracticeComponent implements OnChanges {
   /** Starting order of an ordering task: scrambled, never already solved. */
   private startOrder: number[] = [];
 
+  /** The lesson whose exam-level questions are loaded, so another lesson never inherits them. */
+  private loadedFor = '';
+
   ngOnChanges() {
     if (this.fromLesson) {
+      if (this.fromLesson !== this.loadedFor) {
+        this.loadedFor = this.fromLesson;
+        this.list = [];
+        this.index = 0;
+        this.loading = false;
+        this.loadFailed = false;
+        this.answer = {};
+        this.checked = false;
+      }
       // Practice already under way carries on where it was, which means loading the question bank straight away.
       const bank = this.work?.get<SavedBank>(this.bankKey);
       if (bank?.ids?.length && !this.list.length && !this.loading) this.start(bank);
       return;
     }
+    this.loadedFor = '';
     this.list = this.questions;
     this.go(0);
   }
@@ -73,9 +86,13 @@ export class PbqPracticeComponent implements OnChanges {
 
   /** Exam-style practice loads the 1 MB question bank only when the learner asks for it. */
   start(saved?: SavedBank) {
+    const lesson = this.fromLesson;
     this.loading = true;
+    this.loadFailed = false;
     this.content.getPracticeExam().subscribe({
       next: pool => {
+        // The lesson changed while the bank was loading: the new lesson starts on its own.
+        if (lesson !== this.fromLesson) return;
         const mine = pool.filter((q): q is PbqQuestion => isPbq(q) && q.kind !== 'logs' && q.lesson === this.fromLesson);
         const byId = new Map(mine.map(q => [q.id, q]));
         const kept = (saved?.ids ?? []).map(id => byId.get(id)).filter((q): q is PbqQuestion => !!q);
@@ -89,7 +106,7 @@ export class PbqPracticeComponent implements OnChanges {
         this.loading = false;
         this.go(kept.length ? Math.min(saved!.index, kept.length - 1) : 0);
       },
-      error: () => { this.loading = false; this.loadFailed = true; },
+      error: () => { if (lesson === this.fromLesson) { this.loading = false; this.loadFailed = true; } },
     });
   }
 

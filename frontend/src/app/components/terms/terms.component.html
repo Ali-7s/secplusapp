@@ -39,7 +39,7 @@
   @if (loading) {
     <div class="loading-container">
       <mat-spinner></mat-spinner>
-      <p>Generating key terms glossary...</p>
+      <p>Loading…</p>
     </div>
   } @else if (error) {
     <div class="error-container">
@@ -81,14 +81,20 @@
           <span>Card {{ fcIndex + 1 }} / {{ deck.length }}</span>
           <span class="fc-known">{{ fcDone.size }} known</span>
           <mat-progress-bar mode="determinate"
-            [value]="(fcIndex / deck.length) * 100">
+            [value]="fcFinished ? 100 : (fcIndex / deck.length) * 100">
           </mat-progress-bar>
-          <button mat-icon-button (click)="fcReset()" matTooltip="Restart deck">
-            <mat-icon>refresh</mat-icon>
+          <button mat-icon-button (click)="fcReset()" matTooltip="Restart deck" aria-label="Restart deck">
+            <mat-icon aria-hidden="true">refresh</mat-icon>
           </button>
         </div>
 
-
+        @if (fcFinished) {
+          <div class="fc-complete" role="status">
+            <mat-icon aria-hidden="true">emoji_events</mat-icon>
+            Deck complete! {{ fcDone.size }} / {{ deck.length }} marked as known.
+            <button mat-button color="primary" (click)="fcReset()">Restart</button>
+          </div>
+        } @else {
           <div class="flashcard" [class.flipped]="fcFlipped" (click)="fcFlip()">
             <div class="fc-front">
               <div class="fc-category">{{ deck[fcIndex].category }}</div>
@@ -127,25 +133,7 @@
               Next <mat-icon>chevron_right</mat-icon>
             </button>
           </div>
-
-
-        @if (fcIndex === deck.length - 1 && fcFlipped) {
-          <div class="fc-complete">
-            <mat-icon>emoji_events</mat-icon>
-            Deck complete! {{ fcDone.size }} / {{ deck.length }} marked as known.
-            <button mat-button color="primary" (click)="fcReset()">Restart</button>
-          </div>
         }
-
-        <div class="fc-dots">
-          @for (t of deck; track $index) {
-            <div class="fc-dot"
-              [class.active]="$index === fcIndex"
-              [class.known]="fcDone.has($index)"
-              (click)="fcGoTo($index)">
-            </div>
-          }
-        </div>
 
       }
 
@@ -166,9 +154,12 @@
             @if (t.variants?.length) {
               <span class="variants-badge"><mat-icon>compare_arrows</mat-icon> Compare</span>
             }
-            <mat-icon class="expand-chevron">
-              {{ expandedTerm === t.term ? 'expand_less' : 'expand_more' }}
-            </mat-icon>
+            <button type="button" class="expand-btn" (click)="toggleExpand(t, $event)"
+              [attr.aria-expanded]="expandedTerm === t.term" [attr.aria-label]="t.term + ' details'">
+              <mat-icon class="expand-chevron" aria-hidden="true">
+                {{ expandedTerm === t.term ? 'expand_less' : 'expand_more' }}
+              </mat-icon>
+            </button>
           </div>
 
           @if (expandedTerm !== t.term) {
@@ -229,8 +220,8 @@
                   @for (rel of getRelatedList(t.relatedTerms); track rel) {
                     @let acr = acronymFor(rel);
                     @if (hasCard(rel)) {
-                      <span class="rel-chip" (click)="navigateToTerm(rel, $event)"
-                        [matTooltip]="'Jump to ' + rel">{{ rel }}</span>
+                      <button type="button" class="rel-chip" (click)="navigateToTerm(rel, $event)"
+                        [matTooltip]="'Jump to ' + rel">{{ rel }}</button>
                     } @else if (acr) {
                       <a class="rel-chip acr" [routerLink]="['/acronyms']" [queryParams]="{ q: acr }" (click)="$event.stopPropagation()"
                         [matTooltip]="'Open ' + acr + ' in the Acronym Glossary'"><mat-icon aria-hidden="true">abc</mat-icon>{{ rel }}</a>
@@ -241,68 +232,53 @@
                 </div>
               }
 
-              @if (loadingDetails.has(t.term)) {
-                <div class="detail-loading">
-                  <mat-spinner diameter="20"></mat-spinner>
-                  <span>Loading scenario &amp; quiz...</span>
+              @if (t.detail; as detail) {
+
+                <div class="scenario-section">
+                  <div class="detail-label"><mat-icon>person</mat-icon> Real-World Scenario</div>
+                  <p class="scenario-text">{{ detail.practicalScenario }}</p>
                 </div>
-              } @else {
-                @if (getDetail(t.term); as detail) {
 
-                  <div class="scenario-section">
-                    <div class="detail-label"><mat-icon>person</mat-icon> Real-World Scenario</div>
-                    <p class="scenario-text">{{ detail.practicalScenario }}</p>
-                  </div>
-
-                  <div class="quiz-section">
-                    <div class="detail-label"><mat-icon>quiz</mat-icon> Quick Check</div>
-                    <p class="quiz-question">{{ detail.quizQuestion }}</p>
-                    <app-guess-toggle class="quiz-guess" [on]="quizGuessing.has(t.term)" [disabled]="quizSelected.has(t.term)" (toggled)="toggleQuizGuess(t.term)" />
-                    <div class="quiz-options">
-                      @for (opt of detail.quizOptions; track opt) {
-                        @let letter = opt.charAt(0);
-                        <button class="quiz-btn"
-                          [class.correct]="quizSelected.has(t.term) && letter === detail.quizAnswer"
-                          [class.wrong]="quizSelected.get(t.term) === letter && letter !== detail.quizAnswer"
-                          [class.selected]="quizSelected.get(t.term) === letter"
-                          (click)="selectQuizOption(t.term, letter, $event)"
-                          [disabled]="quizSelected.has(t.term)">
-                          <span class="quiz-letter">{{ letter }}</span>
-                          <span class="quiz-text">{{ opt.slice(3) }}</span>
-                          @if (quizSelected.has(t.term) && letter === detail.quizAnswer) {
-                            <mat-icon class="quiz-icon correct-icon">check_circle</mat-icon>
-                          }
-                          @if (quizSelected.get(t.term) === letter && letter !== detail.quizAnswer) {
-                            <mat-icon class="quiz-icon wrong-icon">cancel</mat-icon>
-                          }
-                        </button>
-                      }
-                    </div>
-                    @if (quizSelected.has(t.term)) {
-                      <div class="quiz-result" [class.pass]="isQuizCorrect(t.term)">
-                        <mat-icon>{{ isQuizCorrect(t.term) ? 'check_circle' : 'info' }}</mat-icon>
-                        @if (!isQuizCorrect(t.term)) { Correct answer: {{ detail.quizAnswer }} }
-                        @else if (quizGuessing.has(t.term)) { Correct, but it was a guess, so this card comes back soon. }
-                        @else { Correct! }
-                      </div>
-                      @if (detail.explanation) {
-                        <p class="quiz-why"><strong>Why:</strong> {{ detail.explanation }}</p>
-                      }
-                      <button type="button" class="quiz-retry" (click)="retryQuiz(t.term, $event)">
-                        <mat-icon aria-hidden="true">refresh</mat-icon> Try again
+                <div class="quiz-section">
+                  <div class="detail-label"><mat-icon>quiz</mat-icon> Quick Check</div>
+                  <p class="quiz-question">{{ detail.quizQuestion }}</p>
+                  <app-guess-toggle class="quiz-guess" [on]="quizGuessing.has(t.term)" [disabled]="quizSelected.has(t.term)" (toggled)="toggleQuizGuess(t.term)" />
+                  <div class="quiz-options">
+                    @for (opt of detail.quizOptions; track opt) {
+                      @let letter = opt.charAt(0);
+                      <button class="quiz-btn"
+                        [class.correct]="quizSelected.has(t.term) && letter === detail.quizAnswer"
+                        [class.wrong]="quizSelected.get(t.term) === letter && letter !== detail.quizAnswer"
+                        [class.selected]="quizSelected.get(t.term) === letter"
+                        (click)="selectQuizOption(t.term, letter, $event)"
+                        [disabled]="quizSelected.has(t.term)">
+                        <span class="quiz-letter">{{ letter }}</span>
+                        <span class="quiz-text">{{ opt.slice(3) }}</span>
+                        @if (quizSelected.has(t.term) && letter === detail.quizAnswer) {
+                          <mat-icon class="quiz-icon correct-icon">check_circle</mat-icon>
+                        }
+                        @if (quizSelected.get(t.term) === letter && letter !== detail.quizAnswer) {
+                          <mat-icon class="quiz-icon wrong-icon">cancel</mat-icon>
+                        }
                       </button>
                     }
                   </div>
-
-                } @else if (detailErrors.has(t.term)) {
-                  <div class="detail-error">
-                    <mat-icon>error_outline</mat-icon>
-                    Could not load additional details.
-                    <button mat-button color="primary" (click)="loadDetail(t); $event.stopPropagation()">
-                      Retry
+                  @if (quizSelected.has(t.term)) {
+                    <div class="quiz-result" [class.pass]="isQuizCorrect(t.term)">
+                      <mat-icon>{{ isQuizCorrect(t.term) ? 'check_circle' : 'info' }}</mat-icon>
+                      @if (!isQuizCorrect(t.term)) { Correct answer: {{ detail.quizAnswer }} }
+                      @else if (quizGuessing.has(t.term)) { Correct, but it was a guess. }
+                      @else { Correct! }
+                    </div>
+                    @if (detail.explanation) {
+                      <p class="quiz-why"><strong>Why:</strong> {{ detail.explanation }}</p>
+                    }
+                    <button type="button" class="quiz-retry" (click)="retryQuiz(t.term, $event)">
+                      <mat-icon aria-hidden="true">refresh</mat-icon> Try again
                     </button>
-                  </div>
-                }
+                  }
+                </div>
+
               }
 
             </div>

@@ -591,7 +591,9 @@ export class Shell {
       if (e instanceof TooLong) { this.err += 'bash: stopped: the command ran too long (is a loop never ending?)\n'; return { out: '', code: 130 }; }
       if (e instanceof ShellSyntaxError) { this.err += `bash: ${e.message}\n`; return { out: '', code: 2 }; }
       if (e instanceof RangeError) { this.err += 'bash: stopped: too much recursion\n'; return { out: '', code: 1 }; }
-      throw e;
+      // Anything else is a bug in this simulator: say so rather than leave a command with no answer.
+      this.err += `bash: internal error: ${e instanceof Error ? e.message : String(e)}\n`;
+      return { out: '', code: 1 };
     }
   }
 

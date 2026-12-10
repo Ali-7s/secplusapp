@@ -54,6 +54,34 @@ describe('CoverComponent', () => {
     expect(f.nativeElement.querySelector('.cover')).toBeTruthy();
     press('Escape');
   });
+
+  it('brings back the title index.html hid before the app started', () => {
+    sessionStorage.setItem('sp-cover', '1');
+    document.documentElement.setAttribute('data-title', 'Security+ SY0-701');
+    document.title = 'New Tab';
+    const f = TestBed.createComponent(CoverComponent);
+    f.detectChanges();
+    expect(document.documentElement.hasAttribute('data-title')).toBeFalse();
+    press('Escape');
+    expect(document.title).toBe('Security+ SY0-701');
+  });
+
+  it('takes the app underneath out of reach while it is up', () => {
+    const root = document.createElement('app-root');
+    const app = document.createElement('main');
+    root.append(app);
+    document.body.append(root);
+    try {
+      const f = TestBed.createComponent(CoverComponent);
+      f.detectChanges();
+      press('Escape');
+      expect(app.inert).toBeTrue();
+      press('Escape');
+      expect(app.inert).toBeFalse();
+    } finally {
+      root.remove();
+    }
+  });
 });
 
 describe('ThemeService', () => {

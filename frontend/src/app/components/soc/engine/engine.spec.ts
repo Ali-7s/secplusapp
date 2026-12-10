@@ -1,7 +1,9 @@
 import { awk } from './awk';
 import { checkScript, checkSiem, checkTerminal, emptyTicket, markTicket } from './grade';
 import { Alert, Shift } from './model';
-import { runSiem } from './siem';
+import { SiemError, runSiem } from './siem';
+import { answerOk } from './grade';
+import { historyLine } from '../terminal.component';
 import { SHIFTS, shiftById } from './shifts';
 import { World, buildEvents, buildWorld, shellFor } from './world';
 
@@ -117,6 +119,51 @@ describe('SOC lab SIEM', () => {
 
   it('rejects unknown commands', () => {
     expect(() => runSiem('source=auth | frobnicate', events, range(s))).toThrow();
+  });
+
+  it('reports a bad match() pattern and a zero span as search errors', () => {
+    expect(() => runSiem('source=auth | where match(src, "[")', events, range(s))).toThrowError(SiemError);
+    expect(() => runSiem('source=auth | timechart span=0m count', events, range(s))).toThrowError(SiemError);
+  });
+
+  it('keeps the raw events after rename', () => {
+    const plain = runSiem('source=auth action=failed', events, range(s));
+    const renamed = runSiem('source=auth action=failed | rename src as ip', events, range(s));
+    expect(renamed.kind).toBe('events');
+    if (renamed.kind === 'events' && plain.kind === 'events') expect(renamed.events.length).toBe(plain.events.length);
+  });
+});
+
+describe('SOC lab edge input', () => {
+  const w = worldAt(SHIFTS[0]);
+
+  it('refuses xargs -n 0 instead of looping forever', () => {
+    const r = sh(w, 'echo a | xargs -n 0 echo');
+    expect(r.code).not.toBe(0);
+    expect(r.display).toContain('should be >= 1');
+  });
+
+  it('treats a reversed glob range as plain text instead of crashing', () => {
+    expect(() => sh(w, 'echo [z-a]*')).not.toThrow();
+    expect(out(w, 'echo [z-a]*')).toBe('[z-a]*\n');
+  });
+
+  it('prints nothing for tail -c 0', () => {
+    expect(out(w, 'tail -c 0 /var/log/auth.log')).toBe('');
+  });
+
+  it('shows multi-line commands in history without changing words like sudo', () => {
+    expect(historyLine('grep -c sudo; echo done')).toBe('grep -c sudo; echo done');
+    expect(historyLine('for i in 1 2\ndo\necho $i\ndone')).toBe('for i in 1 2; do echo $i; done');
+    expect(historyLine('if true\nthen\necho y\nfi')).toBe('if true; then echo y; fi');
+  });
+
+  it('accepts evidence answers written a little differently', () => {
+    const q = (answers: string[]) => ({ id: 'x', ask: '', answers, hint: '' });
+    expect(answerOk(q(['CHG-412', 'chg412']), 'chg 412')).toBeTrue();
+    expect(answerOk(q(['24']), '24 usernames')).toBeTrue();
+    expect(answerOk(q(['24']), '240')).toBeFalse();
+    expect(answerOk(q(['203.0.113.50']), '203.0.11.350')).toBeFalse();
   });
 });
 

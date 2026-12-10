@@ -9,6 +9,20 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="theme-color" content="#1d4ed8">
+  <script>
+    // The cover screen stays up through a reload (cover.component.ts): hide the app's title and icon before it starts.
+    try {
+      if (sessionStorage.getItem('sp-cover') === '1') {
+        var icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#5f6368" stroke-width="2.4"/><path d="M15 15l6 6" stroke="#5f6368" stroke-width="2.6" stroke-linecap="round"/></svg>');
+        document.documentElement.setAttribute('data-title', document.title);
+        document.title = 'New Tab';
+        document.querySelectorAll('link[rel~="icon"]').forEach(function (l) {
+          l.setAttribute('data-href', l.getAttribute('href'));
+          l.setAttribute('href', icon);
+        });
+      }
+    } catch (e) { /* storage unavailable: the cover is off */ }
+  </script>
 </head>
 <body class="mat-typography">
   <app-root></app-root>

@@ -1,4 +1,4 @@
-import { DeckSession, loadQuickAnswers, restoreDeck, saveQuickAnswers, sessionSignature } from './study-session';
+import { DeckSession, loadQuickAnswers, loadQuickGuesses, restoreDeck, saveQuickAnswers, saveQuickGuesses, sessionSignature } from './study-session';
 
 const session = (deck: string[], index = 0, done: string[] = []): DeckSession =>
   ({ flashcards: true, mode: 'flip', order: 'smart', category: 'All', search: '', deck, index, done });
@@ -28,6 +28,8 @@ describe('session signature', () => {
     const a = session(['AES', 'AH'], 0);
     expect(sessionSignature(a)).not.toBe(sessionSignature({ ...a, index: 1 }));
     expect(sessionSignature(a)).not.toBe(sessionSignature({ ...a, done: ['AES'] }));
+    expect(sessionSignature(a)).withContext('turned over').not.toBe(sessionSignature({ ...a, flipped: true }));
+    expect(sessionSignature(a)).withContext('finished').not.toBe(sessionSignature({ ...a, finished: true }));
   });
 });
 
@@ -39,5 +41,18 @@ describe('quick answers', () => {
     expect([...loadQuickAnswers('acr')]).toEqual([['AH', { letter: 'D', guess: true }]]);
     localStorage.setItem('sp-quick-acr', '{"AH":{"letter":4},"ESP":{"letter":"B","guess":false}}');
     expect([...loadQuickAnswers('acr').keys()]).toEqual(['ESP']);
+  });
+});
+
+describe('quick guesses', () => {
+  afterEach(() => localStorage.removeItem('sp-quick-guess-term'));
+
+  it('keeps "I\'m guessing" ticked before answering, and forgets it when none are left', () => {
+    saveQuickGuesses('term', new Set(['Phishing']));
+    expect([...loadQuickGuesses('term')]).toEqual(['Phishing']);
+    localStorage.setItem('sp-quick-guess-term', '["Vishing", 4, null]');
+    expect([...loadQuickGuesses('term')]).toEqual(['Vishing']);
+    saveQuickGuesses('term', new Set());
+    expect(localStorage.getItem('sp-quick-guess-term')).toBeNull();
   });
 });

@@ -133,7 +133,10 @@ export function preview(input: string, on: SsrfGuard[]): SsrfResult {
       if (has('scheme')) return blocked('scheme', hops, `Blocked: ${u.protocol}// is not a web address.`);
       if (i > 0) return { ok: false, reached: 'none', status: `The HTTP library refused to follow a redirect to ${u.protocol}//.`, lines: [], hops };
       if (u.protocol !== 'file:') return { ok: false, reached: 'none', status: `The preview library does not speak ${u.protocol}//.`, lines: [], hops };
-      const file = FILES[decodeURIComponent(u.pathname)];
+      // A stray % (as in file:///etc/%) is not valid percent-encoding: no such file, rather than an error.
+      let path: string;
+      try { path = decodeURIComponent(u.pathname); } catch { path = u.pathname; }
+      const file = Object.hasOwn(FILES, path) ? FILES[path] : undefined;
       return file ? { ok: true, reached: 'file', status: '200 (read from the server\'s own disk)', lines: file, hops, note: 'The preview library also understands file://, so it read a file from the server itself.' }
         : { ok: false, reached: 'none', status: 'No such file on the server.', lines: [], hops };
     }

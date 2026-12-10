@@ -3,16 +3,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { LessonWork } from '../lesson-work.service';
 import { CIA_GOALS, CIA_NAME, CiaGoal } from '../networking.model';
 
-export const PILLARS = CIA_GOALS;
-export type Pillar = CiaGoal;
-export const PILLAR_NAME = CIA_NAME;
 
 export interface CiaItem {
   text: string;
   /** The goals it breaks (attacks) or protects (controls): all of these must be picked. */
-  hits: Pillar[];
+  hits: CiaGoal[];
   /** Goals that are a fair extra pick, without being needed. */
-  also?: Pillar[];
+  also?: CiaGoal[];
   why: string;
 }
 
@@ -72,7 +69,7 @@ export const CIA_CONTROLS: CiaItem[] = [
     why: 'It stops visitors reading the screen from an angle, a physical control against shoulder surfing. Confidentiality only.' },
 ];
 
-type Saved = { active: number; picks: Pillar[][]; checked: boolean[] };
+type Saved = { active: number; picks: CiaGoal[][]; checked: boolean[] };
 
 /**
  * Pick which of confidentiality, integrity and availability each attack breaks (`attacks`) or each control protects
@@ -152,32 +149,34 @@ type Saved = { active: number; picks: Pillar[][]; checked: boolean[] };
 export class CiaSorterComponent implements OnInit {
   @Input({ required: true }) show!: 'attacks' | 'controls';
   private work = inject(LessonWork, { optional: true });
-  readonly pillars = PILLARS;
-  readonly names = PILLAR_NAME;
+  readonly pillars = CIA_GOALS;
+  readonly names = CIA_NAME;
 
   items: CiaItem[] = [];
   active = 0;
-  picks: Pillar[][] = [];
+  picks: CiaGoal[][] = [];
   checks: boolean[] = [];
 
-  private get key() { return `cia-${this.show}`; }
+  /** The controls round moved to a new key: an older page could save the attacks round's answers under the old one. */
+  private get key() { return this.show === 'controls' ? 'cia-controls-2' : 'cia-attacks'; }
 
   ngOnInit() {
+    if (this.show === 'controls') this.work?.clear('cia-controls');
     this.items = this.show === 'attacks' ? CIA_ATTACKS : CIA_CONTROLS;
     this.picks = this.items.map(() => []);
     this.checks = this.items.map(() => false);
     const saved = this.work?.get<Saved>(this.key);
     if (!saved) return;
     if (saved.active >= 0 && saved.active < this.items.length) this.active = saved.active;
-    this.picks = this.items.map((_, i) => (saved.picks?.[i] ?? []).filter(g => PILLARS.includes(g)));
+    this.picks = this.items.map((_, i) => (saved.picks?.[i] ?? []).filter(g => CIA_GOALS.includes(g)));
     this.checks = this.items.map((_, i) => !!saved.checked?.[i] && this.picks[i].length > 0);
   }
 
   get item() { return this.items[this.active]; }
   get pick() { return this.picks[this.active]; }
   get checked() { return this.checks[this.active]; }
-  has(g: Pillar) { return this.pick.includes(g); }
-  answer(c: CiaItem) { return c.hits.map(g => PILLAR_NAME[g]).join(' and '); }
+  has(g: CiaGoal) { return this.pick.includes(g); }
+  answer(c: CiaItem) { return c.hits.map(g => CIA_NAME[g]).join(' and '); }
 
   state(i: number): 'ok' | 'bad' | null {
     if (!this.checks[i]) return null;
@@ -195,8 +194,8 @@ export class CiaSorterComponent implements OnInit {
     this.save();
   }
   /** Changing a pick after checking takes the answer away again, so the next check is a real one. */
-  toggle(g: Pillar) {
-    const now = this.has(g) ? this.pick.filter(x => x !== g) : PILLARS.filter(x => x === g || this.pick.includes(x));
+  toggle(g: CiaGoal) {
+    const now = this.has(g) ? this.pick.filter(x => x !== g) : CIA_GOALS.filter(x => x === g || this.pick.includes(x));
     this.picks = this.picks.map((p, i) => i === this.active ? now : p);
     this.checks = this.checks.map((c, i) => i === this.active ? false : c);
     this.save();
@@ -216,6 +215,6 @@ export class CiaSorterComponent implements OnInit {
 }
 
 /** Right when every needed goal is picked and nothing beyond the fair extras. */
-export function isRight(c: CiaItem, pick: Pillar[]): boolean {
+export function isRight(c: CiaItem, pick: CiaGoal[]): boolean {
   return c.hits.every(g => pick.includes(g)) && pick.every(g => c.hits.includes(g) || !!c.also?.includes(g));
 }

@@ -7,7 +7,7 @@
  */
 
 import { SrsCard, StudyPrefs, dayKey, formatDelay, schedule } from '../../utils/srs';
-import { FACTS, FLOWS, RuleMemory, factLabel, factOf, factPort, setOfFact } from './firewall-generator';
+import { FACTS, FILLING_IN, FLOWS, RuleMemory, factLabel, factOf, factPort, setOfFact } from './firewall-generator';
 import { MIXED } from './firewall-scenarios';
 import { isRuleCard, memoryKey } from './rule-cards';
 
@@ -26,13 +26,17 @@ export function loadMemory(read: (key: string) => unknown): RuleMemory {
 /**
  * The cards changed by a checked table. `right` says, rule by rule, whether the protocol and the port were both right:
  * that is the fact being learned, so a slip in the source, destination or action does not count against it.
+ * A right answer on a rule still waiting out a learning step is only counted, as in the drills: rules nearly due join
+ * a table early, and two tables in a row must not rush a rule through its steps.
  */
 export function rateTable(memory: RuleMemory, flows: string[], right: boolean[], now: number, prefs: StudyPrefs = {}): RuleMemory {
   const changed: RuleMemory = {};
   flows.forEach((id, i) => {
     const fact = factOf(id);
     if (!FACTS.includes(fact)) return;
-    changed[fact] = schedule(memory[fact], right[i] ? 'good' : 'again', now, { ...prefs, id: memoryKey(fact) });
+    const card = memory[fact];
+    if (right[i] && card && card.state !== 'review' && card.due > now + FILLING_IN) changed[fact] = { ...card, right: card.right + 1, at: now };
+    else changed[fact] = schedule(card, right[i] ? 'good' : 'again', now, { ...prefs, id: memoryKey(fact) });
   });
   return changed;
 }

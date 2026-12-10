@@ -43,7 +43,9 @@ describe('MatchBoardComponent', () => {
   it('keeps used answers in the bank, so a board never hints that one is used up', () => {
     const el = create(board, ['Alpha']);
     expect(el.querySelectorAll('.chip').length).toBe(3);
-    expect(el.querySelector('.chip.used')?.textContent).toContain('Alpha');
+    expect(el.querySelector('.chip.used')).toBeNull();
+    const alpha = [...el.querySelectorAll('.chip')].find(c => c.textContent?.includes('Alpha')) as HTMLButtonElement;
+    expect(alpha.disabled).toBeFalse();
   });
 
   it('removes a placed answer', () => {

@@ -151,8 +151,8 @@ export const SIGN_IN: LessonBody = {
     exam('**Per-command authorization**, **device administration** or "the whole session encrypted" means **TACACS+**. **802.1X**, **Wi-Fi**, **VPN** or **network access** means **RADIUS**.'),
 
     h('Practice: which protocol is it?', { objective: '4.6', keep: 'Read the clues: tickets and port 88 are Kerberos, signed XML is SAML, a scoped bearer token is OAuth, an ID token is OpenID Connect, UDP 1812 is RADIUS, TCP 49 is TACACS+, port 636 is LDAPS.' }),
-    pbq('Which protocol is it?', SPOT_THE_PROTOCOL, { intro: 'Each line is a clue from a capture or a log. Seven lines, seven protocols, each used once.' }),
-    examPbqs('sign-in', 'This one comes from the practice exam: the same protocols, but described as project requirements instead of clues. It loads when you press Start.'),
+    pbq('Which protocol is it?', SPOT_THE_PROTOCOL, { intro: 'Each protocol is used once.' }),
+    examPbqs('sign-in'),
   ],
   check: [
     mcq('A mobile app needs to sign users in with their existing corporate account and learn their name and email. Which protocol is designed for this?',

@@ -1,6 +1,6 @@
 <label class="find">
   <mat-icon aria-hidden="true">search</mat-icon>
-  <input type="text" [value]="find()" (input)="find.set($any($event.target).value)" placeholder="Find a phrase, protocol or port"
+  <input type="text" [value]="find()" (input)="search($any($event.target).value)" placeholder="Find a phrase, protocol or port"
     aria-label="Find a phrase, protocol or port" autocomplete="off" autocapitalize="off" spellcheck="false" />
 </label>
 

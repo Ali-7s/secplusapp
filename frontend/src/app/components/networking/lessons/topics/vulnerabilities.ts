@@ -92,7 +92,7 @@ export const VULNERABILITIES: LessonBody = {
     tip('Lists of **known exploited vulnerabilities** (CISA publishes one) are among the best priority signals: a medium flaw being used today beats a critical one nobody has exploited.'),
 
     h('Practice: the full process', { objective: '4.3', keep: 'Identify, confirm, prioritize, remediate through change management, rescan to validate, and report.' }),
-    examPbqs('vulnerabilities', 'This comes from the practice exam: put the steps for a critical, actively exploited finding in the right order. It loads when you press Start.'),
+    examPbqs('vulnerabilities'),
   ],
   check: [
     mcq('A scanner reports a critical flaw, but the vendor\'s changelog shows the fix was backported into the installed package. What is the finding?',

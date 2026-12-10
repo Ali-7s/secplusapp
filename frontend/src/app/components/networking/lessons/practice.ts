@@ -144,7 +144,7 @@ export const ADDRESS_DECISION: MatchQuestion = {
   prompts: [
     { label: '192.168.10.75', answer: 'Directly (same network)', why: 'The mask makes the first three octets the network. 192.168.10 matches 192.168.10, so it is on the same network.' },
     { label: '192.168.11.75', answer: 'To the default gateway', why: 'The third octet differs (11 instead of 10), so this is another network and the router has to take it.' },
-    { label: '8.8.8.8', answer: 'To the default gateway', why: '8.8.8 is nothing like 192.168.10, so this is an internet address on another network.' },
+    { label: '203.0.113.8', answer: 'To the default gateway', why: '203.0.113 is nothing like 192.168.10, so this is an address on another network.' },
     { label: '192.168.10.1 (the router itself)', answer: 'Directly (same network)', why: 'The gateway must be on the PC\'s own network, otherwise the PC could not reach it. 192.168.10 matches.' },
     { label: '192.168.11.75, if the mask were 255.255.0.0 instead', answer: 'Directly (same network)', why: 'With 255.255.0.0 only the first two octets are the network. 192.168 matches 192.168, so now it counts as the same network. The mask decides.' },
   ],

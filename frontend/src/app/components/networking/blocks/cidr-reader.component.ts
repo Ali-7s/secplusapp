@@ -1,8 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { CidrField, CidrResult, CidrWorking, analyse, explain } from './cidr';
 import { MdPipe } from './md.pipe';
+import { LessonWork } from '../lesson-work.service';
+
+/** What the reader remembers in a lesson: the address typed, the box kept open and the walkthrough. */
+type Saved = { text: string; pinned: CidrField | null; walkthrough: boolean };
 
 /** Type an IPv4 address or a CIDR block and see what it means, with the working behind every value. */
 @Component({
@@ -14,7 +18,7 @@ import { MdPipe } from './md.pipe';
       <div class="title"><mat-icon aria-hidden="true">calculate</mat-icon> Try it: read an address or a block</div>
       <label class="input-row">
         <span class="lbl">IPv4 address or CIDR block</span>
-        <input type="text" [(ngModel)]="text" (ngModelChange)="update()" placeholder="192.168.1.0/24"
+        <input type="text" [(ngModel)]="text" (ngModelChange)="update(); save()" placeholder="192.168.1.0/24"
           autocomplete="off" autocapitalize="off" spellcheck="false" />
       </label>
       <div class="presets" aria-label="Examples to try">
@@ -59,7 +63,7 @@ import { MdPipe } from './md.pipe';
               <strong>{{ 32 - result.prefix }}</strong> bits identify the host.
             </p>
             @if (working) {
-              <button type="button" class="walk-btn" (click)="walkthrough = !walkthrough" [attr.aria-expanded]="walkthrough">
+              <button type="button" class="walk-btn" (click)="walkthrough = !walkthrough; save()" [attr.aria-expanded]="walkthrough">
                 <mat-icon aria-hidden="true">{{ walkthrough ? 'expand_less' : 'school' }}</mat-icon>
                 {{ walkthrough ? 'Hide the walkthrough' : 'Walk me through all of it, in order' }}
               </button>
@@ -128,8 +132,11 @@ import { MdPipe } from './md.pipe';
     .err { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--c-error-light); border-left: 4px solid var(--c-error); font-size: 13.5px; color: var(--c-text); }
   `],
 })
-export class CidrReaderComponent {
-  readonly presets = ['192.168.1.0/24', '10.0.0.0/8', '172.16.0.0/12', '192.168.1.128/25', '10.1.2.0/30', '169.254.7.20', '172.32.0.9', '8.8.8.8', '127.0.0.1'];
+export class CidrReaderComponent implements OnInit {
+  private work = inject(LessonWork, { optional: true });
+  private static readonly KEY = 'cidr';
+
+  readonly presets = ['192.168.1.0/24', '10.0.0.0/8', '172.16.0.0/12', '192.168.1.128/25', '10.1.2.0/30', '169.254.7.20', '172.32.0.9', '203.0.113.8', '127.0.0.1'];
 
   /** The boxes, in the order the addresses appear in the block. */
   readonly fields: { key: CidrField; label: string }[] = [
@@ -152,6 +159,19 @@ export class CidrReaderComponent {
 
   constructor() { this.update(); }
 
+  ngOnInit() {
+    const saved = this.work?.get<Partial<Saved>>(CidrReaderComponent.KEY);
+    if (!saved) return;
+    if (typeof saved.text === 'string') this.text = saved.text;
+    this.pinned = this.order.includes(saved.pinned as CidrField) ? saved.pinned! : null;
+    this.walkthrough = !!saved.walkthrough;
+    this.update();
+  }
+
+  save() {
+    this.work?.set(CidrReaderComponent.KEY, { text: this.text, pinned: this.pinned, walkthrough: this.walkthrough } satisfies Saved);
+  }
+
   get shown(): CidrField | null { return this.hovered ?? this.pinned; }
 
   /** The network, first, last and broadcast addresses, for the strip under the boxes (normal subnets only). */
@@ -170,6 +190,7 @@ export class CidrReaderComponent {
   use(value: string) {
     this.text = value;
     this.update();
+    this.save();
   }
 
   value(key: CidrField): string { return this.result[key] ?? ''; }
@@ -179,5 +200,6 @@ export class CidrReaderComponent {
   togglePin(key: CidrField) {
     if (this.pinned === key) { this.pinned = null; this.hovered = null; }
     else this.pinned = key;
+    this.save();
   }
 }

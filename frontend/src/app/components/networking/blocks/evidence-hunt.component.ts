@@ -4,7 +4,7 @@ import { LessonWork } from '../lesson-work.service';
 import { HuntRow, HuntTask } from '../networking.model';
 import { MdPipe } from './md.pipe';
 
-interface Saved { pins: Record<number, string>; active: number; open: string | null }
+interface Saved { pins: Record<number, string>; active: number; open: string | null; query?: string; source?: string }
 
 /**
  * An evidence hunt in the style of a SIEM search or a packet analyzer: filter and search the rows, open one to see
@@ -46,13 +46,13 @@ interface Saved { pins: Record<number, string>; active: number; open: string | n
         <label class="search">
           <mat-icon aria-hidden="true">search</mat-icon>
           <input type="search" [placeholder]="look === 'siem' ? 'Search events, e.g. an IP or a user' : 'Search packets, e.g. an IP or a word'"
-            [value]="query" (input)="query = $any($event.target).value" [attr.aria-label]="'Search ' + title" />
+            [value]="query" (input)="query = $any($event.target).value; save()" [attr.aria-label]="'Search ' + title" />
         </label>
         @if (sources.length) {
           <div class="chips" role="radiogroup" [attr.aria-label]="look === 'siem' ? 'Log source' : 'Protocol'">
-            <button type="button" role="radio" [attr.aria-checked]="source === ''" [class.on]="source === ''" (click)="source = ''">All</button>
+            <button type="button" role="radio" [attr.aria-checked]="source === ''" [class.on]="source === ''" (click)="setSource('')">All</button>
             @for (s of sources; track s) {
-              <button type="button" role="radio" [attr.aria-checked]="source === s" [class.on]="source === s" (click)="source = s">{{ s }}</button>
+              <button type="button" role="radio" [attr.aria-checked]="source === s" [class.on]="source === s" (click)="setSource(s)">{{ s }}</button>
             }
           </div>
         }
@@ -64,7 +64,7 @@ interface Saved { pins: Record<number, string>; active: number; open: string | n
           <tbody>
             @for (r of shown; track r.id) {
               <tr [class.open]="open === r.id" (click)="toggleOpen(r.id)" (keydown.enter)="toggleOpen(r.id)" (keydown.space)="$event.preventDefault(); toggleOpen(r.id)"
-                tabindex="0" [attr.aria-selected]="open === r.id">
+                tabindex="0" [attr.aria-expanded]="open === r.id">
                 <td class="pc">@for (n of pinnedBy(r.id); track n) { <span class="badge">{{ n + 1 }}</span> }</td>
                 @for (c of r.cells; track $index) { <td>{{ c }}</td> }
               </tr>
@@ -94,7 +94,7 @@ interface Saved { pins: Record<number, string>; active: number; open: string | n
       }
 
       @if (found > 0) {
-        <div class="controls"><span class="spacer"></span><button type="button" class="btn ghost" (click)="reset()">Clear my pins</button></div>
+        <div class="controls"><span class="spacer"></span><button type="button" class="btn ghost" (click)="reset()">Start over</button></div>
       }
     </section>
   `,
@@ -122,10 +122,12 @@ export class EvidenceHuntComponent implements OnChanges {
     this.pins = Object.fromEntries(Object.entries(saved?.pins ?? {}).filter(([i, id]) => +i < this.tasks.length && ids.has(id)));
     this.active = saved && saved.active >= 0 && saved.active < this.tasks.length ? saved.active : 0;
     this.open = saved?.open && ids.has(saved.open) ? saved.open : null;
+    this.query = typeof saved?.query === 'string' ? saved.query : '';
+    this.source = saved?.source && this.sources.includes(saved.source) ? saved.source : '';
   }
 
   private get key(): string { return `hunt:${this.title}`; }
-  private save() { this.work?.set(this.key, { pins: this.pins, active: this.active, open: this.open }); }
+  save() { this.work?.set(this.key, { pins: this.pins, active: this.active, open: this.open, query: this.query, source: this.source } satisfies Saved); }
 
   get sources(): string[] { return [...new Set(this.rows.map(r => r.source).filter((s): s is string => !!s))]; }
 
@@ -141,6 +143,7 @@ export class EvidenceHuntComponent implements OnChanges {
   pinnedBy(id: string): number[] { return this.tasks.map((_, i) => i).filter(i => this.pins[i] === id); }
 
   setActive(i: number) { this.active = i; this.save(); }
+  setSource(s: string) { this.source = s; this.save(); }
   toggleOpen(id: string) { this.open = this.open === id ? null : id; this.save(); }
 
   pinOpen() {
@@ -152,5 +155,12 @@ export class EvidenceHuntComponent implements OnChanges {
     this.save();
   }
 
-  reset() { this.pins = {}; this.active = 0; this.save(); }
+  reset() {
+    this.pins = {};
+    this.active = 0;
+    this.open = null;
+    this.query = '';
+    this.source = '';
+    this.work?.clear(this.key);
+  }
 }

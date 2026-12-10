@@ -3,6 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Ev, hms } from './engine/events';
 import { Row, SiemError, SiemRange, SiemResult, fieldSummary, rowOf, runSiem } from './engine/siem';
 import { World } from './engine/world';
+import { SiemState } from './soc-store';
 
 export const RANGES: { id: string; label: string; secs: number }[] = [
   { id: '15m', label: 'Last 15 minutes', secs: 15 * 60 },
@@ -34,9 +35,9 @@ const EXAMPLES: [string, string][] = [
 export class SocSiemComponent implements OnInit, OnChanges {
   @Input({ required: true }) world!: World;
   @Input() now = 0;
-  @Input() saved?: { query: string; range: string };
+  @Input() saved?: SiemState;
   @Output() searched = new EventEmitter<{ query: string; result: SiemResult; range: SiemRange }>();
-  @Output() changed = new EventEmitter<{ query: string; range: string }>();
+  @Output() changed = new EventEmitter<SiemState>();
 
   readonly ranges = RANGES;
   readonly examples = EXAMPLES;
@@ -59,6 +60,7 @@ export class SocSiemComponent implements OnInit, OnChanges {
   ngOnInit() {
     this.query = this.saved?.query ?? '';
     this.range = this.saved?.range ?? 'all';
+    this.live = !!this.saved?.live;
     if (this.query.trim()) this.run(false);
   }
 
@@ -81,9 +83,16 @@ export class SocSiemComponent implements OnInit, OnChanges {
     this.run();
   }
 
+  setLive(on: boolean) {
+    this.live = on;
+    this.emitState();
+  }
+
+  private emitState() { this.changed.emit({ query: this.query, range: this.range, live: this.live }); }
+
   setRange(id: string) {
     this.range = id;
-    this.changed.emit({ query: this.query, range: this.range });
+    this.emitState();
     if (this.ran) this.run();
   }
 
@@ -100,7 +109,7 @@ export class SocSiemComponent implements OnInit, OnChanges {
     this.ran = this.query;
     if (!keepView) { this.shown = 50; this.open.clear(); this.fieldOpen = null; }
     this.fields = this.result?.kind === 'events' ? fieldSummary(this.result.rows.slice(0, 5000)) : [];
-    this.changed.emit({ query: this.query, range: this.range });
+    this.emitState();
     if (report && this.result) this.searched.emit({ query: this.query, result: this.result, range });
   }
 
@@ -155,6 +164,9 @@ export class SocSiemComponent implements OnInit, OnChanges {
   }
 
   isNum(v: string | undefined) { return !!v && /^-?\d+(\.\d+)?$/.test(v); }
-  fmt(v: string | undefined) { return v && /^-?\d{4,}$/.test(v) ? Number(v).toLocaleString('en-US') : v ?? ''; }
+  /** Big counts get thousands separators; IDs and ports (EventID 4625, dpt 3389) stay as typed in a search. */
+  fmt(v: string | undefined, col = '') {
+    return v && /^-?\d{4,}$/.test(v) && !/(id|port|pt|code|status)$/i.test(col) ? Number(v).toLocaleString('en-US') : v ?? '';
+  }
   readonly hms = hms;
 }

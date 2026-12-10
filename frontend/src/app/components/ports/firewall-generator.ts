@@ -542,7 +542,7 @@ export interface TableContext {
 /** A table introduces at most this many new rules while it has anything else to ask. */
 export const NEW_PER_TABLE = 3;
 /** A table takes a few minutes to fill in, so a rule that falls due within this time is due by the time it is answered. */
-const FILLING_IN = 2 * 60 * 1000;
+export const FILLING_IN = 2 * 60 * 1000;
 /** A rule in its learning steps may be asked this long before it is due, as in Review mode. */
 const LEARN_AHEAD = 20 * 60 * 1000;
 /** A rule in its learning steps brings at most this many look-alikes that are not due yet. */

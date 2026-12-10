@@ -100,6 +100,8 @@ interface Saved { challenge: string | null; method: Method; bots: number; on: De
           <span><strong>All five done.</strong> Volumetric floods are stopped upstream, protocol floods at the server's TCP stack, and application floods by limiting each client.</span>
         </div>
       }
+
+      <div class="controls"><span class="spacer"></span><button type="button" class="btn ghost" (click)="reset()">Start over</button></div>
     </section>
   `,
   styleUrl: './ddos.component.scss',
@@ -162,6 +164,16 @@ export class DdosComponent implements OnInit {
     if (!this.allowed(d)) return;
     this.on = this.on.includes(d) ? this.on.filter(x => x !== d) : DEFENCES.map(x => x.id).filter(x => x === d || this.on.includes(x));
     this.save();
+  }
+
+  /** Back to free play with nothing solved, and the saved work dropped. */
+  reset() {
+    this.challenge = null;
+    this.method = 'http';
+    this.bots = 100;
+    this.on = [];
+    this.solved = [];
+    this.work?.clear('ddos');
   }
 
   private save() {

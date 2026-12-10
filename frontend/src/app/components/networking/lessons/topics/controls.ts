@@ -41,7 +41,7 @@ export const CONTROLS: LessonBody = {
     'Explain adaptive identity, threat scope reduction, policy-driven access control and implicit trust zones',
   ],
   blocks: [
-    recap('From topic 1: every control exists to protect **confidentiality, integrity or availability**. From Networking lesson 8: a firewall **allows or blocks** traffic by rules, and an IDS **detects** while an IPS **prevents**. From topic 8: least privilege and attribute-based policies. This topic names the kinds of control those are, then shows how zero trust checks every request instead of trusting the network.'),
+    recap('From topic 1: every control exists to protect **confidentiality, integrity or availability**. From Networking lesson 8: a firewall **allows or blocks** traffic by rules, and an IDS **detects** while an IPS **prevents**. This topic names the kinds of control those are, then shows how zero trust checks every request instead of trusting the network.'),
     words(
       ['Security control', 'Anything that reduces a risk: a device, a setting, a policy, a person\'s job, a lock'],
       ['Control category', 'How a control is put in place: technical, managerial, operational or physical'],
@@ -141,11 +141,11 @@ export const CONTROLS: LessonBody = {
     p('The exam outline splits zero trust into two planes and lists what belongs to each. The test is simple: does it **decide** about access, or does it **carry or sit in** the traffic?'),
     analogy('An airport. The **control tower** decides who may take off and land: that is the control plane. The **runways and aircraft** carry the passengers: the data plane. The **gate agent** checking boarding passes stands in the passengers\' path and acts on decisions made elsewhere: the policy enforcement point, which is why it belongs to the data plane.'),
     trap('The **policy enforcement point** is the classic trick. It enforces access, so it sounds like control, but it sits in the traffic path and only carries out the decision. It is **data plane**. The **policy administrator**, which sets up the session, is control plane.'),
-    pbq('Which plane?', ZT_PLANES, { intro: 'Nine moments from one request. Answers repeat: there are only two planes.' }),
+    pbq('Which plane?', ZT_PLANES, { intro: 'Answers repeat: there are only two planes.' }),
     tip('The same split appears in networking. A router\'s **control plane** builds the routing table (deciding where traffic should go); its **data plane** forwards each packet (carrying it). Software-defined networking separates the two the same way.'),
 
     h('Practice: zero trust components', { objective: '1.2', keep: 'Subject and system request; the policy engine decides; the policy administrator sets up the session; the policy enforcement point allows or blocks; adaptive identity and threat scope reduction make each grant small and context-aware.' }),
-    examPbqs('controls', 'This comes from the practice exam: follow a traveling analyst\'s request through a zero trust architecture and name each component. It loads when you press Start.'),
+    examPbqs('controls'),
   ],
   check: [
     mcq('A company cannot patch an old manufacturing controller, so it places it on an isolated network segment that only one jump box can reach. What type of control is the isolation?',

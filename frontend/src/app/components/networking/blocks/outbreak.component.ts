@@ -95,7 +95,7 @@ const STATE: Record<HostState, { label: string; icon: string }> = {
           <button type="button" class="btn primary" (click)="step()"><mat-icon aria-hidden="true">skip_next</mat-icon> Next hour</button>
           <button type="button" class="btn" (click)="toEnd()">Run to the end</button>
         }
-        @if (hour >= 0) { <button type="button" class="btn ghost" (click)="restart()"><mat-icon aria-hidden="true">replay</mat-icon> Reset</button> }
+        @if (hour >= 0) { <button type="button" class="btn ghost" (click)="restart()"><mat-icon aria-hidden="true">replay</mat-icon> Run again</button> }
       </div>
 
       @if (hour >= 0) {
@@ -128,6 +128,8 @@ const STATE: Record<HostState, { label: string; icon: string }> = {
           <span><strong>All six stopped.</strong> No single defence stops everything: each kind of malware is beaten by what blocks the way it works.</span>
         </div>
       }
+
+      <div class="controls"><span class="spacer"></span><button type="button" class="btn ghost" (click)="reset()">Start over</button></div>
     </section>
   `,
   styleUrl: './outbreak.component.scss',
@@ -196,6 +198,16 @@ export class OutbreakComponent implements OnInit {
     this.rerun();
     this.hour = -1;
     this.save();
+  }
+
+  /** Back to the first sample with no defences and nothing solved, and the saved work dropped. */
+  reset() {
+    this.sample = 'worm';
+    this.on = [];
+    this.solved = [];
+    this.hour = -1;
+    this.rerun();
+    this.work?.clear('outbreak');
   }
 
   private rerun() { this.result = simulate(this.sample, this.on); }

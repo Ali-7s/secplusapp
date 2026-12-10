@@ -70,14 +70,12 @@ const PROTO_NAME: Record<number, string> = {
   995: 'POP3S', 1433: 'TDS', 3306: 'MYSQL', 3389: 'RDP', 5900: 'VNC', 8080: 'HTTP',
 };
 
+/** The usual name of what listens on a port, for scan results and explanations. */
 const SERVICE_NAME: Record<number, string> = {
   20: 'ftp-data', 21: 'ftp', 22: 'ssh', 23: 'telnet', 25: 'smtp', 53: 'domain', 67: 'bootps', 68: 'bootpc', 80: 'http', 88: 'kerberos',
   110: 'pop3', 123: 'ntp', 135: 'msrpc', 139: 'netbios-ssn', 143: 'imap', 161: 'snmp', 389: 'ldap', 443: 'https', 445: 'microsoft-ds',
   514: 'syslog', 636: 'ldaps', 993: 'imaps', 995: 'pop3s', 1433: 'ms-sql-s', 3306: 'mysql', 3389: 'ms-wbt-server', 5900: 'vnc', 8080: 'http-alt',
 };
-
-/** The usual name of what listens on a port, for scan results and explanations. */
-export const serviceName = (port: number) => SERVICE_NAME[port];
 
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 

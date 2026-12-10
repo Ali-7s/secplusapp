@@ -7,10 +7,7 @@
       <p>Ports, subnetting, ciphers, hashing, auth and VPN protocols: quick reference for SY0-701</p>
     </div>
     <div class="legend">
-      <span class="badge secure">Secure</span>
-      <span class="badge neutral">Context</span>
-      <span class="badge deprecated">Deprecated</span>
-      <span class="badge insecure">Weak/Insecure</span>
+      @for (s of statuses; track s) { <span class="badge" [class]="s">{{ statusLabel(s) }}</span> }
     </div>
   </div>
 
@@ -35,7 +32,7 @@
   <div class="search-bar">
     <mat-form-field appearance="outline" class="search-field">
       <mat-label>Search across all tables...</mat-label>
-      <input matInput [(ngModel)]="searchText" (ngModelChange)="jumpToMatches()" placeholder="e.g. AES, 443, RADIUS, WPA3...">
+      <input matInput [ngModel]="searchText" (ngModelChange)="onSearch($event)" placeholder="e.g. AES, 443, RADIUS, WPA3...">
       <mat-icon matSuffix>search</mat-icon>
     </mat-form-field>
     <button mat-flat-button color="primary" class="review-btn" (click)="openReview()">
@@ -48,10 +45,10 @@
   <nav class="section-picker" aria-label="Reference sections">
     <label class="picker-label" for="ref-section">Section</label>
     <div class="picker-row">
-      <button mat-icon-button class="step" [disabled]="selectedTab === 0" (click)="selectedTab = selectedTab - 1" aria-label="Previous section">
+      <button mat-icon-button class="step" [disabled]="selectedTab === 0" (click)="selectTab(selectedTab - 1)" aria-label="Previous section">
         <mat-icon>chevron_left</mat-icon>
       </button>
-      <select id="ref-section" class="picker" [ngModel]="selectedTab" (ngModelChange)="selectedTab = +$event">
+      <select id="ref-section" class="picker" [ngModel]="selectedTab" (ngModelChange)="selectTab(+$event)">
         @for (g of sectionGroups; track g.name) {
           <optgroup [label]="g.name">
             @for (sec of g.sections; track sec.index) {
@@ -60,7 +57,7 @@
           </optgroup>
         }
       </select>
-      <button mat-icon-button class="step" [disabled]="selectedTab === sections.length - 1" (click)="selectedTab = selectedTab + 1" aria-label="Next section">
+      <button mat-icon-button class="step" [disabled]="selectedTab === sections.length - 1" (click)="selectTab(selectedTab + 1)" aria-label="Next section">
         <mat-icon>chevron_right</mat-icon>
       </button>
     </div>
@@ -72,7 +69,7 @@
     </div>
   </nav>
 
-  <mat-tab-group class="ref-tabs" animationDuration="0ms" mat-stretch-tabs="false" [(selectedIndex)]="selectedTab">
+  <mat-tab-group class="ref-tabs" animationDuration="0ms" mat-stretch-tabs="false" [selectedIndex]="selectedTab">
 
     <!-- ── Ports ──────────────────────────────────────────── -->
     <mat-tab label="Network Ports">

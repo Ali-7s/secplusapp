@@ -10,7 +10,7 @@
   display: grid; gap: 8px; margin: 0 0 18px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--c-surface); border: 1px solid var(--c-border);
   .o-num { font-size: 15px; color: var(--c-text); strong { font-size: 20px; color: var(--c-primary); } }
   .o-bar { height: 8px; border-radius: 4px; background: var(--c-surface-3); overflow: hidden; div { height: 100%; background: var(--c-success); } }
-  .o-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .o-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; .o-state { font-weight: 600; } }
   .o-none { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--c-text-2); mat-icon { color: var(--c-success); } }
 }
 
@@ -161,7 +161,6 @@
   }
 }
 .fw-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
-.fw-help { margin: 0 0 10px; font-size: 13.5px; color: var(--c-text-2); a { color: var(--c-primary-mid); font-weight: 700; } }
 .fw-next { margin-top: 12px; }
 .fw-lock {
   display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 10px;

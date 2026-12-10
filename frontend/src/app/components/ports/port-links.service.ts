@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { ProgressService } from '../../services/progress.service';
 import { SrsCard } from '../../utils/srs';
-import { studyPrefs } from '../../utils/progress';
+import { PORTS_TRAINER_SLUG, studyPrefs } from '../../utils/progress';
 import { loadMemory } from './firewall-memory';
 import { creditReview } from './port-links';
 import { memoryKey } from './rule-cards';
 
-const SLUG = 'ports-trainer';
+const SLUG = PORTS_TRAINER_SLUG;
 
 /** Carries Review mode answers on port cards over to the Ports trainer, which keeps its state in its own saved work. */
 @Injectable({ providedIn: 'root' })

@@ -49,6 +49,7 @@ export class AppComponent {
     { path: '/terms', icon: 'menu_book', label: 'Key Terms', short: 'Key Terms' },
     { path: '/objectives', icon: 'checklist', label: 'Exam Objectives', short: 'Objectives' },
     { path: '/reference', icon: 'table_chart', label: 'Reference Sheet', short: 'Reference' },
+    { path: '/ports', icon: 'settings_ethernet', label: 'Ports trainer', short: 'Ports' },
     { path: '/exam', icon: 'assignment', label: 'Practice Exam', short: 'Exam' },
     { path: '/soc', icon: 'terminal', label: 'SOC Lab', short: 'SOC Lab' },
     { path: '/today', icon: 'today', label: 'Today and Progress', short: 'Today' },

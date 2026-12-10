@@ -8,7 +8,7 @@ import { Shell } from './engine/shell';
 import { SiemRange, SiemResult } from './engine/siem';
 import { shiftById } from './engine/shifts';
 import { World, buildWorld, countBy, shellFor } from './engine/world';
-import { ShiftSave, ShiftScreen, SocStore, TermLine } from './soc-store';
+import { EditorDraft, ShiftSave, ShiftScreen, SiemState, SocStore, TermLine } from './soc-store';
 import { SocTerminalComponent } from './terminal.component';
 import { SocSiemComponent } from './siem.component';
 import { SocAlertsComponent } from './alerts.component';
@@ -62,6 +62,8 @@ export class SocWorkstationComponent implements OnInit, OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private toastTimer?: ReturnType<typeof setTimeout>;
   private lastSave = 0;
+  /** Whether this tab changed the shift since it last saved, so an idle tab never writes over another's newer work. */
+  private dirty = false;
   private seenAlerts = 0;
 
   readonly visibleAlerts = computed(() => this.shift.alerts.filter(a => a.t <= this.now()).sort((a, b) => b.t - a.t));
@@ -93,6 +95,7 @@ export class SocWorkstationComponent implements OnInit, OnDestroy {
     this.screen = this.store.screen(s.id);
     this.left = this.screen.left ?? 'alerts';
     this.right = this.screen.right ?? 'terminal';
+    this.focusCol = this.screen.focus ?? 'left';
     this.openId = this.screen.open ?? null;
     this.speed = SPEEDS.includes(this.screen.speed ?? 0) ? this.screen.speed! : 10;
     this.now.set(this.save.clock);
@@ -107,10 +110,10 @@ export class SocWorkstationComponent implements OnInit, OnDestroy {
     if (this.timer) clearInterval(this.timer);
     if (this.toastTimer) clearTimeout(this.toastTimer);
     document.removeEventListener('visibilitychange', this.onHide);
-    if (this.ready) this.persist();
+    if (this.ready && this.dirty) this.persist();
   }
 
-  private onHide = () => { if (document.visibilityState === 'hidden' && this.ready) this.persist(); };
+  private onHide = () => { if (document.visibilityState === 'hidden' && this.ready && this.dirty) this.persist(); };
 
   // ── Clock ───────────────────────────────────────────────────────────────
 
@@ -121,6 +124,7 @@ export class SocWorkstationComponent implements OnInit, OnDestroy {
 
   private setClock(t: number) {
     const v = Math.min(this.shift.end, t);
+    if (v !== this.now()) this.dirty = true;
     this.world.clock.now = v;
     this.now.set(v);
     if (v >= this.shift.end) {
@@ -133,7 +137,7 @@ export class SocWorkstationComponent implements OnInit, OnDestroy {
       this.say(`New ${a.severity} alert: ${a.rule}`, 'alert');
       this.seenAlerts = n;
     }
-    if (Date.now() - this.lastSave > 10_000) this.persist();
+    if (this.dirty && Date.now() - this.lastSave > 10_000) this.persist();
   }
 
   play() {
@@ -306,22 +310,25 @@ export class SocWorkstationComponent implements OnInit, OnDestroy {
 
   private persist() {
     this.lastSave = Date.now();
+    this.dirty = false;
+    // Work done after the debrief still counts toward the best score.
+    if (this.save.ended) this.save.best = Math.max(this.save.best ?? 0, this.score());
     this.save.clock = Math.floor(this.now());
     this.save.files = this.world.vfs.userFiles();
     this.store.save(this.shift.id, this.save);
   }
 
   private saveScreen() {
-    this.screen = { ...this.screen, left: this.left, right: this.right, open: this.openId, speed: this.speed };
+    this.screen = { ...this.screen, left: this.left, right: this.right, focus: this.focusCol, open: this.openId, speed: this.speed };
     this.store.saveScreen(this.shift.id, this.screen);
   }
 
-  onTermChange(t: { lines: TermLine[]; history: string[]; cwd: string }) {
-    this.screen = { ...this.screen, term: { lines: t.lines.slice(-400), history: t.history, cwd: t.cwd } };
+  onTermChange(t: { lines: TermLine[]; history: string[]; cwd: string; editor: EditorDraft | null }) {
+    this.screen = { ...this.screen, term: { lines: t.lines.slice(-400), history: t.history, cwd: t.cwd, editor: t.editor } };
     this.store.saveScreen(this.shift.id, this.screen);
   }
 
-  onSiemChange(s: { query: string; range: string }) {
+  onSiemChange(s: SiemState) {
     this.screen = { ...this.screen, siem: s };
     this.store.saveScreen(this.shift.id, this.screen);
   }

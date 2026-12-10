@@ -19,7 +19,7 @@ import { REFERENCE_DECK_SECTIONS, referenceCards } from './reference-cards';
 import {
   ACCESS_MODELS, ATTACK_FRAMEWORKS, AUTH_PROTOCOLS, BACKUP_TYPES, BCDR_METRICS, CIPHERS, CLOUD_MODELS, COMPLIANCE_FRAMEWORKS,
   DATA_CLASSIFICATIONS, HASHES, IR_PHASES, MFA_FACTORS, PKI_REFERENCE, PORTS, RAID_LEVELS, REPLACEMENTS, RISK_FORMULAS,
-  SITE_TYPES, THREAT_ACTORS, VPN_PROTOCOLS, WIRELESS,
+  SITE_TYPES, STATUS_LABEL, Status, THREAT_ACTORS, VPN_PROTOCOLS, WIRELESS,
   AuthEntry, CipherEntry, FormulaEntry, HashEntry, MetricEntry, PortEntry, ProcessStepEntry, RaidEntry, RefEntry, SiteEntry,
   ThreatActorEntry,
 } from './reference-data';
@@ -34,7 +34,11 @@ import {
   styleUrl: './reference.component.scss'
 })
 export class ReferenceComponent {
-  searchText = '';
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  /** What the search box holds. It lives in the address (?q=), so a refresh keeps it. */
+  searchText = this.route.snapshot.queryParamMap.get('q') ?? '';
 
   /**
    * The sections, in the same order as the tabs in the template, grouped for the dropdown. `count` is how many
@@ -66,8 +70,6 @@ export class ReferenceComponent {
     { key: 'data', label: 'Data Classification', group: 'Risk and governance', count: () => this.filteredDataClassifications.length },
   ];
 
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly progress = inject(ProgressService);
   private readonly portLinks = inject(PortLinks);
   /** Takes the last Review answer back out of the Ports trainer, if it was on a port card. */
@@ -83,7 +85,24 @@ export class ReferenceComponent {
     this.undoPortLink = null;
   }
 
+  /** The section on screen. It lives in the address (?tab=), so a refresh or a link lands on the same one. */
   selectedTab = Math.max(0, this.sections.findIndex(sec => sec.key === this.route.snapshot.queryParamMap.get('tab')));
+
+  selectTab(index: number) {
+    if (index < 0 || index >= this.sections.length) return;
+    this.selectedTab = index;
+    this.saveQuery({ tab: this.sections[index].key });
+  }
+
+  onSearch(text: string) {
+    this.searchText = text;
+    this.jumpToMatches();
+    this.saveQuery({ q: text.trim() ? text : null });
+  }
+
+  private saveQuery(queryParams: Record<string, string | null>) {
+    void this.router.navigate([], { queryParams, queryParamsHandling: 'merge', replaceUrl: true });
+  }
 
   // ── Reference deck (Review mode) ───────────────────────────
   // Whether it is open and which section it covers live in the address (?mode=review&deck=ports), so a refresh or
@@ -125,11 +144,7 @@ export class ReferenceComponent {
   }
 
   private saveReviewView() {
-    void this.router.navigate([], {
-      queryParams: { mode: this.reviewing ? 'review' : null, deck: this.reviewing && this.reviewSection !== 'all' ? this.reviewSection : null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    this.saveQuery({ mode: this.reviewing ? 'review' : null, deck: this.reviewing && this.reviewSection !== 'all' ? this.reviewSection : null });
   }
 
   /** The dropdown's option groups, each section keeping its tab index. */
@@ -147,8 +162,11 @@ export class ReferenceComponent {
   jumpToMatches() {
     if (!this.searchText.trim() || this.sections[this.selectedTab].count() !== 0) return;
     const first = this.sections.findIndex(sec => (sec.count() ?? 0) > 0);
-    if (first >= 0) this.selectedTab = first;
+    if (first >= 0) this.selectTab(first);
   }
+
+  /** The search, as the tables match it: trimmed and in lower case. */
+  private get query(): string { return this.searchText.trim().toLowerCase(); }
 
   get searchableCount(): number { return this.sections.filter(sec => sec.count() !== null).length; }
   get sectionsWithMatches(): number { return this.sections.filter(sec => (sec.count() ?? 0) > 0).length; }
@@ -176,7 +194,7 @@ export class ReferenceComponent {
   readonly DATA_CLASSIFICATIONS = DATA_CLASSIFICATIONS;
 
   get filteredPorts(): PortEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.PORTS;
     return this.PORTS.filter(p =>
       p.port.includes(q) || p.protocol.toLowerCase().includes(q) ||
@@ -186,7 +204,7 @@ export class ReferenceComponent {
   }
 
   get filteredCiphers(): CipherEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.CIPHERS;
     return this.CIPHERS.filter(c =>
       c.name.toLowerCase().includes(q) || c.type.toLowerCase().includes(q) ||
@@ -195,7 +213,7 @@ export class ReferenceComponent {
   }
 
   get filteredHashes(): HashEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.HASHES;
     return this.HASHES.filter(h =>
       h.name.toLowerCase().includes(q) || h.use.toLowerCase().includes(q) ||
@@ -204,7 +222,7 @@ export class ReferenceComponent {
   }
 
   get filteredAuth(): AuthEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.AUTH_PROTOCOLS;
     return this.AUTH_PROTOCOLS.filter(a =>
       a.name.toLowerCase().includes(q) || a.port.toLowerCase().includes(q) ||
@@ -213,7 +231,7 @@ export class ReferenceComponent {
   }
 
   get filteredVpn(): AuthEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.VPN_PROTOCOLS;
     return this.VPN_PROTOCOLS.filter(a =>
       a.name.toLowerCase().includes(q) || a.port.toLowerCase().includes(q) ||
@@ -222,7 +240,7 @@ export class ReferenceComponent {
   }
 
   get filteredWireless(): AuthEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.WIRELESS;
     return this.WIRELESS.filter(a =>
       a.name.toLowerCase().includes(q) || a.port.toLowerCase().includes(q) ||
@@ -231,7 +249,7 @@ export class ReferenceComponent {
   }
 
   get filteredRiskFormulas(): FormulaEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.RISK_FORMULAS;
     return this.RISK_FORMULAS.filter(f =>
       f.name.toLowerCase().includes(q) || f.formula.toLowerCase().includes(q) ||
@@ -240,7 +258,7 @@ export class ReferenceComponent {
   }
 
   get filteredBcdrMetrics(): MetricEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.BCDR_METRICS;
     return this.BCDR_METRICS.filter(m =>
       m.abbr.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) ||
@@ -249,7 +267,7 @@ export class ReferenceComponent {
   }
 
   get filteredBackupTypes(): RefEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.BACKUP_TYPES;
     return this.BACKUP_TYPES.filter(r =>
       r.name.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q)
@@ -257,7 +275,7 @@ export class ReferenceComponent {
   }
 
   get filteredRaidLevels(): RaidEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.RAID_LEVELS;
     return this.RAID_LEVELS.filter(r =>
       r.level.toLowerCase().includes(q) || r.faultTolerance.toLowerCase().includes(q) ||
@@ -266,7 +284,7 @@ export class ReferenceComponent {
   }
 
   get filteredAccessModels(): RefEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.ACCESS_MODELS;
     return this.ACCESS_MODELS.filter(r =>
       r.name.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q)
@@ -274,7 +292,7 @@ export class ReferenceComponent {
   }
 
   get filteredIrPhases(): ProcessStepEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.IR_PHASES;
     return this.IR_PHASES.filter(p =>
       p.phase.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.keyActivities.toLowerCase().includes(q)
@@ -282,7 +300,7 @@ export class ReferenceComponent {
   }
 
   get filteredCloudModels(): RefEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.CLOUD_MODELS;
     return this.CLOUD_MODELS.filter(r =>
       r.name.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q)
@@ -298,7 +316,7 @@ export class ReferenceComponent {
   }
 
   get filteredComplianceFrameworks(): RefEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.COMPLIANCE_FRAMEWORKS;
     return this.COMPLIANCE_FRAMEWORKS.filter(r =>
       r.name.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q)
@@ -306,7 +324,7 @@ export class ReferenceComponent {
   }
 
   get filteredAttackFrameworks(): RefEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.ATTACK_FRAMEWORKS;
     return this.ATTACK_FRAMEWORKS.filter(r =>
       r.name.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q)
@@ -314,7 +332,7 @@ export class ReferenceComponent {
   }
 
   get filteredPkiReference(): RefEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.PKI_REFERENCE;
     return this.PKI_REFERENCE.filter(r =>
       r.name.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q)
@@ -322,7 +340,7 @@ export class ReferenceComponent {
   }
 
   get filteredMfaFactors(): RefEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.MFA_FACTORS;
     return this.MFA_FACTORS.filter(r =>
       r.name.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q)
@@ -330,7 +348,7 @@ export class ReferenceComponent {
   }
 
   get filteredSiteTypes(): SiteEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.SITE_TYPES;
     return this.SITE_TYPES.filter(s =>
       s.type.toLowerCase().includes(q) || s.description.toLowerCase().includes(q) ||
@@ -339,7 +357,7 @@ export class ReferenceComponent {
   }
 
   get filteredThreatActors(): ThreatActorEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.THREAT_ACTORS;
     return this.THREAT_ACTORS.filter(t =>
       t.name.toLowerCase().includes(q) || t.motivation.toLowerCase().includes(q) ||
@@ -348,7 +366,7 @@ export class ReferenceComponent {
   }
 
   get filteredDataClassifications(): RefEntry[] {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.DATA_CLASSIFICATIONS;
     return this.DATA_CLASSIFICATIONS.filter(r =>
       r.name.toLowerCase().includes(q) || r.summary.toLowerCase().includes(q) || r.detail.toLowerCase().includes(q)
@@ -358,7 +376,7 @@ export class ReferenceComponent {
   readonly REPLACEMENTS = REPLACEMENTS;
 
   get filteredReplacements() {
-    const q = this.searchText.toLowerCase();
+    const q = this.query;
     if (!q) return this.REPLACEMENTS;
     return this.REPLACEMENTS.filter(r =>
       r.from.name.toLowerCase().includes(q) || r.to.name.toLowerCase().includes(q) ||
@@ -375,7 +393,7 @@ export class ReferenceComponent {
     return this.filteredReplacements.filter(r => r.category === cat);
   }
 
-  statusLabel(s: string): string {
-    return { secure: 'Secure', insecure: 'Weak/Insecure', deprecated: 'Deprecated', neutral: 'Context-dependent' }[s] ?? s;
-  }
+  readonly statusLabel = (s: Status) => STATUS_LABEL[s];
+  /** The legend, mildest last. */
+  readonly statuses: Status[] = ['secure', 'neutral', 'deprecated', 'insecure'];
 }

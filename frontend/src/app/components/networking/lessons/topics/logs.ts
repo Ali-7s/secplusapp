@@ -5,7 +5,7 @@ import { exam, examPbqs, h, hunt, list, mcq, p, pbq, recap, table, tip, trap, wo
 const ev = (id: string, time: string, source: string, host: string, event: string): HuntRow => ({ id, source, cells: [id, time, source, host, event] });
 
 const NIGHT: HuntRow[] = [
-  ev('1', '01:58:12', 'Firewall', 'fw-edge', 'DENY tcp 45.155.20.9:51312 -> 10.0.0.5:3389 (inbound RDP)'),
+  ev('1', '01:58:12', 'Firewall', 'fw-edge', 'DENY tcp 192.0.2.45:51312 -> 10.0.0.5:3389 (inbound RDP)'),
   ev('2', '02:10:03', 'VPN', 'vpn-gw', 'Login failed user=a.khan src=203.0.113.77 reason=bad password'),
   ev('3', '02:10:05', 'VPN', 'vpn-gw', 'Login failed user=b.osei src=203.0.113.77 reason=bad password'),
   ev('4', '02:10:07', 'VPN', 'vpn-gw', 'Login failed user=c.ruiz src=203.0.113.77 reason=bad password'),
@@ -14,7 +14,7 @@ const NIGHT: HuntRow[] = [
   ev('7', '02:14:40', 'VPN', 'vpn-gw', 'Login succeeded user=m.lee src=203.0.113.77 geo=RO mfa=not enrolled'),
   ev('8', '02:16:02', 'Windows', 'FS01', '4624 An account was logged on. user=m.lee type=3 (network) from=10.8.0.14'),
   ev('9', '02:19:27', 'EDR', 'FS01', 'ALERT high: powershell.exe -nop -w hidden -enc JABjAGwAaQBlAG4AdAA9... parent=wmiprvse.exe user=m.lee'),
-  ev('10', '02:21:10', 'DNS', 'dns01', 'query from FS01: update.microsoft.com A'),
+  ev('10', '02:21:10', 'DNS', 'dns01', 'query from FS01: update.os-vendor.example A'),
   ev('11', '02:22:00', 'Proxy', 'FS01', 'CONNECT 198.51.100.23:443 bytes=412'),
   ev('12', '02:23:00', 'Proxy', 'FS01', 'CONNECT 198.51.100.23:443 bytes=398'),
   ev('13', '02:24:00', 'Proxy', 'FS01', 'CONNECT 198.51.100.23:443 bytes=405'),
@@ -24,10 +24,10 @@ const NIGHT: HuntRow[] = [
   ev('17', '03:02:15', 'Firewall', 'fw-edge', 'ALLOW tcp 10.0.1.20:49822 -> 198.51.100.23:443 bytes_out=4.2 GB duration=38 min'),
   ev('18', '03:20:09', 'Windows', 'FS01', '1102 The audit log was cleared. user=svc-backup2'),
   ev('19', '06:00:04', 'EDR', 'IT-ADMIN-02', 'ALERT medium: psexec.exe started on 40 hosts user=it.patch change=CHG-2214 (scheduled patching)'),
-  ev('20', '08:52:30', 'VPN', 'vpn-gw', 'Login succeeded user=a.khan src=81.2.69.160 geo=GB mfa=push approved'),
+  ev('20', '08:52:30', 'VPN', 'vpn-gw', 'Login succeeded user=a.khan src=192.0.2.160 geo=GB mfa=push approved'),
   ev('21', '08:55:02', 'Windows', 'WS-117', '4624 An account was logged on. user=b.osei type=2 (interactive)'),
-  ev('22', '09:01:44', 'Proxy', 'WS-117', 'GET https://www.bbc.co.uk/news bytes=88312'),
-  ev('23', '09:03:12', 'DNS', 'dns01', 'query from WS-117: outlook.office365.com A'),
+  ev('22', '09:01:44', 'Proxy', 'WS-117', 'GET https://www.news.example/world bytes=88312'),
+  ev('23', '09:03:12', 'DNS', 'dns01', 'query from WS-117: mail.office-cloud.example A'),
   ev('24', '09:05:50', 'Firewall', 'fw-edge', 'DENY udp 10.0.3.44:5353 -> 224.0.0.251:5353 (mDNS)'),
 ];
 
@@ -201,7 +201,7 @@ export const LOGS: LessonBody = {
       { caption: 'Four possible outcomes' },
     ),
     p('Detection works in two main ways. **Signature-based** detection matches known patterns, such as a byte sequence from a known piece of malware: few false positives, but it misses anything new. **Anomaly-based** (behavioral) detection learns a **baseline** of normal and flags what is far from it: it can catch new attacks, but raises more false positives.'),
-    pbq('Classify the alerts', ALERT_OUTCOMES, { intro: 'Five results from the week. Decide whether each alert, or each silence, was right.' }),
+    pbq('Classify the alerts', ALERT_OUTCOMES, { intro: 'Decide whether each alert, or each silence, was right.' }),
 
     h('Reading a packet capture', { objective: '4.9', keep: 'A capture shows every packet: addresses, ports, flags and, unless encrypted, the contents. Many SYNs to many ports is a scan; SYN-ACK means open; two MACs claiming one IP is ARP poisoning; FTP, Telnet and HTTP expose passwords; TLS hides contents.' }),
     p('A **protocol analyzer** such as **Wireshark** (or **tcpdump** on the command line) records packets and decodes each layer. The packet list shows the time, source, destination, protocol and a one-line summary; opening a packet shows each layer\'s fields. A capture shows exactly what happened, but takes a lot of storage, so it is usually started for a specific investigation, while **NetFlow** records just the conversations all the time.'),
@@ -233,7 +233,7 @@ export const LOGS: LessonBody = {
     exam('In log and capture questions, look for the pattern, not one line: many accounts from one address is **spraying**, many ports from one address is a **scan**, a regular interval is **beaconing**, and one IP with two MAC addresses is **ARP poisoning**.'),
 
     h('Practice: logs from the practice exam', { objective: '4.9', keep: 'Read every excerpt for who, what, when and from where, then name the pattern. The same few patterns come up again and again.' }),
-    examPbqs('logs', 'These come from the practice exam: web server, sign-in, endpoint, DNS, cloud, proxy, Windows, Linux and IDS logs. They load when you press Start.'),
+    examPbqs('logs'),
   ],
   check: [
     mcq('The VPN log shows one address failing to sign in to 60 different accounts, once each, over two minutes. What is this?',

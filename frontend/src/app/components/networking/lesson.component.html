@@ -94,7 +94,8 @@
           </div>
         }
       } @else {
-        @for (pt of parts; track $index) {
+        <!-- Tracked by the part itself, so another lesson's part never inherits this one's widgets. -->
+        @for (pt of parts; track pt) {
           <div [attr.data-part]="$index">
             <ng-container [ngTemplateOutlet]="partBody" [ngTemplateOutletContext]="{ $implicit: pt }"></ng-container>
           </div>
@@ -117,7 +118,8 @@
           }
         </div>
         @if (preview) {
-          <div class="card-preview" id="card-preview" role="tooltip" [style.left.px]="preview.left" [style.top.px]="preview.top"
+          <div class="card-preview" id="card-preview" [attr.role]="touch ? 'group' : 'tooltip'" [attr.aria-label]="touch ? 'Flashcard preview' : null"
+            [style.left.px]="preview.left" [style.top.px]="preview.top"
             (mouseenter)="keepPreview()" (mouseleave)="hidePreview()">
             @if (preview.card; as c) {
               <div class="cp-title">{{ c.title }}</div>
@@ -173,7 +175,9 @@
 }
 
 <ng-template #blockList let-list>
-  @for (b of blocksOf(list); track $index) {
+  <!-- Tracked by the block itself: moving to another part must give its widgets fresh components, because several
+       widgets read their inputs once when they start. Tracking by position reused them with the old part's work. -->
+  @for (b of blocksOf(list); track b) {
     @switch (b.type) {
       @case ('h') {
         <h2 class="blk-h" [class.secure]="b.tone === 'secure'">
@@ -200,13 +204,24 @@
         }
       }
       @case ('callout') {
-        <aside [class]="'callout ' + b.kind">
-          <mat-icon aria-hidden="true">{{ calloutIcons[b.kind] }}</mat-icon>
-          <div class="callout-body">
-            @if (b.title) { <div class="callout-title">{{ b.title }}</div> }
-            <div [innerHTML]="b.md | md"></div>
-          </div>
-        </aside>
+        @if (b.kind === 'analogy' || b.kind === 'exam') {
+          <!-- Analogies and exam tips use the shared card note, as on the flashcards. -->
+          <aside class="card-note lesson-note">
+            <mat-icon aria-hidden="true">{{ calloutIcons[b.kind] }}</mat-icon>
+            <div class="callout-body">
+              @if (b.title) { <div class="callout-title">{{ b.title }}</div> }
+              <div [innerHTML]="b.md | md"></div>
+            </div>
+          </aside>
+        } @else {
+          <aside [class]="'callout ' + b.kind">
+            <mat-icon aria-hidden="true">{{ calloutIcons[b.kind] }}</mat-icon>
+            <div class="callout-body">
+              @if (b.title) { <div class="callout-title">{{ b.title }}</div> }
+              <div [innerHTML]="b.md | md"></div>
+            </div>
+          </aside>
+        }
       }
       @case ('table') {
         @if (b.words) {

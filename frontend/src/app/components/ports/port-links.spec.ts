@@ -5,7 +5,9 @@ import { referenceCards } from '../reference/reference-cards';
 import { PORTS } from '../reference/reference-data';
 import { FACTS, RuleMemory, isCoreFact } from './firewall-generator';
 import { loadMemory, rateTable } from './firewall-memory';
-import { answersOf, creditReview, creditRule, creditRules, entryOfCard, entryOfFact, factsOfEntry, reviewCardOf, tableCredits } from './port-links';
+import {
+  answersOf, creditReview, creditReviewCard, creditRule, creditRules, entryOfCard, entryOfFact, factsOfEntry, reviewCardOf, tableCredits,
+} from './port-links';
 import { PortLinks } from './port-links.service';
 import { adoptOldLevels } from './port-memory';
 import { CORE_PORTS, GROUPS, PARTS, isCore, startOrder } from './ports-trainer';
@@ -101,6 +103,19 @@ describe('links between drills, Review cards and firewall rules', () => {
       const tooSoon = creditRule(started, true, 'full', NOW + 2 * MIN);
       expect([tooSoon.state, tooSoon.due]).toEqual([started.state, started.due]);
       expect(creditRule(started, true, 'full', NOW + 11 * MIN).state).toBe('review');
+    });
+
+    it('credits a port\'s Review card from a table: a review only when full, never while it waits out a step', () => {
+      const learned = learnedAt('rdp', NOW - 3 * DAY);
+      expect(creditReviewCard(learned, true, true, NOW).due).toBeGreaterThan(learned.due);
+      const rested = learnedAt('rdp', NOW - 13 * MIN);
+      const partial = creditReviewCard(rested, true, false, NOW);
+      expect([partial.due, partial.right]).withContext('partial, and not due yet: only counted').toEqual([rested.due, rested.right + 1]);
+      expect(creditReviewCard(learned, false, false, NOW).state).toBe('relearning');
+      const started = creditReviewCard(undefined, true, true, NOW);
+      const tooSoon = creditReviewCard(started, true, true, NOW + 2 * MIN);
+      expect([tooSoon.state, tooSoon.step, tooSoon.due]).toEqual([started.state, started.step, started.due]);
+      expect(creditReviewCard(started, true, true, started.due + MIN).state).toBe('review');
     });
 
     it('applies to every rule of the port', () => {

@@ -7,7 +7,7 @@ const KEY = 'sp-cover';
 export function coverIsOn(): boolean {
   try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; }
 }
-/** A plain magnifier, so the tab's icon gives nothing away. */
+/** A plain magnifier, so the tab's icon gives nothing away (index.html draws the same one before the app starts). */
 const COVER_ICON = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#5f6368" stroke-width="2.4"/><path d="M15 15l6 6" stroke="#5f6368" stroke-width="2.6" stroke-linecap="round"/></svg>');
 const SHORTCUTS = ['News', 'Weather', 'Maps', 'Recipes', 'Translate'];
@@ -44,6 +44,10 @@ export class CoverComponent implements OnInit {
   readonly doodle = DOODLES[Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000) % DOODLES.length];
   @ViewChild('q') private input?: ElementRef<HTMLInputElement>;
   private saved: { title: string; icons: [HTMLLinkElement, string | null][] } | null = null;
+  /** The app beneath the cover, kept out of the tab order and away from screen readers while the cover is up. */
+  private underneath(): HTMLElement[] {
+    return [...this.doc.querySelectorAll<HTMLElement>('app-root > :not(app-cover)')];
+  }
 
   ngOnInit() {
     const was = coverIsOn();
@@ -68,15 +72,23 @@ export class CoverComponent implements OnInit {
   private show() {
     this.on.set(true);
     const links = [...this.doc.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')];
-    this.saved = { title: this.doc.title, icons: links.map(l => [l, l.getAttribute('href')]) };
+    // After a reload with the cover up, index.html has already swapped them and kept the app's own in data attributes.
+    const root = this.doc.documentElement;
+    this.saved = { title: root.getAttribute('data-title') ?? this.doc.title, icons: links.map(l => [l, l.getAttribute('data-href') ?? l.getAttribute('href')]) };
+    root.removeAttribute('data-title');
     this.doc.title = 'New Tab';
-    for (const l of links) l.setAttribute('href', COVER_ICON);
+    for (const l of links) {
+      l.removeAttribute('data-href');
+      l.setAttribute('href', COVER_ICON);
+    }
+    for (const el of this.underneath()) el.inert = true;
     try { sessionStorage.setItem(KEY, '1'); } catch { /* storage unavailable */ }
     setTimeout(() => this.input?.nativeElement.focus());
   }
 
   private hide() {
     this.on.set(false);
+    for (const el of this.underneath()) el.inert = false;
     if (this.saved) {
       this.doc.title = this.saved.title;
       for (const [l, href] of this.saved.icons) if (href) l.setAttribute('href', href);

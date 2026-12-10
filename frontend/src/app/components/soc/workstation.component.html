@@ -6,7 +6,7 @@
       <span class="num">Shift {{ shift.number }}</span>
       <h1>{{ shift.title }}</h1>
     </div>
-    <div class="clock" aria-label="Shift clock">
+    <div class="clock" role="group" aria-label="Shift clock">
       <mat-icon aria-hidden="true">schedule</mat-icon>
       <span class="mono time">{{ hms(now()) }}</span>
       <span class="ends">ends {{ hms(shift.end).slice(0, 5) }}</span>
@@ -26,7 +26,7 @@
         <button type="button" class="btn ghost" (click)="skipToNext()" [title]="'Jump the clock to ' + hms(na.t).slice(0, 5)"><mat-icon aria-hidden="true">skip_next</mat-icon> Next alert</button>
       }
     </div>
-    <div class="score" aria-label="Score"><mat-icon aria-hidden="true">military_tech</mat-icon> {{ score() }} / {{ maxScore() }}</div>
+    <div class="score" role="group" aria-label="Score"><mat-icon aria-hidden="true">military_tech</mat-icon> {{ score() }} / {{ maxScore() }}</div>
   </header>
   <div class="progress" aria-hidden="true"><div [style.width.%]="progressPct()"></div></div>
 
@@ -101,17 +101,17 @@
   }
 
   <nav class="tabs narrow-tabs" aria-label="Workstation panes">
-    <button type="button" [class.on]="isPane('alerts')" (click)="pane('alerts')"><mat-icon aria-hidden="true">notifications</mat-icon> Alerts @if (openAlertCount()) { <span class="badge">{{ openAlertCount() }}</span> }</button>
-    <button type="button" [class.on]="isPane('tasks')" (click)="pane('tasks')"><mat-icon aria-hidden="true">checklist</mat-icon> Tasks <span class="badge muted">{{ tasksDone() }}/{{ shift.tasks.length }}</span></button>
-    <button type="button" [class.on]="isPane('terminal')" (click)="pane('terminal')"><mat-icon aria-hidden="true">terminal</mat-icon> Terminal</button>
-    <button type="button" [class.on]="isPane('siem')" (click)="pane('siem')"><mat-icon aria-hidden="true">manage_search</mat-icon> SIEM</button>
+    <button type="button" [class.on]="isPane('alerts')" [attr.aria-pressed]="isPane('alerts')" (click)="pane('alerts')"><mat-icon aria-hidden="true">notifications</mat-icon> Alerts @if (openAlertCount()) { <span class="badge">{{ openAlertCount() }}</span> }</button>
+    <button type="button" [class.on]="isPane('tasks')" [attr.aria-pressed]="isPane('tasks')" (click)="pane('tasks')"><mat-icon aria-hidden="true">checklist</mat-icon> Tasks <span class="badge muted">{{ tasksDone() }}/{{ shift.tasks.length }}</span></button>
+    <button type="button" [class.on]="isPane('terminal')" [attr.aria-pressed]="isPane('terminal')" (click)="pane('terminal')"><mat-icon aria-hidden="true">terminal</mat-icon> Terminal</button>
+    <button type="button" [class.on]="isPane('siem')" [attr.aria-pressed]="isPane('siem')" (click)="pane('siem')"><mat-icon aria-hidden="true">manage_search</mat-icon> SIEM</button>
   </nav>
 
   <div class="cols" [attr.data-focus]="focusCol">
     <div class="col left">
       <nav class="tabs wide-tabs" aria-label="Alerts and tasks">
-        <button type="button" [class.on]="left === 'alerts'" (click)="pane('alerts')"><mat-icon aria-hidden="true">notifications</mat-icon> Alerts @if (openAlertCount()) { <span class="badge">{{ openAlertCount() }}</span> }</button>
-        <button type="button" [class.on]="left === 'tasks'" (click)="pane('tasks')"><mat-icon aria-hidden="true">checklist</mat-icon> Tasks <span class="badge muted">{{ tasksDone() }}/{{ shift.tasks.length }}</span></button>
+        <button type="button" [class.on]="left === 'alerts'" [attr.aria-pressed]="left === 'alerts'" (click)="pane('alerts')"><mat-icon aria-hidden="true">notifications</mat-icon> Alerts @if (openAlertCount()) { <span class="badge">{{ openAlertCount() }}</span> }</button>
+        <button type="button" [class.on]="left === 'tasks'" [attr.aria-pressed]="left === 'tasks'" (click)="pane('tasks')"><mat-icon aria-hidden="true">checklist</mat-icon> Tasks <span class="badge muted">{{ tasksDone() }}/{{ shift.tasks.length }}</span></button>
       </nav>
       <div class="pane-body">
         @if (left === 'alerts') {
@@ -128,8 +128,8 @@
     </div>
     <div class="col right">
       <nav class="tabs wide-tabs" aria-label="Terminal and SIEM">
-        <button type="button" [class.on]="right === 'terminal'" (click)="pane('terminal')"><mat-icon aria-hidden="true">terminal</mat-icon> Terminal</button>
-        <button type="button" [class.on]="right === 'siem'" (click)="pane('siem')"><mat-icon aria-hidden="true">manage_search</mat-icon> SIEM</button>
+        <button type="button" [class.on]="right === 'terminal'" [attr.aria-pressed]="right === 'terminal'" (click)="pane('terminal')"><mat-icon aria-hidden="true">terminal</mat-icon> Terminal</button>
+        <button type="button" [class.on]="right === 'siem'" [attr.aria-pressed]="right === 'siem'" (click)="pane('siem')"><mat-icon aria-hidden="true">manage_search</mat-icon> SIEM</button>
       </nav>
       <div class="pane-body tool" [hidden]="right !== 'terminal'">
         <app-soc-terminal [shell]="shell" [now]="now()" [saved]="screen.term" (ran)="onRan($event)" (changed)="onTermChange($event)" (filesChanged)="onFiles()" />
@@ -141,7 +141,16 @@
   </div>
 
   @if (!showDebrief && save.started) {
-    <div class="end-row"><button type="button" class="btn ghost" (click)="endShift()"><mat-icon aria-hidden="true">flag</mat-icon> End shift and see the debrief</button></div>
+    <div class="end-row">
+      <button type="button" class="btn ghost" (click)="endShift()"><mat-icon aria-hidden="true">flag</mat-icon> End shift and see the debrief</button>
+      @if (!confirmRestart) {
+        <button type="button" class="btn ghost" (click)="confirmRestart = true"><mat-icon aria-hidden="true">restart_alt</mat-icon> Start again</button>
+      } @else {
+        <span class="sub">Clears this shift's tickets, tasks and files.</span>
+        <button type="button" class="btn primary" (click)="restart()">Yes, start again</button>
+        <button type="button" class="btn ghost" (click)="confirmRestart = false">Cancel</button>
+      }
+    </div>
   }
 
   <div class="toast-area" aria-live="polite">

@@ -26,13 +26,10 @@ import { Asked, GROUPS, MAX_LEVEL, PortState, QKind, Want, entryOf, isTransportC
 /** Finds a port's card by its id: a Reference deck card ("port:22"), or a TCP or UDP card ("tr:22"). */
 export type CardLookup = (id: string) => SrsCard | undefined;
 
-/** Where the Ports trainer keeps its work, the TCP or UDP cards among it. */
-export const TRAINER_SLUG = PORTS_TRAINER_SLUG;
-
 /** Looks up a port's cards: Review cards in the Reference deck, TCP or UDP cards in the trainer's work. */
 export function trainerCards(progress: ProgressService): CardLookup {
   return id => (isTransportCard(id)
-    ? (progress.lessonWork(TRAINER_SLUG, id) as SrsCard | null | undefined) ?? undefined
+    ? (progress.lessonWork(PORTS_TRAINER_SLUG, id) as SrsCard | null | undefined) ?? undefined
     : progress.data().cards[cardKey('ref', id)]);
 }
 
@@ -67,11 +64,17 @@ export const portLevel = (port: string, cardOf: CardLookup) => Math.min(...cards
 const want = (card: SrsCard | undefined, now: number): Want => (!card ? 'new' : card.due <= now ? 'due' : false);
 const wants = (card: SrsCard | undefined, now: number) => !!want(card, now);
 
-export function portState(port: string, cardOf: CardLookup, now: number, asked?: Asked): PortState {
+/**
+ * What a round needs to know about a port. Given when each set's last round finished (`practiced`), a card that
+ * waits for a round of another set (waitsForOtherSet) wants nothing yet: a drill answer would only be counted.
+ */
+export function portState(port: string, cardOf: CardLookup, now: number, asked?: Asked, practiced?: Record<string, number>): PortState {
   const [name, number] = cardsOf(port, cardOf);
+  const transport = cardOf(transportCard(port));
+  const wantNow = (card: SrsCard | undefined): Want => (practiced && waitsForOtherSet(port, card, practiced) ? false : want(card, now));
   return {
     level: Math.min(cardLevel(name), cardLevel(number)),
-    wants: { name: want(name, now), number: want(number, now), transport: want(cardOf(transportCard(port)), now) },
+    wants: { name: wantNow(name), number: wantNow(number), transport: wantNow(transport) },
     asked,
   };
 }
@@ -84,6 +87,25 @@ export function isDue(port: string, cardOf: CardLookup, now: number): boolean {
   const [name, number] = cardsOf(port, cardOf);
   return ((!!name || !!number) && (wants(name, now) || wants(number, now))) || isDueCard(cardOf(transportCard(port)), now);
 }
+
+/**
+ * A card at its last learning step with no round of another set finished since the step before: a right answer in
+ * the drills would only be counted (drillAnswer), so the drills leave it until such a round is done.
+ */
+export const waitsForOtherSet = (port: string, card: SrsCard | undefined, practiced: Record<string, number>) =>
+  !!card && atLastStep(card) && !otherSetSince(port, card, practiced);
+
+/** Like isDue, for the drills: cards that wait for a round of another set do not count. */
+export function isDrillDue(port: string, cardOf: CardLookup, now: number, practiced: Record<string, number>): boolean {
+  const [name, number] = cardsOf(port, cardOf);
+  const ready = (card: SrsCard | undefined) => wants(card, now) && !waitsForOtherSet(port, card, practiced);
+  const transport = cardOf(transportCard(port));
+  return ((!!name || !!number) && (ready(name) || ready(number))) || (isDueCard(transport, now) && !waitsForOtherSet(port, transport, practiced));
+}
+
+/** Whether any of the port's cards waits for a round of another set. */
+export const portWaits = (port: string, cardOf: CardLookup, practiced: Record<string, number>) =>
+  [...cardsOf(port, cardOf), cardOf(transportCard(port))].some(c => waitsForOtherSet(port, c, practiced));
 
 /** A port never studied in either direction. */
 export const isNew = (port: string, cardOf: CardLookup) => cardsOf(port, cardOf).every(c => !c);
@@ -100,6 +122,13 @@ export function urgency(port: string, cardOf: CardLookup, now: number): number {
 /** When the port's next card falls due, its TCP or UDP card included, or undefined if it has never been studied. */
 export function nextDue(port: string, cardOf: CardLookup): number | undefined {
   const due = [...cardsOf(port, cardOf), cardOf(transportCard(port))].filter((c): c is SrsCard => !!c).map(c => c.due);
+  return due.length ? Math.min(...due) : undefined;
+}
+
+/** Like nextDue, for the drills: a card that waits for a round of another set has no time to wait for. */
+export function nextDrillDue(port: string, cardOf: CardLookup, practiced: Record<string, number>): number | undefined {
+  const due = [...cardsOf(port, cardOf), cardOf(transportCard(port))]
+    .filter((c): c is SrsCard => !!c && !waitsForOtherSet(port, c, practiced)).map(c => c.due);
   return due.length ? Math.min(...due) : undefined;
 }
 
@@ -213,7 +242,7 @@ export function askedFromOldLevels(old: Record<string, OldPortLevel>): Record<st
  * here rather than in PortLinks so the Progress page can run it without loading the firewall rules.
  */
 export function adoptOldLevels(progress: ProgressService) {
-  const slug = TRAINER_SLUG;
+  const slug = PORTS_TRAINER_SLUG;
   const old = progress.lessonWork(slug, 'mastery') as Record<string, OldPortLevel> | null | undefined;
   if (!old || typeof old !== 'object') return;
   const cards = progress.data().cards;

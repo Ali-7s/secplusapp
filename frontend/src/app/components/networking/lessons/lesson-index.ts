@@ -36,7 +36,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 12,
   },
   {
-    slug: 'layers', number: 3, minutes: 28, icon: 'layers',
+    slug: 'layers', number: 3, minutes: 33, icon: 'layers',
     objectives: ['3.2'],
     title: 'The layers: everything in one picture',
     summary: 'The seven-layer model in plain English: what each layer does, which devices and attacks live where, and how data gets wrapped on the way down.',
@@ -281,7 +281,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 12,
   },
   {
-    slug: 'app-attacks', number: 16, minutes: 40, icon: 'admin_panel_settings',
+    slug: 'app-attacks', number: 16, minutes: 40, icon: 'code',
     objectives: ['2.4'],
     cia: { goals: ['C', 'I', 'A'], how: 'Escalation and forged requests let an attacker read and change what they should not (confidentiality and integrity); the indicators also reveal attacks on availability.' },
     title: 'System and app attacks: escalation, forgery, traversal and indicators',
@@ -305,9 +305,6 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
 export function trackLessons(track: TrackId): LessonMeta[] {
   return LESSON_META.filter(l => l.track === track);
 }
-
-/** Where a lesson lives, for router links. */
-export const lessonLink = (slug: string) => ['/lessons', slug];
 
 /** "Lesson 3" or "Topic 2". */
 export const lessonLabel = (l: LessonMeta) => `${TRACKS[l.track].unit} ${l.number}`;

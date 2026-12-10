@@ -126,4 +126,50 @@ describe('ProgressService with the app open in two tabs', () => {
     expect(progress.data().cards['ref:port:22'].due).toBe(now + (examAt - now) / 3);
     expect(stored().cards['ref:port:22'].due).toBe(now + (examAt - now) / 3);
   });
+
+  const dateIn = (days: number) => {
+    const d = new Date(Date.now() + days * 86_400_000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+
+  it('undoes a first answer by deleting the card for good and giving its new-card place back', () => {
+    progress.setNewPerDay(5);
+    progress.answerCard('acr', 'PKI', 'good');
+    expect(progress.newLeftToday('acr')).toBe(4);
+    progress.setRetention(0.85);
+    progress.restoreCard('acr', 'PKI', undefined);
+    expect(progress.card('acr', 'PKI')).toBeUndefined();
+    expect(progress.data().removed?.['acr:PKI']).withContext('kept deleted through a sync').toBeDefined();
+    expect(progress.newLeftToday('acr')).toBe(5);
+    expect(progress.data().review.retention).withContext('a setting changed since stays').toBe(0.85);
+  });
+
+  it('keeps extra new cards for today apart from the count, so a sync cannot take them back', () => {
+    progress.setNewPerDay(5);
+    progress.studyMoreNew('term', 10);
+    expect(progress.newLeftToday('term')).toBe(15);
+    expect(progress.data().review.newToday.term).toBe(0);
+    progress.studyMoreNew('term', 0);
+    expect(progress.newLeftToday('term')).toBe(15);
+  });
+
+  it('brings in no new cards in the last two weeks before the exam', () => {
+    progress.setExamDate(dateIn(30));
+    expect(progress.newCardsPaused()).toBeFalse();
+    expect(progress.newAllowedNow('acr')).toBeGreaterThan(0);
+    progress.setExamDate(dateIn(10));
+    expect(progress.newCardsPaused()).toBeTrue();
+    expect(progress.newAllowedNow('acr')).toBe(0);
+  });
+
+  it('clears mix-ups and deleted-card marks on a reset', () => {
+    progress.recordMixups(['acr:IDS']);
+    progress.answerCard('acr', 'PKI', 'good');
+    progress.restoreCard('acr', 'PKI', undefined);
+    expect(progress.data().mixups?.['acr:IDS']).toBeDefined();
+    expect(progress.data().removed?.['acr:PKI']).toBeDefined();
+    progress.resetAll();
+    expect(progress.data().mixups).toBeUndefined();
+    expect(progress.data().removed).toBeUndefined();
+  });
 });

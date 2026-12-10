@@ -6,11 +6,14 @@
 import { ExamRecord, countsAsScore, isBlankAttempt } from './progress';
 import { CARD_SHARE, CardTime, NEW_CARD_SECONDS, REVIEW_SECONDS, RULE_SECONDS } from './budget';
 import { EXAM_SPECS } from './exam-engine';
+import { REVIEW_WINDOW_DAYS, daysToDate } from './srs';
+
+export { REVIEW_WINDOW_DAYS };
+/** Whole days from today to a local date ("2026-12-15"); 0 on the day itself, negative once it has passed. */
+export const daysUntil = daysToDate;
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** The last stretch before the exam, kept for review and full practice exams rather than new material. */
-export const REVIEW_WINDOW_DAYS = 14;
 /** Readiness wants a margin over the 750 pass mark, because practice scores are only an estimate. */
 export const READY_SCORE = 800;
 export const PASS_SCORE = 750;
@@ -39,7 +42,7 @@ export interface PlanInput {
   exams: ExamRecord[];
   /** Objectives scoring under 75%, weakest first. */
   weakObjectives: string[];
-  /** Objectives with no answered questions yet, in exam order. */
+  /** Objectives with too few answers to judge (fewer than three), fewest first. */
   untestedObjectives: string[];
   /** Exam questions last answered wrong. */
   missedQuestions: number;
@@ -87,6 +90,8 @@ export interface Readiness {
   verdict: 'unknown' | 'not-yet' | 'borderline' | 'ready';
   /** Average of the last three full or quick exams, using the score without lucky guesses when recorded. */
   average: number | null;
+  /** Whether lucky guesses were taken out of any of those scores. */
+  guessesOut: boolean;
   examsCounted: number;
   testedObjectives: number;
   studiedShare: number;
@@ -109,14 +114,6 @@ export interface Plan {
 export function localDate(ms: number): string {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-/** Whole days from today to a local date ("2026-12-15"); 0 on the day itself, negative once it has passed. */
-export function daysUntil(date: string, now: number): number {
-  const [y, m, d] = date.split('-').map(Number);
-  const target = new Date(y, m - 1, d).getTime();
-  const today = new Date(new Date(now).getFullYear(), new Date(now).getMonth(), new Date(now).getDate()).getTime();
-  return Math.round((target - today) / DAY);
 }
 
 export function phaseFor(daysLeft: number | null): Phase {
@@ -155,8 +152,7 @@ export function pace(decks: DeckState[], daysLeft: number | null, newPerDay: num
 
 export function readiness(input: Pick<PlanInput, 'exams' | 'decks'>, testedObjectives: number, totalObjectives: number): Readiness {
   const recent = input.exams.filter(countsAsScore).slice(-3);
-  const scores = recent.map(e => e.knownScaled ?? e.scaled);
-  const average = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  const average = averageScore(recent);
   const total = input.decks.reduce((s, d) => s + d.total, 0);
   const studiedShare = total ? input.decks.reduce((s, d) => s + d.studied, 0) / total : 0;
   const reasons: string[] = [];
@@ -175,7 +171,13 @@ export function readiness(input: Pick<PlanInput, 'exams' | 'decks'>, testedObjec
     reasons.push(`${totalObjectives - testedObjectives} of ${totalObjectives} objectives have not been tested enough to judge.`);
     if (verdict === 'ready' && testedObjectives < totalObjectives * 0.85) verdict = 'borderline';
   }
-  return { verdict, average, examsCounted: recent.length, testedObjectives, studiedShare, reasons };
+  return { verdict, average, guessesOut: recent.some(e => e.knownScaled !== undefined && e.knownScaled !== e.scaled), examsCounted: recent.length, testedObjectives, studiedShare, reasons };
+}
+
+/** The average scaled score of some exams, each without its lucky guesses when recorded, or null for none. */
+export function averageScore(exams: readonly ExamRecord[]): number | null {
+  const scores = exams.map(e => e.knownScaled ?? e.scaled);
+  return scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
 }
 
 /** Today's tasks, most important first. */
@@ -210,8 +212,8 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
     id: 'reviews', icon: 'event_repeat', done: !waiting.length, minutes: Math.ceil(reviewSeconds / 60),
     title: waiting.length ? `Review ${waiting.join(' and ')}` : 'Reviews: all caught up',
     detail: waiting.length
-      ? 'What spaced repetition says you are about to forget. Do these first; they take the least time for the most memory.'
-      : 'Nothing is due right now. Cards and firewall rules you have studied come back here when it is time.',
+      ? 'Do these first.'
+      : 'Nothing is due right now.',
     links: [
       ...reviewDecks.map(d => ({ label: `${d.label} (${d.due})`, path: d.path, query: { mode: 'review' } })),
       ...(rules ? [{ label: `Firewall rules (${rules})`, path: '/ports', query: { view: 'firewalls' } }] : []),
@@ -220,14 +222,14 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
   if (waiting.length && t?.spent) {
     Object.assign(reviews, {
       done: true, minutes: 0, title: 'Reviews: today\'s card time is used',
-      detail: `The ${count(due + rules, 'review')} still due are the least likely to be forgotten, so they wait for tomorrow.`,
+      detail: `The ${count(due + rules, 'review')} still due wait for tomorrow.`,
     });
   } else if (waiting.length && dueSeconds > cardLeft) {
     // Review mode shows the likeliest to be forgotten first and stops when the card time is used.
     const share = cardLeft / dueSeconds;
     const today = [due ? `${Math.max(1, Math.round(due * share))} of ${due} due cards` : '', rules && Math.round(rules * share) ? `${Math.round(rules * share)} of ${rules} firewall rules` : ''].filter(Boolean);
     reviews.title = `Review about ${today.join(' and ')}`;
-    reviews.detail = 'The ones you are likeliest to forget come first. Review mode stops when today\'s card time is used; the rest can wait.';
+    reviews.detail = 'Review mode stops when today\'s card time is used.';
   }
   tasks.push(reviews);
 
@@ -242,16 +244,16 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
         id: 'new', icon: 'add_card', done: left === 0, minutes: Math.ceil(newSeconds / 60),
         title: left ? `Learn up to ${count(left, 'new card')}` : 'New cards: today\'s limit reached',
         detail: left
-          ? `Review mode introduces up to ${input.newPerDay} new cards a day in each deck and brings them back on schedule.`
-          : 'Come back tomorrow for more, or raise the limit in Review mode if your pace needs it.',
+          ? `Up to ${input.newPerDay} new cards a day in each deck.`
+          : 'More tomorrow, or raise the limit in Review settings.',
         links: left ? unseen.filter(d => d.newLeftToday > 0).map(d => ({ label: d.label, path: d.path, query: { mode: 'review' } })) : [],
       };
       if (t && !left && byLimit) {
         // New cards are not out of the daily limit; the card time is.
         task.title = t.learned ? 'New cards: today\'s share learned' : 'No new cards today';
-        task.detail = t.learned ? 'That is all today\'s card time has room for. More tomorrow.' : 'Due reviews fill today\'s card time. New cards come back when there is room.';
+        task.detail = t.learned ? 'That is all today\'s card time has room for. More tomorrow.' : 'Due reviews fill today\'s card time.';
       } else if (t && left) {
-        task.detail = 'As many as today\'s card time has room for after your reviews. Review mode stops there.';
+        task.detail = 'As many as today\'s card time has room for after your reviews.';
       }
       tasks.push(task);
     }
@@ -312,7 +314,7 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
       tasks.push({
         id: 'objective', icon: 'checklist', done: false, minutes: EXAM_SPECS.objective.minutes,
         title: `Drill objective ${next}`,
-        detail: `${input.untestedObjectives.length} objective${input.untestedObjectives.length === 1 ? ' has' : 's have'} no answered questions yet. A short drill fills the gap.`,
+        detail: `${input.untestedObjectives.length} objective${input.untestedObjectives.length === 1 ? ' has' : 's have'} too few answers to judge.`,
         links: [{ label: `Drill ${next}`, path: '/exam', query: { objective: next } }, { label: 'All objectives', path: '/objectives' }],
       });
     }

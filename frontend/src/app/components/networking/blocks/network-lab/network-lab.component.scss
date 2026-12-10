@@ -45,7 +45,7 @@
   font-size: 13px; line-height: 1.5; color: var(--c-text);
   mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; margin-top: 1px; color: var(--c-accent); }
 }
-.link { font: inherit; font-weight: 700; padding: 0; margin: 0 4px; border: 0; background: none; color: var(--c-accent); text-decoration: underline; cursor: pointer; }
+.link { font: inherit; font-weight: 700; padding: 0; margin: 0 4px; border: 0; background: none; color: var(--c-primary-mid); text-decoration: underline; cursor: pointer; }
 .tally { font-size: 13px; font-weight: 700; color: var(--c-error); &.ok { color: var(--c-success); } }
 .foot { border-top: 1px solid var(--c-border); padding-top: 10px; }
 
@@ -93,7 +93,7 @@
   mat-icon { font-size: 20px; width: 20px; height: 20px; color: var(--c-accent); }
 }
 .slot-empty { font-size: 14px; font-weight: 700; color: var(--c-text-2); font-style: italic; }
-.slot.ready .slot-empty { color: var(--c-accent); font-style: normal; }
+.slot.ready .slot-empty { color: var(--c-primary-mid); font-style: normal; }
 .slot-where { font-size: 12px; line-height: 1.4; color: var(--c-text-2); }
 .slot-x { flex: none; align-self: flex-start; display: grid; place-items: center; width: 32px; height: 32px; margin: 4px; padding: 0; cursor: pointer;
   border: 0; border-radius: 8px; background: none; color: var(--c-text-2);
@@ -203,7 +203,7 @@
 }
 .opt-title { font-size: 13.5px; font-weight: 800; color: var(--c-text); }
 .toggle.easy { margin: 0 0 12px; }
-.note a { color: var(--c-accent); font-weight: 700; }
+.note a { color: var(--c-primary-mid); font-weight: 700; }
 .toggle.wide { width: 100%; mat-icon { font-size: 26px; width: 26px; height: 26px; } }
 
 // ── Traffic ──

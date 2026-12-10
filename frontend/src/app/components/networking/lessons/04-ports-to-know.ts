@@ -95,7 +95,7 @@ export const PORTS_TO_KNOW: LessonBody = {
     ),
     exam('Expect two kinds of question: a port given and the protocol asked for (or the other way round), and a firewall scenario such as "allow secure web and block plaintext email retrieval" where you choose the ports. Also expect "which protocol should replace Telnet or FTP?"'),
 
-    pbq('Try it: name the port', PORT_NUMBERS, { intro: 'Exam firewall questions assume you know these by heart. See how many you get without scrolling up.' }),
+    pbq('Try it: name the port', PORT_NUMBERS, { intro: 'Answer without scrolling up.' }),
     pbq('Try it: replace the plaintext protocol', PORT_PAIRS),
 
     h('Practice it', { objective: '4.5', keep: 'Ports stick through short, repeated practice on several days, not through rereading.' }),

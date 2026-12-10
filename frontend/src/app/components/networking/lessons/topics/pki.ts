@@ -224,7 +224,7 @@ export const PKI: LessonBody = {
     ),
 
     h('Exam-level PBQs', { objective: '1.4', keep: 'The certificate PBQs test three things: choosing the certificate type or feature for each need, the order of requesting a certificate, and the order of responding to a leaked key.' }),
-    examPbqs('pki', 'These come from the practice exam: matching certificate types to needs, ordering a certificate request, and responding to a leaked private key. Everything they need is in this topic. They load when you press Start.'),
+    examPbqs('pki'),
   ],
   check: [
     mcq('A server reached as api.dev.example.com has a certificate for *.example.com. What happens when a browser connects?',

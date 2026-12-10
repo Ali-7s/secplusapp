@@ -10,7 +10,7 @@ import { LogPickComponent } from './log-pick.component';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
 import { ExamRecord, isBenchmark, isBlankAttempt, objectiveScores, weakQuestionRanks } from '../../utils/progress';
-import { openReview, packReview } from '../../utils/exam-review';
+import { MAX_SAVED_REVIEWS, openReview, packReview } from '../../utils/exam-review';
 import { portOutcomes } from '../ports/firewall-scenarios';
 import { reviewCardOf } from '../ports/port-links';
 import { ConceptIndex, MixupCount, conceptIndex, conceptParts, countMixups, questionMixup } from '../../utils/mixups';
@@ -82,6 +82,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   readonly domains = [1, 2, 3, 4, 5] as ExamDomain[];
   readonly domainNames = DOMAIN_NAMES;
   readonly passingScaled = PASSING_SCALED;
+  readonly maxSavedReviews = MAX_SAVED_REVIEWS;
   readonly letters = 'ABCDEFGH';
 
   state: 'loading' | 'intro' | 'running' | 'result' | 'error' = 'loading';
@@ -120,7 +121,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     const asked = this.route.snapshot.queryParamMap.get('length');
-    if (asked && asked in this.specs && asked !== 'objective') this.length = asked as ExamLength;
+    if (asked && Object.hasOwn(this.specs, asked) && asked !== 'objective') this.length = asked as ExamLength;
     const objective = this.route.snapshot.queryParamMap.get('objective');
     this.content.getPracticeExam().subscribe({
       next: pool => {
@@ -130,6 +131,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
           this.length = 'objective';
         }
         this.byId = new Map(pool.map(q => [q.id, q]));
+        if (this.length === 'weak' && !this.weakReady) this.length = 'quick';
         this.saved = this.loadSaved();
         this.seen = this.loadSeen();
         this.state = 'intro';
@@ -156,10 +158,26 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   totalFor(length: ExamLength): number {
     if (length !== 'weak' && length !== 'objective') return examSize(length);
-    const pool = length === 'weak' ? this.weakPool : this.objectivePool;
-    const pbqs = pool.filter(isPbq).length;
-    return Math.min(pbqs, this.specs[length].pbqs) + Math.min(pool.length - pbqs, this.specs[length].choices);
+    return this.pbqsFor(length) + Math.min(this.poolFor(length).filter(q => !isPbq(q)).length, this.specs[length].choices);
   }
+
+  /** PBQs in an attempt of this length: fewer than the spec when its pool has fewer. */
+  pbqsFor(length: ExamLength): number {
+    const spec = this.specs[length];
+    return length === 'weak' || length === 'objective' ? Math.min(this.poolFor(length).filter(isPbq).length, spec.pbqs) : spec.pbqs;
+  }
+
+  /** The time allowed, scaled down for a drill with fewer questions than its spec. */
+  minutesFor(length: ExamLength): number {
+    if (length !== 'weak' && length !== 'objective') return this.specs[length].minutes;
+    const spec = this.specs[length];
+    return Math.max(5, Math.ceil((spec.minutes * this.totalFor(length)) / (spec.pbqs + spec.choices)));
+  }
+
+  private poolFor(length: 'weak' | 'objective'): ExamQuestion[] { return length === 'weak' ? this.weakPool : this.objectivePool; }
+
+  /** Whether the chosen length has questions to draw. */
+  get canStart(): boolean { return (this.length !== 'weak' || this.weakReady) && this.totalFor(this.length) > 0; }
 
   // ── Objective drill ───────────────────────────────────────────────────
 
@@ -193,7 +211,11 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   /** Enough history for a useful weak-spots exam. */
   get weakReady(): boolean { return this.weakPool.filter(q => !isPbq(q)).length >= 5; }
 
-  get weakObjectiveList(): string { return this.weakObjectives.map(o => o.objective).join(', ') || 'questions you missed'; }
+  /** What a weak-spots drill draws on, for its card. */
+  get weakSummary(): string {
+    const list = this.weakObjectives.map(o => o.objective).join(', ');
+    return list ? `Last missed, then ${list}.` : 'Questions you missed.';
+  }
 
   /** "full exam", "quick set" and so on, for a length saved in the history. */
   lengthLabel(length: string): string {
@@ -224,8 +246,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') as SeenCounts; } catch { return {}; }
   }
 
+  /** Questions touched in this attempt; one never started stays unseen, so it is drawn first again. */
   private recordSeen() {
-    for (const it of this.items) this.seen[it.id] = (this.seen[it.id] ?? 0) + 1;
+    for (const it of this.items) if (isStarted(this.question(it), this.answers[it.id])) this.seen[it.id] = (this.seen[it.id] ?? 0) + 1;
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(this.seen)); } catch { /* storage unavailable */ }
   }
 
@@ -234,7 +257,13 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   /** "Networking Basics lesson" or "Hands-on topic". */
   trackTitle(l: LessonMeta) { return l.track === 'networking' ? 'Networking Basics lesson' : 'Hands-on topic'; }
 
+  /** Starting replaces an unfinished attempt, so with one saved the button first asks. */
+  confirmStart = false;
+
   start() {
+    if (!this.canStart) return;
+    if (this.saved && !this.confirmStart) { this.confirmStart = true; return; }
+    this.confirmStart = false;
     const seed = Math.floor(Math.random() * 2 ** 31);
     this.begin({
       length: this.length, mode: this.mode, seed,
@@ -243,16 +272,21 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         : buildExam(this.length === 'objective' ? this.objectivePool : this.pool, this.length, seed, this.seen),
       objective: this.length === 'objective' ? this.focusObjective ?? undefined : undefined,
       answers: {}, flagged: [], guessed: [], guessedParts: {}, checked: [],
-      index: 0, deadline: this.mode === 'exam' ? Date.now() + this.specs[this.length].minutes * 60_000 : null,
+      index: 0, deadline: this.mode === 'exam' ? Date.now() + this.minutesFor(this.length) * 60_000 : null,
     });
   }
 
   resume() {
+    this.confirmStart = false;
     if (this.saved) this.begin(this.saved);
   }
 
+  /** An unfinished exam whose time ran out while you were away: resuming grades it. */
+  get savedExpired(): boolean { return !!this.saved?.deadline && this.saved.deadline <= Date.now(); }
+
   discardSaved() {
     this.saved = null;
+    this.confirmStart = false;
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage unavailable */ }
   }
 
@@ -260,23 +294,27 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.length = a.length;
     this.mode = a.mode;
     this.seed = a.seed;
-    this.items = a.items?.every(it => this.byId.has(it.id)) ? a.items : buildExam(this.pool, a.length, a.seed);
+    // A question removed from the bank since is dropped; the rest of the attempt and its answers stay.
+    const kept = a.items?.filter(it => this.byId.has(it.id));
+    this.items = kept?.length ? kept : buildExam(this.pool, a.length, a.seed);
+    if (!this.items.length) { this.discardSaved(); this.showIntro(); return; }
     this.answers = a.answers;
     this.flagged = new Set(a.flagged);
     this.drillObjective = a.objective;
     this.guessed = new Set(a.guessed ?? []);
     this.guessedParts = { ...(a.guessedParts ?? {}) };
     this.checked = new Set(a.checked);
-    this.index = Math.min(a.index, this.items.length - 1);
+    this.index = Math.max(0, Math.min(a.index, this.items.length - 1));
     this.deadline = a.deadline;
     this.grade = null;
     this.confirmSubmit = false;
     this.reviewGone = false;
     this.state = 'running';
-    this.tick();
-    clearInterval(this.timer);
-    if (this.deadline) this.timer = setInterval(() => this.tick(), 1000);
     this.save();
+    clearInterval(this.timer);
+    this.tick();
+    // An attempt whose time already ran out was graded by tick().
+    if (this.state === 'running' && this.deadline) this.timer = setInterval(() => this.tick(), 1000);
   }
 
   private tick() {
@@ -299,8 +337,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const a = JSON.parse(raw) as SavedAttempt;
-      if (!(a.length in this.specs) || typeof a.seed !== 'number') return null;
-      if (a.deadline && a.deadline < Date.now()) return null; // time ran out while away
+      if (!Object.hasOwn(this.specs, a.length) || typeof a.seed !== 'number') return null;
       return a;
     } catch {
       return null;
@@ -362,6 +399,10 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   get answeredCount(): number {
     return this.items.filter(it => isAnswered(this.question(it), this.answers[it.id])).length;
+  }
+
+  navLabel(it: ExamItem): string {
+    return { answered: 'answered', partial: 'started', empty: 'not answered' }[this.navState(it)];
   }
 
   navState(it: ExamItem): 'answered' | 'partial' | 'empty' {
@@ -476,7 +517,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   submit() {
+    if (this.state !== 'running') return;
     clearInterval(this.timer);
+    this.deadline = null;
     this.grade = gradeExam(this.pool, this.items, this.answers);
     this.recordSeen();
     const g = this.grade;
@@ -558,12 +601,29 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     return gradeQuestion(q, withoutGuesses(q, this.answers[it.id], parts), it).earned / g.max;
   }
 
+  /** The Finish button: asks first, with the question in view and its answer button focused. */
+  askFinish() {
+    this.confirmSubmit = true;
+    setTimeout(() => {
+      const box = this.document.querySelector<HTMLElement>('.confirm');
+      box?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      box?.querySelector<HTMLElement>('.grade-btn')?.focus({ preventScroll: true });
+    });
+  }
+
+  closeFinish(e: Event) {
+    e.preventDefault();
+    this.confirmSubmit = false;
+  }
+
   backToIntro() {
     this.showIntro();
     this.router.navigate([], { relativeTo: this.route, queryParams: {} });
   }
 
   private showIntro() {
+    clearInterval(this.timer);
+    this.confirmStart = false;
     this.state = 'intro';
     this.grade = null;
     this.items = [];
@@ -571,6 +631,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.saved = this.loadSaved();
     // An attempt opened from the Progress page may have been a drill that is not on offer here.
     if (!this.shownLengths.includes(this.length)) this.length = 'full';
+    if (this.length === 'weak' && !this.weakReady) this.length = 'quick';
   }
 
   domainPercent(d: ExamDomain): number | null {

@@ -12,7 +12,7 @@ export const WEB_REQUEST: LessonBody = {
     'Match each step to the attacks and defenses from the earlier lessons',
   ],
   blocks: [
-    recap('This lesson uses everything so far: **IP and MAC addresses** and the **default gateway** (lesson 2), **ports** and the **TCP handshake**, **ARP**, **DNS** and **NAT** (lesson 7), and **stateful firewalls** (lesson 8). If a step loses you, the lesson it comes from is named next to it.'),
+    recap('This lesson uses everything so far: **IP and MAC addresses** and the **default gateway** (lesson 2), the **TCP handshake** (lesson 3), **ports** (lesson 4), **ARP**, **DNS** and **NAT** (lesson 7), and **stateful firewalls** (lesson 8). If a step loses you, the lesson it comes from is named next to it.'),
     words(
       ['TLS handshake', 'The short exchange at the start of an HTTPS connection where the two sides check identity and agree on a secret key'],
       ['Certificate', 'A digital ID card a website presents to prove it really is the site it claims to be'],
@@ -89,7 +89,7 @@ export const WEB_REQUEST: LessonBody = {
       ],
     },
 
-    pbq('Try it: the whole journey in order', WEB_ORDER, { intro: 'Without scrolling back up, put the whole journey in order, starting from joining the Wi-Fi.' }),
+    pbq('Try it: the whole journey in order', WEB_ORDER, { intro: 'Put it in order without scrolling back up.' }),
 
     hSecure('Where could an attacker interfere, and what stops them?', { objective: '2.4', keep: 'Every step has an attack and a defense from an earlier lesson. Use this table as a revision sheet.' }),
     p('Every step above is a chance for an attacker. This table lines them up with the defenses from earlier lessons. Each attack is described in plain words, with the lesson that covers it:'),

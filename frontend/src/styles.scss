@@ -85,6 +85,18 @@ html {
 
   // ── Angular Material dark overrides ──────────────────────────
 
+  // Disabled buttons: Material's disabled colours are dark ink, which vanishes on the dark cards.
+  .mat-mdc-button-base {
+    --mdc-filled-button-disabled-container-color: rgba(241,245,249,.1);
+    --mdc-filled-button-disabled-label-text-color: rgba(241,245,249,.5);
+    --mdc-protected-button-disabled-container-color: rgba(241,245,249,.1);
+    --mdc-protected-button-disabled-label-text-color: rgba(241,245,249,.5);
+    --mdc-text-button-disabled-label-text-color: rgba(241,245,249,.5);
+    --mdc-outlined-button-disabled-label-text-color: rgba(241,245,249,.5);
+    --mdc-outlined-button-disabled-outline-color: rgba(241,245,249,.15);
+    --mdc-icon-button-disabled-icon-color: rgba(241,245,249,.4);
+  }
+
   // Drawer / sidenav
   .mat-drawer-container { background: var(--c-bg) !important; color: var(--c-text) !important; }
   .mat-drawer            { background: var(--c-surface) !important; }

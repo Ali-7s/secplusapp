@@ -99,7 +99,7 @@ export const ENDPOINTS: LessonBody = {
     mdmConsole(),
     analogy('A company car can be repainted, tracked or sold by the company. An employee\'s own car parked in the company garage only gets a parking permit, which the company can take back without touching the car. Full wipe versus selective wipe works the same way.'),
     exam('Ownership decides the wipe: company-owned devices get a **full wipe**; personal (BYOD) devices get a **selective wipe** of the work container only. "Keep work data separate on personal phones" is **containerization**; "lock the tablet if it leaves the building" is **geofencing**.'),
-    examPbqs('endpoints', 'These come from the practice exam: write MDM policies for three device groups, and pick the control that best prevents each attack. They load when you press Start.'),
+    examPbqs('endpoints'),
   ],
   check: [
     mcq('A database server only needs to be reached by the web application running on the same machine. How should the database listen?',

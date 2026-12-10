@@ -16,16 +16,24 @@ export interface ShiftSave {
 
 /** This device's screen: the terminal's scrollback and history, the SIEM search, the open tabs. */
 export interface ShiftScreen {
-  term?: { lines: TermLine[]; history: string[]; cwd: string };
-  siem?: { query: string; range: string };
+  term?: { lines: TermLine[]; history: string[]; cwd: string; editor?: EditorDraft | null };
+  siem?: SiemState;
   left?: 'alerts' | 'tasks';
   right?: 'terminal' | 'siem';
+  /** On a phone, which of the two columns is showing. */
+  focus?: 'left' | 'right';
   open?: string | null;
   brief?: boolean;
   speed?: number;
 }
 
 export interface TermLine { k: 'in' | 'out' | 'err' | 'note'; t: string }
+
+/** A file open in the terminal's editor, kept so a refresh does not lose what was typed. */
+/** The SIEM pane's last search, kept across a refresh. */
+export interface SiemState { query: string; range: string; live?: boolean }
+
+export interface EditorDraft { path: string; text: string; isNew: boolean; saved: boolean; warned?: boolean }
 
 const SLUG = 'soc-lab';
 

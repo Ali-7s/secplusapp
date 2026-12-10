@@ -1,7 +1,7 @@
-import { Component, OnInit, inject, ChangeDetectorRef, DoCheck } from '@angular/core';
+import { Component, OnInit, inject, DoCheck } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,7 +13,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ContentService } from '../../services/content.service';
-import { Term, TermDetail, variantsSearchText } from '../../models/glossary.model';
+import { Term, variantsSearchText } from '../../models/glossary.model';
 import { StudyCard, termToCard } from '../../utils/study-card';
 import { LessonMeta } from '../networking/networking.model';
 import { lessonHint, lessonsForCard } from '../networking/lessons/lesson-index';
@@ -24,7 +24,8 @@ import { rankBySearch, searchRank } from '../../utils/search-rank';
 import { ProgressService, cardKey } from '../../services/progress.service';
 import { isDue, smartOrder } from '../../utils/progress';
 import {
-  DeckSession, QuickAnswer, loadDeckSession, loadQuickAnswers, restoreDeck, saveDeckSession, saveQuickAnswers, sessionSignature,
+  DeckSession, QuickAnswer, loadDeckSession, loadQuickAnswers, loadQuickGuesses, restoreDeck, saveDeckSession, saveQuickAnswers,
+  saveQuickGuesses, sessionSignature,
 } from '../../utils/study-session';
 
 @Component({
@@ -38,12 +39,11 @@ import {
 })
 export class TermsComponent implements OnInit, DoCheck {
   private contentService = inject(ContentService);
-  private cdr = inject(ChangeDetectorRef);
   private route = inject(ActivatedRoute);
-
-  private pendingTerm = '';
+  private router = inject(Router);
 
   allTerms: Term[] = [];
+  private byName = new Map<string, Term>();
   filteredTerms: Term[] = [];
   loading = false;
   error = '';
@@ -53,12 +53,9 @@ export class TermsComponent implements OnInit, DoCheck {
 
   flashcardMode = false;
   expandedTerm: string | null = null;
-  cardDetails = new Map<string, TermDetail>();
-  loadingDetails = new Set<string>();
-  detailErrors = new Set<string>();
   quizSelected = new Map<string, string>();
   /** Quick Checks marked "I'm guessing" before answering: a right guess counts as not known yet. */
-  quizGuessing = new Set<string>();
+  quizGuessing = loadQuickGuesses('term');
   /** Quick Checks answered on an earlier visit stay answered (with a Try again button). */
   private readonly savedQuick = loadQuickAnswers('term');
 
@@ -72,6 +69,8 @@ export class TermsComponent implements OnInit, DoCheck {
   fcIndex = 0;
   fcFlipped = false;
   fcDone = new Set<number>();
+  /** The last card has been rated: the result shows until the deck is restarted. */
+  fcFinished = false;
 
   // Flip and Review are two ways through the same filtered cards.
   fcMode: FcMode = 'flip';
@@ -83,13 +82,6 @@ export class TermsComponent implements OnInit, DoCheck {
       this.quizSelected.set(name, answer.letter);
       if (answer.guess) this.quizGuessing.add(name);
     }
-    const q = this.route.snapshot.queryParamMap.get('q');
-    if (q) this.pendingTerm = q;
-    // "?mode=review" (from the Today plan) opens the flashcards straight into Review mode.
-    if (this.route.snapshot.queryParamMap.get('mode') === 'review') {
-      this.flashcardMode = true;
-      this.fcMode = 'review';
-    }
     this.load();
   }
 
@@ -98,23 +90,18 @@ export class TermsComponent implements OnInit, DoCheck {
     this.contentService.getAcronyms().subscribe({
       next: list => {
         this.acronyms = new Map(list.map(a => [a.acronym.toLowerCase(), a.acronym]));
-        this.cdr.markForCheck();
       },
       error: () => { /* related acronyms simply stay unlinked */ },
     });
     this.contentService.getTerms().subscribe({
       next: t => {
         this.allTerms = t.sort((a, b) => a.term.localeCompare(b.term));
+        this.byName = new Map(t.map(x => [x.term, x]));
         this.rebuildCategories();
         this.filter();
         this.loading = false;
-        // A link to one card, or to Review mode, decides the view; otherwise carry on where the last visit stopped.
-        if (!this.pendingTerm && this.fcMode !== 'review') this.restoreSession();
+        this.openFromLink();
         this.sessionReady = true;
-        if (this.pendingTerm) {
-          this.navigateToTerm(this.pendingTerm);
-          this.pendingTerm = '';
-        }
       },
       error: e => { this.error = e.message; this.loading = false; }
     });
@@ -136,6 +123,7 @@ export class TermsComponent implements OnInit, DoCheck {
     this.studyCards = this.filteredTerms.map(termToCard);
     this.fcIndex = 0;
     this.fcFlipped = false;
+    this.fcFinished = false;
   }
 
   toggleFlashcardMode() {
@@ -144,32 +132,9 @@ export class TermsComponent implements OnInit, DoCheck {
     this.fcReset();
   }
 
-  toggleExpand(term: Term, event: MouseEvent) {
+  toggleExpand(term: Term, event: Event) {
     event.stopPropagation();
-    const key = term.term;
-    if (this.expandedTerm === key) { this.expandedTerm = null; return; }
-    this.expandedTerm = key;
-    if (!this.cardDetails.has(key) && !this.loadingDetails.has(key)) {
-      this.loadDetail(term);
-    }
-  }
-
-  loadDetail(term: Term) {
-    const key = term.term;
-    this.loadingDetails.add(key);
-    this.detailErrors.delete(key);
-    this.contentService.getTermDetail(term).subscribe({
-      next: d => {
-        this.cardDetails.set(key, d);
-        this.loadingDetails.delete(key);
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.loadingDetails.delete(key);
-        this.detailErrors.add(key);
-        this.cdr.markForCheck();
-      }
-    });
+    this.expandedTerm = this.expandedTerm === term.term ? null : term.term;
   }
 
   selectQuizOption(term: string, letter: string, event: MouseEvent) {
@@ -177,13 +142,14 @@ export class TermsComponent implements OnInit, DoCheck {
     if (this.quizSelected.has(term)) return;
     this.quizSelected.set(term, letter);
     this.saveQuick();
-    const answer = this.cardDetails.get(term)?.quizAnswer;
+    const answer = this.byName.get(term)?.detail?.quizAnswer;
     if (answer) this.progress.recordCard('term', term, letter === answer && !this.quizGuessing.has(term));
   }
 
   toggleQuizGuess(term: string) {
     if (this.quizSelected.has(term)) return;
     this.quizGuessing.has(term) ? this.quizGuessing.delete(term) : this.quizGuessing.add(term);
+    saveQuickGuesses('term', this.quizGuessing);
   }
 
   /** Clears an answered Quick Check so it can be taken again. */
@@ -192,6 +158,7 @@ export class TermsComponent implements OnInit, DoCheck {
     this.quizSelected.delete(term);
     this.quizGuessing.delete(term);
     this.saveQuick();
+    saveQuickGuesses('term', this.quizGuessing);
   }
 
   private saveQuick() {
@@ -225,35 +192,52 @@ export class TermsComponent implements OnInit, DoCheck {
       deck: this.deck.map(t => t.term),
       index: this.fcIndex,
       done: [...this.fcDone].map(i => this.deck[i]).filter(Boolean).map(t => t.term),
+      flipped: this.fcFlipped,
+      finished: this.fcFinished,
     };
   }
 
-  private restoreSession() {
+  /**
+   * Carries on where the last visit stopped, then follows a link to one card (?q=Phishing) or to Review mode
+   * (?mode=review, from Today). The link is then dropped from the address, so a refresh keeps the place.
+   */
+  private openFromLink() {
+    const params = this.route.snapshot.queryParamMap;
+    const q = params.get('q');
+    const review = params.get('mode') === 'review';
     const saved = loadDeckSession('term');
-    if (!saved) return;
+    // Review from Today covers the whole deck, so a session narrowed by a filter is not brought back for it.
+    if (saved && !(review && ((saved.category && saved.category !== 'All') || saved.search))) this.restoreSession(saved);
+    if (review) {
+      this.flashcardMode = true;
+      this.fcMode = 'review';
+    }
+    if (q) this.navigateToTerm(q);
+    if (params.has('q') || params.has('mode')) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { q: null, mode: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+  }
+
+  private restoreSession(saved: DeckSession) {
     if (this.categories.includes(saved.category)) this.selectedCategory = saved.category;
     this.searchText = typeof saved.search === 'string' ? saved.search : '';
     this.fcOrder = saved.order === 'az' ? 'az' : 'smart';
     this.filter();
     this.flashcardMode = !!saved.flashcards;
-    // A session saved in a mode that no longer exists opens as Flip.
-    if (saved.mode !== 'review') this.fcMode = 'flip';
+    this.fcMode = saved.mode === 'review' ? 'review' : 'flip';
     const restored = restoreDeck(saved, this.filteredTerms, t => t.term);
     if (restored) {
       this.deck = restored.deck;
       this.fcIndex = restored.index;
       this.fcDone = restored.done;
+      this.fcFlipped = !!saved.flipped;
+      this.fcFinished = !!saved.finished && restored.index === restored.deck.length - 1;
     }
   }
 
   isQuizCorrect(term: string): boolean {
     const selected = this.quizSelected.get(term);
-    const detail = this.cardDetails.get(term);
-    return !!selected && !!detail && selected === detail.quizAnswer;
-  }
-
-  getDetail(term: string): TermDetail | undefined {
-    return this.cardDetails.get(term);
+    return !!selected && selected === this.byName.get(term)?.detail?.quizAnswer;
   }
 
   getRelatedList(relatedTerms: string): string[] {
@@ -280,17 +264,19 @@ export class TermsComponent implements OnInit, DoCheck {
     return lessonsForCard('term', term).slice(0, 2);
   }
 
-  navigateToTerm(name: string, event?: MouseEvent) {
+  /** Opens one card in browse mode, from a related chip or a link (?q=phishing). */
+  navigateToTerm(name: string, event?: Event) {
     event?.stopPropagation();
     const target = this.allTerms.find(t => t.term.toLowerCase() === name.toLowerCase());
     if (!target) return;
-    this.searchText = '';
-    this.selectedCategory = 'All';
-    this.filter();
-    this.expandedTerm = target.term;
-    if (!this.cardDetails.has(target.term) && !this.loadingDetails.has(target.term)) {
-      this.loadDetail(target);
+    this.flashcardMode = false;
+    // Filters that would hide the card are cleared; otherwise the flashcard deck and its place stay as they are.
+    if (this.searchText || this.selectedCategory !== 'All') {
+      this.searchText = '';
+      this.selectedCategory = 'All';
+      this.filter();
     }
+    this.expandedTerm = target.term;
     setTimeout(() => {
       document.getElementById('term-' + target.term)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 80);
@@ -304,14 +290,15 @@ export class TermsComponent implements OnInit, DoCheck {
     this.fcFlipped = false;
   }
 
-  fcGoTo(idx: number) { this.fcIndex = idx; this.fcFlipped = false; }
   fcFlip() { this.fcFlipped = !this.fcFlipped; }
 
   fcNext(known: boolean) {
+    if (this.fcFinished) return;
     this.rememberCard(known);
     if (known) this.fcDone.add(this.fcIndex);
     this.fcFlipped = false;
     if (this.fcIndex < this.deck.length - 1) this.fcIndex++;
+    else this.fcFinished = true;
   }
 
   fcPrev() {
@@ -322,6 +309,7 @@ export class TermsComponent implements OnInit, DoCheck {
     this.buildDeck();
     this.fcIndex = 0;
     this.fcFlipped = false;
+    this.fcFinished = false;
     this.fcDone.clear();
   }
 

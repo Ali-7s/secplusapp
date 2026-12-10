@@ -139,8 +139,8 @@ export const BACKUPS: LessonBody = {
     ),
 
     h('Practice: pick the protection', { objective: '3.4', keep: 'Match the requirement to the tool: recovery time picks the site type, zero data loss needs synchronous replication, quick rollback is a snapshot, ransomware calls for immutable or offline backups, and power cuts need a UPS then a generator.' }),
-    pbq('Pick the protection', PICK_THE_PROTECTION, { intro: 'Seven requirements from the retailer\'s review. Each option is used once.' }),
-    examPbqs('backups', 'These come from the practice exam: a restore with incrementals against an RTO and RPO, and the steps of failing over to a warm site and back. They load when you press Start.'),
+    pbq('Pick the protection', PICK_THE_PROTECTION, { intro: 'Each option is used once.' }),
+    examPbqs('backups'),
   ],
   check: [
     mcq('Backups are a full on Sunday and incrementals Monday to Saturday. The server fails on Thursday afternoon. Which sets does the restore need?',

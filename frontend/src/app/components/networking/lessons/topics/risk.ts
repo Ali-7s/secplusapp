@@ -136,7 +136,7 @@ export const RISK: LessonBody = {
 
     h('Practice: price two risks', { objective: '5.2', keep: 'Work line by line: SLE, then ARO, then ALE, then the ALE with the control, then subtract the control\'s yearly cost. A positive result means mitigate; a negative one means accept or transfer.' }),
     pbq('Price two risks', PRICE_TWO_RISKS, { intro: 'Work each value out on paper first, or use the calculator above, then pick it.' }),
-    examPbqs('risk', 'These come from the practice exam: a flood barrier, ransomware and laptop insurance, and an SLA with a chain of servers. They load when you press Start.'),
+    examPbqs('risk'),
   ],
   check: [
     mcq('A data center floods badly about once every 25 years. What is the annualized rate of occurrence?',

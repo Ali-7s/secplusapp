@@ -57,6 +57,10 @@ export function makeRegex(source: string, flags: string): RegExp | string {
   }
 }
 
+function validClass(cls: string): boolean {
+  try { new RegExp(cls); return true; } catch { return false; }
+}
+
 /** A glob (*.log, file?.txt, [ab]*) as a RegExp. */
 export function globRegex(glob: string): RegExp {
   let re = '';
@@ -66,8 +70,10 @@ export function globRegex(glob: string): RegExp {
     else if (c === '?') re += '.';
     else if (c === '[') {
       const j = glob.indexOf(']', i + 1);
-      if (j < 0) re += '\\[';
-      else { re += '[' + glob.slice(i + 1, j).replace(/^!/, '^') + ']'; i = j; }
+      const cls = j < 0 ? '' : '[' + glob.slice(i + 1, j).replace(/^!/, '^') + ']';
+      // A class that is not a valid one, such as a reversed range [z-a], is a plain "[" as in bash.
+      if (j < 0 || !validClass(cls)) re += '\\[';
+      else { re += cls; i = j; }
     } else re += escapeRe(c);
   }
   return new RegExp(`^${re}$`);

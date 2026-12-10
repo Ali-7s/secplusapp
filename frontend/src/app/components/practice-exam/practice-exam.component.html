@@ -18,7 +18,7 @@
       </header>
 
       @if (reviewGone) {
-        <p class="gone">That attempt's answers are no longer saved: only the newest 20 attempts keep them.</p>
+        <p class="gone">That attempt's answers are no longer saved: only the newest {{ maxSavedReviews }} attempts keep them.</p>
       }
 
       @if (saved) {
@@ -26,9 +26,9 @@
           <mat-icon aria-hidden="true">history</mat-icon>
           <div class="resume-text">
             <strong>Unfinished {{ specs[saved.length].label.toLowerCase() }}</strong>
-            <span>{{ saved.mode === 'exam' ? 'Exam mode' : 'Study mode' }}, {{ saved.flagged.length }} flagged</span>
+            <span>{{ savedExpired ? 'Time ran out' : (saved.mode === 'exam' ? 'Exam mode' : 'Study mode') + ', ' + saved.flagged.length + ' flagged' }}</span>
           </div>
-          <button mat-flat-button color="primary" (click)="resume()">Resume</button>
+          <button mat-flat-button color="primary" (click)="resume()">{{ savedExpired ? 'Grade it' : 'Resume' }}</button>
           <button mat-button (click)="discardSaved()">Discard</button>
         </div>
       }
@@ -53,11 +53,12 @@
             [disabled]="l === 'weak' && !weakReady">
             <span class="cc-title">{{ spec.label }}</span>
             @if (l === 'weak' && !weakReady) {
-              <span class="cc-sub">Unlocks after a few graded exams.</span>
+              <span class="cc-sub">Unlocks once you have missed a few questions.</span>
             } @else {
-              <span class="cc-sub">{{ totalFor(l) }} questions, {{ l === 'weak' || l === 'objective' ? 'up to ' : '' }}{{ spec.pbqs }} PBQ{{ spec.pbqs === 1 ? '' : 's' }}, {{ spec.minutes }} minutes</span>
+              @let pbqs = pbqsFor(l);
+              <span class="cc-sub">{{ totalFor(l) }} questions{{ pbqs ? ', ' + pbqs + ' PBQ' + (pbqs === 1 ? '' : 's') : '' }}, {{ minutesFor(l) }} minutes</span>
             }
-            @if (l === 'weak' && weakReady) { <span class="cc-sub">Last missed, then {{ weakObjectiveList }}.</span> }
+            @if (l === 'weak' && weakReady) { <span class="cc-sub">{{ weakSummary }}</span> }
             @if (l === 'objective') { <span class="cc-sub">Objective {{ focusObjective }}: {{ objectiveName }}</span> }
             @if (l === 'network') { <span class="cc-sub">Networking groundwork only.</span> }
           </button>
@@ -77,9 +78,19 @@
       </div>
 
 
-      <button mat-flat-button color="primary" class="start-btn" (click)="start()">
-        <mat-icon aria-hidden="true">play_arrow</mat-icon> Start {{ specs[length].label.toLowerCase() }}
-      </button>
+      @if (confirmStart && saved) {
+        <div class="confirm" role="alertdialog" aria-label="Replace the unfinished attempt" (keydown.escape)="$event.preventDefault(); confirmStart = false">
+          <p><strong>Start a new {{ specs[length].label.toLowerCase() }}?</strong> It replaces your unfinished {{ specs[saved.length].label.toLowerCase() }}.</p>
+          <div class="confirm-actions">
+            <button mat-button (click)="confirmStart = false">Cancel</button>
+            <button mat-flat-button color="primary" (click)="start()">Start anyway</button>
+          </div>
+        </div>
+      } @else {
+        <button mat-flat-button color="primary" class="start-btn" [disabled]="!canStart" (click)="start()">
+          <mat-icon aria-hidden="true">play_arrow</mat-icon> Start {{ specs[length].label.toLowerCase() }}
+        </button>
+      }
       <p class="pool-note">
         Seen {{ seenCount }} of {{ pool.length }}; unseen questions come first.
         @if (seenCount) { <button class="link-btn" (click)="resetSeen()">Reset</button> }
@@ -100,19 +111,20 @@
       } @else {
         <span class="timer study"><mat-icon aria-hidden="true">school</mat-icon> Study</span>
       }
-      <button mat-flat-button color="primary" class="submit-btn" (click)="confirmSubmit = true">Finish</button>
+      <button mat-flat-button color="primary" class="submit-btn" (click)="askFinish()">Finish</button>
     </div>
 
     @if (confirmSubmit) {
-      <div class="confirm" role="alertdialog" aria-label="Finish the exam">
+      <div class="confirm" role="alertdialog" aria-label="Finish the exam" (keydown.escape)="closeFinish($event)">
         <p>
           <strong>Finish and grade now?</strong>
-          @if (answeredCount < items.length) { {{ items.length - answeredCount }} questions are not fully answered. }
-          @if (flagged.size) { {{ flagged.size }} are flagged. }
+          @let open = items.length - answeredCount;
+          @if (open > 0) { {{ open }} {{ open === 1 ? 'question is' : 'questions are' }} not fully answered. }
+          @if (flagged.size) { {{ flagged.size }} {{ flagged.size === 1 ? 'is' : 'are' }} flagged. }
         </p>
         <div class="confirm-actions">
           <button mat-button (click)="confirmSubmit = false">Keep going</button>
-          <button mat-flat-button color="primary" (click)="submit()">Grade it</button>
+          <button mat-flat-button color="primary" class="grade-btn" (click)="submit()">Grade it</button>
         </div>
       </div>
     }
@@ -122,7 +134,8 @@
         <div class="nav-grid">
           @for (it of items; track it.id; let i = $index) {
             <button class="nav-btn {{ navState(it) }}" [class.current]="i === index" [class.flag]="flagged.has(it.id)"
-              [attr.aria-label]="'Question ' + (i + 1) + (flagged.has(it.id) ? ', flagged' : '')" (click)="go(i)">{{ i + 1 }}</button>
+              [attr.aria-label]="'Question ' + (i + 1) + ', ' + navLabel(it) + (flagged.has(it.id) ? ', flagged' : '')"
+              [attr.aria-current]="i === index ? 'step' : null" (click)="go(i)">{{ i + 1 }}</button>
           }
         </div>
         <div class="legend">
@@ -238,8 +251,8 @@
           @if (locked(q.id)) {
             @if (luckyGuess(q, graded(q, item))) {
               <p class="lucky"><mat-icon aria-hidden="true">help</mat-icon>
-                @if (guessed.has(q.id)) { Right, but you marked it as a guess, so it counts as not known yet and stays in your weak spots. }
-                @else { A part you marked as a guess was right, so this question counts as not known yet and stays in your weak spots. }
+                @if (guessed.has(q.id)) { Right, but a guess: it stays in your weak spots. }
+                @else { A guessed part was right: it stays in your weak spots. }
               </p>
             }
             <ng-container [ngTemplateOutlet]="feedback" [ngTemplateOutletContext]="{ q: q, item: item, g: graded(q, item) }"></ng-container>
@@ -253,7 +266,7 @@
           @if (index < items.length - 1) {
             <button mat-flat-button color="primary" (click)="go(index + 1)">Next <mat-icon iconPositionEnd>chevron_right</mat-icon></button>
           } @else {
-            <button mat-flat-button color="primary" (click)="confirmSubmit = true">Finish</button>
+            <button mat-flat-button color="primary" (click)="askFinish()">Finish</button>
           }
         </div>
       </article>
@@ -266,26 +279,25 @@
       @if (shown) {
         <p class="when">{{ specs[length].label }}{{ shown.objective ? ' ' + shown.objective : '' }}{{ mode === 'study' ? ', study mode' : '' }}, {{ shown.at | date: 'MMM d, y, h:mm a' }}</p>
       }
-      <div class="score" [class.pass]="grade.passed">
+      <div class="score" [class.pass]="benchmark ? grade.passed : grade.percent >= 75">
         @if (benchmark) {
           <div class="scaled">{{ grade.scaled }}<small>/900</small></div>
-          <div class="verdict">{{ grade.passed ? 'Passing estimate' : 'Below the passing mark' }} (750)</div>
+          <div class="verdict">{{ grade.passed ? 'Passing estimate' : 'Below the passing mark' }} ({{ passingScaled }})</div>
         } @else {
           <div class="scaled">{{ grade.percent | number: '1.0-0' }}<small>%</small></div>
-          <div class="verdict">A drill covers one part of the exam, so this is not an exam score and does not count toward your best or average.</div>
+          <div class="verdict">Drill: not an exam score.</div>
         }
         <div class="stats">
           @if (benchmark) { <span>{{ grade.percent | number: '1.0-0' }}% of points</span> }
           <span>{{ grade.correctCount }} of {{ items.length }} fully correct</span>
         </div>
         @if (blank) {
-          <div class="known">Only {{ answeredCount }} of {{ items.length }} answered, so this attempt does not count as a score. The unanswered questions stay unseen.</div>
+          <div class="known">Only {{ answeredCount }} of {{ items.length }} answered: not counted as a score.</div>
         }
         @if (guessedRight) {
           <div class="known">
             @if (benchmark) { Without your {{ guessedRight }} lucky guess{{ guessedRight === 1 ? '' : 'es' }}: <strong>{{ knownScaled }}</strong>. }
             @else { {{ guessedRight }} right answer{{ guessedRight === 1 ? ' was a guess' : 's were guesses' }}. }
-            {{ guessedRight === 1 ? 'It counts' : 'They count' }} as not known yet, so {{ guessedRight === 1 ? 'it stays' : 'they stay' }} in your weak spots.
           </div>
         }
       </div>
@@ -326,13 +338,13 @@
       </div>
 
       <h2>Review</h2>
-      <div class="filters" role="tablist">
-        <button role="tab" [attr.aria-selected]="reviewFilter === 'wrong'" [class.on]="reviewFilter === 'wrong'" (click)="setFilter('wrong')">Missed ({{ wrongCount }})</button>
-        <button role="tab" [attr.aria-selected]="reviewFilter === 'flagged'" [class.on]="reviewFilter === 'flagged'" (click)="setFilter('flagged')">Flagged ({{ flagged.size }})</button>
+      <div class="filters" role="group" aria-label="Show">
+        <button [attr.aria-pressed]="reviewFilter === 'wrong'" [class.on]="reviewFilter === 'wrong'" (click)="setFilter('wrong')">Missed ({{ wrongCount }})</button>
+        <button [attr.aria-pressed]="reviewFilter === 'flagged'" [class.on]="reviewFilter === 'flagged'" (click)="setFilter('flagged')">Flagged ({{ flagged.size }})</button>
         @if (guessedCount) {
-          <button role="tab" [attr.aria-selected]="reviewFilter === 'guessed'" [class.on]="reviewFilter === 'guessed'" (click)="setFilter('guessed')">Guessed ({{ guessedCount }})</button>
+          <button [attr.aria-pressed]="reviewFilter === 'guessed'" [class.on]="reviewFilter === 'guessed'" (click)="setFilter('guessed')">Guessed ({{ guessedCount }})</button>
         }
-        <button role="tab" [attr.aria-selected]="reviewFilter === 'all'" [class.on]="reviewFilter === 'all'" (click)="setFilter('all')">All ({{ items.length }})</button>
+        <button [attr.aria-pressed]="reviewFilter === 'all'" [class.on]="reviewFilter === 'all'" (click)="setFilter('all')">All ({{ items.length }})</button>
       </div>
 
       @for (r of reviewList; track r.q.id) {
@@ -406,7 +418,7 @@
         }
       </ul>
     }
-    <p class="takeaway"><mat-icon aria-hidden="true">lightbulb</mat-icon> <span>{{ q.takeaway }}</span></p>
+    <p class="card-note"><mat-icon aria-hidden="true">lightbulb</mat-icon> <span>{{ q.takeaway }}</span></p>
     @if (lessonFor(q); as lesson) {
       <a class="lesson-link" [routerLink]="['/lessons', lesson.slug]">
         <mat-icon aria-hidden="true">school</mat-icon>

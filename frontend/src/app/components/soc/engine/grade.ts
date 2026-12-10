@@ -21,7 +21,7 @@ const firstNum = (l: string) => { const m = /(^|\s)(-?\d+(?:\.\d+)?)(?=\s|$)/.ex
 export function compareOutput(user: string, ref: string, task: Pick<Task, 'compare' | 'needle' | 'kv'>): boolean {
   const kv = !!task.kv;
   switch (task.compare) {
-    case 'contains': return !!task.needle && user.includes(task.needle);
+    case 'contains': return !!task.needle && (Array.isArray(task.needle) ? task.needle : [task.needle]).every(n => !!n && user.includes(n));
     case 'number': {
       const a = /-?\d+(?:\.\d+)?/.exec(user);
       const b = /-?\d+(?:\.\d+)?/.exec(ref);
@@ -122,12 +122,20 @@ export interface Ticket {
 
 export const emptyTicket = (): Ticket => ({ actions: [], answers: {}, notes: '' });
 
+/** Letters and digits only, so "CHG 412", "chg-412" and "CHG412" read the same. */
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
 export function answerOk(q: Question, input: string | undefined): boolean {
   const a = (input ?? '').trim().toLowerCase().replace(/[.!]+$/, '').replace(/\s+/g, ' ');
   if (!a) return false;
   return q.answers.some(x => {
     const want = x.toLowerCase();
-    return q.contains ? a.includes(want) : a === want || a.replace(/^the /, '') === want;
+    if (q.contains) return a.includes(want);
+    if (a === want || a.replace(/^the /, '') === want) return true;
+    // Only for names and IDs: an address with its dots taken out would match other addresses.
+    if (/[a-z]/.test(want) && squash(a) === squash(want)) return true;
+    // A number answer may come with its unit: "24 usernames", "60 sec".
+    return /^\d+$/.test(want) && new RegExp(`^${want}\\s*[a-z]+$`).test(a);
   });
 }
 

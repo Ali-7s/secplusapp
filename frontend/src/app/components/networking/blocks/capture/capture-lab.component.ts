@@ -9,6 +9,8 @@ interface ScenarioWork {
   done: string[];
   shown: string[];
   filter: string;
+  /** The filter box's text when it differs from the applied filter, so a half-typed filter survives a refresh. */
+  draft?: string;
   sel: number | null;
 }
 
@@ -67,10 +69,13 @@ export class CaptureLabComponent implements OnInit {
   pick(c: CaptureScenario, save = true) {
     this.scenario = c;
     this.state.scenario = c.id;
+    const typed = this.sw.draft;
     this.draft = this.sw.filter;
     this.field = null;
     this.wrong = {};
     this.apply(false);
+    // Applying the saved filter clears the draft, so put back anything typed but not yet applied.
+    if (typed !== undefined) this.draft = this.sw.draft = typed;
     this.select(this.sw.sel, false);
     if (save) this.save();
   }
@@ -81,11 +86,20 @@ export class CaptureLabComponent implements OnInit {
       this.shown = this.packets.filter(pred);
       this.filterError = '';
       this.sw.filter = this.draft.trim();
+      delete this.sw.draft;
     } catch (e) {
       this.filterError = e instanceof FilterError ? e.message : 'That filter could not be read.';
       return;
     }
     if (save) this.save();
+  }
+
+  /** Keeps what is typed in the filter box, applied or not. */
+  typeDraft(text: string) {
+    this.draft = text;
+    if (text.trim() === this.sw.filter) delete this.sw.draft;
+    else this.sw.draft = text;
+    this.save();
   }
 
   setFilter(f: string) {
@@ -186,7 +200,7 @@ export class CaptureLabComponent implements OnInit {
 
   isDone(q: CaptureQuestion) { return this.sw.done.includes(q.id); }
   isShown(q: CaptureQuestion) { return this.sw.shown.includes(q.id); }
-  solution(q: CaptureQuestion) { return q.kind === 'set' ? answersOf(this.scenario, q)[0] : answersOf(this.scenario, q)[0]; }
+  solution(q: CaptureQuestion) { return answersOf(this.scenario, q)[0]; }
 
   toggleHint(q: CaptureQuestion) {
     const k = this.scenario.id + q.id;

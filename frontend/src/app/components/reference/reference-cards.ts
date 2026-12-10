@@ -10,7 +10,7 @@ import { StudyCard } from '../../utils/study-card';
 import { AnswerCheck, expansionCheck, mentionAt, mentions, mentionsAny, numbersIn } from '../../utils/typed-answer';
 import {
   ACCESS_MODELS, ATTACK_FRAMEWORKS, BACKUP_TYPES, BCDR_METRICS, CLOUD_MODELS, DATA_CLASSIFICATIONS, IR_PHASES, MFA_FACTORS, PORTS,
-  RAID_LEVELS, REPLACEMENTS, RISK_FORMULAS, SITE_TYPES, WIRELESS,
+  RAID_LEVELS, REPLACEMENTS, RISK_FORMULAS, SITE_TYPES, STATUS_LABEL, WIRELESS,
 } from './reference-data';
 
 /** The Reference sections the deck covers, by the key and label the Reference page uses for them. */
@@ -32,8 +32,6 @@ export const REFERENCE_DECK_SECTIONS: ReadonlyArray<{ key: string; label: string
 ];
 
 const label = (key: string) => REFERENCE_DECK_SECTIONS.find(s => s.key === key)!.label;
-
-const RATING: Record<string, string> = { secure: 'Secure', insecure: 'Weak or insecure', deprecated: 'Deprecated', neutral: 'Depends on how it is set up' };
 
 /** Ends a table note with a full stop, so notes read as sentences on the card. */
 const sentence = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
@@ -235,7 +233,7 @@ function portCards(): { toProtocol: StudyCard[]; toPort: StudyCard[] } {
     category: label('ports'),
     expansion: `${p.protocol} (${p.transport})`,
     definition: `${p.service}. ${sentence(p.notes)}`,
-    notes: [{ label: 'Used for', text: `${p.role}. ${p.use}` }, { label: 'Rated', text: RATING[p.status] }],
+    notes: [{ label: 'Used for', text: `${p.role}. ${p.use}` }, { label: 'Rated', text: STATUS_LABEL[p.status] }],
     check: protocolCheck(p.port),
     sibling: `proto:${p.protocol}`,
   }));
@@ -246,7 +244,7 @@ function portCards(): { toProtocol: StudyCard[]; toPort: StudyCard[] } {
     category: label('ports'),
     expansion: `${p.transport} ${p.port}`,
     definition: `${p.service}. ${sentence(p.notes)}`,
-    notes: [{ label: 'Used for', text: `${p.role}. ${p.use}` }, { label: 'Rated', text: RATING[p.status] }],
+    notes: [{ label: 'Used for', text: `${p.role}. ${p.use}` }, { label: 'Rated', text: STATUS_LABEL[p.status] }],
     check: portCheck(p.port, p.transport),
     sibling: `port:${p.port}`,
   }));
@@ -258,7 +256,7 @@ const wirelessCards = () => WIRELESS.map(w => card({
   name: w.name,
   prompt: 'How safe is it, and why?',
   category: label('wireless'),
-  expansion: RATING[w.status],
+  expansion: STATUS_LABEL[w.status],
   definition: sentence(w.notes),
   notes: w.port !== 'N/A' ? [{ label: 'Works with', text: w.port }] : undefined,
 }));

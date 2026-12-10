@@ -18,20 +18,23 @@ export interface CheckedTable {
   written: boolean;
   /** Every rule was right. */
   perfect: boolean;
-  /** A random table's first check. A second try comes after reading its answers, so it unlocks nothing. */
+  /**
+   * The table's first check: a random table's first, or a written scenario's first ever. A later try comes after
+   * reading its answers, so it unlocks nothing.
+   */
   first: boolean;
 }
 
 /**
  * What is unlocked after a table is checked. `failed` is every written scenario whose last check had a mistake,
- * counting the one just checked. A perfect table opens the failed scenarios of every other category and none of its
- * own; a written scenario that fails is locked again.
+ * counting the one just checked. A perfect first check opens the failed scenarios of every other category and none of
+ * its own; a written scenario that fails is locked again.
  */
 export function unlockedAfter(unlocked: Unlocked, table: CheckedTable, failed: Failed[]): Unlocked {
   const next: Unlocked = {};
   for (const f of failed) if (unlocked[f.id]) next[f.id] = true;
   if (table.written && !table.perfect) delete next[table.id];
-  if (table.perfect && (table.written || table.first)) {
+  if (table.perfect && table.first) {
     for (const f of failed) if (f.set !== table.set) next[f.id] = true;
   }
   return next;

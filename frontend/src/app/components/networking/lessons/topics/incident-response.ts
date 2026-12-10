@@ -166,8 +166,8 @@ export const INCIDENT_RESPONSE: LessonBody = {
     tip('Time stamps differ between devices and time zones. Investigators record each device\'s clock offset and work in one time zone (usually UTC) when building the timeline.'),
 
     h('Practice: forensics and the response order', { objective: '4.8', keep: 'Chain of custody tracks who held evidence, a write blocker and a hash keep it unchanged and prove it, legal hold and e-Discovery serve the lawyers, and root cause analysis finds the real reason.' }),
-    pbq('Name the practice', FORENSICS_TERMS, { intro: 'Seven actions from the firm\'s investigation. Each practice is used once.' }),
-    examPbqs('incident-response', 'These come from the practice exam: put evidence sources in order of volatility, and put a real incident\'s response actions in order. They load when you press Start.'),
+    pbq('Name the practice', FORENSICS_TERMS, { intro: 'Each practice is used once.' }),
+    examPbqs('incident-response'),
   ],
   check: [
     mcq('Which incident response phase comes directly after containment?',

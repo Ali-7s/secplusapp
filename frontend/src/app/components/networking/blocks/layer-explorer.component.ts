@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { LessonWork } from '../lesson-work.service';
 
 interface Layer {
   n: number;
@@ -91,7 +92,9 @@ interface Layer {
     }
   `],
 })
-export class LayerExplorerComponent {
+export class LayerExplorerComponent implements OnInit {
+  private work = inject(LessonWork, { optional: true });
+  /** The layer that is open; null when all are closed. */
   open: number | null = 3;
 
   readonly layers: Layer[] = [
@@ -146,7 +149,13 @@ export class LayerExplorerComponent {
     },
   ];
 
+  ngOnInit() {
+    const saved = this.work?.get<{ open: number | null }>('layers');
+    if (saved && (saved.open === null || this.layers.some(l => l.n === saved.open))) this.open = saved.open;
+  }
+
   toggle(n: number) {
     this.open = this.open === n ? null : n;
+    this.work?.set('layers', { open: this.open });
   }
 }

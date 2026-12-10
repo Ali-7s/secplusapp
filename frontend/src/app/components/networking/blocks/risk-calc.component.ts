@@ -34,8 +34,8 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
         <div class="grid">
           <fieldset>
             <legend>The risk today</legend>
-            <label><span>Asset value (AV), $</span><input type="number" min="0" step="1000" [value]="a.av" (input)="setA('av', num($event))" /></label>
-            <label><span>Exposure factor (EF): share lost in one event, %</span><input type="number" min="0" max="100" [value]="a.ef" (input)="setA('ef', num($event))" /></label>
+            <label><span>Asset value (AV), $</span><input type="number" min="0" step="1000" [value]="a.av" (input)="typeA('av', $event)" /></label>
+            <label><span>Exposure factor (EF): share lost in one event, %</span><input type="number" min="0" max="100" [value]="a.ef" (input)="typeA('ef', $event, 100)" /></label>
             <div class="rate">
               <span>How often it happens</span>
               <div class="rate-row">
@@ -43,14 +43,14 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
                   <option value="every" [selected]="a.rate.mode === 'every'">Once every … years</option>
                   <option value="per" [selected]="a.rate.mode === 'per'">Times per year</option>
                 </select>
-                <input type="number" min="0" step="any" [value]="a.rate.n" (input)="setRate('rate', 'n', num($event))" />
+                <input type="number" min="0" step="any" [value]="a.rate.n" (input)="typeRate('rate', $event)" />
               </div>
             </div>
           </fieldset>
           <fieldset>
             <legend>With the control</legend>
-            <label><span>Yearly cost of the control, $</span><input type="number" min="0" step="1000" [value]="a.cost" (input)="setA('cost', num($event))" /></label>
-            <label><span>Exposure factor with it, %</span><input type="number" min="0" max="100" [value]="a.ef2" (input)="setA('ef2', num($event))" /></label>
+            <label><span>Yearly cost of the control, $</span><input type="number" min="0" step="1000" [value]="a.cost" (input)="typeA('cost', $event)" /></label>
+            <label><span>Exposure factor with it, %</span><input type="number" min="0" max="100" [value]="a.ef2" (input)="typeA('ef2', $event, 100)" /></label>
             <div class="rate">
               <span>How often it happens with it</span>
               <div class="rate-row">
@@ -58,7 +58,7 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
                   <option value="every" [selected]="a.rate2.mode === 'every'">Once every … years</option>
                   <option value="per" [selected]="a.rate2.mode === 'per'">Times per year</option>
                 </select>
-                <input type="number" min="0" step="any" [value]="a.rate2.n" (input)="setRate('rate2', 'n', num($event))" />
+                <input type="number" min="0" step="any" [value]="a.rate2.n" (input)="typeRate('rate2', $event)" />
               </div>
             </div>
           </fieldset>
@@ -88,22 +88,22 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 
         <h3 class="sub">From MTBF and MTTR</h3>
         <div class="row">
-          <label><span>MTBF, hours</span><input type="number" min="0" [value]="u.mtbf" (input)="setU('mtbf', num($event))" /></label>
-          <label><span>MTTR, hours</span><input type="number" min="0" [value]="u.mttr" (input)="setU('mttr', num($event))" /></label>
+          <label><span>MTBF, hours</span><input type="number" min="0" [value]="u.mtbf" (input)="typeU('mtbf', $event)" /></label>
+          <label><span>MTTR, hours</span><input type="number" min="0" [value]="u.mttr" (input)="typeU('mttr', $event)" /></label>
         </div>
         <p class="line">Availability = MTBF ÷ (MTBF + MTTR) = {{ fmt(u.mtbf) }} ÷ {{ fmt(u.mtbf + u.mttr) }} = <strong>{{ pct(fromMtbf) }}</strong></p>
 
         <h3 class="sub">What an SLA allows</h3>
         <div class="row">
-          <label><span>Promised availability, %</span><input type="number" min="0" max="100" step="0.01" [value]="u.sla" (input)="setU('sla', num($event))" /></label>
+          <label><span>Promised availability, %</span><input type="number" min="0" max="100" step="0.01" [value]="u.sla" (input)="typeU('sla', $event, 100)" /></label>
         </div>
         <p class="line">Downtime allowed: <strong>{{ dur(downMonth) }}</strong> in a 30-day month (43,200 minutes × {{ fmt(100 - u.sla) }}%),
           or <strong>{{ dur(downYear) }}</strong> in a year.</p>
 
         <h3 class="sub">Chains and redundant pairs</h3>
         <div class="row">
-          <label><span>Component A, %</span><input type="number" min="0" max="100" step="0.01" [value]="u.a" (input)="setU('a', num($event))" /></label>
-          <label><span>Component B, %</span><input type="number" min="0" max="100" step="0.01" [value]="u.b" (input)="setU('b', num($event))" /></label>
+          <label><span>Component A, %</span><input type="number" min="0" max="100" step="0.01" [value]="u.a" (input)="typeU('a', $event, 100)" /></label>
+          <label><span>Component B, %</span><input type="number" min="0" max="100" step="0.01" [value]="u.b" (input)="typeU('b', $event, 100)" /></label>
         </div>
         <ul class="pairs">
           <li><mat-icon aria-hidden="true">link</mat-icon>
@@ -170,7 +170,33 @@ export class RiskCalcComponent implements OnInit {
   resetUp() { this.u = { ...UP_DEFAULTS }; this.work?.clear('risk:up'); }
 
   // ── Formatting ───────────────────────────────────────────────────
-  num(e: Event): number { const v = parseFloat((e.target as HTMLInputElement).value); return Number.isFinite(v) ? v : 0; }
+  /**
+   * The number typed, kept between 0 and max. Null while the box is empty or half-typed: the last number stays in use and
+   * the box is left alone, so clearing it to type a new number does not put a 0 back.
+   */
+  num(e: Event, max = Infinity): number | null {
+    const input = e.target as HTMLInputElement;
+    const v = parseFloat(input.value);
+    if (!Number.isFinite(v)) return null;
+    const kept = Math.min(Math.max(v, 0), max);
+    if (kept !== v) input.value = String(kept);
+    return kept;
+  }
+
+  typeA(key: 'av' | 'ef' | 'cost' | 'ef2', e: Event, max?: number) {
+    const v = this.num(e, max);
+    if (v !== null) this.setA(key, v);
+  }
+
+  typeRate(which: 'rate' | 'rate2', e: Event) {
+    const v = this.num(e);
+    if (v !== null) this.setRate(which, 'n', v);
+  }
+
+  typeU(key: keyof UpState, e: Event, max?: number) {
+    const v = this.num(e, max);
+    if (v !== null) this.setU(key, v);
+  }
   m(v: number) { return money.format(Math.round(v)); }
   abs(v: number) { return Math.abs(v); }
   fmt(v: number) { return Number.isFinite(v) ? +v.toFixed(4) + '' : '–'; }

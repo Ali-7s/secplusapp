@@ -1,12 +1,15 @@
-import { LessonBody } from '../networking.model';
+import { LessonBody, SequenceField } from '../networking.model';
 import { analogy, exam, h, hSecure, mcq, p, pbq, recap, table, tip, words } from './dsl';
 import { LAYERS_MATCH, LAYERS_WRAP } from './practice';
+
+const f = (name: string, value: string, changed = false): SequenceField => ({ name, value, changed });
 
 export const LAYERS: LessonBody = {
   goals: [
     'Explain why networking is split into layers',
     'Name the seven OSI layers in order, with the name of the data at each',
     'Say which layer a switch, a router, a firewall and a WAF work at',
+    'Step through the TCP three-way handshake and say how UDP differs',
     'Describe encapsulation: how each layer adds its own label as data goes out',
   ],
   blocks: [
@@ -55,6 +58,39 @@ export const LAYERS: LessonBody = {
       { caption: 'The TCP/IP model is the OSI model with the top three and bottom two layers merged.' },
     ),
 
+    h('Layer 4: TCP and UDP', { objective: '3.2', keep: 'TCP opens a connection with the three-way handshake (SYN, SYN-ACK, ACK), numbers the data and resends anything lost. UDP just sends: no handshake, no resending, so it is faster. DNS lookups, DHCP and calls use UDP.' }),
+    p('Layer 4 has two ways to deliver data. **TCP** sets up a connection first and makes sure everything arrives, in order. **UDP** just sends, which is faster. Step through both:'),
+    {
+      type: 'sequence',
+      title: 'TCP, then UDP',
+      steps: [
+        {
+          from: 'Laptop', to: 'Web server', label: 'SYN',
+          note: 'Step 1 of the TCP **three-way handshake**. The laptop asks to open a connection to port 443, from a random high port of its own. **SYN** means "synchronize".',
+          snapshots: [{ label: 'TCP header', fields: [f('Source port', '50123'), f('Destination port', '443'), f('Flags', 'SYN')] }],
+        },
+        {
+          from: 'Web server', to: 'Laptop', label: 'SYN-ACK',
+          note: 'Step 2. The server acknowledges (**ACK**) and opens its own side (**SYN**). If nothing listened on port 443, it would answer **RST** (reset) instead. The server now holds a **half-open** connection while it waits for step 3. A **SYN flood** sends thousands of SYNs and never sends step 3, until the server has no room left for real visitors.',
+          snapshots: [{ label: 'TCP header', fields: [f('Source port', '443', true), f('Destination port', '50123', true), f('Flags', 'SYN, ACK', true)] }],
+        },
+        {
+          from: 'Laptop', to: 'Web server', label: 'ACK',
+          note: 'Step 3. The laptop acknowledges, and the connection is open. Only now does any data flow.',
+          snapshots: [{ label: 'TCP header', fields: [f('Source port', '50123', true), f('Destination port', '443', true), f('Flags', 'ACK', true)] }],
+        },
+        {
+          from: 'Laptop', to: 'Web server', label: 'Data, each piece acknowledged',
+          note: 'Every piece of data is numbered and acknowledged. A missing piece is sent again, so a page or a file arrives complete and in order. All that checking costs time.',
+        },
+        {
+          from: 'Laptop', to: 'DNS server', label: 'UDP: just the question',
+          note: 'Now UDP. A name lookup goes straight to UDP port 53: no handshake, no acknowledgements, no resending. If no answer comes, the program simply asks again. Quick lookups, voice and video calls, and clock sync use UDP because speed matters more than a perfect copy.',
+          snapshots: [{ label: 'UDP header', fields: [f('Source port', '53011'), f('Destination port', '53'), f('Flags', 'None: UDP has no flags')] }],
+        },
+      ],
+    },
+
     h('Encapsulation: envelopes inside envelopes', { objective: '3.2', keep: 'Each layer adds its own header on the way down. The data is called a segment at Layer 4, a packet at Layer 3, a frame at Layer 2 and bits at Layer 1.' }),
     p('Lesson 1 said every packet has a **header**: a label at the front. In fact, data gets **several** headers, one from each layer, as it travels down from your program to the cable. Each layer takes what the layer above handed it, adds its own header to the front, and passes it down. This wrapping is called **encapsulation**.'),
     p('At the receiving end, each layer reads and removes its own header and passes the rest up, until your data reaches the program. The unwrapping is called **de-encapsulation**.'),
@@ -72,7 +108,7 @@ export const LAYERS: LessonBody = {
     analogy('Your letter (the data) goes in an envelope addressed to the right person (the segment, with the port). That goes in a bigger envelope addressed to the right building (the packet, with the IP address). That goes in a courier bag labeled for the next sorting office (the frame, with the MAC address). Each sorting office opens only the courier bag, reads where it goes next, and puts it in a new bag for the next leg.'),
     exam('Learn the names of the data at each layer, from the top: **Data, Segment, Packet, Frame, Bits** (Layers 7 to 5, then 4, 3, 2 and 1). Common questions: "at which layer does this device work?" and "what is the data called at Layer 3?" (a packet).'),
 
-    pbq('Try it: wrap the data', LAYERS_WRAP, { intro: 'Put the steps in the order they happen as your request leaves the laptop. Drag them, or use the arrows.' }),
+    pbq('Try it: wrap the data', LAYERS_WRAP, { intro: 'Put the steps in order as your request leaves the laptop.' }),
 
     h('Which device works at which layer?', { objective: '3.2', keep: 'A device works at the layer whose information it reads: a switch at Layer 2 (MAC), a router at Layer 3 (IP).' }),
     p('A device "works at" a layer when that layer\'s information is what it reads to make decisions. Here are the devices you will meet in this course:'),

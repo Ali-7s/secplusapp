@@ -57,6 +57,16 @@ describe('firewall rule memory', () => {
     expect(m['ssh'].due - before.due).toBe(10 * MIN);
   });
 
+  it('only counts a right answer on a rule still waiting out a learning step', () => {
+    const m = rate({}, 'ssh', true, NOW);
+    const early = rateTable(m, ['ssh'], [true], NOW + 3 * MIN)['ssh'];
+    expect([early.state, early.step, early.due]).toEqual([m['ssh'].state, m['ssh'].step, m['ssh'].due]);
+    expect(early.right).toBe(m['ssh'].right + 1);
+    // Due within the minutes a table takes to fill in counts as due, and a miss always counts.
+    expect(rateTable(m, ['ssh'], [true], m['ssh'].due - MIN)['ssh'].state).toBe('review');
+    expect(rateTable(m, ['ssh'], [false], NOW + 3 * MIN)['ssh'].due).toBe(NOW + 4 * MIN);
+  });
+
   it('keeps one memory for the allow and the block version of a rule', () => {
     const m = rateTable({}, ['telnet-block'], [false], NOW);
     expect(Object.keys(m)).toEqual(['telnet']);
