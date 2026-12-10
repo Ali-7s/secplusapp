@@ -490,13 +490,19 @@ export function portsRight(q: FirewallQuestion, cells: Record<string, string>[] 
   });
 }
 
-/** How each trainer port went in a checked table: right only if every rule using it had both Protocol and Port right. */
-export function portOutcomes(q: FirewallQuestion, cells: Record<string, string>[] | undefined): { port: string; right: boolean }[] {
+/**
+ * How each trainer port went in a checked table: right only if every rule using it had both Protocol and Port right.
+ * `lucky` marks rules answered as a guess (practice exams): a right guess says nothing about the port, so it is left
+ * out, while a wrong one still counts.
+ */
+export function portOutcomes(
+  q: FirewallQuestion, cells: Record<string, string>[] | undefined, lucky: (row: number) => boolean = () => false,
+): { port: string; right: boolean }[] {
   const right = portsRight(q, cells);
   const seen = new Map<string, boolean>();
   q.rows.forEach((row, r) => {
     const port = trainerEntry(row.answer['Port']);
-    if (port) seen.set(port, (seen.get(port) ?? true) && right[r]);
+    if (port && !(right[r] && lucky(r))) seen.set(port, (seen.get(port) ?? true) && right[r]);
   });
   return [...seen].map(([port, ok]) => ({ port, right: ok }));
 }

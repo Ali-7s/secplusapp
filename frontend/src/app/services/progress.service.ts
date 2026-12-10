@@ -41,11 +41,11 @@ export class ProgressService {
 
   /** A graded practice exam, plus the result of every question in it. */
   /** Records a graded attempt and returns its time, which identifies it for a later review. */
-  recordExam(exam: Omit<ExamRecord, 'at'>, results: { id: string; correct: boolean }[]): number {
+  recordExam(exam: Omit<ExamRecord, 'at'>, results: { id: string; correct: boolean; credit?: number }[]): number {
     const now = Date.now();
     this.update(d => {
       d.exams = capReviews([...d.exams, { ...exam, at: now }]);
-      for (const r of results) d.questions[r.id] = recordQuestion(d.questions[r.id], r.correct, now);
+      for (const r of results) d.questions[r.id] = recordQuestion(d.questions[r.id], r.correct, now, r.credit);
       this.studied(d, now, results.length);
     });
     return now;

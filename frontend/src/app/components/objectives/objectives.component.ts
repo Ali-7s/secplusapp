@@ -12,6 +12,7 @@ import {
   normalize, objectiveCoverage,
 } from '../../utils/coverage';
 import { isMature } from '../../utils/srs';
+import { recentRate } from '../../utils/progress';
 import type { ObjectiveLesson } from '../networking/lessons/lessons';
 
 /** CompTIA's weighting of each domain on the exam. */
@@ -162,18 +163,13 @@ export class ObjectivesComponent implements OnInit {
   /** Your record on one objective: questions answered and how often right, and its cards studied. */
   stats(v: ObjectiveView) {
     const answered = this.progress.questions();
-    let seen = 0, right = 0, distinct = 0;
-    for (const id of this.questionIds()[v.id] ?? []) {
-      const r = answered[id];
-      if (!r) continue;
-      distinct++;
-      seen += r.seen;
-      right += r.right;
-    }
+    const records = (this.questionIds()[v.id] ?? []).map(id => answered[id]).filter(r => !!r);
+    const rate = recentRate(records, Date.now());
     const states = v.cards.map(c => this.cardState(c));
     return {
-      distinct,
-      rate: seen ? Math.round((right / seen) * 100) : null,
+      distinct: records.length,
+      // The same score as the Today page's weak spots: partial credit counts, and recent results count most.
+      rate: rate === null ? null : Math.round(rate * 100),
       studied: states.filter(s => s !== 'new').length,
       mature: states.filter(s => s === 'mature').length,
       cards: v.cards.length,

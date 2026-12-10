@@ -11,6 +11,8 @@ import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
 import { ExamRecord, isBenchmark, isBlankAttempt, objectiveScores, weakQuestionRanks } from '../../utils/progress';
 import { openReview, packReview } from '../../utils/exam-review';
+import { portOutcomes } from '../ports/firewall-scenarios';
+import { reviewCardOf } from '../ports/port-links';
 import { ConceptIndex, MixupCount, conceptIndex, conceptParts, countMixups, questionMixup } from '../../utils/mixups';
 import { forkJoin } from 'rxjs';
 import { lessonBySlug } from '../networking/lessons/lesson-index';
@@ -490,8 +492,18 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       // A right answer marked as a guess is remembered as not known, so it stays in the weak spots. A question left
       // unanswered says nothing about what you know, so it is not remembered at all and comes back as unseen.
       this.items.flatMap((it, i) => (this.answered(this.question(it))
-        ? [{ id: it.id, correct: g.results[i].correct && !this.isGuessed(it.id) }] : [])),
+        ? [{ id: it.id, correct: g.results[i].correct && !this.isGuessed(it.id), credit: this.credit(it, g.results[i]) }] : [])),
     );
+    // The ports typed in firewall tables count on the Ports trainer's cards, as a written scenario's do there.
+    this.progress.recordCards('ref', this.items.flatMap(it => {
+      const q = this.question(it);
+      if (q.kind !== 'firewall' || !this.answered(q)) return [];
+      const lucky = (row: number) => this.guessed.has(q.id) || this.partGuessed(q.id, row);
+      return portOutcomes(q, this.answers[q.id]?.cells, lucky).flatMap(o => {
+        const name = reviewCardOf(o.port);
+        return name ? [{ name, known: o.right }] : [];
+      });
+    }));
     // The flashcards behind each mix-up come first in Review.
     if (this.concepts) {
       const index = this.concepts;
@@ -535,6 +547,15 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   setFilter(f: ReviewFilter) {
     this.reviewFilter = f;
     if (this.shown) this.router.navigate([], { relativeTo: this.route, queryParams: { review: this.shown.at, show: f }, replaceUrl: true });
+  }
+
+  /** The share of a question's points you knew: guessed answers and right guessed parts earn nothing. */
+  private credit(it: ExamItem, g: GradedQuestion): number {
+    if (this.guessed.has(it.id) || !g.max) return 0;
+    const parts = this.partsGuessed(it.id);
+    if (!parts.length) return g.earned / g.max;
+    const q = this.question(it);
+    return gradeQuestion(q, withoutGuesses(q, this.answers[it.id], parts), it).earned / g.max;
   }
 
   backToIntro() {

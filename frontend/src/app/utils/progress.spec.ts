@@ -1,5 +1,5 @@
 import {
-  CardRecord, DEFAULT_NEW_PER_DAY, capDues, emptyProgress, isBenchmark, objectiveScores, parseProgress, recordQuestion,
+  CardRecord, DEFAULT_NEW_PER_DAY, capDues, emptyProgress, isBenchmark, objectiveScores, parseProgress, questionScore, recentRate, recordQuestion,
   smartOrder, weakQuestionIds, weakQuestionRanks,
 } from './progress';
 
@@ -89,13 +89,38 @@ describe('weak spots', () => {
     };
     const scores = objectiveScores(q, id => meta[id]);
     expect(scores.map(s => s.objective)).toEqual(['2.4', '4.5']);
-    expect(scores[0].rate).toBe(0.25);
+    // a never right (0); b right last time after a miss ((1/2 + 1) / 2 = 0.75).
+    expect(scores[0].rate).toBe(0.375);
   });
 
   it('builds a weak-spots set from missed questions first, then the weakest objectives', () => {
     const q = { a: recordQuestion(undefined, false, NOW), c: recordQuestion(undefined, true, NOW) };
     const pool = [{ id: 'a', objective: '2.4' }, { id: 'b', objective: '2.4' }, { id: 'c', objective: '4.5' }, { id: 'd', objective: '1.4' }];
     expect(weakQuestionIds(q, pool, ['2.4'])).toEqual(['a', 'b']);
+  });
+
+  it('gives a partly right PBQ partial credit, and lets the latest answers count most', () => {
+    const pbq = recordQuestion(undefined, false, NOW, 5 / 6);
+    expect(pbq.last).toBeFalse();
+    expect(questionScore(pbq)).toBeCloseTo(5 / 6);
+    let q = recordQuestion(undefined, false, NOW);
+    q = recordQuestion(q, false, NOW);
+    q = recordQuestion(q, false, NOW);
+    for (let i = 0; i < 3; i++) q = recordQuestion(q, true, NOW);
+    expect(questionScore(q)).toBeCloseTo(0.875);
+    // An older record is estimated from its counts and its last answer.
+    expect(questionScore({ seen: 4, right: 1, last: true, at: NOW })).toBeCloseTo(0.625);
+  });
+
+  it('weights an objective toward its recent results', () => {
+    const old = { ...recordQuestion(undefined, false, NOW - 60 * DAY) };
+    const recent = recordQuestion(undefined, true, NOW);
+    // Sixty days is two half-lives, so the old miss counts a quarter as much as today's right answer.
+    expect(recentRate([old, recent], NOW)).toBeCloseTo(0.8);
+    expect(recentRate([], NOW)).toBeNull();
+    const meta: Record<string, { objective: string; domain: number }> = { a: { objective: '2.4', domain: 2 }, b: { objective: '2.4', domain: 2 }, c: { objective: '2.4', domain: 2 } };
+    const scores = objectiveScores({ a: old, b: recent, c: recordQuestion(undefined, false, NOW, 0.5) }, id => meta[id], 3, NOW);
+    expect(scores[0].rate).toBeCloseTo((0.25 * 0 + 1 + 0.5) / 2.25);
   });
 
   it('ranks questions missed more than once first, then missed once, then shaky, then never answered', () => {

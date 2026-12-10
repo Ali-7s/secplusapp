@@ -115,6 +115,15 @@ describe('firewall scenarios', () => {
         .toEqual([{ port: '123', right: true }, { port: '53', right: true }, { port: '67/68', right: true }, { port: '853', right: true }]);
     });
 
+    it('leaves out a right rule answered as a guess, but still counts a wrong guess', () => {
+      const cells = perfect();
+      const rows = q.rows.flatMap((r, i) => (trainerEntry(r.answer['Port']) === '123' ? [i] : []));
+      const guessed = (r: number) => rows.includes(r);
+      expect(portOutcomes(q, cells, guessed).some(o => o.port === '123')).toBeFalse();
+      cells[rows[0]]['Port'] = '124';
+      expect(portOutcomes(q, cells, guessed).find(o => o.port === '123')?.right).toBeFalse();
+    });
+
     it('accepts a typed port written differently', () => {
       const cells = perfect();
       cells[0]['Port'] = ' 053 ';

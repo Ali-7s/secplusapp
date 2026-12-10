@@ -81,6 +81,8 @@ export interface QuestionRecord {
   /** Whether the most recent attempt was fully correct. */
   last: boolean;
   at: number;
+  /** How well it is known, 0 to 1, latest answers counting most (see questionScore). Missing on older records. */
+  score?: number;
 }
 
 /** A glossary card's spaced repetition state (see srs.ts) and its results. */
@@ -306,40 +308,75 @@ export function smartOrder<T>(items: T[], keyOf: (item: T) => string, cards: Rec
 
 // ── Practice exam questions ───────────────────────────────────────────────
 
-export function recordQuestion(prev: QuestionRecord | undefined, correct: boolean, now: number): QuestionRecord {
-  return { seen: (prev?.seen ?? 0) + 1, right: (prev?.right ?? 0) + (correct ? 1 : 0), last: correct, at: now };
+/**
+ * One more answer to a question. `credit` is the share of its points known: 1 fully right, the fraction for a partly
+ * right PBQ, 0 for a wrong answer or a guess. `correct` (fully right and not a guess) decides whether it still counts
+ * as missed.
+ */
+export function recordQuestion(prev: QuestionRecord | undefined, correct: boolean, now: number, credit = correct ? 1 : 0): QuestionRecord {
+  const c = Math.min(1, Math.max(0, Number.isFinite(credit) ? credit : 0));
+  return {
+    seen: (prev?.seen ?? 0) + 1, right: (prev?.right ?? 0) + (correct ? 1 : 0), last: correct, at: now,
+    score: prev ? (questionScore(prev) + c) / 2 : c,
+  };
+}
+
+/**
+ * How well a question is known, 0 to 1. Each answer moves it halfway to that answer's credit, so three wrong
+ * answers and then three right ones make it about 0.9, not 0.5. Older records without it are estimated.
+ */
+export function questionScore(r: QuestionRecord): number {
+  if (typeof r.score === 'number' && Number.isFinite(r.score)) return Math.min(1, Math.max(0, r.score));
+  return r.seen ? (r.right / r.seen + (r.last ? 1 : 0)) / 2 : 0;
+}
+
+/** How long until a question's result counts half as much as one answered today, when scoring an objective. */
+export const RESULT_HALF_LIFE_DAYS = 30;
+
+/** The score across some questions, each weighted by how recently it was answered, or null for none. */
+export function recentRate(records: readonly QuestionRecord[], now: number): number | null {
+  let sum = 0, weight = 0;
+  for (const r of records) {
+    const w = Math.max(1e-6, 0.5 ** (Math.max(0, now - r.at) / (RESULT_HALF_LIFE_DAYS * 86_400_000)));
+    sum += w * questionScore(r);
+    weight += w;
+  }
+  return weight ? sum / weight : null;
 }
 
 export interface ObjectiveScore {
   objective: string;
   domain: number;
+  /** Answers given, across its questions. */
   seen: number;
   right: number;
-  /** Fraction right, 0 to 1. */
+  /** How well it is known, 0 to 1 (see recentRate): partial credit counts, and recent results count most. */
   rate: number;
 }
 
 /**
- * Accuracy per exam objective from every graded question, weakest first. Objectives answered fewer than
- * `minSeen` times are left out, because one unlucky answer is not a weak spot.
+ * How well each exam objective is known, weakest first. Objectives answered fewer than `minSeen` times are left
+ * out, because one unlucky answer is not a weak spot.
  */
 export function objectiveScores(
   questions: Record<string, QuestionRecord>,
   objectiveOf: (id: string) => { objective: string; domain: number } | undefined,
   minSeen = 3,
+  now = Date.now(),
 ): ObjectiveScore[] {
-  const by = new Map<string, ObjectiveScore>();
+  const by = new Map<string, { score: ObjectiveScore; records: QuestionRecord[] }>();
   for (const [id, r] of Object.entries(questions)) {
     const o = objectiveOf(id);
     if (!o) continue;
-    const s = by.get(o.objective) ?? { objective: o.objective, domain: o.domain, seen: 0, right: 0, rate: 0 };
-    s.seen += r.seen;
-    s.right += r.right;
+    const s = by.get(o.objective) ?? { score: { objective: o.objective, domain: o.domain, seen: 0, right: 0, rate: 0 }, records: [] };
+    s.score.seen += r.seen;
+    s.score.right += r.right;
+    s.records.push(r);
     by.set(o.objective, s);
   }
   return [...by.values()]
-    .filter(s => s.seen >= minSeen)
-    .map(s => ({ ...s, rate: s.right / s.seen }))
+    .filter(s => s.score.seen >= minSeen)
+    .map(s => ({ ...s.score, rate: recentRate(s.records, now) ?? 0 }))
     .sort((a, b) => a.rate - b.rate || b.seen - a.seen || a.objective.localeCompare(b.objective, undefined, { numeric: true }));
 }
 
