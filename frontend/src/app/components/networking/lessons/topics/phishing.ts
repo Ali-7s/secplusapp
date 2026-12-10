@@ -74,7 +74,7 @@ export const PHISHING: LessonBody = {
     ),
     trap('A logo, a signature and a reply to a real thread prove nothing: they are easy to copy, and in **business email compromise** the attacker is writing from inside a real mailbox. Judge the **request**, and confirm payment changes by phone on a number you already have.'),
 
-    h('Try it: inspect the inbox', { objective: '2.2', keep: 'Check the sender\'s real address and the reply address, where links really go, the attachment\'s real type, the authentication results, and whether the message rushes you to sign in, pay or open something.' }),
+    h('Try it: which emails are phishing?', { objective: '2.2', keep: 'Check the sender\'s real address and the reply address, where links really go, the attachment\'s real type, the authentication results, and whether the message rushes you to sign in, pay or open something.' }),
     emailInspector(),
     tip('Real users need a **report phishing** button and no blame for using it. One early report lets the security team pull the same message from every inbox.'),
 
@@ -98,7 +98,7 @@ export const PHISHING: LessonBody = {
     analogy('SPF is the list of couriers allowed to deliver for a company, DKIM is the company\'s wax seal on each letter, and DMARC is the note on the mail room door: "If the courier is not on the list and the seal is broken, shred it, and tell us."'),
     exam('Spoofed mail from your own domain is still arriving: check **DMARC**, often stuck at **p=none**. Mail fails after forwarding: **SPF** broke, **DKIM** still works. A **secure email gateway** filters spam, malware and links before delivery; **S/MIME** encrypts and signs individual messages end to end.'),
 
-    h('Try it: will this message be delivered?', { objective: '4.5', keep: 'For each message, ask: is the server in SPF, is there a valid DKIM signature, and does either pass for the From domain? One aligned pass is enough; otherwise the DMARC policy decides.' }),
+    h('Try it: deliver, quarantine or reject', { objective: '4.5', keep: 'For each message, ask: is the server in SPF, is there a valid DKIM signature, and does either pass for the From domain? One aligned pass is enough; otherwise the DMARC policy decides.' }),
     pbq('Try it: will this message be delivered?', MAIL_AUTH),
 
     h('Practice: email records at exam level', { objective: '4.5', keep: '-all is a hard fail, include: adds another sender\'s servers, adkim and aspf set strict or relaxed alignment, rua is where reports go, and p= is the policy for failures.' }),

@@ -87,7 +87,7 @@ export const VULNERABILITIES: LessonBody = {
     cvssCalc(),
     exam('Know the bands: **0.1 to 3.9 low, 4.0 to 6.9 medium, 7.0 to 8.9 high, 9.0 to 10.0 critical**. Network vector, low complexity, no privileges and no user interaction push a score up.'),
 
-    h('Try it: prioritize this week\'s findings', { objective: '4.3', keep: 'Order findings by exposure and active exploitation first, then severity and asset value. Close false positives with evidence, and accept low-value risks only with a documented exception.' }),
+    h('Try it: a week of scan findings', { objective: '4.3', keep: 'Order findings by exposure and active exploitation first, then severity and asset value. Close false positives with evidence, and accept low-value risks only with a documented exception.' }),
     pbq('Try it: prioritize this week\'s findings', PRIORITIZE),
     tip('Lists of **known exploited vulnerabilities** (CISA publishes one) are among the best priority signals: a medium flaw being used today beats a critical one nobody has exploited.'),
 

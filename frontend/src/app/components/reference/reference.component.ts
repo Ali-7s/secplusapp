@@ -24,12 +24,14 @@ import {
   ThreatActorEntry,
 } from './reference-data';
 
+import { StackLabelsDirective } from './stack-labels.directive';
+
 @Component({
   selector: 'app-reference',
   standalone: true,
   imports: [CommonModule, FormsModule, MatTabsModule, MatInputModule,
     MatFormFieldModule, MatIconModule, MatTooltipModule, MatChipsModule,
-    MatButtonModule, RouterLink, SubnetCheatSheetComponent, ReviewComponent],
+    MatButtonModule, RouterLink, SubnetCheatSheetComponent, ReviewComponent, StackLabelsDirective],
   templateUrl: './reference.component.html',
   styleUrl: './reference.component.scss'
 })

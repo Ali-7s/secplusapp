@@ -2,19 +2,9 @@
 
 .objectives-page { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 
-.page-header { display: flex; align-items: center; gap: 14px;
-  > mat-icon { flex-shrink: 0; font-size: 36px; width: 36px; height: 36px; color: var(--c-accent); }
-  h1 { margin: 0; font-size: 26px; color: var(--c-text); }
-  p { margin: 4px 0 0; color: var(--c-text-2); line-height: 1.5; } }
-
 .status { color: var(--c-text-2); &.error { color: var(--c-error); } }
 
-.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-.stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-md);
-  background: var(--c-surface); border: 1px solid var(--c-border);
-  .v { font-size: 24px; font-weight: 900; color: var(--c-text); }
-  .l { font-size: 12.5px; line-height: 1.4; color: var(--c-text-2); }
-  &.you { border-color: var(--c-accent); } }
+.tested { margin: 0; font-size: 14px; color: var(--c-text-2); strong { color: var(--c-text); } }
 
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .domains { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--c-surface-3); border: 1px solid var(--c-border);

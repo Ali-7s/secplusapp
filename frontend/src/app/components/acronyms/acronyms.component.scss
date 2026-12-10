@@ -1,18 +1,6 @@
 // ── Page header ────────────────────────────────────────────
-.page-header {
-  display: flex; align-items: center; gap: 14px; margin-bottom: 24px; flex-wrap: wrap;
-  mat-icon {
-    font-size: 36px; width: 36px; height: 36px; color: #7b1fa2; flex-shrink: 0;
-    background: #f3e8ff; border-radius: 10px; padding: 4px;
-    display: flex; align-items: center; justify-content: center;
-  }
-  h1 { margin: 0 0 3px; font-size: 24px; font-weight: 800; letter-spacing: -.4px; color: var(--c-primary); }
-  p  { margin: 0; font-size: 13px; color: var(--c-muted); }
-  @media (max-width: 600px) { gap: 10px; mat-icon { font-size: 28px; } h1 { font-size: 20px; } }
-}
-
 .count-badge {
-  margin-left: auto; background: #f3e8ff; color: #7b1fa2;
+  margin-left: auto; background: var(--c-accent-light); color: var(--c-primary);
   font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 20px;
   @media (max-width: 600px) { margin-left: 0; }
 }
@@ -300,9 +288,6 @@
 
 // ── Dark mode ──────────────────────────────────────────────
 :host-context([data-theme="dark"]) {
-  .page-header mat-icon { background: rgba(167,139,250,.15); color: #c084fc; }
-  .count-badge           { background: rgba(167,139,250,.15); color: #c084fc; }
-  .mode-toggle           { &.active { background: rgba(99,102,241,.15); } }
 
   .acr-letters    { background: var(--c-accent-light); color: var(--c-accent); }
   .acr-category   { background: rgba(167,139,250,.15); color: #c084fc; }
@@ -343,9 +328,10 @@
 
 // ── Responsive ─────────────────────────────────────────────
 @media (max-width: 600px) {
-  .toolbar { flex-direction: column; }
-  .filter-bar { flex-direction: column; .search-field, .cat-field { width: 100%; min-width: unset; } }
-  .mode-toggle { width: 100%; justify-content: center; }
+  // Stretch, so the search and category fill the width; they share one row.
+  .toolbar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; }
+  .filter-bar { flex-wrap: nowrap; gap: 8px; .search-field { flex: 3 1 0; min-width: 0; } .cat-field { flex: 2 1 0; width: auto; min-width: 0; } }
+  .mode-toggle { width: 100%; justify-content: center; height: 48px; }
   .acronym-card.expanded { grid-column: 1; }
 }
 

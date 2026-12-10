@@ -16,7 +16,7 @@
 
   <div class="track-head" id="networking">
     <h2><mat-icon aria-hidden="true">{{ tracks.networking.icon }}</mat-icon> {{ tracks.networking.title }}</h2>
-    <div class="count-badge">{{ doneCount(networking) }} of {{ networking.length }} done · about {{ minutes(networking) }} min</div>
+    <div class="count-badge">{{ doneCount(networking) }} of {{ networking.length }} done · about {{ minutes(networking) }}</div>
   </div>
 
 
@@ -51,7 +51,7 @@
 
   <div class="track-head" id="topics">
     <h2><mat-icon aria-hidden="true">{{ tracks.topics.icon }}</mat-icon> {{ tracks.topics.title }}</h2>
-    <div class="count-badge">{{ doneCount(topics) }} of {{ topics.length }} done · about {{ minutes(topics) }} min</div>
+    <div class="count-badge">{{ doneCount(topics) }} of {{ topics.length }} done · about {{ minutes(topics) }}</div>
   </div>
   <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: topics }" />
 

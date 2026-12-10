@@ -23,7 +23,9 @@
   &[data-st='done'] { background: var(--c-success-light); }
   &[data-st='going'] { background: var(--c-warning-light); }
 }
+// On a phone the shift's state drops below its text, so the title and description keep the full width.
 @media (max-width: 600px) {
   .shift { flex-wrap: wrap; }
-  .state { order: -1; margin-left: auto; }
+  .body { flex-basis: calc(100% - 52px); }
+  .state { margin-left: 52px; }
 }

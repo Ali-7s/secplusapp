@@ -43,11 +43,11 @@ export const CIA: LessonBody = {
     analogy('A sealed letter in the post. **Confidentiality** is the envelope: nobody else reads it. **Integrity** is the wax seal: if someone opened it and changed a word, you would see the broken seal. **Availability** is the postal service actually delivering it, on time.'),
     trap('Encryption is not integrity. An encrypted message cannot be read, but on its own nothing stops someone flipping bits in it, and a hash hides nothing at all. That is why secure protocols such as TLS add an integrity check on top of encryption.'),
 
-    h('Try it: what does each attack break?', { objective: '1.2', keep: 'Ask what happened to the data: read by the wrong person (confidentiality), changed (integrity), or made unusable (availability). Accidents and disasters break availability too. Many attacks break one goal to get at another.' }),
+    h('Try it: attacks and the three goals', { objective: '1.2', keep: 'Ask what happened to the data: read by the wrong person (confidentiality), changed (integrity), or made unusable (availability). Accidents and disasters break availability too. Many attacks break one goal to get at another.' }),
     ciaSorter('attacks'),
     exam('Look for the verb in the question. **Viewed, leaked, stolen, intercepted** points to confidentiality. **Modified, tampered, altered, forged** points to integrity. **Down, unreachable, slow, deleted, encrypted by ransomware** points to availability.'),
 
-    h('Try it: what does each control protect?', { objective: '1.2', keep: 'Encryption, masking and read restrictions protect confidentiality. Hashes, signatures, write restrictions and change control protect integrity. Redundancy, backups, load balancing and backup power protect availability. TLS protects confidentiality and integrity.' }),
+    h('Try it: controls and the three goals', { objective: '1.2', keep: 'Encryption, masking and read restrictions protect confidentiality. Hashes, signatures, write restrictions and change control protect integrity. Redundancy, backups, load balancing and backup power protect availability. TLS protects confidentiality and integrity.' }),
     ciaSorter('controls'),
     tip('Write access and read access protect different goals. Letting everyone read a document but only one team edit it is an integrity control. Letting only one team read it is a confidentiality control.'),
 

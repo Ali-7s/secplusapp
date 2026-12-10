@@ -147,7 +147,7 @@ export const PKI: LessonBody = {
       'Find out how the key leaked and fix that.',
     ),
 
-    h('Should the browser trust it?', { objective: '1.4', keep: 'Check four things: the address is in the SAN list, today is within the dates, the chain leads to a trusted root, and the certificate is not revoked. Any one failing means a warning. A wildcard covers exactly one level.' }),
+    h('Try it: check the certificates', { objective: '1.4', keep: 'Check four things: the address is in the SAN list, today is within the dates, the chain leads to a trusted root, and the certificate is not revoked. Any one failing means a warning. A wildcard covers exactly one level.' }),
     p('Time to be the browser. Each case shows the address being visited, today\'s date and the chain the server sent, root at the top. Work through the five checks from "The chain of trust" and pick a verdict.'),
     certs('Should the browser trust it?', VERDICTS, [
       {

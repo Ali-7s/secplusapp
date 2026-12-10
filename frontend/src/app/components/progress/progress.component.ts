@@ -331,15 +331,13 @@ export class ProgressComponent implements OnInit {
 
   // ── Lessons ───────────────────────────────────────────────────────────
 
-  lessonRecord(slug: string) { return this.progress.lessonRecord(slug); }
   lessonsDoneIn(lessons: readonly { slug: string }[]): number {
     return lessons.filter(l => this.progress.lessonRecord(l.slug)?.completedAt).length;
   }
-  readonly lessonsDone = computed(() => {
-    this.progress.data();
-    return this.lessons.filter(l => this.progress.lessonRecord(l.slug)?.completedAt).length;
-  });
-  pbqCount(slug: string): number { return Object.keys(this.progress.lessonRecord(slug)?.pbqs ?? {}).length; }
+  /** The first lesson of a track not yet completed, if any. */
+  nextLessonIn<T extends { slug: string }>(lessons: readonly T[]): T | undefined {
+    return lessons.find(l => !this.progress.lessonRecord(l.slug)?.completedAt);
+  }
 
   // ── Reset ─────────────────────────────────────────────────────────────
 

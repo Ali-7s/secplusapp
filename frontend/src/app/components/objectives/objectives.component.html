@@ -12,13 +12,7 @@
   } @else if (error()) {
     <p class="status error">The study content could not be loaded. Refresh the page to try again.</p>
   } @else {
-    @let t = totals();
-    <section class="summary">
-      <div class="stat"><span class="v">{{ t.topics }}</span><span class="l">official topics</span></div>
-      <div class="stat"><span class="v">{{ t.covered }}</span><span class="l">have a card and practice questions</span></div>
-      <div class="stat"><span class="v">{{ t.cardOnly + t.questionOnly }}</span><span class="l">have one or the other</span></div>
-      <div class="stat you"><span class="v">{{ testedCount() }} of 28</span><span class="l">objectives you have been tested on</span></div>
-    </section>
+    <p class="tested"><strong>{{ testedCount() }} of 28</strong> objectives tested so far</p>
 
     <div class="controls">
       <div class="domains" role="group" aria-label="Domain">

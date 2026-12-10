@@ -1,9 +1,9 @@
 <div class="page-container">
 
   <div class="page-header">
-    <mat-icon>table_chart</mat-icon>
+    <mat-icon aria-hidden="true">table_chart</mat-icon>
     <div>
-      <h1>Reference Cheat Sheet</h1>
+      <h1>Reference Sheet</h1>
       <p>Ports, subnetting, ciphers, hashing, auth and VPN protocols: quick reference for SY0-701</p>
     </div>
     <div class="legend">
@@ -79,7 +79,7 @@
           <a mat-flat-button class="drill-btn" routerLink="/ports"><mat-icon>settings_ethernet</mat-icon> Ports trainer</a>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Port</th>
@@ -125,7 +125,7 @@
           <p class="tab-hint">{{ filteredVpn.length }} protocols</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Protocol</th>
@@ -161,7 +161,7 @@
           <p class="tab-hint">{{ filteredWireless.length }} standards</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Standard</th>
@@ -243,7 +243,7 @@
           <p class="tab-hint">{{ filteredCiphers.length }} ciphers</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Algorithm</th>
@@ -281,7 +281,7 @@
           <p class="tab-hint">{{ filteredHashes.length }} algorithms</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Algorithm</th>
@@ -317,7 +317,7 @@
           <p class="tab-hint">{{ filteredPkiReference.length }} concepts</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Concept</th>
@@ -351,7 +351,7 @@
           <p class="tab-hint">{{ filteredAuth.length }} protocols</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Protocol</th>
@@ -387,7 +387,7 @@
           <p class="tab-hint">{{ filteredMfaFactors.length }} factors</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Factor</th>
@@ -421,7 +421,7 @@
           <p class="tab-hint">{{ filteredAccessModels.length }} models</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Model</th>
@@ -455,7 +455,7 @@
           <p class="tab-hint">{{ filteredThreatActors.length }} actor types</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Actor</th>
@@ -491,7 +491,7 @@
           <p class="tab-hint">{{ filteredAttackFrameworks.length }} frameworks</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Framework</th>
@@ -523,7 +523,7 @@
           <p class="tab-hint">{{ filteredIrPhases.length }} phases</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>#</th>
@@ -557,7 +557,7 @@
           <p class="tab-hint">{{ filteredBcdrMetrics.length }} metrics</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Abbr.</th>
@@ -591,7 +591,7 @@
           <p class="tab-hint">{{ filteredBackupTypes.length }} backup concepts</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Type</th>
@@ -625,7 +625,7 @@
           <p class="tab-hint">{{ filteredRaidLevels.length }} levels</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Level</th>
@@ -661,7 +661,7 @@
           <p class="tab-hint">{{ filteredSiteTypes.length }} site types</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Site Type</th>
@@ -704,7 +704,7 @@
             <div class="rep-category">
               <h3 class="rep-cat-label">{{ cat }}</h3>
               <div class="table-wrap">
-                <table class="ref-table">
+                <table class="ref-table" appStackLabels>
                   <thead>
                     <tr>
                       <th>Name</th>
@@ -736,7 +736,7 @@
           <p class="tab-hint">{{ filteredRiskFormulas.length }} formulas</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Name</th>
@@ -770,7 +770,7 @@
           <p class="tab-hint">{{ filteredComplianceFrameworks.length }} frameworks</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Framework</th>
@@ -802,7 +802,7 @@
           <p class="tab-hint">{{ filteredDataClassifications.length }} levels · ordered from least to most sensitive</p>
         </div>
         <div class="table-wrap">
-          <table class="ref-table">
+          <table class="ref-table" appStackLabels>
             <thead>
               <tr>
                 <th>Level</th>

@@ -146,16 +146,6 @@
     }
   </section>
 
-  @if (!progress.hasProgress()) {
-    <section class="card empty">
-      <mat-icon aria-hidden="true">trending_up</mat-icon>
-      <h2>Nothing here yet</h2>
-      <p>Your progress fills in as you study: take a <a routerLink="/exam">practice exam</a>, rate some
-        <a routerLink="/acronyms">flashcards</a>, or finish a <a routerLink="/lessons">lesson</a>.
-        Studied on another device? Enter your sync code below.</p>
-    </section>
-    <ng-container *ngTemplateOutlet="syncCard" />
-  }
 
   <!-- ── Exams ─────────────────────────────────────────────────────────── -->
   @if (attempts().length) {
@@ -374,29 +364,24 @@
     </div>
   </section>
 
-  <!-- ── Lessons ───────────────────────────────────────────────────────── -->
-  @for (t of tracks; track t.id) {
+  <!-- ── Lessons: how far each track is, and the next lesson (the full list is on the Lessons page) ── -->
   <section class="card">
-    <h2><mat-icon aria-hidden="true">{{ t.icon }}</mat-icon> {{ t.title }} <span class="sub">{{ lessonsDoneIn(t.lessons) }} of {{ t.lessons.length }} done</span></h2>
-    <ol class="lesson-list">
-      @for (l of t.lessons; track l.slug) {
-        @let r = lessonRecord(l.slug);
-        <li [class.done]="r?.completedAt">
-          <mat-icon aria-hidden="true">{{ r?.completedAt ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-          <a [routerLink]="['/lessons', l.slug]">{{ l.number }}. {{ l.title }}</a>
-          <span class="lesson-meta">
-            @if (r?.check) { Self-check {{ r?.check?.score }} of {{ r?.check?.total }} }
-            @if (pbqCount(l.slug)) { · {{ pbqCount(l.slug) }} PBQ{{ pbqCount(l.slug) === 1 ? '' : 's' }} done }
-          </span>
-        </li>
+    <h2><mat-icon aria-hidden="true">school</mat-icon> Lessons</h2>
+    <div class="decks">
+      @for (t of tracks; track t.id) {
+        @let done = lessonsDoneIn(t.lessons);
+        @let next = nextLessonIn(t.lessons);
+        <a class="deck" [routerLink]="next ? ['/lessons', next.slug] : '/lessons'">
+          <div class="deck-title">{{ t.title }}</div>
+          <div class="bar"><span [style.width.%]="pct(done, t.lessons.length)"></span></div>
+          <div class="deck-line"><strong>{{ done }}</strong> of {{ t.lessons.length }} done</div>
+          <div class="deck-line">{{ next ? 'Next: ' + next.number + '. ' + next.title : 'All done' }}</div>
+        </a>
       }
-    </ol>
+    </div>
   </section>
-  }
 
-  @if (progress.hasProgress()) {
-    <ng-container *ngTemplateOutlet="syncCard" />
-  }
+  <ng-container *ngTemplateOutlet="syncCard" />
 
   <!-- ── Reset ─────────────────────────────────────────────────────────── -->
   @if (progress.hasProgress()) {

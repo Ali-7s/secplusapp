@@ -7,27 +7,7 @@
 }
 
 // ── Header ─────────────────────────────────────────────────
-.page-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
-
-  mat-icon {
-    font-size: 36px; width: 36px; height: 36px;
-    color: var(--c-accent-solid); flex-shrink: 0;
-  }
-
-  h1 { margin: 0; font-size: 24px; font-weight: 800; }
-  p  { margin: 4px 0 0; font-size: 13px; color: var(--c-muted); }
-
-  .legend {
-    display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto;
-    @media (max-width: 600px) { margin-left: 0; width: 100%; }
-  }
-
-  @media (max-width: 600px) { flex-wrap: wrap; }
-}
+.page-header .legend { display: flex; flex-wrap: wrap; gap: 6px; }
 
 // ── Status badges ──────────────────────────────────────────
 .badge {
@@ -62,6 +42,25 @@
   overflow-x: auto;
   border-radius: 12px;
   border: 1px solid var(--c-border);
+}
+
+// On a phone each row becomes a card: the first cell is its title, and every other value is named by its column
+// (data-label, set by StackLabelsDirective), so nothing has to scroll sideways.
+@media (max-width: 600px) {
+  .table-wrap { overflow-x: visible; }
+  .ref-table {
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    tbody, tr, td { display: block; }
+    tbody tr { padding: 10px 12px; border-bottom: 1px solid var(--c-border); &:last-child { border-bottom: none; } }
+    td { padding: 2px 0; border-bottom: none; max-width: none !important; min-width: 0 !important; }
+    td:first-child { font-size: 15px; margin-bottom: 2px; }
+    td[data-label]:not(:first-child)::before {
+      content: attr(data-label) ': '; font-family: Roboto, sans-serif; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .4px; color: var(--c-text-2);
+    }
+    .use-cell strong, .use-cell .sec-note, .proto-name, .svc-desc { display: inline; }
+    .use-cell strong::after, .proto-name::after { content: ' '; }
+  }
 }
 
 .ref-table {

@@ -11,6 +11,7 @@ import { SocStore } from './soc-store';
   standalone: true,
   imports: [RouterLink, MatIconModule],
   template: `
+    <div class="page-container">
     <div class="page-header">
       <mat-icon aria-hidden="true">terminal</mat-icon>
       <div>
@@ -37,6 +38,7 @@ import { SocStore } from './soc-store';
         </li>
       }
     </ul>
+    </div>
   `,
   styleUrl: './soc.component.scss',
 })

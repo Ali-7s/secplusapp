@@ -150,16 +150,6 @@ export class ObjectivesComponent implements OnInit {
 
   // ── Coverage and your progress ──────────────────────────────────────────
 
-  readonly totals = computed(() => {
-    const leaves = this.views().flatMap(v => v.rows.filter(r => r.cov).map(r => r.cov!));
-    return {
-      topics: leaves.length,
-      covered: leaves.filter(c => c.status === 'covered').length,
-      cardOnly: leaves.filter(c => c.status === 'partial' && c.cards.length).length,
-      questionOnly: leaves.filter(c => c.status === 'partial' && !c.cards.length).length,
-    };
-  });
-
   /** Your record on one objective: questions answered and how often right, and its cards studied. */
   stats(v: ObjectiveView) {
     const answered = this.progress.questions();

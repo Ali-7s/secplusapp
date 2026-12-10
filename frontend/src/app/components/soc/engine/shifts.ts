@@ -35,7 +35,7 @@ const SSH_SHIFT: Shift = {
   skills: ['ls, cat, head, tail', 'grep and counting', 'awk, sort, uniq -c', 'SIEM stats', 'your first script'],
   brief: [
     'Welcome to the Fernco SOC. You are on the 08:00 to 10:00 shift, watching the public web shop server web01. Its SSH port is open to the internet so the build server can deploy (a known risk, RISK-77), which makes its sign-in log busy.',
-    'Alerts arrive in the queue on the left as the clock runs. For each one, investigate in the SIEM and the terminal, then fill in the ticket: your verdict, the response, and the evidence. The tasks tab has terminal and SIEM exercises; they tick themselves off when your output is right.',
+    'Alerts arrive in the Alerts queue as the clock runs. For each one, investigate in the SIEM and the terminal, then fill in the ticket: your verdict, the response, and the evidence. The tasks tab has terminal and SIEM exercises; they tick themselves off when your output is right.',
     'Start in the terminal: try ls /var/log, then head /var/log/auth.log. Company notes are in ~/docs. Type help for the commands, man grep for one command.',
   ],
   sources: ['auth', 'web', 'fw'],

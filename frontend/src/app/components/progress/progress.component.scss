@@ -1,10 +1,5 @@
 .progress-page { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
 
-.page-header { display: flex; align-items: center; gap: 14px;
-  > mat-icon { flex-shrink: 0; font-size: 36px; width: 36px; height: 36px; color: var(--c-accent); }
-  h1 { margin: 0; font-size: 26px; color: var(--c-text); }
-  p { margin: 4px 0 0; color: var(--c-text-2); line-height: 1.5; } }
-
 .message { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: var(--r-md);
   background: var(--c-success-light); border: 1px solid var(--c-success); color: var(--c-text);
   span { flex: 1; line-height: 1.5; } mat-icon { color: var(--c-success); }
@@ -16,8 +11,6 @@
   h3 { margin: 18px 0 8px; font-size: 15px; color: var(--c-text); }
   .sub { font-size: 13px; font-weight: 600; color: var(--c-text-2); }
   a:not(.chip):not(.deck):not(.t-link):not([mat-flat-button]) { color: var(--c-accent-solid); font-weight: 600; } }
-.empty { text-align: center; > mat-icon { font-size: 40px; width: 40px; height: 40px; color: var(--c-accent); }
-  h2 { justify-content: center; } p { margin: 0; line-height: 1.6; color: var(--c-text-2); } }
 .note { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: var(--c-text-2); }
 
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
@@ -86,12 +79,6 @@ table { width: 100%; border-collapse: collapse; font-size: 14px;
   .deck-line { font-size: 13.5px; color: var(--c-text-2); strong { color: var(--c-text); } }
   .bar span { background: var(--c-accent-solid); } }
 
-.lesson-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;
-  li { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 14px;
-    mat-icon { color: var(--c-muted); font-size: 20px; width: 20px; height: 20px; }
-    &.done mat-icon { color: var(--c-success); }
-    a { color: var(--c-text); text-decoration: none; font-weight: 600; &:hover { color: var(--c-accent-solid); } } }
-  .lesson-meta { font-size: 12.5px; color: var(--c-text-2); } }
 
 // ── Today ─────────────────────────────────────────────────────────────────
 .today { border-color: var(--c-accent); }

@@ -43,15 +43,23 @@ export class AppComponent {
   }
 
   /** `short` is the label in the top bar on wide screens, where all six must fit; the side menu uses `label`. */
-  navItems = [
-    { path: '/lessons', icon: 'school', label: 'Lessons', short: 'Lessons' },
-    { path: '/acronyms', icon: 'abc', label: 'Acronym Glossary', short: 'Acronyms' },
-    { path: '/terms', icon: 'menu_book', label: 'Key Terms', short: 'Key Terms' },
-    { path: '/objectives', icon: 'checklist', label: 'Exam Objectives', short: 'Objectives' },
-    { path: '/reference', icon: 'table_chart', label: 'Reference Sheet', short: 'Reference' },
-    { path: '/ports', icon: 'settings_ethernet', label: 'Ports trainer', short: 'Ports' },
-    { path: '/exam', icon: 'assignment', label: 'Practice Exam', short: 'Exam' },
-    { path: '/soc', icon: 'terminal', label: 'SOC Lab', short: 'SOC Lab' },
-    { path: '/today', icon: 'today', label: 'Today and Progress', short: 'Today' },
+  /** The menu in three groups: what to study, what to memorize, and how to test yourself. Today, the home page, is first. */
+  navGroups = [
+    { label: 'Study', items: [
+      { path: '/today', icon: 'today', label: 'Today', short: 'Today' },
+      { path: '/lessons', icon: 'school', label: 'Lessons', short: 'Lessons' },
+      { path: '/soc', icon: 'terminal', label: 'SOC Lab', short: 'SOC Lab' },
+    ] },
+    { label: 'Memorize', items: [
+      { path: '/acronyms', icon: 'abc', label: 'Acronym Glossary', short: 'Acronyms' },
+      { path: '/terms', icon: 'menu_book', label: 'Key Terms', short: 'Key Terms' },
+      { path: '/reference', icon: 'table_chart', label: 'Reference Sheet', short: 'Reference' },
+      { path: '/ports', icon: 'settings_ethernet', label: 'Ports trainer', short: 'Ports' },
+    ] },
+    { label: 'Test', items: [
+      { path: '/exam', icon: 'assignment', label: 'Practice Exam', short: 'Exam' },
+      { path: '/objectives', icon: 'checklist', label: 'Exam Objectives', short: 'Objectives' },
+    ] },
   ];
+  navItems = this.navGroups.flatMap(g => g.items);
 }

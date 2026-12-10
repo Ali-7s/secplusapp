@@ -1,10 +1,18 @@
 @if (lesson; as l) {
   <div class="page-container">
     <article class="lesson">
-      <nav class="crumbs" aria-label="Breadcrumb">
-        <a routerLink="/lessons"><mat-icon aria-hidden="true">chevron_left</mat-icon> All lessons</a>
-      </nav>
+      <div class="top-row">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a routerLink="/lessons"><mat-icon aria-hidden="true">chevron_left</mat-icon> All lessons</a>
+        </nav>
+        <div class="view-toggle" role="group" aria-label="How to show the lesson">
+          <button type="button" [class.on]="view === 'steps'" [attr.aria-pressed]="view === 'steps'" (click)="setView('steps')">Part by part</button>
+          <button type="button" [class.on]="view === 'all'" [attr.aria-pressed]="view === 'all'" (click)="setView('all')">Whole lesson</button>
+        </div>
+      </div>
 
+      <!-- The full header opens the lesson; later parts show only the title, so the part itself comes first. -->
+      @if (view === 'all' || step === 0) {
       <header class="lesson-head">
         <div class="kicker">{{ kicker }}</div>
         <h1>{{ l.title }}</h1>
@@ -41,12 +49,13 @@
           </div>
         }
       </header>
+      } @else {
+        <header class="mini-head">
+          <span class="kicker">{{ kicker }}</span>
+          <h1>{{ l.title }}</h1>
+        </header>
+      }
 
-
-      <div class="view-toggle" role="group" aria-label="How to show the lesson">
-        <button type="button" [class.on]="view === 'steps'" [attr.aria-pressed]="view === 'steps'" (click)="setView('steps')">One part at a time</button>
-        <button type="button" [class.on]="view === 'all'" [attr.aria-pressed]="view === 'all'" (click)="setView('all')">Whole lesson</button>
-      </div>
 
       @if (view === 'steps') {
         <nav class="stepper" aria-label="Lesson parts">

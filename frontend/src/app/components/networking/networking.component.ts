@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TRACKS, trackLessons } from './lessons/lesson-index';
 import { CIA_GOALS, CIA_NAME, CiaGoal, LessonMeta } from './networking.model';
 import { ProgressService } from '../../services/progress.service';
+import { formatMinutes } from '../../utils/budget';
 
 /**
  * The lesson list: Networking Basics, a guided path through the networking Security+ takes for granted, then the
@@ -34,7 +35,10 @@ export class NetworkingComponent {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  minutes(lessons: { minutes: number }[]): number { return lessons.reduce((sum, l) => sum + l.minutes, 0); }
+  /** A track's total reading time, to the nearest ten minutes: "about 7 h 10 min". */
+  minutes(lessons: { minutes: number }[]): string {
+    return formatMinutes(Math.round(lessons.reduce((sum, l) => sum + l.minutes, 0) / 10) * 10);
+  }
   done(slug: string): boolean { return !!this.progress.lessonRecord(slug)?.completedAt; }
   doneCount(lessons: { slug: string }[]): number { return lessons.filter(l => this.done(l.slug)).length; }
 }

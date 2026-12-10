@@ -87,7 +87,8 @@ describe('weak spots', () => {
       c: { seen: 3, right: 3, last: true, at: NOW },
       d: { seen: 1, right: 0, last: false, at: NOW },
     };
-    const scores = objectiveScores(q, id => meta[id]);
+    // Scored at the records' own time, so the result does not drift with the real clock.
+    const scores = objectiveScores(q, id => meta[id], 3, NOW);
     expect(scores.map(s => s.objective)).toEqual(['2.4', '4.5']);
     // a never right (0); b right last time after a miss ((1/2 + 1) / 2 = 0.75).
     expect(scores[0].rate).toBe(0.375);
