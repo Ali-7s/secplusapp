@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, QuestionRecord, capDues, countPortDay, countedQuestions, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs } from '../utils/progress';
+import { CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, QuestionRecord, capDues, capReviews, countPortDay, countedQuestions, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs } from '../utils/progress';
 import { cardTime } from '../utils/budget';
 import { Rating, answerOutsideQueue, clampRetention, dayKey, schedule } from '../utils/srs';
 import { ScrollSpot, sameSpot } from '../utils/scroll-spot';
@@ -40,13 +40,15 @@ export class ProgressService {
   // ── Recording ─────────────────────────────────────────────────────────
 
   /** A graded practice exam, plus the result of every question in it. */
-  recordExam(exam: Omit<ExamRecord, 'at'>, results: { id: string; correct: boolean }[]) {
+  /** Records a graded attempt and returns its time, which identifies it for a later review. */
+  recordExam(exam: Omit<ExamRecord, 'at'>, results: { id: string; correct: boolean }[]): number {
     const now = Date.now();
     this.update(d => {
-      d.exams.push({ ...exam, at: now });
+      d.exams = capReviews([...d.exams, { ...exam, at: now }]);
       for (const r of results) d.questions[r.id] = recordQuestion(d.questions[r.id], r.correct, now);
       this.studied(d, now, results.length);
     });
+    return now;
   }
 
   /**

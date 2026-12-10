@@ -1,14 +1,16 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatchBoardComponent } from './match-board.component';
 import { LogPickComponent } from './log-pick.component';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
-import { isBenchmark, isBlankAttempt, objectiveScores, weakQuestionIds } from '../../utils/progress';
+import { ExamRecord, isBenchmark, isBlankAttempt, objectiveScores, weakQuestionIds } from '../../utils/progress';
+import { openReview, packReview } from '../../utils/exam-review';
 import { lessonBySlug } from '../networking/lessons/lesson-index';
 import { LessonMeta } from '../networking/networking.model';
 import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
@@ -25,6 +27,7 @@ import {
 
 export type ExamMode = 'exam' | 'study';
 type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'guessed';
+const FILTERS: readonly ReviewFilter[] = ['all', 'wrong', 'flagged', 'guessed'];
 
 /** What is saved so a refresh mid-exam does not lose the attempt. */
 interface SavedAttempt {
@@ -66,6 +69,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   readonly progress = inject(ProgressService);
   private document = inject(DOCUMENT);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   readonly specs = EXAM_SPECS;
   readonly isTypedColumn = isTypedColumn;
@@ -101,6 +106,10 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   grade: ExamGrade | null = null;
   reviewFilter: ReviewFilter = 'all';
+  /** The finished attempt on show, from "?review=<time>", so a refresh or the Progress page can open it again. */
+  shown: ExamRecord | null = null;
+  /** A review link to an attempt whose answers are no longer kept. */
+  reviewGone = false;
   private timer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
@@ -118,6 +127,12 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         this.saved = this.loadSaved();
         this.seen = this.loadSeen();
         this.state = 'intro';
+        this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+          const at = Number(params.get('review'));
+          const show = params.get('show') as ReviewFilter;
+          if (at && (at !== this.shown?.at || this.state !== 'result')) this.openPast(at, FILTERS.includes(show) ? show : null);
+          else if (!at && this.state === 'result') this.showIntro();
+        });
       },
       error: () => (this.state = 'error'),
     });
@@ -241,6 +256,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.deadline = a.deadline;
     this.grade = null;
     this.confirmSubmit = false;
+    this.reviewGone = false;
     this.state = 'running';
     this.tick();
     clearInterval(this.timer);
@@ -449,13 +465,14 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.grade = gradeExam(this.pool, this.items, this.answers);
     this.recordSeen();
     const g = this.grade;
+    const review = packReview(this.items, id => this.byId.get(id), this.answers, this.flagged, this.guessed, this.guessedParts);
     const byDomain = Object.fromEntries(this.domains.map(d => [d, g.byDomain[d].max ? Math.round((g.byDomain[d].earned / g.byDomain[d].max) * 100) : null]));
-    this.progress.recordExam(
+    const at = this.progress.recordExam(
       {
         length: this.length, mode: this.mode, scaled: g.scaled, percent: Math.round(g.percent), correct: g.correctCount,
         total: this.items.length, byDomain: byDomain as Record<ExamDomain, number | null>,
         guessedRight: this.guessedRight, knownScaled: this.knownScaled, objective: this.drillObjective,
-        answered: this.answeredCount,
+        answered: this.answeredCount, review,
       },
       // A right answer marked as a guess is remembered as not known, so it stays in the weak spots. A question left
       // unanswered says nothing about what you know, so it is not remembered at all and comes back as unseen.
@@ -465,12 +482,56 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.state = 'result';
     this.reviewFilter = this.grade.correctCount === this.items.length ? 'all' : 'wrong';
     this.discardSaved();
+    this.shown = this.progress.data().exams.find(e => e.at === at) ?? null;
+    this.router.navigate([], { relativeTo: this.route, queryParams: { review: at }, replaceUrl: true });
+  }
+
+  /** Opens a finished attempt again from its saved answers, graded against today's questions. */
+  private openPast(at: number, filter: ReviewFilter | null) {
+    const record = this.progress.data().exams.find(e => e.at === at);
+    const opened = record?.review ? openReview(record.review, id => this.byId.get(id)) : null;
+    if (!record || !opened) {
+      this.reviewGone = true;
+      this.showIntro();
+      return;
+    }
+    clearInterval(this.timer);
+    this.shown = record;
+    this.length = record.length in this.specs ? record.length as ExamLength : 'full';
+    this.mode = record.mode;
+    this.drillObjective = record.objective;
+    this.items = opened.items;
+    this.answers = opened.answers;
+    this.flagged = opened.flagged;
+    this.guessed = opened.guessed;
+    this.guessedParts = opened.guessedParts;
+    this.checked = new Set();
+    this.grade = gradeExam(this.pool, this.items, this.answers);
+    this.reviewFilter = filter ?? (this.grade.correctCount === this.items.length ? 'all' : 'wrong');
+    this.reviewGone = false;
+    this.state = 'result';
+    this.document.querySelector('mat-sidenav-content')?.scrollTo({ top: 0 });
+  }
+
+  /** The review list shown; kept in the address so a refresh shows the same list. */
+  setFilter(f: ReviewFilter) {
+    this.reviewFilter = f;
+    if (this.shown) this.router.navigate([], { relativeTo: this.route, queryParams: { review: this.shown.at, show: f }, replaceUrl: true });
   }
 
   backToIntro() {
+    this.showIntro();
+    this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+  }
+
+  private showIntro() {
     this.state = 'intro';
     this.grade = null;
     this.items = [];
+    this.shown = null;
+    this.saved = this.loadSaved();
+    // An attempt opened from the Progress page may have been a drill that is not on offer here.
+    if (!this.shownLengths.includes(this.length)) this.length = 'full';
   }
 
   domainPercent(d: ExamDomain): number | null {

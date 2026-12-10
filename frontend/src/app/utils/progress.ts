@@ -6,6 +6,7 @@
 
 import { SrsCard, StudyPrefs, capDue, clampRetention, examStart, isSrsCard } from './srs';
 import { ScrollSpot } from './scroll-spot';
+import { MAX_SAVED_REVIEWS, SavedReview } from './exam-review';
 
 export type ExamDomainKey = 1 | 2 | 3 | 4 | 5;
 
@@ -27,6 +28,22 @@ export interface ExamRecord {
   objective?: string;
   /** Questions answered before it was graded. Missing on attempts saved before it was recorded. */
   answered?: number;
+  /** The answers, so the attempt can be reviewed again. Only the newest attempts keep them (see capReviews). */
+  review?: SavedReview;
+}
+
+/** Keeps the answers of the newest MAX_SAVED_REVIEWS attempts that have them; older attempts keep only their scores. */
+export function capReviews(exams: ExamRecord[]): ExamRecord[] {
+  let kept = 0;
+  const out = [...exams];
+  for (let i = out.length - 1; i >= 0; i--) {
+    if (!out[i].review) continue;
+    if (++kept > MAX_SAVED_REVIEWS) {
+      const { review: _, ...rest } = out[i];
+      out[i] = rest;
+    }
+  }
+  return out;
 }
 
 /**

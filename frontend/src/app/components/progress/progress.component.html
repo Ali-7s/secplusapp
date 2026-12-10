@@ -191,10 +191,10 @@
       </div>
       }
 
-      <h3>Recent exams and drills</h3>
+      <h3 id="past-exams">Recent exams and drills</h3>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Score</th><th class="wide-only">Fully correct</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Score</th><th class="wide-only">Fully correct</th><th><span class="sr-only">Review</span></th></tr></thead>
           <tbody>
             @for (e of recentExams(); track e.at) {
               <tr>
@@ -211,6 +211,11 @@
                   }
                 </td>
                 <td class="wide-only">{{ e.correct }} of {{ e.total }}</td>
+                <td class="review-cell">
+                  @if (e.review) {
+                    <a class="review-link" routerLink="/exam" [queryParams]="{ review: e.at }" [attr.aria-label]="'Review the ' + lengthLabel(e).toLowerCase() + ' from ' + (e.at | date: 'MMM d, h:mm a')">Review</a>
+                  }
+                </td>
               </tr>
             }
           </tbody>

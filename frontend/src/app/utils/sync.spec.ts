@@ -50,6 +50,22 @@ describe('mergeProgress', () => {
     expect(mergeProgress(a, b).exams.map(e => e.at)).toEqual([100, 200, 300]);
   });
 
+  it('keeps the saved answers of an attempt from whichever copy has them, for the newest 20 attempts only', () => {
+    const review = { q: ['x'], o: [''], a: [0 as const] };
+    const exam = (at: number, withReview: boolean) => ({ at, length: 'quick', mode: 'exam' as const, scaled: 700, percent: 70, correct: 7,
+      total: 10, byDomain: { 1: null, 2: null, 3: null, 4: null, 5: null }, ...(withReview ? { review } : {}) });
+    const a = progress(d => { d.exams = [exam(100, false), ...Array.from({ length: 20 }, (_, i) => exam(1000 + i, true))]; });
+    const b = progress(d => { d.exams = [exam(100, true), exam(5000, true)]; });
+    const merged = mergeProgress(a, b).exams;
+    expect(merged.length).toBe(22);
+    expect(merged.filter(e => e.review).length).toBe(20);
+    expect(merged.find(e => e.at === 5000)?.review).toEqual(review);
+    // The oldest saved answers make room for the newest.
+    expect(merged.find(e => e.at === 100)?.review).toBeUndefined();
+    expect(merged.find(e => e.at === 1000)?.review).toBeUndefined();
+    expect(mergeProgress(b, progress(() => undefined)).exams.find(e => e.at === 100)?.review).toEqual(review);
+  });
+
   it('combines lessons: best PBQ scores, the latest self-check and the first completion', () => {
     const a = progress(d => { d.lessons['vlans'] = { pbqs: { p1: 1, p2: 0.5 }, check: { score: 3, total: 5, at: 100 }, completedAt: 100, part: 2, at: 100 }; });
     const b = progress(d => { d.lessons['vlans'] = { pbqs: { p2: 0.8 }, check: { score: 5, total: 5, at: 400 }, completedAt: 400, part: 6, at: 400 }; });

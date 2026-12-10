@@ -1,7 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { forkJoin } from 'rxjs';
@@ -59,6 +59,8 @@ export class ProgressComponent implements OnInit {
 
   readonly retires = SY0_701_RETIRES;
   readonly today = localDate(Date.now());
+  private route = inject(ActivatedRoute);
+  private injector = inject(Injector);
 
   ngOnInit() {
     forkJoin([this.content.getPracticeExam(), this.content.getAcronyms(), this.content.getTerms()]).subscribe({
@@ -66,9 +68,25 @@ export class ProgressComponent implements OnInit {
         this.pool.set(pool);
         this.acronymNames.set(acronyms.map(a => a.acronym));
         this.termNames.set(terms.map(t => t.term));
+        this.jumpToPastExams();
       },
-      error: () => this.message.set({ kind: 'error', text: 'Some study data could not be loaded, so parts of this page may be empty.' }),
+      error: () => {
+        this.message.set({ kind: 'error', text: 'Some study data could not be loaded, so parts of this page may be empty.' });
+        this.jumpToPastExams();
+      },
     });
+  }
+
+  /** "Past exams" on an exam's results comes back to the list of attempts, once the page above it has filled in. */
+  private jumpToPastExams() {
+    if (this.route.snapshot.fragment !== 'past-exams') return;
+    const jump = () => document.getElementById('past-exams')?.scrollIntoView({ block: 'start' });
+    afterNextRender(() => {
+      jump();
+      // The page slides up as it appears (fadeInUp), so land again once it has.
+      const page = document.getElementById('past-exams')?.closest('.page-container');
+      void Promise.all(page?.getAnimations().map(a => a.finished) ?? []).then(jump, () => undefined);
+    }, { injector: this.injector });
   }
 
   // ── Today ─────────────────────────────────────────────────────────────

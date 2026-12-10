@@ -8,7 +8,7 @@
  */
 
 import { dayKey } from './srs';
-import { CARD_KINDS, CardKind, LessonRecord, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, parseProgress } from './progress';
+import { CARD_KINDS, CardKind, ExamRecord, LessonRecord, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, capReviews, parseProgress } from './progress';
 
 /** Everything that syncs. Device preferences (theme, lesson view) and an exam in progress stay on each device. */
 export interface SyncPayload {
@@ -86,10 +86,14 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
   const resetAt = Math.max(a.resetAt ?? 0, b.resetAt ?? 0);
   const x = sinceReset(a, resetAt), y = sinceReset(b, resetAt);
 
-  const exams = [...x.exams];
-  const seen = new Set(exams.map(e => `${e.at}|${e.length}|${e.scaled}`));
-  for (const e of y.exams) if (!seen.has(`${e.at}|${e.length}|${e.scaled}`)) exams.push(e);
-  exams.sort((p, q) => p.at - q.at);
+  // The same attempt from both copies is kept once, with its answers if either copy still has them.
+  const byKey = new Map<string, ExamRecord>();
+  for (const e of [...x.exams, ...y.exams]) {
+    const key = `${e.at}|${e.length}|${e.scaled}`;
+    const had = byKey.get(key);
+    if (!had || (!had.review && e.review)) byKey.set(key, e);
+  }
+  const exams = capReviews([...byKey.values()].sort((p, q) => p.at - q.at));
 
   const lessons: Record<string, LessonRecord> = { ...x.lessons };
   for (const [slug, l] of Object.entries(y.lessons)) lessons[slug] = mergeLesson(lessons[slug], l);

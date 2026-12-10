@@ -17,6 +17,10 @@
         </div>
       </header>
 
+      @if (reviewGone) {
+        <p class="gone">That attempt's answers are no longer saved: only the newest 20 attempts keep them.</p>
+      }
+
       @if (saved) {
         <div class="resume">
           <mat-icon aria-hidden="true">history</mat-icon>
@@ -259,6 +263,9 @@
   <!-- ── Result ────────────────────────────────────────────────────────── -->
   @if (state === 'result' && grade) {
     <section class="result">
+      @if (shown) {
+        <p class="when">{{ specs[length].label }}{{ shown.objective ? ' ' + shown.objective : '' }}{{ mode === 'study' ? ', study mode' : '' }}, {{ shown.at | date: 'MMM d, y, h:mm a' }}</p>
+      }
       <div class="score" [class.pass]="grade.passed">
         @if (benchmark) {
           <div class="scaled">{{ grade.scaled }}<small>/900</small></div>
@@ -299,16 +306,17 @@
 
       <div class="result-actions">
         <button mat-flat-button color="primary" (click)="backToIntro()"><mat-icon>refresh</mat-icon> New attempt</button>
+        <a mat-stroked-button routerLink="/today" fragment="past-exams"><mat-icon>history</mat-icon> Past exams</a>
       </div>
 
       <h2>Review</h2>
       <div class="filters" role="tablist">
-        <button role="tab" [attr.aria-selected]="reviewFilter === 'wrong'" [class.on]="reviewFilter === 'wrong'" (click)="reviewFilter = 'wrong'">Missed ({{ wrongCount }})</button>
-        <button role="tab" [attr.aria-selected]="reviewFilter === 'flagged'" [class.on]="reviewFilter === 'flagged'" (click)="reviewFilter = 'flagged'">Flagged ({{ flagged.size }})</button>
+        <button role="tab" [attr.aria-selected]="reviewFilter === 'wrong'" [class.on]="reviewFilter === 'wrong'" (click)="setFilter('wrong')">Missed ({{ wrongCount }})</button>
+        <button role="tab" [attr.aria-selected]="reviewFilter === 'flagged'" [class.on]="reviewFilter === 'flagged'" (click)="setFilter('flagged')">Flagged ({{ flagged.size }})</button>
         @if (guessedCount) {
-          <button role="tab" [attr.aria-selected]="reviewFilter === 'guessed'" [class.on]="reviewFilter === 'guessed'" (click)="reviewFilter = 'guessed'">Guessed ({{ guessedCount }})</button>
+          <button role="tab" [attr.aria-selected]="reviewFilter === 'guessed'" [class.on]="reviewFilter === 'guessed'" (click)="setFilter('guessed')">Guessed ({{ guessedCount }})</button>
         }
-        <button role="tab" [attr.aria-selected]="reviewFilter === 'all'" [class.on]="reviewFilter === 'all'" (click)="reviewFilter = 'all'">All ({{ items.length }})</button>
+        <button role="tab" [attr.aria-selected]="reviewFilter === 'all'" [class.on]="reviewFilter === 'all'" (click)="setFilter('all')">All ({{ items.length }})</button>
       </div>
 
       @for (r of reviewList; track r.q.id) {
