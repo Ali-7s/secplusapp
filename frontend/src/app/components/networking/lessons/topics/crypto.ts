@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, examPbqs, h, hashLab, keys, list, mcq, p, pbq, recap, steps, table, tip, trap, words } from '../dsl';
+import { analogy, exam, examPbqs, h, hashLab, keys, list, mcq, p, pbq, recap, steps, table, words } from '../dsl';
 
 const CRYPTO_TOOLS: MatchQuestion = {
   id: 'topic-crypto-tools', domain: 1, objective: '1.4', kind: 'match',
@@ -48,37 +48,6 @@ export const CRYPTO: LessonBody = {
       ['HMAC', 'A hash mixed with a shared secret key: proves integrity between two key holders'],
     ),
 
-    h('The three jobs cryptography does', { objective: '1.4', keep: 'Encryption keeps data secret (confidentiality). Hashing proves it has not changed (integrity). A digital signature proves who sent it, and they cannot deny it (authenticity and non-repudiation).' }),
-    p('Cryptography sounds like one thing, but it does three different jobs. Most exam questions come down to spotting **which job** a scenario needs, then picking the tool that does that job.'),
-    table(
-      ['Job', 'The question it answers', 'Tool', 'Security word'],
-      [
-        ['Keep it secret', 'Can anyone else read this?', 'Encryption', 'Confidentiality'],
-        ['Prove it has not changed', 'Is this exactly what was sent?', 'Hashing', 'Integrity'],
-        ['Prove who sent it', 'Did it really come from them, and can they deny it?', 'Digital signature', 'Authenticity and non-repudiation'],
-      ],
-    ),
-    analogy('Encryption is a **locked box**: nobody can see inside without the key. A hash is a **tamper seal**: it does not hide anything, but you can tell if the box was opened. A signature is a **wax seal with someone\'s ring**: only one person owns that ring.'),
-    p('**Encryption** turns readable **plaintext** into scrambled **ciphertext** using an **algorithm** (the recipe) and a **key** (the secret). Decryption reverses it with the right key. The algorithms are public and well studied; all the secrecy lives in the key. That is why a longer key, with more possible values to guess, is stronger.'),
-    trap('Encoding is not encryption. **Base64** turns data into letters and digits so it can travel safely, but anyone can decode it: there is no key. If an exam question shows a "password" like `cGFzc3dvcmQ=` in a config file, it is only encoded, not protected.'),
-
-    h('Symmetric encryption: one shared key', { objective: '1.4', keep: 'Symmetric encryption uses the same key to lock and unlock. It is fast, so it encrypts the actual data (AES). Its weakness is getting that key to the other side safely.' }),
-    p('With **symmetric** encryption, the same key encrypts and decrypts. It is fast, even on huge amounts of data, so it does the heavy lifting everywhere: disk encryption, VPN traffic, Wi-Fi, and the data inside every HTTPS page.'),
-    table(
-      ['Algorithm', 'Status', 'Notes'],
-      [
-        ['AES (128, 192 or 256-bit keys)', 'Use it', 'The standard. AES-256 is the usual "strongest" answer. Works on 128-bit blocks of data.'],
-        ['ChaCha20', 'Use it', 'A fast modern stream cipher, common on phones'],
-        ['3DES (Triple DES)', 'Legacy, retired', 'DES run three times. Slow, and withdrawn by NIST'],
-        ['DES', 'Broken', '56-bit key, cracked by brute force in hours'],
-        ['RC4', 'Broken', 'An old stream cipher with known weaknesses (it sank WEP Wi-Fi)'],
-      ],
-      { caption: 'Symmetric algorithms you may see' },
-    ),
-    p('Symmetric ciphers come in two styles. A **block cipher** (AES) encrypts fixed-size blocks, such as 128 bits at a time. A **stream cipher** (ChaCha20, RC4) encrypts one bit or byte at a time as the data flows. Block ciphers need a **mode** to handle data longer than one block; **GCM** is the modern one and also checks integrity, while **ECB** is the weak one that leaks patterns.'),
-    p('The catch is **key distribution**. Both sides need the same key before they can talk, and sending that key over the network would let an eavesdropper copy it. It also scales badly: every pair of people needs its own key, so 100 people need 4,950 keys.'),
-    analogy('Symmetric encryption is a **house key**. Fast and simple, but you have to get a copy to your friend somehow, and anyone who copies it on the way can let themselves in.'),
-
     h('Asymmetric encryption: a key pair', { objective: '1.4', keep: 'Everyone has a key pair: a public key anyone may hold and a private key only they hold. What one key locks, only the other unlocks. To send a secret, lock it with the recipient\'s public key.' }),
     p('**Asymmetric** encryption solves the key distribution problem with two mathematically linked keys, made together as a **key pair**:'),
     list(
@@ -124,7 +93,6 @@ export const CRYPTO: LessonBody = {
         ['RIPEMD-160', '160 bits', 'Older, seen in some cryptocurrencies'],
       ],
     ),
-    tip('A **blockchain** is built from hashes: each block stores the hash of the block before it, so changing an old entry would change every hash after it. When copies of the chain are kept by many people in the open, it is called an **open public ledger**.'),
 
     h('Storing passwords: salting and key stretching', { objective: '1.4', keep: 'Store passwords as salted, stretched hashes. A unique random salt per user defeats rainbow tables; key stretching (bcrypt, PBKDF2) makes every guess slow.' }),
     p('A website should never store your password, only its hash. At sign-in it hashes what you typed and compares. If the database is stolen, the attacker gets hashes, not passwords. But plain hashes have two problems:'),
@@ -173,32 +141,6 @@ export const CRYPTO: LessonBody = {
     h('Practice: which tool for the job?', { objective: '1.4', keep: 'Ask what the job needs: secrecy, proof of no change, proof of who sent it, a check between two key holders, password storage, or a shared key from scratch. Then pick the tool that does that one job.' }),
     pbq('Which tool for the job?', CRYPTO_TOOLS, { intro: 'Each tool is used once.' }),
 
-    h('Where encryption is applied, and hiding data without it', { objective: '1.4',
-      keep: 'Encryption can cover a whole disk, a partition or volume, a file, a database or a single record, or data on the move. Tokenization, masking and steganography hide data without encrypting it.',
-      optional: 'This is a list of names to recognize rather than an idea to understand. Your course covers it, and the flashcards drill it.',
-    }),
-    table(
-      ['Level', 'What it protects', 'Example'],
-      [
-        ['Full-disk (FDE)', 'Everything on the drive, if the device is lost or stolen while off', 'BitLocker, FileVault, self-encrypting drives'],
-        ['Partition or volume', 'One part of a drive', 'An encrypted data volume on a server'],
-        ['File', 'Individual files, wherever they are copied', 'EFS on Windows, an encrypted ZIP'],
-        ['Database', 'The whole database at rest', 'Transparent data encryption'],
-        ['Record (or column)', 'Only the sensitive fields, such as card numbers', 'Column-level encryption'],
-        ['Transport', 'Data while it travels', 'TLS, IPsec, SSH'],
-      ],
-      { caption: 'Encryption levels' },
-    ),
-    table(
-      ['Technique', 'What it does', 'Example'],
-      [
-        ['Tokenization', 'Swaps the real value for a meaningless token; the real value lives only in a secure vault', 'A shop stores tok_83hd instead of the card number'],
-        ['Data masking', 'Hides part of a value when it is displayed or copied', 'Card ending ****-****-****-4242'],
-        ['Steganography', 'Hides data inside other data so nobody knows it is there', 'A message hidden in the pixels of a photo'],
-      ],
-      { caption: 'Obfuscation: hiding without encrypting' },
-    ),
-
     h('Practice: protect data in each state', { objective: '3.3', keep: 'Data at rest gets disk, database or file encryption; data in transit gets TLS or IPsec; keys belong in a key management service or HSM, never next to the data they protect.' }),
     examPbqs('crypto'),
   ],
@@ -216,7 +158,7 @@ export const CRYPTO: LessonBody = {
       'Only a per-user salt makes identical passwords hash differently. Key stretching alone slows guessing but the same password still gives the same result, and the choice of hash algorithm does not change that.'),
     mcq('Why does TLS use asymmetric cryptography only at the start of a connection?',
       'It is slow, so it is used to agree on a symmetric session key that then encrypts the data',
-      ['Asymmetric keys expire as soon as the handshake ends', 'Symmetric encryption is more secure than asymmetric encryption', 'Asymmetric encryption cannot encrypt web pages'],
+      ['Asymmetric keys expire as soon as the handshake ends, so they cannot be reused for the data', 'Symmetric encryption is more secure than asymmetric encryption, so it takes over once the keys are known', 'Asymmetric encryption cannot encrypt web pages'],
       'This is hybrid encryption: asymmetric cryptography (key exchange and a signature) sets up a shared session key, and fast symmetric encryption such as AES-GCM carries the data.'),
   ],
 };

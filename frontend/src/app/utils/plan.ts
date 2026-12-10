@@ -39,13 +39,17 @@ export interface PlanInput {
   newPerDay: number;
   /** The next lesson to do, with its label ("Lesson 3", "Topic 1"), the name of its section and its length. */
   nextLesson?: { slug: string; label: string; section: string; title: string; minutes: number };
+  /** The next lesson in the other track, offered beside it, so the hands-on topics need not wait for Networking. */
+  otherLesson?: { slug: string; label: string; title: string };
   exams: ExamRecord[];
   /** Objectives scoring under 75%, weakest first. */
   weakObjectives: string[];
   /** Objectives with too few answers to judge (fewer than three), fewest first. */
   untestedObjectives: string[];
-  /** Exam questions last answered wrong. */
-  missedQuestions: number;
+  /** Whether a weak-spots drill can be built (see weakSpots in progress.ts). */
+  weakSpotsReady: boolean;
+  /** Lessons completed so far. Until one is, and before any exam score, the next lesson comes before the baseline. */
+  lessonsDone: number;
   /** Study activity per local day. */
   days: Record<string, number>;
   /** Firewall rules in the Ports trainer whose review time has come. */
@@ -265,7 +269,11 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
       id: 'lesson', icon: 'lan', done: false, minutes: l.minutes,
       title: `${l.label}: ${l.title}`,
       detail: `The next ${l.section} lesson. Finishing its self-check marks it complete.`,
-      links: [{ label: 'Open the lesson', path: `/lessons/${l.slug}` }],
+      links: [
+        { label: 'Open the lesson', path: `/lessons/${l.slug}` },
+        // The title up to any colon ("The CIA triad"), so the link stays one line on a phone.
+        ...(input.otherLesson ? [{ label: `Or ${input.otherLesson.label}: ${input.otherLesson.title.split(':')[0]}`, path: `/lessons/${input.otherLesson.slug}` }] : []),
+      ],
     });
   }
 
@@ -287,7 +295,7 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
       practice.title = 'Take a full timed exam';
       practice.detail = '90 questions in 90 minutes, like the real thing. Build stamina and check your readiness.';
       practice.links = [{ label: 'Start a full exam', path: '/exam', query: { length: 'full' } }];
-    } else if (input.weakObjectives.length || input.missedQuestions >= 5) {
+    } else if (input.weakSpotsReady) {
       const list = input.weakObjectives.slice(0, 3).join(', ');
       practice.title = 'Practice your weak spots';
       practice.detail = list ? `Questions you missed, then more from your weakest objectives (${list}).` : 'The questions you missed last time, until they stick.';
@@ -319,18 +327,22 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
       });
     }
   }
-  if (input.minutesPerDay) fitPractice(tasks, input.minutesPerDay, (t ? Math.max(0, cardLeft - reviewSeconds - newSeconds) : 0) / 60);
+  // Someone who has not finished a lesson or taken an exam is taught before being tested.
+  const lessonFirst = !input.lessonsDone && !input.exams.some(countsAsScore);
+  if (input.minutesPerDay) fitPractice(tasks, input.minutesPerDay, (t ? Math.max(0, cardLeft - reviewSeconds - newSeconds) : 0) / 60, lessonFirst);
   return tasks;
 }
 
 /**
  * Fits lessons and practice into the part of the day not kept for cards, plus any card time nothing needs today.
  * Practice exams come first, then an objective drill, then the next lesson, which can be read in part: it reopens
- * where you stop. What does not fit is marked for another day.
+ * where you stop. Before the first lesson and the first exam, the lesson comes first. What does not fit is marked for
+ * another day.
  */
-function fitPractice(tasks: PlanTask[], minutesPerDay: number, spareCardMinutes: number) {
+function fitPractice(tasks: PlanTask[], minutesPerDay: number, spareCardMinutes: number, lessonFirst = false) {
   let left = minutesPerDay * (1 - CARD_SHARE) + spareCardMinutes;
-  for (const id of ['practice', 'objective', 'lesson'] as const) {
+  const order = lessonFirst ? ['lesson', 'practice', 'objective'] as const : ['practice', 'objective', 'lesson'] as const;
+  for (const id of order) {
     const task = tasks.find(x => x.id === id);
     if (!task || task.done) continue;
     if (task.minutes <= left) { left -= task.minutes; continue; }

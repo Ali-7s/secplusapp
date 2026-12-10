@@ -1,5 +1,5 @@
 import { LessonBody } from '../networking.model';
-import { exam, h, hSecure, list, mcq, p, pbq, recap, table, tip, words } from './dsl';
+import { exam, h, hSecure, list, mcq, p, pbq, recap, table, words } from './dsl';
 import { PORT_NUMBERS, PORT_PAIRS } from './practice';
 
 export const PORTS_TO_KNOW: LessonBody = {
@@ -115,7 +115,6 @@ export const PORTS_TO_KNOW: LessonBody = {
       label: 'Then use them: write a company\'s firewall rules by port number',
       note: 'The Ports and protocols scenario in the network lab (lesson 11) names only the program or protocol, such as "SSH" or "the email app reads new mail". You pick the protocol and port from a bare list of numbers, then run the traffic to see what you got right.',
     },
-    tip('You do not need all of these on day one. Start with the rising run in the memory hooks, then add the secure pairs.'),
 
     hSecure('How to secure it: protocols and ports', { objective: '4.5', keep: 'Use the encrypted protocol and switch the plaintext one off, and keep management ports (SSH, RDP, SNMP) off the internet.' }),
     list(
@@ -142,7 +141,7 @@ export const PORTS_TO_KNOW: LessonBody = {
     mcq(
       'Which ports does DHCP use?',
       'UDP 67 for the server and UDP 68 for the client',
-      ['TCP 67 and TCP 68', 'UDP 53 and UDP 123', 'UDP 161 and UDP 162'],
+      ['TCP 67 for the server and TCP 68 for the client', 'UDP 53 for the server and UDP 123 for the client', 'UDP 161 for the server and UDP 162 for the client'],
       'DHCP runs over UDP. The server listens on 67 and devices use 68. Port 53 is DNS, 123 is NTP, and 161 and 162 are SNMP.',
     ),
     mcq(

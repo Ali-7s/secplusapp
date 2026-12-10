@@ -16,7 +16,7 @@ const lesson = (minutes: number) => ({ slug: 'ports', label: 'Lesson 4', section
 const time = (over: Partial<CardTime> = {}): CardTime =>
   ({ share: 1440, used: 0, due: 0, dueCards: 0, dueRules: 0, learned: 0, newRoom: 0, keepGoing: false, spent: false, ...over });
 const input = (over: Partial<PlanInput> = {}): PlanInput => ({
-  now: NOW, decks: [deck()], newPerDay: 20, exams: [], weakObjectives: [], untestedObjectives: [], missedQuestions: 0, days: {}, ...over,
+  now: NOW, decks: [deck()], newPerDay: 20, exams: [], weakObjectives: [], untestedObjectives: [], weakSpotsReady: false, lessonsDone: 0, days: {}, ...over,
 });
 
 describe('study plan', () => {
@@ -125,7 +125,7 @@ describe('study plan with minutes a day', () => {
 
   it('reviews only what the card time holds, likeliest to be forgotten first, and puts off what does not fit', () => {
     const plan = buildPlan(input({
-      decks: [deck({ due: 105 })], rulesDue: 58, nextLesson: lesson(41), minutesPerDay: 60, cardTime: time({ dueCards: 105, dueRules: 58 }),
+      decks: [deck({ due: 105 })], rulesDue: 58, nextLesson: lesson(41), lessonsDone: 1, minutesPerDay: 60, cardTime: time({ dueCards: 105, dueRules: 58 }),
     }), 0, 28);
     const [reviews, fresh, lessonTask, practice] = plan.tasks;
     expect([reviews.title, reviews.minutes]).toEqual(['Review about 56 of 105 due cards and 31 of 58 firewall rules', 24]);
@@ -144,6 +144,24 @@ describe('study plan with minutes a day', () => {
     expect(plan.time.used).toBe(25);
     const going = buildPlan(input({ decks: [deck({ due: 30 })], minutesPerDay: 60, cardTime: { ...t, spent: false, keepGoing: true } }), 0, 28);
     expect([going.tasks[0].title, going.tasks[1].title]).toEqual(['Review 30 due cards', 'Learn up to 20 new cards']);
+  });
+
+  it('offers the next lesson of the other track beside the next lesson', () => {
+    const plan = buildPlan(input({ nextLesson: lesson(30), otherLesson: { slug: 'cia', label: 'Topic 1', title: 'The CIA triad: what security protects' } }), 0, 28);
+    expect(plan.tasks.find(t => t.id === 'lesson')!.links.map(l => [l.label, l.path])).toEqual([
+      ['Open the lesson', '/lessons/ports'], ['Or Topic 1: The CIA triad', '/lessons/cia'],
+    ]);
+  });
+
+  it('teaches the first lesson before the baseline exam', () => {
+    const plan = buildPlan(input({ decks: [deck({ due: 0 })], nextLesson: lesson(30), minutesPerDay: 60, cardTime: time() }), 0, 28);
+    const lessonTask = plan.tasks.find(t => t.id === 'lesson')!;
+    const practice = plan.tasks.find(t => t.id === 'practice')!;
+    expect([lessonTask.minutes, lessonTask.later]).toEqual([30, undefined]);
+    expect([practice.title, practice.later]).toEqual(['Take a quick set for a baseline', true]);
+    // Once a lesson is done, the baseline comes first again.
+    const later = buildPlan(input({ decks: [deck({ due: 0 })], nextLesson: lesson(30), lessonsDone: 1, minutesPerDay: 60, cardTime: time() }), 0, 28);
+    expect(later.tasks.find(t => t.id === 'practice')!.later).toBeUndefined();
   });
 
   it('gives card time nothing needs to lessons, and reads part of a lesson that does not fit', () => {

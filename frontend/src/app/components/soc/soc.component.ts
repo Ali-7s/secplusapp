@@ -49,7 +49,7 @@ export class SocComponent {
 
   status(id: string, start: number, end: number): { kind: string; label: string } {
     const s = this.store.load(id);
-    if (s?.ended || (s?.best && !s.started)) return { kind: 'done', label: `Best ${s.best ?? 0}` };
+    if (this.store.finished(id)) return { kind: 'done', label: `Best ${s?.best ?? 0}` };
     if (s?.started && s.clock > start) return { kind: 'going', label: s.clock >= end ? 'Shift over' : `At ${hms(s.clock).slice(0, 5)}` };
     return { kind: 'new', label: 'Start' };
   }

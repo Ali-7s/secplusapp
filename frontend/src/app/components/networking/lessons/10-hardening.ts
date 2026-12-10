@@ -186,13 +186,13 @@ export const HARDENING: LessonBody = {
     mcq(
       'What is a secure baseline used for?',
       'Defining the approved hardened settings and detecting devices that drift from them',
-      ['Speeding up the network by removing encryption', 'Replacing the need for patching', 'Recording how many users log in each day'],
+      ['Speeding up the network by removing encryption', 'Replacing the need for patching, because a hardened device no longer has anything to fix', 'Recording how many users log in each day, so that unusual sign-in activity stands out'],
       'A baseline is the standard to build from and compare against. Compliance scans find devices that have drifted away from it.',
     ),
     mcq(
       'Moving SSH from port 22 to port 2222 mainly achieves what?',
       'It reduces automated scanning noise but is not real security',
-      ['It makes the service immune to attacks', 'It encrypts the connection more strongly', 'It removes the need for a firewall'],
+      ['It makes the service immune to attacks, because scanners only check port 22', 'It encrypts the connection more strongly, because high ports use newer ciphers', 'It removes the need for a firewall'],
       'Changing a port is security through obscurity. A port scan finds the new port quickly, so real controls such as strong logins, patching and firewall rules are still needed.',
     ),
   ],

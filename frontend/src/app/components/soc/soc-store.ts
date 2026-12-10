@@ -49,6 +49,12 @@ export class SocStore {
     this.progress.setLessonWork(SLUG, `shift:${id}`, s);
   }
 
+  /** Whether the shift has been finished at least once (the SOC Lab page shows its best score). */
+  finished(id: string): boolean {
+    const s = this.load(id);
+    return !!(s?.ended || (s?.best && !s.started));
+  }
+
   /** Starts the shift again; the best score is kept. */
   reset(id: string) {
     const best = this.load(id)?.best;

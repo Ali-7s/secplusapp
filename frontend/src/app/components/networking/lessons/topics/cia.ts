@@ -1,17 +1,12 @@
-import { CIA_NAME, LessonBody } from '../../networking.model';
-import { trackLessons } from '../lesson-index';
-import { analogy, ciaSorter, decide, exam, h, mcq, p, recap, step, table, tip, trap, words } from '../dsl';
-
-/** Every other topic and the goals it protects, from the same data as the badges on the topic cards. */
-const TOPIC_ROWS = trackLessons('topics').filter(l => l.cia && l.slug !== 'cia')
-  .map(l => [`Topic ${l.number}: ${l.title}`, l.cia!.goals.map(g => CIA_NAME[g]).join(', '), l.cia!.how]);
+import { LessonBody } from '../../networking.model';
+import { ciaSorter, decide, exam, h, mcq, p, recap, step, table, trap, words } from '../dsl';
 
 export const CIA: LessonBody = {
   goals: [
     'Say what confidentiality, integrity and availability each protect, and what breaks each one',
     'Name the goal any attack breaks and any control protects, including the ones that touch two',
     'Explain why systems put the three in a different order, and balance them when they pull against each other',
-    'Tell integrity from non-repudiation, walk through authentication, authorization and accounting, and describe a gap analysis',
+    'Tell integrity from non-repudiation, and walk through authentication, authorization and accounting',
   ],
   blocks: [
     recap('This topic needs no earlier lesson: it is the starting point for the others. Every control in this app, from a firewall rule to a backup, exists to protect one or more of three goals. Learn to name which, and most exam questions get easier.'),
@@ -29,27 +24,12 @@ export const CIA: LessonBody = {
       ['Gap analysis', 'Comparing how things are now with how they should be, and listing the differences'],
     ),
 
-    h('Three goals: confidentiality, integrity, availability', { objective: '1.2', keep: 'Confidentiality: only the right people can read it. Integrity: only the right people can change it, and changes are detected. Availability: it works when needed. Attackers disclose, alter or destroy.' }),
-    p('Security sounds like one thing, but it protects three different properties of information. Each has its own attacks and its own controls, and a control that helps one can do nothing for another.'),
-    table(
-      ['Goal', 'The question it asks', 'Broken by (DAD)', 'Protected by'],
-      [
-        ['Confidentiality', 'Can only the right people **read** it?', 'Disclosure: eavesdropping, data theft, shoulder surfing', 'Encryption, access controls, data masking, MFA'],
-        ['Integrity', 'Can only the right people **change** it, and would we **notice** a change?', 'Alteration: tampering, on-path changes, edited logs', 'Hashes, digital signatures, write permissions, change control'],
-        ['Availability', 'Does it **work** when it is needed?', 'Destruction or denial: DoS, ransomware, outages, disasters', 'Redundancy, backups, load balancing, backup power, patching'],
-      ],
-      { caption: 'The CIA triad and its opposite, the DAD triad' },
-    ),
-    analogy('A sealed letter in the post. **Confidentiality** is the envelope: nobody else reads it. **Integrity** is the wax seal: if someone opened it and changed a word, you would see the broken seal. **Availability** is the postal service actually delivering it, on time.'),
-    trap('Encryption is not integrity. An encrypted message cannot be read, but on its own nothing stops someone flipping bits in it, and a hash hides nothing at all. That is why secure protocols such as TLS add an integrity check on top of encryption.'),
-
     h('Try it: attacks and the three goals', { objective: '1.2', keep: 'Ask what happened to the data: read by the wrong person (confidentiality), changed (integrity), or made unusable (availability). Accidents and disasters break availability too. Many attacks break one goal to get at another.' }),
     ciaSorter('attacks'),
     exam('Look for the verb in the question. **Viewed, leaked, stolen, intercepted** points to confidentiality. **Modified, tampered, altered, forged** points to integrity. **Down, unreachable, slow, deleted, encrypted by ransomware** points to availability.'),
 
     h('Try it: controls and the three goals', { objective: '1.2', keep: 'Encryption, masking and read restrictions protect confidentiality. Hashes, signatures, write restrictions and change control protect integrity. Redundancy, backups, load balancing and backup power protect availability. TLS protects confidentiality and integrity.' }),
     ciaSorter('controls'),
-    tip('Write access and read access protect different goals. Letting everyone read a document but only one team edit it is an integrity control. Letting only one team read it is a confidentiality control.'),
 
     h('Balancing the three', { objective: '1.2', keep: 'Every system ranks the goals differently: availability for emergency systems, integrity for medical results and money, confidentiality for secrets and personal data. Strengthening one can weaken another, so choose controls that protect the top goal without breaking the rest.' }),
     p('The three goals pull against each other. More locks and checks protect confidentiality but slow people down; more copies keep things available but give attackers more places to find the data. The right balance depends on what the system is for.'),
@@ -110,25 +90,6 @@ export const CIA: LessonBody = {
       ],
     },
     trap('Authentication is **who you are**; authorization is **what you may do**. A user who signs in successfully but is refused a folder has passed authentication and failed authorization.'),
-
-    h('Gap analysis: where you are and where you need to be', { objective: '1.2', keep: 'A gap analysis compares the current state with a target, often a framework such as NIST CSF or ISO 27001, lists each shortfall, and turns the gaps into a prioritized plan with owners and dates.' }),
-    p('Before you can improve security, you need to know what is missing. A **gap analysis** compares the current state with a desired state, usually a framework or a regulation, one requirement at a time.'),
-    table(
-      ['Step', 'What happens', 'Example'],
-      [
-        ['Choose the target', 'Pick the standard or goal to measure against', 'NIST Cybersecurity Framework, ISO 27001, PCI DSS'],
-        ['Assess the current state', 'Review systems, policies and people against each requirement', 'Interviews, configuration reviews, documentation'],
-        ['List the gaps', 'Record where current practice falls short, and how far', '"MFA on email only; the requirement is MFA on all remote access"'],
-        ['Plan the fixes', 'Prioritize by risk and cost, give each gap an owner and a date', 'A roadmap the managers sign off and track'],
-      ],
-      { caption: 'A gap analysis, step by step' },
-    ),
-    exam('A question about comparing current security with a standard, or finding what is needed to meet a new requirement, is describing a **gap analysis**. It produces a plan; it does not fix anything by itself.'),
-
-    h('Where the other topics fit', { objective: '1.2', keep: 'Every topic protects at least one goal. When a control or attack confuses you, ask which goal it is about: reading (confidentiality), changing (integrity) or using (availability).' }),
-    p('Every other hands-on topic protects one or more of the three goals. Each topic\'s card shows them as lit letters, and its header says how. Here is the whole map:'),
-    table(['Topic', 'Protects', 'How'], TOPIC_ROWS, { caption: 'The hands-on topics and the CIA triad' }),
-    tip('Topic 2, on control categories and types, is the natural next step: this topic is **what** security protects, and that one is **how** controls protect it.'),
   ],
   check: [
     mcq('An attacker on the same network changes the bank account number in a payment file while it is being uploaded. Which goal is broken?',

@@ -1,5 +1,5 @@
 import { LessonBody, SequenceField } from '../networking.model';
-import { h, hSecure, mcq, p, pbq, recap, table, tip, words } from './dsl';
+import { h, hSecure, mcq, p, pbq, recap, table, words } from './dsl';
 import { WEB_ORDER } from './practice';
 
 const f = (name: string, value: string, changed = false): SequenceField => ({ name, value, changed });
@@ -105,7 +105,6 @@ export const WEB_REQUEST: LessonBody = {
         ['Everywhere', 'Listen in on any link the traffic crosses', 'Encryption in transit: HTTPS, VPNs, WPA3'],
       ],
     ),
-    tip('A good test of whether the lessons have landed: cover the right-hand columns and try to name an attack and a defense for each step.'),
   ],
   check: [
     mcq(
@@ -129,7 +128,7 @@ export const WEB_REQUEST: LessonBody = {
     mcq(
       'The reply from the web server is only allowed through the home router because...',
       'it matches an existing conversation in the stateful firewall and NAT tables',
-      ['all traffic from port 443 is always trusted', 'the laptop has a public IP address', 'NAT encrypts the reply'],
+      ['all traffic coming from port 443 is trusted because HTTPS is already encrypted', 'the laptop has a public IP address', 'NAT encrypts the reply, so that the router can tell it apart from an attack'],
       'The stateful firewall and NAT track the outgoing connection, so the matching reply is recognized. Incoming traffic nobody asked for has no entry and is blocked.',
     ),
   ],

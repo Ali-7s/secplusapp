@@ -1,6 +1,6 @@
 import {
   CardRecord, DEFAULT_NEW_PER_DAY, capDues, emptyProgress, isBenchmark, liveRemovals, newCardsLeft, objectiveScores, parseProgress, questionScore,
-  recentRate, recordQuestion, smartOrder, weakQuestionRanks,
+  recentRate, recordQuestion, smartOrder, weakQuestionRanks, weakSpots,
 } from './progress';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -122,6 +122,16 @@ describe('weak spots', () => {
     const meta: Record<string, { objective: string; domain: number }> = { a: { objective: '2.4', domain: 2 }, b: { objective: '2.4', domain: 2 }, c: { objective: '2.4', domain: 2 } };
     const scores = objectiveScores({ a: old, b: recent, c: recordQuestion(undefined, false, NOW, 0.5) }, id => meta[id], 3, NOW);
     expect(scores[0].rate).toBeCloseTo((0.25 * 0 + 1 + 0.5) / 2.25);
+  });
+
+  it('is ready for a weak-spots drill only with five multiple-choice questions to draw on', () => {
+    // Four missed multiple-choice questions and a missed PBQ, in an objective too little answered to judge.
+    const pool = ['m1', 'm2', 'm3', 'm4', 'm5', 'pbq'].map(id => ({ id, objective: '2.4', domain: 2, pbq: id === 'pbq' }));
+    const missed = (ids: string[]) => Object.fromEntries(ids.map(id => [id, recordQuestion(undefined, false, NOW)]));
+    const isPbq = (q: { pbq: boolean }) => q.pbq;
+    const four = missed(['m1', 'm2', 'm3', 'm4', 'pbq']);
+    expect(weakSpots(four, pool.slice(0, 4).concat(pool[5]), isPbq, NOW).ready).toBeFalse();
+    expect(weakSpots(missed(['m1', 'm2', 'm3', 'm4', 'm5']), pool, isPbq, NOW).ready).toBeTrue();
   });
 
   it('ranks questions missed more than once first, then missed once, then shaky, then never answered', () => {

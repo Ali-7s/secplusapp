@@ -40,7 +40,7 @@ export const ATTACKS: LessonBody = {
       'The laptop\'s hosts file', ['The office DNS resolver\'s cache', 'The domain\'s registrar account', 'The public DNS records'],
       'If the resolver or the domain were poisoned, everyone using them would be affected. A problem on one machine points to something on that machine, such as the hosts file.'),
     mcq('An attacker on the same switch as a victim sends forged ARP replies. Which control stops the poisoning itself?',
-      'Dynamic ARP Inspection on the switch', ['HSTS on the company website', 'TLS 1.3 on the web server', 'MFA on every sign-in'],
+      'Dynamic ARP Inspection on the switch', ['HSTS on the company website and its sign-in page', 'TLS 1.3 on the web server', 'MFA on every sign-in'],
       'DAI checks ARP replies against the DHCP snooping table and drops forged ones. HSTS and TLS protect what crosses the attacker, but do not stop them being on-path.'),
     mcq('An attacker dumps an NTLM hash from a PC\'s memory and signs in to a file server with it. MFA is required for every web sign-in. What BEST prevents this?',
       'Credential Guard and disabling NTLM', ['A longer password policy', 'MFA on the file server\'s web portal', 'Encrypting the file server\'s disks'],

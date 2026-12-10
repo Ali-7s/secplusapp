@@ -9,7 +9,7 @@ import { MatchBoardComponent } from './match-board.component';
 import { LogPickComponent } from './log-pick.component';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
-import { ExamRecord, isBenchmark, isBlankAttempt, objectiveScores, weakQuestionRanks } from '../../utils/progress';
+import { ExamRecord, isBenchmark, isBlankAttempt, weakSpots } from '../../utils/progress';
 import { MAX_SAVED_REVIEWS, openReview, packReview } from '../../utils/exam-review';
 import { portOutcomes } from '../ports/firewall-scenarios';
 import { reviewCardOf } from '../ports/port-links';
@@ -194,22 +194,21 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   // ── Weak spots ────────────────────────────────────────────────────────
 
+  /** Objectives under 75%, and the questions a weak-spots drill draws on (see weakSpots). */
+  private get weak() { return weakSpots(this.progress.questions(), this.pool, isPbq); }
+
   /** Objectives scoring under 75% across past exams, weakest first (at most six). */
-  get weakObjectives() {
-    return objectiveScores(this.progress.questions(), id => this.byId.get(id)).filter(o => o.rate < 0.75).slice(0, 6);
-  }
+  get weakObjectives() { return this.weak.objectives; }
 
   /** Questions last answered wrong first, then unseen or shaky ones in the weakest objectives (see weakQuestionRanks). */
-  get weakRanks(): Map<string, number> {
-    return weakQuestionRanks(this.progress.questions(), this.pool, this.weakObjectives.map(o => o.objective));
-  }
+  get weakRanks(): Map<string, number> { return this.weak.ranks; }
 
   get weakPool(): ExamQuestion[] {
     return [...this.weakRanks.keys()].map(id => this.byId.get(id)!).filter(Boolean);
   }
 
   /** Enough history for a useful weak-spots exam. */
-  get weakReady(): boolean { return this.weakPool.filter(q => !isPbq(q)).length >= 5; }
+  get weakReady(): boolean { return this.weak.ready; }
 
   /** What a weak-spots drill draws on, for its card. */
   get weakSummary(): string {

@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, examPbqs, h, list, mcq, p, pbq, recap, table, tip, trap, words } from '../dsl';
+import { exam, examPbqs, h, list, mcq, p, pbq, recap, trap, words } from '../dsl';
 
 const SPOT_THE_PROTOCOL: MatchQuestion = {
   id: 'topic-signin-spot', domain: 4, objective: '4.6', kind: 'match',
@@ -21,7 +21,7 @@ const SPOT_THE_PROTOCOL: MatchQuestion = {
 
 export const SIGN_IN: LessonBody = {
   goals: [
-    'Tell authentication, authorization and accounting apart, and explain single sign-on and federation',
+    'Explain single sign-on, and how one sign-in reaches many apps',
     'Follow a Kerberos sign-in from password to service ticket',
     'Follow SAML and OAuth sign-ins step by step, and say what OpenID Connect adds',
     'Compare RADIUS and TACACS+, and know where LDAP and LDAPS fit',
@@ -44,31 +44,6 @@ export const SIGN_IN: LessonBody = {
       ['Token', 'A signed or random string that stands in for your sign-in, so the password does not travel'],
       ['Scope', 'In OAuth, exactly what an app is allowed to do with your data, such as "read photos"'],
       ['Redirect', 'A website sending your browser on to another website, often carrying a message with it'],
-    ),
-
-    h('Who are you, and what may you do?', { objective: '1.2', keep: 'Authentication proves who you are, authorization decides what you may do, and accounting records what you did (AAA). Single sign-on lets one sign-in at an identity provider open many services, which never see your password.' }),
-    table(
-      ['Step', 'The question', 'Example'],
-      [
-        ['Authentication', 'Who are you?', 'Password plus a code from an authenticator app'],
-        ['Authorization', 'What may you do?', 'Members of Finance may open the payroll app; only managers may approve'],
-        ['Accounting', 'What did you do?', 'A log: ana signed in at 09:02 from 203.0.113.7 and exported a report'],
-      ],
-    ),
-    p('Years ago every application kept its own list of users and passwords. Staff had dozens of passwords, reused them, and leavers kept access to whatever IT forgot to remove. **Single sign-on (SSO)** fixes this with one **identity provider (IdP)**: you sign in there once, with strong multifactor authentication, and it vouches for you to each **service provider** you visit. The services receive a signed **token** or **ticket**, never your password.'),
-    analogy('SSO is a **festival wristband**. You show your ID once at the gate (the identity provider) and get a wristband. Each stage (a service) just checks the wristband; nobody asks for your ID again, and none of them keeps a copy of it.'),
-    p('When the identity provider and the service belong to different organizations, the trust between them is called **federation**: your company\'s IdP signs you in to a supplier\'s portal or a cloud app, using a trust set up once between the two.'),
-    trap('SSO concentrates risk. If the identity provider is down, nobody can sign in to anything; if an attacker takes over someone\'s SSO account, every connected app opens. That is why the IdP gets the strongest protection: MFA for everyone, close monitoring, and a quick way to disable an account.'),
-
-    h('Directories: LDAP and LDAPS', { objective: '4.6', keep: 'A directory stores users, groups and their details. Apps query it with LDAP on port 389; LDAPS wraps the same queries in TLS on port 636 so passwords and data are encrypted.' }),
-    p('Behind most sign-ins sits a **directory**: the company\'s list of users, groups, computers and their details (department, manager, phone). Microsoft\'s **Active Directory** is the best known. Applications look things up with **LDAP** (Lightweight Directory Access Protocol), naming each entry by its place in the tree:'),
-    p('`CN=Ana Silva,OU=Finance,DC=corp,DC=example` means: the entry named Ana Silva, in the Finance department\'s folder (organizational unit), in the domain corp.example.'),
-    table(
-      ['Protocol', 'Port', 'Notes'],
-      [
-        ['LDAP', 'TCP 389', 'Unencrypted. A simple sign-in ("bind") sends the password in the clear'],
-        ['LDAPS', 'TCP 636', 'LDAP inside TLS: the secure choice'],
-      ],
     ),
 
     h('Kerberos: tickets inside the company network', { objective: '4.6', keep: 'Kerberos signs you in once to the key distribution center, which issues a ticket-granting ticket. You trade it for a service ticket for each server. The password never crosses the network, tickets expire, and clocks must agree within about five minutes.' }),
@@ -105,7 +80,6 @@ export const SIGN_IN: LessonBody = {
         { from: 'Browser', to: 'Payroll site', label: 'Post the assertion', note: 'Your browser carries the assertion to the payroll site. The site checks the signature with the IdP\'s public key from the certificate it was given at setup, checks it is meant for this site and not expired, and signs you in.' },
       ],
     },
-    tip('Notice that the payroll site and the identity provider never talk directly. Your browser carries the messages both ways, which is why SAML works even when the two are run by different companies on different networks.'),
 
     h('OAuth 2.0: letting an app act for you', { objective: '4.6', keep: 'OAuth is about authorization: you let one app use your data at another service, limited to certain scopes, without giving it your password. The app gets an access token that says what it may do, not who you are.' }),
     p('**OAuth 2.0** answers a different question. Not "who are you?" but "may this app do something with my stuff?". A photo printing site wants to read your cloud photo album. You should not give it your cloud password, which would let it do anything, forever. Instead you grant it a limited **access token**:'),
@@ -123,50 +97,23 @@ export const SIGN_IN: LessonBody = {
     },
     trap('An OAuth access token is like a **valet key**: it lets the holder do certain things, but it does not reliably say who the user is. Using a plain OAuth token as proof of identity is a classic mistake, and is what OpenID Connect was created to fix.'),
 
-    h('OpenID Connect: OAuth plus who you are', { objective: '4.6', keep: 'OpenID Connect adds sign-in to OAuth. Alongside the access token, the app gets an ID token: a signed JSON web token saying who the user is. "Sign in with..." buttons are OpenID Connect.' }),
-    p('**OpenID Connect (OIDC)** runs the same flow as OAuth with one addition: the app also receives an **ID token**, a small signed JSON document (a JSON web token, or JWT) that says who signed in. It is the protocol behind "Sign in with Google", "Sign in with Microsoft" and most modern single sign-on for web and mobile apps.'),
-    p('An ID token\'s contents look like this: `iss` (who issued it, the identity provider), `sub` (a unique ID for the user), `aud` (which app it is for), `exp` (when it expires) and claims such as `email` and `name`. The app checks the signature, the audience and the expiry before trusting it.'),
-    table(
-      ['', 'SAML', 'OAuth 2.0', 'OpenID Connect'],
-      [
-        ['Answers', 'Who is this?', 'What may this app do?', 'Who is this?'],
-        ['Format', 'XML assertion', 'Access token', 'JSON ID token (JWT), plus an access token'],
-        ['Typical use', 'Enterprise single sign-on to web apps', 'Apps using an API on your behalf', 'Modern web and mobile sign-in, "Sign in with..."'],
-        ['Kind of job', 'Authentication', 'Authorization', 'Authentication on top of OAuth'],
-      ],
-    ),
-
-    h('Network and device logins: RADIUS and TACACS+', { objective: '4.1', keep: 'RADIUS checks logins for network access (VPN, Wi-Fi with 802.1X) over UDP and encrypts only the password. TACACS+ handles administrator logins to network devices over TCP 49, encrypts everything and can authorize each command.' }),
-    p('Two more AAA protocols sit between network equipment and the central user database. The device asking the question (an access point, a VPN gateway, a router) is the client; the AAA server answers.'),
-    table(
-      ['', 'RADIUS', 'TACACS+'],
-      [
-        ['Built for', 'Network access: VPN, Wi-Fi 802.1X, dial-in', 'Administrators logging in to routers, switches and firewalls'],
-        ['Transport and port', 'UDP 1812 (authentication), 1813 (accounting)', 'TCP 49'],
-        ['What is encrypted', 'Only the password', 'The whole message'],
-        ['AAA', 'Authentication and authorization combined', 'All three separate, with authorization of each command'],
-        ['Origin', 'Open standard', 'Cisco, now an open specification'],
-      ],
-    ),
-    exam('**Per-command authorization**, **device administration** or "the whole session encrypted" means **TACACS+**. **802.1X**, **Wi-Fi**, **VPN** or **network access** means **RADIUS**.'),
-
     h('Practice: which protocol is it?', { objective: '4.6', keep: 'Read the clues: tickets and port 88 are Kerberos, signed XML is SAML, a scoped bearer token is OAuth, an ID token is OpenID Connect, UDP 1812 is RADIUS, TCP 49 is TACACS+, port 636 is LDAPS.' }),
     pbq('Which protocol is it?', SPOT_THE_PROTOCOL, { intro: 'Each protocol is used once.' }),
     examPbqs('sign-in'),
   ],
   check: [
     mcq('A mobile app needs to sign users in with their existing corporate account and learn their name and email. Which protocol is designed for this?',
-      'OpenID Connect', ['OAuth 2.0', 'RADIUS', 'Kerberos'],
+      'OpenID Connect', ['OAuth 2.0', 'RADIUS with EAP-TLS', 'Kerberos'],
       'OIDC adds an ID token describing the user on top of OAuth. OAuth alone grants access to data without reliably saying who the user is; RADIUS is for network access and Kerberos for tickets inside a domain.'),
     mcq('Users can no longer reach file shares on one server, and its logs show Kerberos ticket errors. Everything else in the domain works. What is the most likely cause?',
-      'The server\'s clock is several minutes off from the domain controller', ['TCP port 636 is blocked', 'The SAML signing certificate has expired', 'The OAuth scope for the share was removed'],
+      'The server\'s clock is several minutes off from the domain controller', ['TCP port 636 is blocked', 'The SAML signing certificate shared with the domain controller has expired', 'The OAuth scope that let users reach the share was removed by an administrator'],
       'Kerberos tickets carry time stamps, and a clock skew of more than about five minutes makes them fail. Port 636 is LDAPS, and SAML and OAuth are not used for Windows file shares.'),
     mcq('Network engineers\' logins to routers must be authorized command by command, with the whole session encrypted and logged. What should be used?',
       'TACACS+', ['RADIUS', 'LDAPS', 'SAML'],
       'TACACS+ separates the three As, can authorize every command, and encrypts the whole payload over TCP 49. RADIUS encrypts only the password and is built for network access.'),
     mcq('What is the main security trade-off of single sign-on?',
-      'One strong, MFA-protected sign-in replaces many passwords, but the identity provider becomes a high-value target',
-      ['Every service receives and checks the user\'s password itself', 'Each service must run its own multifactor prompt', 'Authorization is no longer needed once a user is authenticated'],
+      'One strong sign-in replaces many passwords, but the identity provider becomes a prime target',
+      ['Every service still receives the user\'s password and checks it against its own stored copy of it', 'Each service must run its own multifactor prompt', 'Authorization is no longer needed, because the identity provider has already checked the user'],
       'SSO means fewer passwords and one place to enforce MFA and disable leavers. The flip side is that compromising, or losing, the identity provider affects every connected service.'),
   ],
 };

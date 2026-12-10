@@ -44,7 +44,7 @@
         </div>
         <label class="date-field">
           Exam date
-          <input type="date" [value]="date" [min]="today()" (change)="setExamDate($event)" />
+          <input type="date" aria-label="Exam date" [value]="date" [min]="today()" (change)="setExamDate($event)" />
         </label>
         <button mat-button (click)="clearExamDate()">Clear</button>
       } @else {
@@ -53,7 +53,7 @@
         </div>
         <label class="date-field">
           Exam date
-          <input type="date" [min]="today()" (change)="setExamDate($event)" />
+          <input type="date" aria-label="Exam date" [min]="today()" (change)="setExamDate($event)" />
         </label>
       }
       <label class="date-field">
@@ -119,9 +119,12 @@
         <p class="pace" [class.behind]="!pace.onTrack">
           <mat-icon aria-hidden="true">{{ pace.onTrack ? 'trending_up' : 'speed' }}</mat-icon>
           <span>
-            {{ pace.unseen }} cards are still unseen. To meet them all before the last two weeks, learn about
-            <strong>{{ pace.neededPerDay }}</strong> new cards a day in each deck; Review mode is set to {{ progress.data().review.newPerDay }}.
-            @if (!pace.onTrack) {
+            {{ pace.unseen }} cards are still unseen. Meeting them all before the last two weeks takes about
+            <strong>{{ pace.neededPerDay }}</strong> new cards a day in each deck.
+            @if (pace.onTrack) {
+              Your limit of {{ progress.data().review.newPerDay }} a deck covers that.
+            } @else {
+              Your limit is {{ progress.data().review.newPerDay }} a deck.
               <button mat-stroked-button class="pace-btn" (click)="setNewPerDay(pace.neededPerDay)">Set it to {{ pace.neededPerDay }}</button>
             }
           </span>
@@ -132,7 +135,11 @@
       <h3>Readiness <span class="verdict" [class]="r.verdict">{{ verdictLabel(r.verdict) }}</span></h3>
       <div class="stats">
         <div class="stat" [class.pass]="(r.average ?? 0) >= passing">
-          <span class="v">{{ r.average ?? 'none' }}</span><span class="l">average of your last {{ r.examsCounted || 3 }} full or quick exams{{ r.guessesOut ? ', lucky guesses taken out' : '' }}</span>
+          @if (r.average !== null) {
+            <span class="v">{{ r.average }}</span><span class="l">average of your last {{ r.examsCounted || 3 }} full or quick exams{{ r.guessesOut ? ', lucky guesses taken out' : '' }}</span>
+          } @else {
+            <span class="v">–</span><span class="l">no full exam or quick set score yet</span>
+          }
         </div>
         <div class="stat"><span class="v">{{ r.testedObjectives }} of 28</span><span class="l">objectives tested enough to judge</span></div>
         <div class="stat"><span class="v">{{ (r.studiedShare * 100).toFixed(0) }}%</span><span class="l">of all cards studied</span></div>
@@ -238,12 +245,16 @@
               </li>
             }
           </ul>
+        } @else if (objectives().length) {
+          <p class="note">No weak objectives: every objective you have answered at least three times is at 75% or better.</p>
         } @else {
-          <p class="note">No weak objectives yet: everything you have answered at least three times is at 75% or better.</p>
+          <p class="note">No objective has three answers yet, so none can be judged.</p>
         }
-        <a mat-flat-button color="primary" routerLink="/exam" [queryParams]="{ length: 'weak' }">
-          <mat-icon>fitness_center</mat-icon> Practice my weak spots
-        </a>
+        @if (weakReady()) {
+          <a mat-flat-button color="primary" routerLink="/exam" [queryParams]="{ length: 'weak' }">
+            <mat-icon>fitness_center</mat-icon> Practice my weak spots
+          </a>
+        }
       }
 
       @if (mixups().length) {
@@ -364,9 +375,9 @@
     </div>
   </section>
 
-  <!-- ── Lessons: how far each track is, and the next lesson (the full list is on the Lessons page) ── -->
+  <!-- ── Lessons and the SOC Lab: how far each has got, and what is next (the full lists are on their pages) ── -->
   <section class="card">
-    <h2><mat-icon aria-hidden="true">school</mat-icon> Lessons</h2>
+    <h2><mat-icon aria-hidden="true">school</mat-icon> Lessons and labs</h2>
     <div class="decks">
       @for (t of tracks; track t.id) {
         @let done = lessonsDoneIn(t.lessons);
@@ -378,6 +389,13 @@
           <div class="deck-line">{{ next ? 'Next: ' + next.number + '. ' + next.title : 'All done' }}</div>
         </a>
       }
+      @let soc = socShifts();
+      <a class="deck" [routerLink]="soc.next ? ['/soc', soc.next.id] : '/soc'">
+        <div class="deck-title">SOC Lab</div>
+        <div class="bar"><span [style.width.%]="pct(soc.done, shiftCount)"></span></div>
+        <div class="deck-line"><strong>{{ soc.done }}</strong> of {{ shiftCount }} shifts done</div>
+        <div class="deck-line">{{ soc.next ? 'Next: ' + soc.next.number + '. ' + soc.next.title : 'All done' }}</div>
+      </a>
     </div>
   </section>
 

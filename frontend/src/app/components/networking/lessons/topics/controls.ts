@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { analogy, controlSorter, exam, examPbqs, h, list, mcq, p, pbq, recap, table, tip, trap, words } from '../dsl';
+import { analogy, controlSorter, exam, examPbqs, h, list, mcq, p, pbq, recap, table, trap, words } from '../dsl';
 
 /** Which plane each part of a zero trust request belongs to, grouped as the SY0-701 outline groups them. */
 const ZT_PLANES: MatchQuestion = {
@@ -56,33 +56,6 @@ export const CONTROLS: LessonBody = {
       ['Data plane', 'Where the actual traffic flows'],
     ),
 
-    h('Four categories, six types', { objective: '1.1', keep: 'Category is how a control is put in place: technical (systems), managerial (policies and oversight), operational (people), physical (things you can touch). Type is what it does: prevent, deter, detect, correct, compensate or direct.' }),
-    p('Every control can be described twice. The **category** says *how* it is put in place; the **type** says *what it does* about a threat. A firewall rule is a technical control (a system enforces it) and a preventive one (it stops traffic before harm is done).'),
-    table(
-      ['Category', 'Put in place by', 'Examples'],
-      [
-        ['Technical', 'Hardware, software and firmware', 'Firewall rules, encryption, MFA, antivirus, EDR, SIEM rules'],
-        ['Managerial', 'Management: policies, plans and oversight', 'Security policies, risk assessments, reviewing access reports'],
-        ['Operational', 'People, as part of the daily work', 'Guards, awareness training, change procedures, incident drills'],
-        ['Physical', 'Things in the real world', 'Locks, fences, badge readers, cameras, fire extinguishers'],
-      ],
-      { caption: 'Control categories' },
-    ),
-    table(
-      ['Type', 'What it does', 'Example'],
-      [
-        ['Preventive', 'Stops an incident from happening', 'A lock, a firewall rule, removing admin rights'],
-        ['Deterrent', 'Discourages an attacker, without stopping them', 'A warning sign, a sign-in banner, visible cameras'],
-        ['Detective', 'Finds an incident while or after it happens', 'Logs and SIEM alerts, motion sensors, audits'],
-        ['Corrective', 'Puts things right after an incident', 'Restoring from backup, patching the exploited flaw, a fire extinguisher'],
-        ['Compensating', 'Stands in when the normal control is not possible', 'Isolating a system that cannot be patched, a generator'],
-        ['Directive', 'Tells people what to do', 'A policy, a procedure, an "Authorized personnel only" sign'],
-      ],
-      { caption: 'Control types' },
-    ),
-    analogy('A house: the front door lock is preventive, the "beware of the dog" sign is deterrent, the burglar alarm is detective, the insurance claim and the locksmith are corrective, a bar across a broken lock is compensating, and the house rules on the fridge are directive.'),
-    trap('Deterrent versus preventive: a deterrent only makes an attacker **choose** not to try. If a determined attacker could simply ignore it, it is deterrent. A guard who can physically stop someone is preventive; a sign is not.'),
-
     h('Try it: sort twelve controls', { objective: '1.1', keep: 'Ask two questions: who or what puts it in place (category), and does it stop, discourage, find, fix, stand in for or tell (type)? Some controls fit two types; pick the best.' }),
     controlSorter(),
     exam('Questions often describe a control and ask for its type. Look for the verb: **stops** is preventive, **discourages** is deterrent, **alerts** or **reveals** is detective, **restores** is corrective, **instead of** is compensating, **requires** or **instructs** is directive.'),
@@ -134,7 +107,6 @@ export const CONTROLS: LessonBody = {
       ],
       { caption: 'The two planes of zero trust, grouped as the exam outline groups them' },
     ),
-    tip('**ZTNA** (zero trust network access) products replace the VPN in exactly this way, and **SASE** (secure access service edge) delivers it, with other security services, from the cloud.'),
     exam('Match the job to the part: **decides** is the policy engine, **creates the session or token** is the policy administrator, **allows or blocks the connection** is the policy enforcement point. "Context changes how hard sign-in is" is **adaptive identity**.'),
 
     h('Control plane or data plane?', { objective: '1.2', keep: 'The control plane decides: policy engine, policy administrator, adaptive identity, threat scope reduction, policy-driven access control. The data plane carries: subject and system, policy enforcement point, implicit trust zones. The enforcement point enforces but does not decide, so it is data plane.' }),
@@ -142,7 +114,6 @@ export const CONTROLS: LessonBody = {
     analogy('An airport. The **control tower** decides who may take off and land: that is the control plane. The **runways and aircraft** carry the passengers: the data plane. The **gate agent** checking boarding passes stands in the passengers\' path and acts on decisions made elsewhere: the policy enforcement point, which is why it belongs to the data plane.'),
     trap('The **policy enforcement point** is the classic trick. It enforces access, so it sounds like control, but it sits in the traffic path and only carries out the decision. It is **data plane**. The **policy administrator**, which sets up the session, is control plane.'),
     pbq('Which plane?', ZT_PLANES, { intro: 'Answers repeat: there are only two planes.' }),
-    tip('The same split appears in networking. A router\'s **control plane** builds the routing table (deciding where traffic should go); its **data plane** forwards each packet (carrying it). Software-defined networking separates the two the same way.'),
 
     h('Practice: zero trust components', { objective: '1.2', keep: 'Subject and system request; the policy engine decides; the policy administrator sets up the session; the policy enforcement point allows or blocks; adaptive identity and threat scope reduction make each grant small and context-aware.' }),
     examPbqs('controls'),
@@ -152,7 +123,7 @@ export const CONTROLS: LessonBody = {
       'Compensating', ['Corrective', 'Deterrent', 'Directive'],
       'The normal control, patching, is not possible, so something else reduces the same risk instead. That substitute is a compensating control.'),
     mcq('Which pair is an operational, detective control?',
-      'Guards patrolling the site at night and reporting open doors', ['A firewall that blocks inbound connections', 'A written acceptable use policy', 'A lock on the server room door'],
+      'Guards patrolling the site at night and reporting open doors', ['A firewall that blocks inbound connections and logs each one it drops', 'A written acceptable use policy', 'A lock on the server room door'],
       'Patrols are carried out by people (operational) and find problems rather than stopping them (detective). The others are technical preventive, managerial directive and physical preventive.'),
     mcq('In a zero trust architecture, which component decides whether a request should be granted?',
       'Policy engine', ['Policy enforcement point', 'Policy administrator', 'Subject'],

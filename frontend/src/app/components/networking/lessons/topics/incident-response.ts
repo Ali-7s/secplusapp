@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { analogy, decide, exam, examPbqs, h, list, mcq, p, pbq, recap, step, table, tip, trap, words } from '../dsl';
+import { decide, examPbqs, h, mcq, p, pbq, recap, step, words } from '../dsl';
 
 const FORENSICS_TERMS: MatchQuestion = {
   id: 'topic-forensics-terms', domain: 4, objective: '4.8', kind: 'match',
@@ -23,8 +23,7 @@ export const INCIDENT_RESPONSE: LessonBody = {
   goals: [
     'Put the incident response phases in order and say what happens in each',
     'Make the right call at each stage of a ransomware incident, and explain why the alternatives are worse',
-    'Collect evidence in order of volatility, and keep it admissible with write blockers, hashes and a chain of custody',
-    'Tell tabletop exercises, simulations and threat hunting apart',
+    'Keep evidence admissible with hashes and a chain of custody',
     'Use legal hold, e-Discovery and root cause analysis correctly',
   ],
   blocks: [
@@ -46,52 +45,6 @@ export const INCIDENT_RESPONSE: LessonBody = {
       ['Chain of custody', 'A record of everyone who handled evidence, when and why'],
       ['Legal hold', 'An instruction to keep data that may matter in a lawsuit, stopping normal deletion'],
     ),
-
-    h('Events, incidents and the response process', { objective: '4.8', keep: 'An incident is an event that harms or threatens security. Respond in order: preparation, detection, analysis, containment, eradication, recovery, lessons learned. Contain before you clean up, and fix the cause before you restore.' }),
-    p('Systems produce millions of **events** a day: sign-ins, file reads, connections. A few raise **alerts**, and most alerts turn out to be harmless. An **incident** is an event that actually harms or threatens security. Incident response is the planned way an organization handles one, so that people under pressure do the right things in the right order.'),
-    {
-      type: 'flow', direction: 'down', caption: 'The incident response process. Lessons learned feeds back into preparation.',
-      nodes: [
-        { label: 'Preparation', sub: 'Plan, team, tools and practice, before anything happens', tone: 'neutral' },
-        { label: 'Detection', sub: 'Something is noticed: an alert, a user report, a threat feed', tone: 'accent' },
-        { label: 'Analysis', sub: 'Is it real? What is affected, how badly, since when?', tone: 'accent' },
-        { label: 'Containment', sub: 'Stop the spread, keep the evidence', tone: 'warn' },
-        { label: 'Eradication', sub: 'Remove the cause and close the way in', tone: 'danger' },
-        { label: 'Recovery', sub: 'Restore from clean copies and watch closely', tone: 'safe' },
-        { label: 'Lessons learned', sub: 'What happened, what to change', tone: 'neutral' },
-      ],
-    },
-    analogy('It is how firefighters work. They train before any fire (preparation), get the call (detection), size up the building (analysis), stop it spreading to the next house (containment), put it out (eradication), let people back in once it is safe (recovery), and investigate what started it (lessons learned).'),
-    trap('Two orders catch people out. **Containment comes before eradication**: stop the spread first, then clean up. And **eradication comes before recovery**: if you restore before closing the hole the attacker used, they walk straight back in.'),
-
-    h('Preparation, practice and threat hunting', { objective: '4.8', keep: 'Preparation means a written plan, a trained team, playbooks and ready tools. Practice it: a tabletop exercise talks a scenario through, a simulation acts it out. Threat hunting searches for attackers no alert has caught.' }),
-    list(
-      'An **incident response plan**: who is on the team, who decides what, and who must be told (management, legal, regulators, customers, possibly law enforcement), with contact details that work even if email is down.',
-      'A **CSIRT** (computer security incident response team) with clear roles, plus outside help arranged in advance where needed.',
-      '**Playbooks** for common incidents (ransomware, phishing, a lost laptop), and **runbooks**, the detailed technical steps, often automated.',
-      'Tools ready before they are needed: forensic laptops, write blockers, clean storage, offline backups, and logging turned on everywhere.',
-    ),
-    table(
-      ['Way to practice', 'What happens', 'Good for'],
-      [
-        ['Tabletop exercise', 'The team sits around a table and talks through a scenario step by step. No systems are touched', 'Cheap and safe. Finds gaps in the plan and in who decides what'],
-        ['Simulation', 'A realistic incident is acted out on real or test systems, with the team responding as they would for real', 'Tests tools, people and timing under pressure'],
-      ],
-      { caption: 'Testing the plan' },
-    ),
-    p('**Threat hunting** turns detection around. Instead of waiting for alerts, hunters start from an idea ("an attacker who got in through phishing would be using PowerShell to reach file servers at night") and search the logs and endpoints for signs of it. It finds attackers who slipped past the automatic tools.'),
-
-    h('Containment, eradication and recovery', { objective: '4.8', keep: 'Contain to stop the spread while keeping evidence: isolate a device rather than power it off. Eradicate the cause and the way in. Recover from clean backups and monitor closely. Root cause analysis asks why it happened, not only what.' }),
-    table(
-      ['Phase', 'Typical actions', 'Watch out'],
-      [
-        ['Containment', 'Isolate devices from the network (EDR can do this with one click), move them to a quarantine network, disable compromised accounts, block bad IP addresses', 'Do not power off: memory holds evidence such as running processes, connections and sometimes encryption keys'],
-        ['Eradication', 'Remove malware and anything it set up to restart itself, close the entry point (patch, fix the configuration), reset stolen credentials', 'Missing the way in means the attacker comes back'],
-        ['Recovery', 'Restore from known-good backups or rebuild from a clean baseline, then return systems to service gradually, with extra monitoring', 'Check backups are clean: an infected backup brings the problem back'],
-        ['Lessons learned', 'A review soon after: timeline, what worked, what did not, what to change. Update the plan, playbooks and training', 'Blame-free, or people hide mistakes next time'],
-      ],
-    ),
-    p('**Root cause analysis** keeps asking "why?" until it reaches something you can fix. The malware got in because someone opened an attachment; why did that work? Because macros were allowed; why? Because nobody owned the policy. Fixing only the first answer leaves the real cause in place.'),
 
     h('Work through an incident', { objective: '4.8', keep: 'At each moment, ask which phase you are in. Analyze before acting, isolate before cleaning, preserve evidence before eradicating, close the way in before restoring, and finish with lessons learned.' }),
     p('Here is a ransomware incident at a small law firm, one decision at a time. Pick what you would do. A weaker choice explains what goes wrong; then try again.'),
@@ -140,31 +93,6 @@ export const INCIDENT_RESPONSE: LessonBody = {
       ),
     ], 'Six decisions, one per phase. Your choices are saved, so you can stop and come back.'),
 
-    h('Collecting evidence: digital forensics', { objective: '4.8', keep: 'Collect the most volatile evidence first: CPU and memory, then temporary files, the disk, remote logs, archives. Image disks through a write blocker, hash every copy, and record every hand-over in the chain of custody.' }),
-    p('**Digital forensics** is collecting and examining evidence so that it stands up later, in court or with an insurer. Some evidence disappears in seconds and some lasts for years, so the **order of volatility** sets what to grab first:'),
-    table(
-      ['Order', 'Evidence', 'Why it goes first or last'],
-      [
-        ['1', 'CPU registers and cache', 'Change with every instruction'],
-        ['2', 'Memory (RAM): running processes, network connections, the ARP cache, the routing table', 'Gone at power-off'],
-        ['3', 'Temporary files and swap space', 'Overwritten or cleared at restart'],
-        ['4', 'Disk', 'Survives power-off, so it can wait'],
-        ['5', 'Remote logs and monitoring data (SIEM)', 'Safe from the device, but rotated out on a schedule'],
-        ['6', 'Archives and backups', 'Change least of all'],
-      ],
-      { caption: 'Order of volatility, most volatile first' },
-    ),
-    list(
-      '**Acquisition**: make a **forensic image**, an exact bit-for-bit copy, through a **write blocker** so the original cannot change. Investigators then work only on copies of the image.',
-      '**Preservation and integrity**: **hash** the original and the image when the image is made. Matching hashes later prove nothing changed.',
-      '**Chain of custody**: a record of every person who held the evidence, when, where and why. A gap lets the other side argue it was tampered with.',
-      '**Legal hold**: when a lawsuit is expected, legal tells IT to keep everything that may be relevant and to suspend normal deletion.',
-      '**e-Discovery**: finding, preserving and handing over electronic records (email, files, chats) for a legal case.',
-      '**Reporting**: a clear, factual write-up of what was found and how, which someone else could repeat.',
-    ),
-    exam('"What should the investigator do **first**?" with a running machine: capture **memory** (order of volatility). "How can the investigator **prove** the image was not altered?": compare **hashes**. "How can the company show who handled the drive?": the **chain of custody**.'),
-    tip('Time stamps differ between devices and time zones. Investigators record each device\'s clock offset and work in one time zone (usually UTC) when building the timeline.'),
-
     h('Practice: forensics and the response order', { objective: '4.8', keep: 'Chain of custody tracks who held evidence, a write blocker and a hash keep it unchanged and prove it, legal hold and e-Discovery serve the lawyers, and root cause analysis finds the real reason.' }),
     pbq('Name the practice', FORENSICS_TERMS, { intro: 'Each practice is used once.' }),
     examPbqs('incident-response'),
@@ -175,7 +103,7 @@ export const INCIDENT_RESPONSE: LessonBody = {
       'Contain, then eradicate the cause, then recover. Recovering before eradication would let the attacker straight back in.'),
     mcq('A server is believed to be compromised. Why should responders isolate it from the network instead of powering it off?',
       'Powering off destroys memory evidence such as running processes and network connections',
-      ['Isolation removes the malware automatically', 'A powered-off server cannot be imaged', 'Isolated servers can keep serving customers safely'],
+      ['Isolation removes the malware automatically once it can no longer reach its command server', 'A powered-off server cannot be imaged, so its disk would be lost as evidence', 'Isolated servers can keep serving customers safely'],
       'Isolation stops the spread just as well while keeping volatile evidence in memory. A powered-off disk can still be imaged, but the memory is gone for good.'),
     mcq('A lawsuit is expected, and the legal team tells IT to keep all of a manager\'s email, including messages that would normally be deleted automatically. What is this called?',
       'Legal hold', ['Chain of custody', 'e-Discovery', 'Data retention policy'],

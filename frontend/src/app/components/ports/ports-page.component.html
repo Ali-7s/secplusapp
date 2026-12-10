@@ -201,7 +201,7 @@
     <div class="o-bar" aria-hidden="true"><div [style.width.%]="(masteredAll / total) * 100"></div></div>
     <div class="o-acts">
       @if (mainDrill; as m) {
-        <button type="button" class="btn primary" (click)="start(m.set)"><mat-icon aria-hidden="true">{{ m.set === 'due' ? 'event_repeat' : 'bolt' }}</mat-icon> {{ m.label }}</button>
+        <button type="button" class="btn primary" (click)="m.set === 'learn' ? learnFirst() : start(m.set)"><mat-icon aria-hidden="true">{{ m.set === 'due' ? 'event_repeat' : m.set === 'learn' ? 'menu_book' : 'bolt' }}</mat-icon> {{ m.label }}</button>
       } @else {
         <span class="o-none"><mat-icon aria-hidden="true">event_available</mat-icon> Nothing due@if (nextDueIn; as n) { · next in {{ n }} }</span>
       }
@@ -211,7 +211,7 @@
 
   <ol class="groups">
     @for (g of groups; track g.id; let n = $index) {
-      <li class="group">
+      <li class="group" [id]="'set-' + g.id">
         <div class="g-head">
           <span class="g-num">{{ n + 1 }}</span>
           <div class="g-text">
@@ -231,8 +231,9 @@
           }
         </div>
         <div class="g-acts">
-          <button type="button" class="btn" (click)="toggleLearn(g)" [attr.aria-expanded]="learning.has(g.id)"><mat-icon aria-hidden="true">menu_book</mat-icon> {{ learning.has(g.id) ? 'Hide' : 'Learn' }}</button>
-          @if (!isLocked(g.id)) { <button type="button" class="btn primary" (click)="start(g.id)"><mat-icon aria-hidden="true">fitness_center</mat-icon> Drill this set</button> }
+          @let fresh = untouched(g) && !learning.has(g.id);
+          <button type="button" class="btn" [class.primary]="fresh" (click)="toggleLearn(g)" [attr.aria-expanded]="learning.has(g.id)"><mat-icon aria-hidden="true">menu_book</mat-icon> {{ learning.has(g.id) ? 'Hide' : 'Learn' }}</button>
+          @if (!isLocked(g.id)) { <button type="button" class="btn" [class.primary]="!fresh" (click)="start(g.id)"><mat-icon aria-hidden="true">fitness_center</mat-icon> Drill this set</button> }
           @if (opens(g).length) { <span class="g-opens"><mat-icon aria-hidden="true">lock_open</mat-icon> Opens {{ opens(g).join(', ') }}</span> }
         </div>
         @if (isLocked(g.id)) { <p class="lock-line"><mat-icon aria-hidden="true">lock</mat-icon> Locked after {{ LOCK_AFTER }} misses. Finish a round of a set you haven't drilled in the last hour to open it.</p> }

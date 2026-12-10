@@ -46,7 +46,7 @@
       <p>Clear the search or pick another category to study in Review mode.</p>
     </div>
   } @else if (c) {
-    <div class="card" #card tabindex="-1" [attr.aria-label]="'Flashcard: ' + c.name">
+    <div class="card" #card tabindex="-1" [class.open]="revealed()" [attr.aria-label]="'Flashcard: ' + c.name">
       <div class="front">
         <span class="category">{{ c.category }}</span>
         <div class="name" [class.long]="c.name.length > 48">{{ c.name }}</div>
@@ -54,24 +54,13 @@
         @if (cardQueue() === 'new') { <span class="badge">New {{ noun() }}</span> }
       </div>
 
-      @if (revealed()) {
+      <!-- The answer itself. A Key Terms checklist stands in for the definition, which moves below the ratings. -->
+      @if (revealed() && (c.expansion || c.alsoAccepts?.length || !checklistActive())) {
         <hr />
         <div class="back" role="region" aria-live="polite" aria-label="Answer">
           @if (c.expansion) { <div class="expansion">{{ c.expansion }}</div> }
           @if (c.alsoAccepts?.length) { <p class="also"><strong>Also:</strong> {{ c.alsoAccepts!.join('; ') }}</p> }
-          <p class="definition">{{ c.definition }}</p>
-          @if (c.analogy) { <p class="analogy"><strong>Think of it as:</strong> {{ c.analogy }}</p> }
-          @if (c.examContext) { <p class="exam"><strong>On the exam:</strong> {{ c.examContext }}</p> }
-          @for (n of c.notes ?? []; track n.label) { <p class="note"><strong>{{ n.label }}:</strong> {{ n.text }}</p> }
-          @if (leech()) {
-            <p class="leech">
-              <mat-icon aria-hidden="true">priority_high</mat-icon>
-              <span>
-                Forgotten {{ record()!.lapses }} times. Give it a hook before you rate it.
-                @if (isPortCard()) { The <a routerLink="/ports">Ports trainer</a> has a hook for every port. }
-              </span>
-            </p>
-          }
+          @if (!checklistActive()) { <p class="definition">{{ c.definition }}</p> }
         </div>
       }
     </div>
@@ -135,6 +124,15 @@
           </div>
         </div>
       }
+      @if (leech()) {
+        <p class="leech">
+          <mat-icon aria-hidden="true">priority_high</mat-icon>
+          <span>
+            Forgotten {{ record()!.lapses }} times. Give it a hook before you rate it.
+            @if (isPortCard()) { The <a routerLink="/ports">Ports trainer</a> has a hook for every port. }
+          </span>
+        </p>
+      }
       <div class="ratings" role="group" aria-label="How well did you remember it?">
         @for (r of ratings; track r.id) {
           <button type="button" class="rate" [class]="r.id" (click)="answer(r.id)" [disabled]="!allowed().has(r.id)">
@@ -144,6 +142,14 @@
           </button>
         }
       </div>
+      @if (checklistActive() || c.analogy || c.examContext || c.notes?.length) {
+        <div class="more-info">
+          @if (checklistActive()) { <p class="definition">{{ c.definition }}</p> }
+          @if (c.analogy) { <p class="analogy"><strong>Think of it as:</strong> {{ c.analogy }}</p> }
+          @if (c.examContext) { <p class="exam"><strong>On the exam:</strong> {{ c.examContext }}</p> }
+          @for (n of c.notes ?? []; track n.label) { <p class="note"><strong>{{ n.label }}:</strong> {{ n.text }}</p> }
+        </div>
+      }
     }
   } @else if (timeUsed()) {
     <div class="done">
@@ -187,6 +193,9 @@
           <button type="button" mat-stroked-button (click)="studyMore(unseenCount())"><mat-icon>all_inclusive</mat-icon> All {{ unseenCount() }} new cards</button>
         </div>
       }
+      <div class="more">
+        <a mat-flat-button routerLink="/today"><mat-icon>today</mat-icon> Back to Today</a>
+      </div>
     </div>
   }
 

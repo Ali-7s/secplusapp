@@ -1,5 +1,5 @@
 import { LessonBody } from '../networking.model';
-import { analogy, exam, h, hSecure, list, mcq, p, pbq, steps, table, tip, words } from './dsl';
+import { analogy, exam, h, hSecure, list, mcq, p, pbq, steps, table, words } from './dsl';
 import { START_LABELS } from './practice';
 
 export const START: LessonBody = {
@@ -45,7 +45,6 @@ export const START: LessonBody = {
       '**Radio waves** through the air, which is what **Wi-Fi** is.',
     ),
     p('The part of a device that sends and receives these signals is its **network interface card**, or **NIC** (also called a network adapter). Every device that connects to a network has one, whether it is a socket for a cable or a Wi-Fi radio inside the device.'),
-    tip('Network speeds are measured in **bits per second**. "100 Mbps" means 100 million bits per second. A lowercase **b** means bits and an uppercase **B** means bytes, so 100 Mbps is about 12.5 MB (megabytes) per second.'),
 
     h('Messages are chopped into packets', { keep: 'Data travels in small packets. Each one has a header (a label saying where it is going) and a payload (the data itself).' }),
     p('A big file is not sent as one giant stream. It is cut into small pieces, usually up to about 1,500 bytes each, called **packets**. Each packet travels on its own, and the receiving device puts them back together in the right order.'),
@@ -157,7 +156,7 @@ export const START: LessonBody = {
     mcq(
       'What does a router do?',
       'It joins networks together and passes packets one hop closer to their destination',
-      ['It gives every device on the network a name', 'It stores websites so they load faster', 'It turns bits into radio waves for Wi-Fi'],
+      ['It gives every device on the network a name that people can use instead of its address', 'It stores copies of popular websites so that they load faster the next time anyone asks', 'It turns bits into radio waves for Wi-Fi'],
       'Routers read the destination IP address and forward each packet toward the right network. Naming is DNS\'s job, caching websites is a proxy\'s job, and turning bits into radio waves is the Wi-Fi radio\'s job.',
     ),
     mcq(
@@ -169,7 +168,7 @@ export const START: LessonBody = {
     mcq(
       'What is a protocol?',
       'An agreed set of rules that two devices follow so they understand each other',
-      ['A cable that connects two devices', 'A password that protects a network', 'The address of a device on the internet'],
+      ['A cable or wireless link that physically connects two devices so they can exchange data', 'A secret password that both devices must share before the network lets them talk', 'The address of a device on the internet'],
       'A protocol defines how a conversation starts, how messages are laid out and how to reply. Both sides must use the same protocol to understand each other.',
     ),
   ],

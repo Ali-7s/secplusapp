@@ -74,9 +74,19 @@
   strong { color: var(--c-text); }
 }
 .expansion { font-size: 20px; font-weight: 800; text-align: center; color: var(--c-text); }
+// The rest of the card, read after rating rather than before it.
+.more-info {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; font-size: 15px; line-height: 1.6;
+  border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text);
+  p { margin: 0; }
+  strong { color: var(--c-text); }
+}
 .also { text-align: center; color: var(--c-text-2); }
 .prompt { margin: 0; font-size: 15px; font-weight: 600; color: var(--c-text-2); }
 .analogy, .exam, .note { color: var(--c-text-2); }
+// When the answer shows, the card is scrolled to the top (clear of the sticky toolbar) so the verdict and ratings fit
+// under it, and it is only as tall as what it holds.
+.card { scroll-margin-top: 76px; &.open { min-height: 0; } }
 .leech {
   display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 8px;
   background: var(--c-warning-light); color: var(--c-text);

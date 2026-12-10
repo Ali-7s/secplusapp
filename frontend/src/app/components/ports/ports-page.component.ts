@@ -370,6 +370,16 @@ export class PortsPageComponent {
   get masteredCore() { return this.masteredIn(CORE_PORTS); }
   get started() { return PORTS.some(p => !isNew(p.port, this.cardOf)); }
 
+  /** No port in this set has been drilled yet, so reading it comes before drilling it. */
+  untouched(g: PortGroup) { return g.ports.every(p => isNew(p, this.cardOf)); }
+
+  /** Opens the ports of the set taught first and brings them into view. */
+  learnFirst() {
+    const g = GROUPS.find(x => x.ports.includes(startOrder()[0])) ?? GROUPS[0];
+    if (!this.learning.has(g.id)) this.toggleLearn(g);
+    setTimeout(() => document.getElementById(`set-${g.id}`)?.scrollIntoView({ block: 'start' }));
+  }
+
   toggleLearn(g: PortGroup) {
     if (this.learning.has(g.id)) this.learning.delete(g.id);
     else this.learning.add(g.id);
@@ -390,7 +400,8 @@ export class PortsPageComponent {
   get mainDrill(): { set: string; label: string } | null {
     const due = this.dueOpen;
     if (due) return { set: 'due', label: `Drill what's due (${due})` };
-    if (this.newPorts().length) return { set: 'new', label: this.started ? 'Learn new ports' : 'Start with the first ports' };
+    // Before any port is started, read the first set before being quizzed on it.
+    if (this.newPorts().length) return this.started ? { set: 'new', label: 'Learn new ports' } : { set: 'learn', label: 'Learn the first ports' };
     const g = this.breakSet();
     return g ? { set: g.id, label: `Drill ${g.title}` } : null;
   }

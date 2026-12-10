@@ -277,6 +277,27 @@ describe('lesson content', () => {
     expect(slots.size).toBe(4);
   });
 
+  it('gives nothing away by option length in the self-checks', () => {
+    // The same rule as the practice exam: where the right answer ranks by length (0 when every wrong option is
+    // shorter) should vary, so "pick the longest" never pays, and the right answer is never far longer than the rest.
+    const ranks = [0, 0, 0, 0];
+    const outsized: string[] = [];
+    let total = 0;
+    for (const body of Object.values(LESSON_BODIES)) {
+      for (const q of body.check) {
+        const correct = q.options[q.answer].length;
+        const others = q.options.filter((_, i) => i !== q.answer).map(o => o.length);
+        ranks[others.filter(n => n >= correct).length]++;
+        if (correct > 1.5 * Math.max(...others)) outsized.push(q.question);
+        total++;
+      }
+    }
+    const share = ranks.map(n => n / total);
+    expect(share[0]).withContext('right answer is the longest').toBeGreaterThanOrEqual(0.15);
+    share.forEach((s, rank) => expect(s).withContext(`length rank ${rank}`).toBeLessThanOrEqual(0.35));
+    expect(outsized).withContext('right answer far longer than every wrong one').toEqual([]);
+  });
+
   it('builds every table with rows that match the columns', () => {
     eachBlock((slug, b) => {
       if (b.type !== 'table') return;

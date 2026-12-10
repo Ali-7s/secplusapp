@@ -1,5 +1,5 @@
 import { LessonBody } from '../networking.model';
-import { analogy, exam, h, hSecure, mcq, p, pbq, recap, table, tip, words } from './dsl';
+import { analogy, exam, h, hSecure, mcq, p, pbq, recap, table, words } from './dsl';
 import { DEVICES_MATCH } from './practice';
 
 export const DEVICES: LessonBody = {
@@ -68,7 +68,6 @@ export const DEVICES: LessonBody = {
         },
       ],
     },
-    tip('A **broadcast** frame (sent to the special MAC address `ff:ff:ff:ff:ff:ff`, meaning "everyone") always goes out of every port. Several helper protocols depend on broadcasts, such as ARP and DHCP (lesson 7).'),
 
     h('Collision domains and broadcast domains', { objective: '3.2', keep: 'Each switch port is its own collision domain, but a switch passes broadcasts everywhere. Only a router or a VLAN splits a broadcast domain.' }),
     p('Two terms the exam likes to test.'),
@@ -180,7 +179,7 @@ export const DEVICES: LessonBody = {
     mcq(
       'PC1 sends data to a server on another network. What changes as the frame crosses each router?',
       'The source and destination MAC addresses',
-      ['The destination IP address', 'The destination port number', 'Nothing at all'],
+      ['The destination IP address', 'The destination port number', 'Nothing at all: the frame crosses every router unchanged'],
       'Routers rewrite the MAC addresses on every hop because MAC addresses only matter on the local link. The IP addresses stay the same end to end, unless NAT rewrites them.',
     ),
     mcq(

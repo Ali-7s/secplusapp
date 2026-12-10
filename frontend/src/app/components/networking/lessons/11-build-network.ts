@@ -1,5 +1,5 @@
 import { LessonBody } from '../networking.model';
-import { analogy, exam, h, list, mcq, networkLab, p, recap, steps, table, tip, trap, words } from './dsl';
+import { analogy, exam, h, list, mcq, networkLab, p, recap, steps, table, trap, words } from './dsl';
 
 export const BUILD_NETWORK: LessonBody = {
   goals: [
@@ -54,8 +54,6 @@ export const BUILD_NETWORK: LessonBody = {
 
     h('Try it: build the network', { objective: '3.2', keep: 'Each scenario is graded stage by stage, then by traffic: business flows must work, and every attack must be stopped or alerted to the SIEM.' }),
     networkLab(),
-    tip('Start with **Ports and protocols** if port numbers do not stick yet: everything but the firewall is already built, and every requirement makes you turn a program or protocol into its port. Stuck on the rules anywhere? Run the traffic: every blocked flow names the protocol it needs, and a rule on the wrong port says what that port really is.'),
-    tip('Once a scenario is built, switch it to **From scratch**: you start with only the internet, add every switch and security device yourself, place the servers and PCs, and cable them however you like. The traffic follows your cables, so a firewall in the wrong place really does let attacks through.'),
 
     h('Rules and detection that hold up', { objective: '4.5', keep: 'Allow only the services needed, from the smallest source to the smallest destination, specific rules first. Signatures catch known attacks, anomaly detection catches new ones, and alerts are useless unless they reach the SIEM.' }),
     list(
@@ -101,10 +99,10 @@ export const BUILD_NETWORK: LessonBody = {
       'A DHCP reservation for the printer\'s MAC address', ['A static address inside the DHCP pool', 'DHCP with a short lease', 'A static address on the printer\'s gateway'],
       'A reservation ties one address to one MAC address and keeps it in the DHCP server. A static address inside the pool could be handed to another device too.'),
     mcq('Office staff need to see readings from a water plant\'s control system. Where should they read them?',
-      'On a historian in an OT DMZ between the office and control networks', ['Directly on the HMI in the control network', 'On the PLC, through a firewall rule from the office', 'On a copy of the data sent over the internet'],
+      'On a historian in an OT DMZ between the office and control networks', ['Directly on the HMI in the control network', 'On the PLC itself, through a firewall rule that lets the office reach it', 'On a copy of the data emailed to the office from the control network each hour'],
       'The OT DMZ is the only place IT and OT meet. Staff read the historian there, and nothing from the office ever reaches the control network.'),
     mcq('A retailer wants as few systems as possible to fall under PCI DSS. What should it do?',
-      'Segment the cardholder data environment so only systems that handle card data are inside it', ['Encrypt the office PCs\' hard drives', 'Put the tills on the guest Wi-Fi', 'Allow the CDE to reach any internet site over HTTPS'],
+      'Segment the cardholder data environment so only systems that handle card data are inside it', ['Encrypt the office PCs\' hard drives', 'Put the tills on the guest Wi-Fi, which is already kept apart from the office network and its servers', 'Allow the CDE to reach any internet site over HTTPS'],
       'PCI DSS applies to the CDE and anything that can reach it. A firewall that isolates the CDE keeps the office and Wi-Fi out of scope, and limits the CDE to the payment processor.'),
   ],
 };

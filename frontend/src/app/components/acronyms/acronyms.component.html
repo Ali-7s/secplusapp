@@ -3,7 +3,7 @@
     <mat-icon aria-hidden="true">abc</mat-icon>
     <div>
       <h1>Acronym Glossary</h1>
-      <p>All CompTIA Security+ SY0-701 acronyms — click any card to expand it</p>
+      <p>All CompTIA Security+ SY0-701 acronyms{{ flashcardMode ? '' : ' — click any card to expand it' }}</p>
     </div>
     @if (!loading && allAcronyms.length) {
       <div class="count-badge">{{ filteredAcronyms.length }} / {{ allAcronyms.length }}</div>

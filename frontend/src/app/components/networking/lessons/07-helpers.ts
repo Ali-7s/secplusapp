@@ -1,5 +1,5 @@
 import { LessonBody } from '../networking.model';
-import { analogy, exam, examPbqs, h, hSecure, list, mcq, p, pbq, recap, secure, table, tip, trap, words } from './dsl';
+import { analogy, exam, examPbqs, h, hSecure, list, mcq, p, pbq, recap, secure, table, trap, words } from './dsl';
 import { DNS_ORDER, HELPERS_SYMPTOMS } from './practice';
 
 export const HELPERS: LessonBody = {
@@ -210,7 +210,6 @@ export const HELPERS: LessonBody = {
     ),
     trap('**NAT is not a firewall.** NAT hides internal addresses, and as a side effect it drops incoming traffic nobody asked for, because there is no matching entry in the table. But it makes no decisions about what is safe. Always pair it with real firewall rules.'),
     secure('Keep real **firewall rules** alongside NAT. **Turn off UPnP** on routers: it is a feature that lets programs on your network open ports to the internet by themselves, and malware uses it. Forward only the ports you truly need, to hardened devices, and avoid the home router "DMZ host" setting, which exposes one device completely to the internet.', 'Using NAT safely'),
-    tip('One more helper: **NTP** (network time protocol, UDP 123) keeps every device\'s clock in sync. Accurate time matters for logs (to line up events from different devices), for certificates, and for **Kerberos**, the Windows sign-in system, which refuses logins if clocks differ by more than about five minutes. NTP can also be abused for amplification attacks, so use trusted internal time servers where you can.'),
     exam('Match the symptom to the helper: "devices got a strange gateway" is a rogue DHCP server, "users reach a fake site even though they typed the right name" is DNS poisoning, "traffic on the local network flows through the attacker" is ARP poisoning, and "one public IP address shared by many devices" is PAT.'),
 
     pbq('Try it: diagnose the symptom', HELPERS_SYMPTOMS),
@@ -245,7 +244,7 @@ export const HELPERS: LessonBody = {
     mcq(
       'A home router lets twenty devices share one public IP address by giving each conversation a different port. What is this called?',
       'Port address translation (PAT)',
-      ['Static NAT', 'Port mirroring', 'VLAN tagging'],
+      ['Static NAT with a one-to-one mapping', 'Port mirroring', 'VLAN tagging'],
       'PAT, also called NAT overload, maps many private address and port pairs onto one public address.',
     ),
     mcq(

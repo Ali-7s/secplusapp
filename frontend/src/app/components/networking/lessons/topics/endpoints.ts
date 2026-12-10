@@ -1,11 +1,10 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, examPbqs, h, list, mcq, mdmConsole, p, recap, table, tip, trap, words } from '../dsl';
+import { analogy, exam, examPbqs, h, list, mcq, mdmConsole, p, recap, words } from '../dsl';
 
 export const ENDPOINTS: LessonBody = {
   goals: [
     'Harden a server or workstation: remove what is not needed, patch, and add host protections',
     'Read a list of listening ports and decide which services to close, restrict or keep',
-    'Compare BYOD, COPE and CYOD, and the risks of mobile connection methods',
     'Configure MDM policies: containerization, full and selective wipe, geofencing, app control and compliance checks',
   ],
   blocks: [
@@ -44,7 +43,6 @@ export const ENDPOINTS: LessonBody = {
         { action: 'Start from a secure baseline and check for drift', why: 'Build every machine from the same hardened image or configuration (for example a CIS benchmark), then scan regularly for settings that have changed.' },
       ],
     },
-    tip('**Decommissioning** is part of the lifecycle too: when a device is retired, wipe or destroy its storage, remove it from the directory and MDM, and update the asset inventory.'),
 
     h('Exercise: what is this server running?', { objective: '4.1', keep: 'Look at every listening port: plaintext protocols (Telnet, FTP) go, databases and caches should listen on 127.0.0.1 only, unused services go, and missing security updates and a disabled firewall are findings too.' }),
     p('An admin ran these commands on a Linux web server that should only serve a website over HTTPS and be managed over SSH. The first lines are the listening ports (the address `0.0.0.0` means "on every network interface", so reachable from the network; `127.0.0.1` means only from the server itself).'),
@@ -66,25 +64,6 @@ export const ENDPOINTS: LessonBody = {
       ],
     },
 
-    h('Mobile devices: ownership and connections', { objective: '4.1', keep: 'BYOD: the employee owns the phone, so manage only a work container. COPE: company-owned, personal use allowed, fully managed. CYOD: staff choose from an approved list. Risky connections: open Wi-Fi, Bluetooth left on, and NFC.' }),
-    table(
-      ['Model', 'Who owns it', 'What the company manages', 'Trade-off'],
-      [
-        ['BYOD (bring your own device)', 'The employee', 'A work container only; selective wipe', 'Cheap and popular, but the least control and privacy concerns'],
-        ['COPE (corporate-owned, personally enabled)', 'The company', 'The whole device; full wipe', 'Full control, while staff may also use it personally'],
-        ['CYOD (choose your own device)', 'The company', 'The whole device', 'Staff pick from a list of approved models, so support is simpler'],
-        ['Corporate-owned, business only', 'The company', 'The whole device, locked to work use', 'The most control and the least convenience'],
-      ],
-      { caption: 'Mobile deployment models' },
-    ),
-    list(
-      '**Cellular**: encrypted by the carrier, but SIM swapping can steal a phone number (and its SMS codes).',
-      '**Wi-Fi**: open hotspots can be evil twins; use a VPN, and do not join networks automatically.',
-      '**Bluetooth**: turn it off when not needed; attacks such as bluejacking and bluesnarfing need it on and discoverable.',
-      '**NFC** and USB: short-range, but can still pass malware or data; restrict USB data transfer on managed devices.',
-    ),
-    trap('**Jailbreaking** (iPhone) and **rooting** (Android) remove the operating system\'s protections, and **sideloading** installs apps that skipped the app store\'s checks. MDM should detect both and block company access until the device is compliant.'),
-
     h('Mobile device management', { objective: '4.1', keep: 'MDM enforces screen lock, encryption and app rules, separates work data with containerization, wipes devices fully or selectively, uses geofencing and kiosk mode, and blocks devices that fail compliance checks, such as jailbroken phones.' }),
     p('**MDM** (often part of **UEM**, unified endpoint management, which covers laptops too) lets IT set policies for every enrolled device from one console:'),
     list(
@@ -103,7 +82,7 @@ export const ENDPOINTS: LessonBody = {
   ],
   check: [
     mcq('A database server only needs to be reached by the web application running on the same machine. How should the database listen?',
-      'On 127.0.0.1 only, so it cannot be reached from the network', ['On 0.0.0.0 with a strong password', 'On every interface behind the host firewall', 'On a high, unusual port number'],
+      'On 127.0.0.1 only, so it cannot be reached from the network', ['On 0.0.0.0 with a strong password', 'On every interface, with the host firewall blocking everything but the web app', 'On a high, unusual port number'],
       'Binding to the loopback address removes the service from the network entirely. A password, a firewall or an odd port reduce the risk but leave it reachable.'),
     mcq('An employee leaves the company and keeps their own phone, which was enrolled in MDM. What should IT do?',
       'Selectively wipe the work container', ['Fully wipe the phone', 'Remotely lock the phone', 'Ask the employee to delete the work apps'],

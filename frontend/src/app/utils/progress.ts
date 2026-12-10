@@ -423,6 +423,27 @@ export function objectiveScores(
  * questions in those objectives never answered. The exam fills its places in that order (see buildExam), so the
  * questions you actually missed always come before new ones.
  */
+/** The fewest multiple-choice questions a weak-spots drill needs to draw on. */
+export const WEAK_SPOTS_MIN = 5;
+
+/**
+ * What a weak-spots drill draws on: objectives under 75% (weakest first, at most six) and the ranked questions (see
+ * weakQuestionRanks), and whether there are enough to build one. The Practice Exam page and Today both use this, so
+ * Today never offers a drill the exam page would refuse.
+ */
+export function weakSpots<Q extends { id: string; objective: string; domain: number }>(
+  questions: Record<string, QuestionRecord>,
+  pool: Q[],
+  isPbq: (q: Q) => boolean,
+  now = Date.now(),
+): { objectives: ObjectiveScore[]; ranks: Map<string, number>; ready: boolean } {
+  const byId = new Map(pool.map(q => [q.id, q]));
+  const objectives = objectiveScores(questions, id => byId.get(id), 3, now).filter(o => o.rate < 0.75).slice(0, 6);
+  const ranks = weakQuestionRanks(questions, pool, objectives.map(o => o.objective));
+  const choice = [...ranks.keys()].filter(id => { const q = byId.get(id); return !!q && !isPbq(q); }).length;
+  return { objectives, ranks, ready: choice >= WEAK_SPOTS_MIN };
+}
+
 export function weakQuestionRanks(
   questions: Record<string, QuestionRecord>,
   pool: { id: string; objective: string }[],

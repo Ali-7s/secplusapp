@@ -1,5 +1,5 @@
 import { LessonBody, SequenceField } from '../networking.model';
-import { analogy, exam, h, hSecure, mcq, p, pbq, recap, table, tip, words } from './dsl';
+import { analogy, exam, h, hSecure, mcq, p, pbq, recap, table, words } from './dsl';
 import { LAYERS_MATCH, LAYERS_WRAP } from './practice';
 
 const f = (name: string, value: string, changed = false): SequenceField => ({ name, value, changed });
@@ -141,7 +141,6 @@ export const LAYERS: LessonBody = {
         ['7 Application', 'Attack websites with malicious input, send phishing and malware', 'A web application firewall, patching, email and web filtering'],
       ],
     ),
-    tip('Do not try to memorize this table now. The later lessons show each attack and defense in context, and the flashcards at the end of each lesson reinforce them.'),
   ],
   check: [
     mcq(

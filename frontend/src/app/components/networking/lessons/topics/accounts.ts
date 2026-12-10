@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, examPbqs, h, list, mcq, p, passwordPolicy, pbq, permsLab, recap, table, tip, trap, words } from '../dsl';
+import { analogy, exam, examPbqs, h, list, mcq, p, passwordPolicy, pbq, permsLab, recap, table, trap, words } from '../dsl';
 
 const FACTORS: MatchQuestion = {
   id: 'topic-accounts-factors', domain: 4, objective: '4.6', kind: 'match',
@@ -51,7 +51,6 @@ const NTFS: MatchQuestion = {
 
 export const ACCOUNTS: LessonBody = {
   goals: [
-    'Tell user, administrator, service, shared and guest accounts apart, and manage them through a directory',
     'Build a password and lockout policy that stops real attacks without frustrating users',
     'Classify authentication factors, and say why some MFA methods are stronger than others',
     'Set Linux permissions as rwx and as three digits, for files and folders',
@@ -74,21 +73,6 @@ export const ACCOUNTS: LessonBody = {
       ['Permission', 'What an account may do with a file or folder: read, write, run'],
       ['NTFS', 'The Windows file system, which stores permissions on each file and folder'],
     ),
-
-    h('Accounts and the directory', { objective: '4.6', keep: 'Give every person their own account, keep admin rights on separate accounts, lock down service accounts, and avoid shared and guest accounts. A directory such as Active Directory holds them all, and Group Policy pushes settings like the password policy to every computer.' }),
-    table(
-      ['Account type', 'Used for', 'Keep it safe by'],
-      [
-        ['User', 'One person\'s everyday work', 'Least privilege, MFA, removed the day they leave'],
-        ['Administrator (privileged)', 'Changing systems', 'A separate account from the everyday one, just-in-time access, vaulted passwords'],
-        ['Service', 'Software that runs without a person, such as a backup job', 'Only the rights the service needs, no interactive sign-in, long random passwords managed automatically'],
-        ['Shared or generic', 'Several people on one login', 'Avoiding it: nobody can tell who did what, so there is no accountability'],
-        ['Guest', 'Temporary visitors', 'Disabling it, or limiting it to a separate, restricted network'],
-      ],
-      { caption: 'Kinds of account' },
-    ),
-    p('Companies keep accounts in a **directory service**, most often Microsoft **Active Directory**, read and written with **LDAP**. The directory holds users, groups and computers, sorted into **organizational units (OUs)**. **Group Policy** pushes settings to every computer or user in an OU: the password policy, the screen lock, which software may run, and much more, so one change reaches thousands of machines.'),
-    tip('The account lifecycle matters as much as the settings. **Provisioning** gives a joiner the right groups on day one, a move between jobs removes the old access as well as adding the new, and **deprovisioning** disables the account the moment someone leaves. Regular access reviews catch what slipped through.'),
 
     h('Passwords that hold up', { objective: '4.6', keep: 'Modern guidance: long passwords (15+), no composition rules, no scheduled expiry (change when compromise is suspected), reject breached passwords, remember past passwords, lock out after about 10 failures with automatic unlock, and add MFA.' }),
     p('Password advice changed a lot in recent years. NIST, the US standards body, now says length matters far more than complexity, that forced changes every 90 days make passwords weaker, and that every new password should be checked against lists of passwords already leaked. A **password manager** makes long, unique passwords practical, and **passwordless** sign-in removes them altogether.'),
@@ -145,7 +129,7 @@ export const ACCOUNTS: LessonBody = {
   ],
   check: [
     mcq('Which password policy change does most to stop password spraying?',
-      'Rejecting passwords found in breach lists, together with MFA', ['Locking accounts after three failures', 'Forcing a password change every 30 days', 'Requiring a symbol and a digit'],
+      'Rejecting passwords found in breach lists, together with MFA', ['Locking each account after three failed sign-ins within an hour', 'Forcing a password change every 30 days, so any guessed password soon stops working', 'Requiring a symbol and a digit'],
       'Spraying tries each account only once or twice, so lockout rarely triggers. Blocking common, breached passwords and requiring MFA stop it.'),
     mcq('A user signs in with a password and then answers a security question. How many authentication factors is that?',
       'One, because both are something you know', ['Two, because there are two prompts', 'Two, because the question is a second factor', 'Three, counting the username'],
@@ -154,7 +138,7 @@ export const ACCOUNTS: LessonBody = {
       '600', ['644', '755', '777'],
       '600 is read and write for the owner and nothing for anyone else. SSH refuses keys that others can read.'),
     mcq('A share allows Everyone Read. NTFS gives the Finance group Modify. What can a Finance member do when opening the files over the network?',
-      'Read only, because the more restrictive of the share and NTFS permissions applies', ['Modify, because NTFS overrides share permissions', 'Full control, because the permissions add up', 'Nothing, because the two conflict'],
+      'Read only, because the more restrictive of the share and NTFS permissions applies', ['Modify, because NTFS permissions override share permissions for members of a group', 'Full control, because the permissions add up', 'Nothing, because the two conflict'],
       'Over the network both apply and the tighter one wins, so the share\'s Read limits them. At the server itself they would have Modify.'),
   ],
 };

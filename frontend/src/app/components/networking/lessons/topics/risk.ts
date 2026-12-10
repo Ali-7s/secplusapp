@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, examPbqs, h, list, mcq, p, pbq, recap, riskCalc, table, tip, trap, words } from '../dsl';
+import { exam, examPbqs, h, list, mcq, p, pbq, recap, riskCalc, table, trap, words } from '../dsl';
 
 const PRICE_TWO_RISKS: MatchQuestion = {
   id: 'topic-risk-two-risks', domain: 5, objective: '5.2', kind: 'match',
@@ -26,8 +26,7 @@ const PRICE_TWO_RISKS: MatchQuestion = {
 export const RISK: LessonBody = {
   goals: [
     'Calculate SLE, ARO and ALE, and decide whether a control is worth what it costs',
-    'Choose between accepting, avoiding, mitigating and transferring a risk, including insurance with a deductible',
-    'Tell qualitative from quantitative analysis, inherent from residual risk, and appetite from tolerance',
+    'Decide whether to accept, mitigate or transfer a risk',
     'Use RTO, RPO, MTBF and MTTR correctly, and work out availability for chains and redundant pairs',
   ],
   blocks: [
@@ -50,20 +49,6 @@ export const RISK: LessonBody = {
       ['RPO', 'Recovery point objective: how much recent data may be lost, measured in time'],
     ),
 
-    h('What risk is, and two ways to measure it', { objective: '5.2', keep: 'Risk is likelihood times impact. Qualitative analysis rates them in words (low, medium, high) on a heat map; quantitative analysis puts numbers in money on them. Qualitative is quick, quantitative supports spending decisions.' }),
-    p('A risk needs two things: a **threat** and a **vulnerability** it can use. How much it matters depends on the **likelihood** that it happens and its **impact** if it does. Risk management finds risks, measures them, decides what to do about each, and keeps watching.'),
-    table(
-      ['', 'Qualitative', 'Quantitative'],
-      [
-        ['Measures with', 'Words or scores: low, medium, high, or 1 to 5', 'Money and rates: $200,000 a time, once every 5 years'],
-        ['Result', 'A ranking, often shown as a heat map (likelihood against impact, colored green to red)', 'An expected yearly loss in money (ALE)'],
-        ['Good for', 'Quick comparison of many risks, including hard-to-price ones such as reputation', 'Deciding whether a control is worth what it costs'],
-        ['Weakness', 'Subjective: two people may rate the same risk differently', 'Needs numbers you may have to estimate'],
-      ],
-      { caption: 'Two ways to analyze risk' },
-    ),
-    p('Risk assessments happen at different times: **one-time** (before a project), **ad hoc** (when something changes, such as a new threat), **recurring** (every quarter or year) and **continuous** (automated monitoring).'),
-
     h('Putting a price on risk: SLE, ARO and ALE', { objective: '5.2', keep: 'SLE = AV × EF is the cost of one event. ARO is events per year: once every 5 years is 0.2, and it can be more than 1. ALE = SLE × ARO is the expected cost per year.' }),
     p('Quantitative analysis builds the yearly cost of a risk in three steps:'),
     list(
@@ -76,35 +61,6 @@ export const RISK: LessonBody = {
     p('**Value of a control = (ALE before − ALE after) − yearly cost of the control.**'),
     riskCalc('ale'),
     exam('Read carefully which number the control changes. EDR and immutable backups mostly cut the **exposure factor** (less is lost per attack); a flood barrier mostly cuts the **ARO** (floods get in less often). And always subtract the control\'s own cost before calling it worth it.'),
-
-    h('Choosing a response', { objective: '5.2', keep: 'Accept (live with it), avoid (stop the risky activity), mitigate (add controls), or transfer (insurance, outsourcing). Insurance still leaves premiums and deductibles to pay. An exemption or exception is a formal, approved acceptance of not meeting a rule.' }),
-    table(
-      ['Response', 'What it means', 'Example'],
-      [
-        ['Accept', 'Live with it, because handling it would cost more than it could lose', 'A $300 printer has no spare. If it breaks, buy another'],
-        ['Avoid', 'Stop doing the risky thing altogether', 'Retire an old file transfer service instead of securing it'],
-        ['Mitigate', 'Add controls that reduce likelihood or impact', 'Patch, add MFA, install a flood barrier'],
-        ['Transfer', 'Move the financial impact to someone else', 'Cyber insurance, or outsourcing to a provider that carries the liability'],
-      ],
-      { caption: 'The four risk responses' },
-    ),
-    p('**Insurance** is the classic transfer, but it is not free: you pay the **premium**, and each claim usually leaves a **deductible** for you to pay. Six stolen laptops a year at $1,500 each is an ALE of $9,000. A $4,000 policy with a $500 deductible costs $4,000 + 6 × $500 = **$7,000 a year**, so insuring saves $2,000.'),
-    p('Two kinds of acceptance have their own names. An **exception** lets something break a security rule for a while, such as an old machine allowed to run unpatched until it is replaced. An **exemption** releases something from a rule altogether. Both are formally approved and recorded, with the risk owner signing off.'),
-    trap('Transferring a risk moves the **money**, not the **responsibility**. If customer data leaks, the company still answers to its customers and regulators, insurance or not.'),
-
-    h('Keeping track: the register, appetite and tolerance', { objective: '5.2', keep: 'The risk register lists each risk with its owner, score, response and indicators. Appetite is how much risk you will take on; tolerance is how far results may stray. Controls turn inherent risk into residual risk.' }),
-    p('The **risk register** is the organization\'s list of risks. Each entry usually has a description, a **risk owner** who is accountable for it, likelihood and impact (and the score they give), the chosen response and controls, and **key risk indicators (KRIs)**: measurements that warn when the risk is growing, such as the number of unpatched servers.'),
-    table(
-      ['Term', 'Meaning'],
-      [
-        ['Inherent risk', 'The risk as it is before any controls'],
-        ['Residual risk', 'What is left after the controls. It is never zero; it must fit within the appetite'],
-        ['Risk appetite', 'How much risk the organization is willing to pursue to reach its goals: expansionary (seeks it), neutral, or conservative (avoids it)'],
-        ['Risk tolerance', 'How far results may stray from that before action is required'],
-        ['Risk threshold', 'The specific level above which a risk must be handled, for example any score above 15'],
-      ],
-    ),
-    analogy('An investor\'s appetite is "growth stocks, some risk is fine". Their tolerance is "if a stock falls more than 20%, I sell". The threshold is the 20% line itself.'),
 
     h('Business impact: RTO, RPO, MTBF and MTTR', { objective: '5.2', keep: 'RTO is how long a system may be down; RPO is how much data may be lost. MTBF is the average time between failures, MTTR the average repair time. Availability = MTBF ÷ (MTBF + MTTR). Series multiplies availabilities; redundant pairs multiply unavailabilities.' }),
     p('A **business impact analysis (BIA)** works out which processes matter most (the **mission-essential functions**), what an outage of each would cost, and so how fast each must come back. It sets four numbers:'),
@@ -132,7 +88,6 @@ export const RISK: LessonBody = {
     ),
     p('Systems are built from parts. If **all** of them must work (a chain, "in series"), multiply their availabilities: the result is always lower than the weakest part. If **any one** of a redundant pair will do ("in parallel"), multiply their **un**availabilities instead: both have to fail at once.'),
     riskCalc('availability'),
-    tip('To check an SLA, add up **all** the downtime in the period and compare it with the allowance. Three short outages can break a 99.9% promise even if none of them alone is longer than 43.2 minutes.'),
 
     h('Practice: price two risks', { objective: '5.2', keep: 'Work line by line: SLE, then ARO, then ALE, then the ALE with the control, then subtract the control\'s yearly cost. A positive result means mitigate; a negative one means accept or transfer.' }),
     pbq('Price two risks', PRICE_TWO_RISKS, { intro: 'Work each value out on paper first, or use the calculator above, then pick it.' }),
@@ -144,7 +99,7 @@ export const RISK: LessonBody = {
       'The ARO is how many times a year it happens: 1 divided by 25 is 0.04. Using the 25 years directly is the classic mistake.'),
     mcq('A control would reduce a risk\'s ALE from $50,000 to $10,000 and costs $45,000 a year. What should the organization do?',
       'Not buy it, because it costs more each year than the $40,000 of loss it prevents',
-      ['Buy it, because it lowers the ALE', 'Buy it, because it removes 80% of the risk', 'Avoid the risk, because the ALE is over $10,000'],
+      ['Buy it, because it lowers the ALE', 'Buy it, because it removes 80% of the risk and any reduction in ALE is worth paying for', 'Avoid the risk entirely, because an ALE over $10,000 is always too high to accept'],
       'A control is worth it only if the ALE reduction ($40,000) is larger than its yearly cost ($45,000). Here it loses $5,000 a year, so accepting or transferring the risk is better.'),
     mcq('A company buys cyber insurance to cover the cost of a data breach. Which risk response is this?',
       'Transference', ['Acceptance', 'Avoidance', 'Mitigation'],

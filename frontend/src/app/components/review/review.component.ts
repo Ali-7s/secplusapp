@@ -71,6 +71,7 @@ export class ReviewComponent {
 
   readonly progress = inject(ProgressService);
   private readonly content = inject(ContentService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly cardEl = viewChild<ElementRef<HTMLElement>>('card');
   private readonly answerEl = viewChild<ElementRef<HTMLInputElement>>('answerInput');
 
@@ -194,7 +195,7 @@ export class ReviewComponent {
     this.checked.set(!!mine?.checked);
     this.countedRight.set(!!mine?.countedRight);
     this.ticks.set(Array.isArray(mine?.ticks) ? mine.ticks.filter(n => Number.isInteger(n)) : []);
-    if (mine?.checked) this.revealedId.set(id!);
+    if (mine?.checked) { this.revealedId.set(id!); this.bringRatingsIntoView(); }
     else if (this.typing()) queueMicrotask(() => this.answerEl()?.nativeElement.focus({ preventScroll: true }));
   }
 
@@ -332,6 +333,19 @@ export class ReviewComponent {
       this.checked.set(true);
       this.saveDraft();
     }
+    this.bringRatingsIntoView();
+  }
+
+  /**
+   * Once the answer shows, scroll the card to the top of the page when the ratings would be off screen, so the
+   * verdict and the four ratings are visible without scrolling (the page's search and mode controls scroll away).
+   */
+  private bringRatingsIntoView() {
+    setTimeout(() => {
+      const ratings = this.host.nativeElement.querySelector('.ratings');
+      const card = this.cardEl()?.nativeElement;
+      if (ratings && card && ratings.getBoundingClientRect().bottom > window.innerHeight) card.scrollIntoView({ block: 'start' });
+    });
   }
 
   answer(rating: Rating) {

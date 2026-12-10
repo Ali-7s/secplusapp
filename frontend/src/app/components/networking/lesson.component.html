@@ -18,7 +18,7 @@
         <h1>{{ l.title }}</h1>
         <div class="meta">
           <span><mat-icon aria-hidden="true">schedule</mat-icon> About {{ l.minutes }} minutes{{ l.optionalMinutes ? ', plus ' + l.optionalMinutes + ' optional' : '' }}</span>
-          <span><mat-icon aria-hidden="true">view_agenda</mat-icon> {{ parts.length }} short parts</span>
+          <span><mat-icon aria-hidden="true">view_agenda</mat-icon> {{ parts.length }} short parts, then a self-check</span>
           @if (coversSecurity) {
             <span class="sec"><mat-icon aria-hidden="true">shield</mat-icon> Includes how to secure it</span>
           }

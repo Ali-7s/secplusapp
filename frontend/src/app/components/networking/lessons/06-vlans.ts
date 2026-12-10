@@ -120,7 +120,7 @@ export const VLANS: LessonBody = {
     mcq(
       'Two PCs on the same switch are in different VLANs. How can they communicate?',
       'Through a router or Layer 3 switch that routes between the VLANs',
-      ['Directly, because they share the same switch', 'Only through a hub', 'By changing their MAC addresses'],
+      ['Directly, because the switch forwards frames between all of its ports', 'Only through a hub', 'By changing their MAC addresses so the switch treats them as one network'],
       'VLANs behave like separate switches. Traffic between them has to be routed, and that is where ACLs and firewall rules can be applied.',
     ),
     mcq(
@@ -132,7 +132,7 @@ export const VLANS: LessonBody = {
     mcq(
       'What should you do on ports where users plug in, to stop switch spoofing?',
       'Set them as access ports and switch off trunk negotiation',
-      ['Allow more VLANs on them', 'Leave trunk negotiation on automatic', 'Set the native VLAN to 1'],
+      ['Allow every VLAN on them so users can reach any network they need', 'Leave trunk negotiation on automatic so the switch can decide', 'Set the native VLAN to 1'],
       'If a port can never become a trunk, an attacker\'s laptop cannot pretend to be a switch.',
     ),
     mcq(

@@ -8,9 +8,11 @@ import { forkJoin } from 'rxjs';
 import { ContentService } from '../../services/content.service';
 import { CardKind, ProgressService, cardKey } from '../../services/progress.service';
 import { SyncService } from '../../services/sync.service';
-import { DOMAIN_NAMES, ExamDomain, ExamQuestion, OBJECTIVE_NAMES } from '../../models/exam.model';
+import { SocStore } from '../soc/soc-store';
+import { SHIFT_INDEX } from '../soc/shift-index';
+import { DOMAIN_NAMES, ExamDomain, ExamQuestion, OBJECTIVE_NAMES, isPbq } from '../../models/exam.model';
 import { EXAM_SPECS, ExamLength, PASSING_SCALED } from '../../utils/exam-engine';
-import { CardRecord, ExamRecord, countsAsScore, isBenchmark, isBlankAttempt, objectiveScores } from '../../utils/progress';
+import { CardRecord, ExamRecord, countsAsScore, isBenchmark, isBlankAttempt, objectiveScores, weakSpots } from '../../utils/progress';
 import { conceptIndex, conceptParts, recentMixups } from '../../utils/mixups';
 import { MINUTE_CHOICES, cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
 import { examStart, isDueCard, isLearning, isMature } from '../../utils/srs';
@@ -52,6 +54,14 @@ export class ProgressComponent implements OnInit {
   readonly lessons = LESSON_META;
   /** The lesson sections, each listed with its own progress. */
   readonly tracks = (['networking', 'topics'] as const).map(id => ({ id, ...TRACKS[id], lessons: trackLessons(id) }));
+  private readonly soc = inject(SocStore);
+  readonly shiftCount = SHIFT_INDEX.length;
+  /** SOC Lab shifts finished at least once, and the next one to work. */
+  readonly socShifts = computed(() => {
+    this.progress.data();
+    const done = SHIFT_INDEX.filter(s => this.soc.finished(s.id)).length;
+    return { done, next: SHIFT_INDEX.find(s => !this.soc.finished(s.id)) };
+  });
 
   private pool = signal<ExamQuestion[]>([]);
   private acronymNames = signal<string[]>([]);
@@ -134,6 +144,7 @@ export class ProgressComponent implements OnInit {
     if (!this.pool().length) return null;
     const d = this.progress.data();
     const next = this.lessons.find(l => !d.lessons[l.slug]?.completedAt);
+    const other = next && this.lessons.find(l => l.track !== next.track && !d.lessons[l.slug]?.completedAt);
     const now = this.now();
     return buildPlan({
       now,
@@ -145,10 +156,12 @@ export class ProgressComponent implements OnInit {
       ],
       newPerDay: d.review.newPerDay,
       nextLesson: next && { slug: next.slug, label: lessonLabel(next), section: TRACKS[next.track].title, title: next.title, minutes: next.minutes },
+      otherLesson: other && { slug: other.slug, label: lessonLabel(other), title: other.title },
       exams: d.exams,
       weakObjectives: this.weakObjectives().map(o => o.objective),
       untestedObjectives: this.untestedObjectives(),
-      missedQuestions: this.missedCount(),
+      weakSpotsReady: this.weakReady(),
+      lessonsDone: this.lessons.filter(l => d.lessons[l.slug]?.completedAt).length,
       days: d.days,
       rulesDue: this.portStats().rules.due,
       minutesPerDay: minutesPerDay(d),
@@ -229,6 +242,8 @@ export class ProgressComponent implements OnInit {
   readonly weakObjectives = computed(() => this.objectives().filter(o => o.rate < 0.75).slice(0, 8));
   readonly answeredCount = computed(() => Object.keys(this.progress.questions()).length);
   readonly missedCount = computed(() => Object.values(this.progress.questions()).filter(q => !q.last).length);
+  /** Whether the Practice Exam page has enough to build a weak-spots drill (the same rule it uses). */
+  readonly weakReady = computed(() => weakSpots(this.progress.questions(), this.pool(), isPbq, this.now()).ready);
 
   objectiveName(o: string): string { return OBJECTIVE_NAMES[o] ?? 'Objective ' + o; }
 

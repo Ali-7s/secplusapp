@@ -1,5 +1,5 @@
 import { LessonBody } from '../networking.model';
-import { analogy, captureLab, exam, h, list, mcq, p, recap, table, tip, trap, words } from './dsl';
+import { analogy, captureLab, exam, h, list, mcq, p, recap, table, trap, words } from './dsl';
 
 export const CAPTURES_LESSON: LessonBody = {
   goals: [
@@ -77,7 +77,6 @@ export const CAPTURES_LESSON: LessonBody = {
       ],
       { caption: 'The same question in both filter languages', mono: [1, 2] },
     ),
-    tip('Not sure of a field\'s name? Open a packet, tap the field, and use **Filter on this**: the lab writes the filter for you.'),
 
     h('Try it: five captures', { objective: '2.4', keep: 'Answer each question from the packets: filter first, then open the packet that proves it. Every capture teaches one pattern you will meet again.' }),
     p('Each capture tells a story. Use the filter chips to start, open packets to read their layers, and answer the questions. Packet questions want a packet number: select the packet and press **Use packet**.'),
@@ -107,7 +106,7 @@ export const CAPTURES_LESSON: LessonBody = {
       'The default gateway\'s', ['The server 192.0.2.10\'s', 'The DNS server\'s', 'The broadcast address'],
       'Frames only travel one hop of the LAN. Anything off the local network is sent to the gateway\'s MAC; the IP header carries the real destination.'),
     mcq('ARP replies say that 10.0.4.1, the gateway, is at two different MAC addresses, and one of them sends replies every two seconds that nobody asked for. Which switch feature stops this?',
-      'Dynamic ARP Inspection', ['Spanning tree', 'Port mirroring', 'A trunk port'],
+      'Dynamic ARP Inspection', ['Spanning Tree Protocol', 'Port security with sticky MAC addresses', 'A trunk port'],
       'This is ARP poisoning, the start of an on-path attack. Dynamic ARP Inspection checks ARP replies against DHCP snooping\'s records and drops the forged ones.'),
     mcq('Which tcpdump filter shows only traffic to or from 10.0.4.57 on port 443?',
       'host 10.0.4.57 and port 443', ['ip.addr == 10.0.4.57 && tcp.port == 443', 'src 10.0.4.57 or 443', 'tcp.port 443 host 10.0.4.57'],

@@ -1,5 +1,5 @@
 import { LessonBody } from '../networking.model';
-import { analogy, exam, examPbqs, h, hSecure, list, mcq, p, pbq, recap, table, tip, trap, words } from './dsl';
+import { analogy, exam, examPbqs, h, hSecure, list, mcq, p, pbq, recap, table, trap, words } from './dsl';
 import { FIREWALL_GUIDED, FIREWALL_PLACEMENT, FIREWALL_TRACE, WIFI_SETUP } from './practice';
 
 export const SECURITY_DEVICES: LessonBody = {
@@ -269,7 +269,6 @@ export const SECURITY_DEVICES: LessonBody = {
         ['Big DNS replies flooding in that the victim never asked for', '**DNS amplification**: a reflected denial of service (lesson 7)'],
       ],
     ),
-    tip('Ask three questions of every log line: how many sources, how many targets, and how many ports or accounts? Most patterns fall out of those three numbers.'),
 
     hSecure('How to secure it: firewalls, Wi-Fi and VPNs', { objective: '4.1', keep: 'Block by default in both directions, keep rules tidy with specific ones first, use WPA3 with WPS turned off, and protect every admin login.' }),
     {

@@ -5,6 +5,7 @@ import { SiemError, runSiem } from './siem';
 import { answerOk } from './grade';
 import { historyLine } from '../terminal.component';
 import { SHIFTS, shiftById } from './shifts';
+import { SHIFT_INDEX } from '../shift-index';
 import { World, buildEvents, buildWorld, shellFor } from './world';
 
 const worldAt = (shift: Shift, now = shift.end) => buildWorld(shift, { now });
@@ -168,6 +169,10 @@ describe('SOC lab edge input', () => {
 });
 
 describe('SOC lab shifts', () => {
+  it('lists every shift, in order, for Today', () => {
+    expect(SHIFT_INDEX.map(s => [s.id, s.number, s.title])).toEqual(SHIFTS.map(s => [s.id, s.number, s.title]));
+  });
+
   it('have unique ids and build the same events every time', () => {
     expect(new Set(SHIFTS.map(s => s.id)).size).toBe(SHIFTS.length);
     for (const s of SHIFTS) {
