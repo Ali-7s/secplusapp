@@ -66,6 +66,17 @@ describe('mergeProgress', () => {
     expect(mergeProgress(b, progress(() => undefined)).exams.find(e => e.at === 100)?.review).toEqual(review);
   });
 
+  it('keeps mix-up flashcards flagged on either device until they are answered, and the earlier due of a card brought forward', () => {
+    const a = progress(d => { d.cards['acr:IDS'] = card(100, 10); d.mixups = { 'acr:IDS': 500, 'acr:IPS': 300 }; });
+    const forward = { ...card(100, 10), due: 500 };
+    const b = progress(d => { d.cards['acr:IDS'] = forward; d.cards['acr:IPS'] = card(400); d.mixups = { 'term:Worm': 200 }; });
+    for (const merged of [mergeProgress(a, b), mergeProgress(b, a)]) {
+      expect(merged.cards['acr:IDS'].due).toBe(500);
+      // IPS was answered (at 400) after the exam flagged it (at 300), so it no longer waits.
+      expect(merged.mixups).toEqual({ 'acr:IDS': 500, 'term:Worm': 200 });
+    }
+  });
+
   it('combines lessons: best PBQ scores, the latest self-check and the first completion', () => {
     const a = progress(d => { d.lessons['vlans'] = { pbqs: { p1: 1, p2: 0.5 }, check: { score: 3, total: 5, at: 100 }, completedAt: 100, part: 2, at: 100 }; });
     const b = progress(d => { d.lessons['vlans'] = { pbqs: { p2: 0.8 }, check: { score: 5, total: 5, at: 400 }, completedAt: 400, part: 6, at: 400 }; });

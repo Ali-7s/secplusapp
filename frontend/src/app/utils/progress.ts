@@ -172,6 +172,24 @@ export interface ProgressData {
   settingsAt?: number;
   /** When all progress was last reset. Sync drops anything older, so a reset reaches every device. */
   resetAt?: number;
+  /**
+   * Flashcards a practice exam showed you mixing up (see mixups.ts), by card key, with when. Review shows them first
+   * until each is answered again.
+   */
+  mixups?: Record<string, number>;
+}
+
+/** The most mix-up cards kept waiting; the oldest give way. */
+export const MAX_MIXUP_CARDS = 300;
+
+/** Whether a card flagged by an exam mix-up is still waiting: not answered since the exam. */
+export const mixupWaiting = (flagged: number | undefined, card: CardRecord | undefined) =>
+  flagged !== undefined && !(card && card.at >= flagged);
+
+/** The mix-up cards still waiting, newest kept. */
+export function liveMixups(mixups: Record<string, number> | undefined, cards: Record<string, CardRecord>): Record<string, number> {
+  const waiting = Object.entries(mixups ?? {}).filter(([k, at]) => typeof at === 'number' && Number.isFinite(at) && mixupWaiting(at, cards[k]));
+  return Object.fromEntries(waiting.sort(([, a], [, b]) => b - a).slice(0, MAX_MIXUP_CARDS));
 }
 
 const emptyReview = (): ReviewSettings => ({ newPerDay: DEFAULT_NEW_PER_DAY, day: '', newToday: noNewToday() });
@@ -195,6 +213,7 @@ export function parseProgress(raw: string | null): ProgressData {
       ...validPortDays(d.portDays),
       ...(typeof d.settingsAt === 'number' ? { settingsAt: d.settingsAt } : {}),
       ...(typeof d.resetAt === 'number' ? { resetAt: d.resetAt } : {}),
+      ...(d.mixups && typeof d.mixups === 'object' ? { mixups: liveMixups(d.mixups, {}) } : {}),
     };
   } catch {
     return emptyProgress();
@@ -324,18 +343,35 @@ export function objectiveScores(
     .sort((a, b) => a.rate - b.rate || b.seen - a.seen || a.objective.localeCompare(b.objective, undefined, { numeric: true }));
 }
 
-/** Question ids for a weak-spots exam: questions last answered wrong, then unseen or shaky ones in the weakest objectives. */
+/**
+ * What a weak-spots exam draws from, ranked: 0 for questions missed last time and more than once in all, 1 for
+ * questions missed last time, 2 for questions in the weakest objectives answered right but not yet twice, 3 for
+ * questions in those objectives never answered. The exam fills its places in that order (see buildExam), so the
+ * questions you actually missed always come before new ones.
+ */
+export function weakQuestionRanks(
+  questions: Record<string, QuestionRecord>,
+  pool: { id: string; objective: string }[],
+  weakObjectives: string[],
+): Map<string, number> {
+  const weak = new Set(weakObjectives);
+  const ranks = new Map<string, number>();
+  for (const q of pool) {
+    const r = questions[q.id];
+    if (r && !r.last) ranks.set(q.id, r.seen - r.right >= 2 ? 0 : 1);
+    else if (weak.has(q.objective) && !(r?.last && r.right >= 2)) ranks.set(q.id, r ? 2 : 3);
+  }
+  return ranks;
+}
+
+/** The weak-spots questions, best first (see weakQuestionRanks). */
 export function weakQuestionIds(
   questions: Record<string, QuestionRecord>,
   pool: { id: string; objective: string }[],
   weakObjectives: string[],
 ): string[] {
-  const missed = pool.filter(q => questions[q.id] && !questions[q.id].last).map(q => q.id);
-  const weak = new Set(weakObjectives);
-  const more = pool
-    .filter(q => weak.has(q.objective) && !missed.includes(q.id) && !(questions[q.id]?.last && questions[q.id].right >= 2))
-    .map(q => q.id);
-  return [...missed, ...more];
+  const ranks = weakQuestionRanks(questions, pool, weakObjectives);
+  return [...ranks.keys()].sort((a, b) => ranks.get(a)! - ranks.get(b)!);
 }
 
 // ── Ports trainer answers per day ───────────────────────────────────────────

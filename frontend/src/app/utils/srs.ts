@@ -201,6 +201,16 @@ export function capDue<T extends SrsCard>(card: T, examAt?: number): T {
   return card.due > latest ? { ...card, due: latest } : card;
 }
 
+/**
+ * A card made due now, such as a flashcard a practice exam showed you mixing up. What the memory model knows is
+ * kept, so answering it early is scheduled from its real last review and only counts for as much as it should.
+ */
+export function bringForward<T extends SrsCard>(card: T, now: number): T {
+  if (card.due <= now) return card;
+  const m = memoryOf(card);
+  return m ? { ...card, stability: m.s, difficulty: m.d, last: m.last, due: now } : { ...card, due: now };
+}
+
 /** Whether a saved value is a spaced repetition card (lesson work holds other things too). */
 export const isSrsCard = (v: unknown): v is SrsCard => {
   const c = v as SrsCard | null | undefined;
@@ -341,10 +351,14 @@ export interface Queue {
  * `siblingAt` gives, for a card that has a twin (a port's "which protocol?" and "which port?" cards), when the
  * twin was last answered. A due or new card whose twin was answered today waits for tomorrow, since the twin
  * just showed its answer.
+ *
+ * `first` marks cards to show before the rest of their group: flashcards a practice exam showed you mixing up.
  */
 export function nextCard(
   ids: string[], cards: Record<string, SrsCard>, now: number, newLeftToday: number, siblingAt?: (id: string) => number | undefined,
+  first?: (id: string) => boolean,
 ): Queue {
+  const ahead = (a: string, b: string) => (first ? Number(first(b)) - Number(first(a)) : 0);
   const today = dayKey(now);
   const heldBack = (id: string) => {
     const at = siblingAt?.(id);
@@ -354,8 +368,8 @@ export function nextCard(
   const learningDue = learning.filter(id => cards[id].due <= now);
   const dueReviews = ids.filter(id => cards[id]?.state === 'review' && cards[id].due <= now);
   const chance = new Map(dueReviews.map(id => [id, recallNow(cards[id], now) ?? 0]));
-  const reviews = dueReviews.filter(id => !heldBack(id)).sort((a, b) => chance.get(a)! - chance.get(b)! || cards[a].due - cards[b].due);
-  const unseen = ids.filter(id => !cards[id]);
+  const reviews = dueReviews.filter(id => !heldBack(id)).sort((a, b) => ahead(a, b) || chance.get(a)! - chance.get(b)! || cards[a].due - cards[b].due);
+  const unseen = ids.filter(id => !cards[id]).sort(ahead);
   const fresh = unseen.filter(id => !heldBack(id)).slice(0, Math.max(0, newLeftToday));
   const heldNew = unseen.slice(0, Math.max(0, newLeftToday)).filter(heldBack).length;
   const learnAhead = learning.filter(id => cards[id].due <= now + 20 * MIN);

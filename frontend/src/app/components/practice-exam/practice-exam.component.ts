@@ -9,8 +9,10 @@ import { MatchBoardComponent } from './match-board.component';
 import { LogPickComponent } from './log-pick.component';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
-import { ExamRecord, isBenchmark, isBlankAttempt, objectiveScores, weakQuestionIds } from '../../utils/progress';
+import { ExamRecord, isBenchmark, isBlankAttempt, objectiveScores, weakQuestionRanks } from '../../utils/progress';
 import { openReview, packReview } from '../../utils/exam-review';
+import { ConceptIndex, MixupCount, conceptIndex, conceptParts, countMixups, questionMixup } from '../../utils/mixups';
+import { forkJoin } from 'rxjs';
 import { lessonBySlug } from '../networking/lessons/lesson-index';
 import { LessonMeta } from '../networking/networking.model';
 import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
@@ -110,6 +112,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   shown: ExamRecord | null = null;
   /** A review link to an attempt whose answers are no longer kept. */
   reviewGone = false;
+  /** Glossary names, for finding mix-ups in answers (see mixups.ts). */
+  private concepts?: ConceptIndex;
   private timer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
@@ -127,6 +131,10 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         this.saved = this.loadSaved();
         this.seen = this.loadSeen();
         this.state = 'intro';
+        forkJoin([this.content.getAcronyms(), this.content.getTerms()]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: ([acronyms, terms]) => (this.concepts = conceptIndex(acronyms.map(a => a.acronym), terms.map(t => t.term))),
+          error: () => undefined, // mix-ups are left out; the exam works without them
+        });
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
           const at = Number(params.get('review'));
           const show = params.get('show') as ReviewFilter;
@@ -171,10 +179,13 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     return objectiveScores(this.progress.questions(), id => this.byId.get(id)).filter(o => o.rate < 0.75).slice(0, 6);
   }
 
-  /** Questions last answered wrong, plus unseen or shaky ones in the weakest objectives. */
+  /** Questions last answered wrong first, then unseen or shaky ones in the weakest objectives (see weakQuestionRanks). */
+  get weakRanks(): Map<string, number> {
+    return weakQuestionRanks(this.progress.questions(), this.pool, this.weakObjectives.map(o => o.objective));
+  }
+
   get weakPool(): ExamQuestion[] {
-    const ids = weakQuestionIds(this.progress.questions(), this.pool, this.weakObjectives.map(o => o.objective));
-    return ids.map(id => this.byId.get(id)!).filter(Boolean);
+    return [...this.weakRanks.keys()].map(id => this.byId.get(id)!).filter(Boolean);
   }
 
   /** Enough history for a useful weak-spots exam. */
@@ -225,7 +236,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     const seed = Math.floor(Math.random() * 2 ** 31);
     this.begin({
       length: this.length, mode: this.mode, seed,
-      items: buildExam(this.length === 'weak' ? this.weakPool : this.length === 'objective' ? this.objectivePool : this.pool, this.length, seed, this.seen),
+      items: this.length === 'weak'
+        ? buildExam(this.weakPool, 'weak', seed, this.seen, this.weakRanks)
+        : buildExam(this.length === 'objective' ? this.objectivePool : this.pool, this.length, seed, this.seen),
       objective: this.length === 'objective' ? this.focusObjective ?? undefined : undefined,
       answers: {}, flagged: [], guessed: [], guessedParts: {}, checked: [],
       index: 0, deadline: this.mode === 'exam' ? Date.now() + this.specs[this.length].minutes * 60_000 : null,
@@ -479,6 +492,11 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       this.items.flatMap((it, i) => (this.answered(this.question(it))
         ? [{ id: it.id, correct: g.results[i].correct && !this.isGuessed(it.id) }] : [])),
     );
+    // The flashcards behind each mix-up come first in Review.
+    if (this.concepts) {
+      const index = this.concepts;
+      this.progress.recordMixups([...new Set(this.items.flatMap(it => questionMixup(this.question(it), this.answers[it.id], index).cards))]);
+    }
     this.state = 'result';
     this.reviewFilter = this.grade.correctCount === this.items.length ? 'all' : 'wrong';
     this.discardSaved();
@@ -570,6 +588,24 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     }
     return gradeExam(this.pool, this.items, known).scaled;
   }
+
+  /** The attempt's mix-ups: a wrong pick naming one concept where the right answer named another. */
+  get mixups(): MixupCount[] {
+    if (!this.grade || !this.concepts) return [];
+    if (this.mixupCache?.grade === this.grade && this.mixupCache.index === this.concepts) return this.mixupCache.list;
+    const index = this.concepts, at = this.shown?.at ?? 0;
+    const list = countMixups(this.items.flatMap(it => questionMixup(this.question(it), this.answers[it.id], index).pairs.map(p => ({ ...p, at }))));
+    this.mixupCache = { grade: this.grade, index, list };
+    return list;
+  }
+  private mixupCache?: { grade: ExamGrade; index: ConceptIndex; list: MixupCount[] };
+
+  /** Where a concept's flashcard is: its deck page, searched for it. */
+  conceptLink(key: string) {
+    const c = conceptParts(key);
+    return { path: c.kind === 'acr' ? '/acronyms' : '/terms', name: c.name };
+  }
+
 
   get wrongCount(): number { return this.grade ? this.grade.results.filter(r => !r.correct).length : 0; }
 

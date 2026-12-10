@@ -7,8 +7,8 @@
  * nobody can find the document, let alone read it.
  */
 
-import { dayKey } from './srs';
-import { CARD_KINDS, CardKind, ExamRecord, LessonRecord, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, capReviews, parseProgress } from './progress';
+import { SrsCard, dayKey } from './srs';
+import { CARD_KINDS, CardKind, ExamRecord, LessonRecord, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, capReviews, liveMixups, parseProgress } from './progress';
 
 /** Everything that syncs. Device preferences (theme, lesson view) and an exam in progress stay on each device. */
 export interface SyncPayload {
@@ -21,11 +21,19 @@ const newer = <T extends { at: number }>(a: T | undefined, b: T | undefined): T 
   !a ? b : !b ? a : b.at > a.at ? b : a;
 
 /** The record with the later timestamp for every key in either map. */
-function mergeByTime<T extends { at: number }>(a: Record<string, T>, b: Record<string, T>): Record<string, T> {
+function mergeByTime<T extends { at: number }>(
+  a: Record<string, T>, b: Record<string, T>, pick: (x: T | undefined, y: T) => T = (x, y) => newer(x, y)!,
+): Record<string, T> {
   const out: Record<string, T> = { ...a };
-  for (const [k, v] of Object.entries(b)) out[k] = newer(out[k], v)!;
+  for (const [k, v] of Object.entries(b)) out[k] = pick(out[k], v);
   return out;
 }
+
+/**
+ * The newer of two copies of a card. Copies answered at the same moment can still differ in when they are due (a
+ * card brought forward by an exam mix-up, or capped by the exam date): the earlier wins, whichever device merges.
+ */
+const newerCard = (x: SrsCard | undefined, y: SrsCard): SrsCard => (!x || y.at > x.at || (y.at === x.at && y.due < x.due) ? y : x);
 
 const lessonTime = (l: LessonRecord) => l.at ?? Math.max(l.completedAt ?? 0, l.check?.at ?? 0);
 
@@ -54,6 +62,7 @@ function sinceReset(d: ProgressData, resetAt: number): ProgressData {
     questions: keep(d.questions),
     cards: keep(d.cards),
     lessons: Object.fromEntries(Object.entries(d.lessons).filter(([, l]) => lessonTime(l) >= resetAt)),
+    ...(d.mixups ? { mixups: Object.fromEntries(Object.entries(d.mixups).filter(([, at]) => at >= resetAt)) } : {}),
     days: Object.fromEntries(Object.entries(d.days).filter(([day]) => day >= resetDay)),
     ...(d.portDays ? { portDays: Object.fromEntries(Object.entries(d.portDays).filter(([day]) => day >= resetDay)) } : {}),
   };
@@ -110,7 +119,7 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
     version: 1,
     exams,
     questions: mergeByTime(x.questions, y.questions),
-    cards: mergeByTime(x.cards, y.cards),
+    cards: mergeByTime(x.cards, y.cards, newerCard),
     lessons,
     review: { newPerDay: settings.review.newPerDay, typeAnswers: settings.review.typeAnswers, ...(settings.review.retention !== undefined ? { retention: settings.review.retention } : {}), day: x.review.day > y.review.day ? x.review.day : y.review.day, newToday: { ...counts }, ...pastBudget(x, y) },
     plan: { ...settings.plan },
@@ -121,6 +130,10 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
   const settingsAt = Math.max(x.settingsAt ?? 0, y.settingsAt ?? 0);
   if (settingsAt) out.settingsAt = settingsAt;
   if (resetAt) out.resetAt = resetAt;
+  const flagged = { ...x.mixups };
+  for (const [k, at] of Object.entries(y.mixups ?? {})) flagged[k] = Math.max(flagged[k] ?? 0, at);
+  const mixups = liveMixups(flagged, out.cards);
+  if (Object.keys(mixups).length) out.mixups = mixups;
   // Either copy may have been scheduled under an older exam date, or before the longest wait existed.
   return capDues(out);
 }

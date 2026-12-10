@@ -93,6 +93,22 @@ describe('ProgressService with the app open in two tabs', () => {
     progress.recordCards('ref', []);
   });
 
+  it('brings mix-up flashcards forward and flags them until they are answered again', () => {
+    const day = 86_400_000;
+    const learned = { state: 'review' as const, step: 0, interval: 10, ease: 2.5, due: Date.now() + 5 * day, reps: 3, lapses: 0, right: 3, wrong: 0, at: Date.now() - 5 * day, stability: 10, difficulty: 5, last: Date.now() - 5 * day };
+    otherTabSaves(otherTabCopy(d => { d.cards['acr:IDS'] = { ...learned }; }));
+    progress.recordMixups(['acr:IDS', 'acr:IPS']);
+    const ids = progress.data().cards['acr:IDS'];
+    expect(ids.due).toBeLessThanOrEqual(Date.now());
+    expect(ids.right).toBe(3);
+    expect(Object.keys(progress.data().mixups ?? {}).sort()).toEqual(['acr:IDS', 'acr:IPS']);
+    // A new card is not studied just by being flagged.
+    expect(progress.data().cards['acr:IPS']).toBeUndefined();
+    progress.recordCard('acr', 'IDS', true);
+    progress.recordMixups(['term:Worm']);
+    expect(Object.keys(progress.data().mixups ?? {}).sort()).toEqual(['acr:IPS', 'term:Worm']);
+  });
+
   it('ignores other keys', () => {
     progress.setLessonWork('crypto', 'hashlab', { text: 'mine' });
     window.dispatchEvent(new StorageEvent('storage', { key: 'sp-theme', newValue: 'dark' }));

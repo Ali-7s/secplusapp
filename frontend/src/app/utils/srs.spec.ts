@@ -1,5 +1,5 @@
 import {
-  LEARN_STEPS, SrsCard, answerOutsideQueue, capDue, daysUntil, examStart, formatDelay, isLeech, isMature, longestWait, nextCard, previewIntervals,
+  LEARN_STEPS, SrsCard, answerOutsideQueue, bringForward, capDue, daysUntil, examStart, formatDelay, isLeech, isMature, longestWait, nextCard, previewIntervals,
   recallChance, recallNow, schedule,
 } from './srs';
 
@@ -229,6 +229,14 @@ describe('review queue', () => {
     expect(nextCard(ids, { F: cards.F }, NOW, 2).next).toBe('N1');
   });
 
+  it('shows flashcards an exam showed you mixing up first, among due reviews and among new cards', () => {
+    const cards = { R1: review(NOW - 2 * DAY), R2: review(NOW - DAY) };
+    const ids = ['N1', 'N2', 'N3', 'R1', 'R2'];
+    expect(nextCard(ids, cards, NOW, 2, undefined, id => id === 'R2').next).toBe('R2');
+    expect(nextCard(ids, {}, NOW, 2, undefined, id => id === 'N3').next).toBe('N3');
+    expect(nextCard(ids, {}, NOW, 2, undefined, () => false).next).toBe('N1');
+  });
+
   it('learns ahead when nothing else is left, and finishes when nothing is due', () => {
     const cards = { L: learning(NOW + 8 * MIN), F: review(NOW + DAY) };
     expect(nextCard(['L', 'F'], cards, NOW, 0).next).toBe('L');
@@ -260,5 +268,22 @@ describe('review queue', () => {
     const fresh = nextCard(['proto:SSH', 'proto:DNS'], { 'port:22': answeredToday }, NOW, 5, id => (id === 'proto:SSH' ? answeredToday.at : undefined));
     expect(fresh.next).toBe('proto:DNS');
     expect(fresh.held).toBe(1);
+  });
+});
+
+describe('bringing a card forward', () => {
+  it('makes it due now and keeps when it was really last reviewed, so an early answer is scheduled as early', () => {
+    const fsrs: SrsCard = { state: 'review', step: 0, interval: 20, ease: 2.5, due: NOW + 10 * DAY, reps: 4, lapses: 0, right: 4, wrong: 0,
+      at: NOW - 10 * DAY, stability: 20, difficulty: 5, last: NOW - 10 * DAY };
+    const now = bringForward(fsrs, NOW);
+    expect(now.due).toBe(NOW);
+    expect(now.last).toBe(fsrs.last);
+    expect(now.stability).toBe(20);
+    // An older record without a memory model keeps the review time its due date implied.
+    const old: SrsCard = { state: 'review', step: 0, interval: 20, ease: 2.5, due: NOW + 10 * DAY, reps: 4, lapses: 0, right: 4, wrong: 0, at: NOW - 10 * DAY };
+    expect(bringForward(old, NOW).last).toBe(NOW - 10 * DAY);
+    expect(bringForward(old, NOW).stability).toBe(20);
+    // A card already due is left alone.
+    expect(bringForward({ ...fsrs, due: NOW - DAY }, NOW).due).toBe(NOW - DAY);
   });
 });

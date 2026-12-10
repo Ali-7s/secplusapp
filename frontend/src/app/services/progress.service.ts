@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, QuestionRecord, capDues, capReviews, countPortDay, countedQuestions, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs } from '../utils/progress';
+import { CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, QuestionRecord, capDues, capReviews, liveMixups, countPortDay, countedQuestions, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs } from '../utils/progress';
 import { cardTime } from '../utils/budget';
-import { Rating, answerOutsideQueue, clampRetention, dayKey, schedule } from '../utils/srs';
+import { Rating, answerOutsideQueue, bringForward, clampRetention, dayKey, schedule } from '../utils/srs';
 import { ScrollSpot, sameSpot } from '../utils/scroll-spot';
 import { mergeProgress, stableStringify } from '../utils/sync';
 
@@ -49,6 +49,23 @@ export class ProgressService {
       this.studied(d, now, results.length);
     });
     return now;
+  }
+
+  /**
+   * Flashcards a practice exam showed you mixing up (see mixups.ts): studied ones are due at once, and Review shows
+   * them all first until each is answered again.
+   */
+  recordMixups(keys: readonly string[]) {
+    if (!keys.length) return;
+    const now = Date.now();
+    this.update(d => {
+      const flagged = { ...d.mixups };
+      for (const key of keys) {
+        flagged[key] = now;
+        if (d.cards[key]) d.cards[key] = bringForward(d.cards[key], now);
+      }
+      d.mixups = liveMixups(flagged, d.cards);
+    });
   }
 
   /**

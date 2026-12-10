@@ -71,6 +71,8 @@ table { width: 100%; border-collapse: collapse; font-size: 14px;
   color: var(--c-text); background: var(--c-surface-3); border: 1px solid var(--c-border-dark);
   .miss { margin-left: 4px; color: var(--c-error); font-weight: 800; }
   .tag { margin-left: 4px; font-weight: 500; color: var(--c-text-2); }
+  .was { color: var(--c-text-2); }
+  .for { margin: 0 4px; font-size: 12px; font-weight: 500; color: var(--c-text-2); }
   &:hover { border-color: var(--c-accent); } }
 
 .chips.risk { align-items: center; margin-bottom: 8px; }

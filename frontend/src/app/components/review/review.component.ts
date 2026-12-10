@@ -9,7 +9,7 @@ import { CardKind, ProgressService, cardKey } from '../../services/progress.serv
 import { Coverage, buildRubric, highlight, rate } from '../../utils/key-points';
 import { StudyCard } from '../../utils/study-card';
 import { ContentService } from '../../services/content.service';
-import { CardRecord, ProgressData, studyPrefs } from '../../utils/progress';
+import { CardRecord, ProgressData, mixupWaiting, studyPrefs } from '../../utils/progress';
 import { cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
 import { RouterLink } from '@angular/router';
 import {
@@ -259,7 +259,14 @@ export class ReviewComponent {
     };
   });
 
-  readonly queue = computed(() => nextCard(this.cards().map(c => c.id), this.records(), this.now(), this.newLeft(), this.siblingAt()));
+  /** Flashcards a practice exam showed you mixing up, shown first until answered again (see mixups.ts). */
+  private readonly mixupFirst = computed(() => {
+    const flagged = this.progress.data().mixups ?? {};
+    const records = this.records();
+    return (id: string) => mixupWaiting(flagged[cardKey(this.kind(), id)], records[id]);
+  });
+
+  readonly queue = computed(() => nextCard(this.cards().map(c => c.id), this.records(), this.now(), this.newLeft(), this.siblingAt(), this.mixupFirst()));
   readonly card = computed(() => {
     // A card on screen stays until it is answered; the stop comes between cards.
     if (this.timeUsed() && !this.revealedId()) return undefined;

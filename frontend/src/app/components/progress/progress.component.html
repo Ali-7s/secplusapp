@@ -249,6 +249,20 @@
         </a>
       }
 
+      @if (mixups().length) {
+        <h3>Mix-ups from your exams</h3>
+        <p class="note">What you picked instead of the right answer, until you get that question right. Both flashcards come first in Review.</p>
+        <div class="chips">
+          @for (m of mixups(); track m.picked + m.right) {
+            <a class="chip" [routerLink]="m.link" [queryParams]="{ q: m.rightName }" [title]="'You picked ' + m.pickedName + ' where ' + m.rightName + ' was right. Opens ' + m.rightName + '.'"
+              [attr.aria-label]="m.pickedName + ' instead of ' + m.rightName + (m.count > 1 ? ', ' + m.count + ' times' : '')">
+              <span class="was">{{ m.pickedName }}</span><span class="for">instead of</span><span>{{ m.rightName }}</span>
+              @if (m.count > 1) { <span class="miss">×{{ m.count }}</span> }
+            </a>
+          }
+        </div>
+      }
+
       @if (troubleCards().length) {
         <h3>Glossary cards you keep missing</h3>
         <div class="chips">

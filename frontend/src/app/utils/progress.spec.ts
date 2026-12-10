@@ -1,6 +1,6 @@
 import {
   CardRecord, DEFAULT_NEW_PER_DAY, capDues, emptyProgress, isBenchmark, objectiveScores, parseProgress, recordQuestion,
-  smartOrder, weakQuestionIds,
+  smartOrder, weakQuestionIds, weakQuestionRanks,
 } from './progress';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -96,6 +96,16 @@ describe('weak spots', () => {
     const q = { a: recordQuestion(undefined, false, NOW), c: recordQuestion(undefined, true, NOW) };
     const pool = [{ id: 'a', objective: '2.4' }, { id: 'b', objective: '2.4' }, { id: 'c', objective: '4.5' }, { id: 'd', objective: '1.4' }];
     expect(weakQuestionIds(q, pool, ['2.4'])).toEqual(['a', 'b']);
+  });
+
+  it('ranks questions missed more than once first, then missed once, then shaky, then never answered', () => {
+    const twice = recordQuestion(recordQuestion(undefined, false, NOW), false, NOW);
+    const q = { once: recordQuestion(undefined, false, NOW), twice, shaky: recordQuestion(undefined, true, NOW),
+      solid: recordQuestion(recordQuestion(undefined, true, NOW), true, NOW), fixed: recordQuestion(twice, true, NOW) };
+    const pool = ['fresh', 'shaky', 'once', 'solid', 'twice', 'fixed', 'elsewhere'].map(id => ({ id, objective: id === 'elsewhere' ? '1.1' : '2.4' }));
+    const ranks = weakQuestionRanks(q, pool, ['2.4']);
+    expect(Object.fromEntries(ranks)).toEqual({ twice: 0, once: 1, shaky: 2, fixed: 2, fresh: 3 });
+    expect(weakQuestionIds(q, pool, ['2.4'])).toEqual(['twice', 'once', 'shaky', 'fixed', 'fresh']);
   });
 });
 

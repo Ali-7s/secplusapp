@@ -11,6 +11,7 @@ import { SyncService } from '../../services/sync.service';
 import { DOMAIN_NAMES, ExamDomain, ExamQuestion, OBJECTIVE_NAMES } from '../../models/exam.model';
 import { EXAM_SPECS, ExamLength, PASSING_SCALED } from '../../utils/exam-engine';
 import { CardRecord, ExamRecord, countsAsScore, isBenchmark, isBlankAttempt, objectiveScores } from '../../utils/progress';
+import { conceptIndex, conceptParts, recentMixups } from '../../utils/mixups';
 import { MINUTE_CHOICES, cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
 import { examStart, isDueCard, isLearning, isMature } from '../../utils/srs';
 import { DeckState, Plan, buildPlan, localDate } from '../../utils/plan';
@@ -214,6 +215,19 @@ export class ProgressComponent implements OnInit {
   readonly missedCount = computed(() => Object.values(this.progress.questions()).filter(q => !q.last).length);
 
   objectiveName(o: string): string { return OBJECTIVE_NAMES[o] ?? 'Objective ' + o; }
+
+  private readonly concepts = computed(() => conceptIndex(this.acronymNames(), this.termNames()));
+
+  /** What you picked instead of the right answer on exam questions not yet answered right since (see mixups.ts). */
+  readonly mixups = computed(() => {
+    const pool = this.pool();
+    if (!pool.length) return [];
+    const byId = new Map(pool.map(q => [q.id, q]));
+    return recentMixups(this.progress.data().exams, this.progress.questions(), id => byId.get(id), this.concepts()).slice(0, 10).map(m => {
+      const picked = conceptParts(m.picked), right = conceptParts(m.right);
+      return { ...m, pickedName: picked.name, rightName: right.name, link: right.kind === 'acr' ? '/acronyms' : '/terms' };
+    });
+  });
 
   /** Glossary cards you get wrong most, for a targeted review. */
   readonly troubleCards = computed(() => Object.entries(this.progress.data().cards)

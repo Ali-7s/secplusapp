@@ -49,6 +49,20 @@ function pool(): ExamQuestion[] {
 }
 
 describe('exam engine', () => {
+  it('fills a weak-spots exam with the questions you missed before any you have not seen', () => {
+    const fresh = Array.from({ length: 40 }, (_, i) => single(`fresh${i}`, 2));
+    const missed = Array.from({ length: 6 }, (_, i) => single(`missed${i}`, 2));
+    const pool = [...fresh, ...missed, { ...firewall, id: 'new-fw' }, { ...logs, id: 'missed-logs' }];
+    const rank = new Map<string, number>([...fresh.map(q => [q.id, 3] as const), ...missed.map(q => [q.id, 1] as const), ['new-fw', 3], ['missed-logs', 1]]);
+    const seen = Object.fromEntries(missed.map(q => [q.id, 2]).concat([['missed-logs', 1]]));
+    for (const seed of [1, 2, 3]) {
+      const ids = buildExam(pool, 'weak', seed, seen, rank).map(it => it.id);
+      expect(missed.every(q => ids.includes(q.id))).withContext(`seed ${seed}`).toBeTrue();
+      // A missed PBQ comes before a new firewall table, though every other exam always has one.
+      expect(ids).toContain('missed-logs');
+    }
+  });
+
   describe('guessing part of a question', () => {
     it('lets every question with several answers be guessed part by part, but not an ordering task or a single answer', () => {
       expect([multi, firewall, match, logs].every(hasGuessParts)).toBeTrue();

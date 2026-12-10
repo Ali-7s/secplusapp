@@ -304,6 +304,22 @@
         }
       </div>
 
+      @if (mixups.length) {
+        <h2>Mix-ups</h2>
+        <p class="mix-note">What you picked instead of the right answer. Both flashcards come first in Review.</p>
+        <div class="mixups">
+          @for (m of mixups; track m.picked + m.right) {
+            @let picked = conceptLink(m.picked);
+            @let right = conceptLink(m.right);
+            <a class="mixup" [routerLink]="right.path" [queryParams]="{ q: right.name }" [title]="'You picked ' + picked.name + ' where ' + right.name + ' was right. Opens ' + right.name + '.'"
+              [attr.aria-label]="picked.name + ' instead of ' + right.name + (m.count > 1 ? ', ' + m.count + ' times' : '')">
+              <span class="was">{{ picked.name }}</span><span class="for">instead of</span><strong>{{ right.name }}</strong>
+              @if (m.count > 1) { <span class="times">×{{ m.count }}</span> }
+            </a>
+          }
+        </div>
+      }
+
       <div class="result-actions">
         <button mat-flat-button color="primary" (click)="backToIntro()"><mat-icon>refresh</mat-icon> New attempt</button>
         <a mat-stroked-button routerLink="/today" fragment="past-exams"><mat-icon>history</mat-icon> Past exams</a>
