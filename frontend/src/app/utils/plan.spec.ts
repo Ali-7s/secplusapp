@@ -153,6 +153,16 @@ describe('study plan with minutes a day', () => {
     ]);
   });
 
+  it('links the weak-spots drill to the lesson part that teaches the weakest objective', () => {
+    const weak = { exams: [exam('quick', 640)], weakObjectives: ['1.4'], weakSpotsReady: true };
+    const plan = buildPlan(input({ ...weak, weakLesson: { slug: 'crypto', part: 6, label: 'Topic 3', title: 'Where do the keys live?' } }), 1, 28);
+    expect(plan.tasks.find(t => t.id === 'practice')!.links).toEqual([
+      { label: 'Start weak spots', path: '/exam', query: { length: 'weak' } },
+      { label: 'Learn it: Topic 3, Where do the keys live?', path: '/lessons/crypto', query: { part: '6' } },
+    ]);
+    expect(buildPlan(input(weak), 1, 28).tasks.find(t => t.id === 'practice')!.links.length).toBe(1);
+  });
+
   it('teaches the first lesson before the baseline exam', () => {
     const plan = buildPlan(input({ decks: [deck({ due: 0 })], nextLesson: lesson(30), minutesPerDay: 60, cardTime: time() }), 0, 28);
     const lessonTask = plan.tasks.find(t => t.id === 'lesson')!;

@@ -44,6 +44,8 @@ export interface PlanInput {
   exams: ExamRecord[];
   /** Objectives scoring under 75%, weakest first. */
   weakObjectives: string[];
+  /** The lesson part that teaches what you miss most in the weakest objective (see teach.ts), linked beside the drill. */
+  weakLesson?: { slug: string; part: number; label: string; title: string } | null;
   /** Objectives with too few answers to judge (fewer than three), fewest first. */
   untestedObjectives: string[];
   /** Whether a weak-spots drill can be built (see weakSpots in progress.ts). */
@@ -300,6 +302,8 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
       practice.title = 'Practice your weak spots';
       practice.detail = list ? `Questions you missed, then more from your weakest objectives (${list}).` : 'The questions you missed last time, until they stick.';
       practice.links = [{ label: 'Start weak spots', path: '/exam', query: { length: 'weak' } }];
+      const l = input.weakLesson;
+      if (l) practice.links.push({ label: `Learn it: ${l.label}, ${l.title}`, path: `/lessons/${l.slug}`, query: { part: String(l.part) } });
     } else {
       practice.title = 'Take a quick set';
       practice.detail = 'Keep your exam skills warm and your readiness estimate current.';

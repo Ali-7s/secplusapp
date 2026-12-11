@@ -19,6 +19,7 @@ import { examStart, isDueCard, isLearning, isMature } from '../../utils/srs';
 import { DeckState, Plan, averageScore, buildPlan, localDate } from '../../utils/plan';
 import { SY0_701_RETIRES } from '../../content/objectives';
 import { LESSON_META, TRACKS, lessonLabel, trackLessons } from '../networking/lessons/lesson-index';
+import type { TeachLink } from '../networking/lessons/teach';
 import { referenceCards } from '../reference/reference-cards';
 import { MAX_LEVEL, transportCard } from '../ports/ports-trainer';
 import { adoptOldLevels, isDue, isNew, nameCard, numberCard, portLevel, trainerCards } from '../ports/port-memory';
@@ -67,6 +68,8 @@ export class ProgressComponent implements OnInit {
   private acronymNames = signal<string[]>([]);
   private readonly refIds = referenceCards().map(c => c.id);
   private termNames = signal<string[]>([]);
+  /** Finds the lesson part that teaches a question or card. Loaded on demand, since it brings every lesson with it. */
+  private teach = signal<typeof import('../networking/lessons/teach') | null>(null);
   message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   readonly retires = SY0_701_RETIRES;
@@ -88,6 +91,7 @@ export class ProgressComponent implements OnInit {
   }
 
   ngOnInit() {
+    import('../networking/lessons/teach').then(m => this.teach.set(m));
     forkJoin([this.content.getPracticeExam(), this.content.getAcronyms(), this.content.getTerms()]).subscribe({
       next: ([pool, acronyms, terms]) => {
         this.pool.set(pool);
@@ -159,6 +163,7 @@ export class ProgressComponent implements OnInit {
       otherLesson: other && { slug: other.slug, label: lessonLabel(other), title: other.title },
       exams: d.exams,
       weakObjectives: this.weakObjectives().map(o => o.objective),
+      weakLesson: this.weakLesson(),
       untestedObjectives: this.untestedObjectives(),
       weakSpotsReady: this.weakReady(),
       lessonsDone: this.lessons.filter(l => d.lessons[l.slug]?.completedAt).length,
@@ -247,6 +252,28 @@ export class ProgressComponent implements OnInit {
 
   objectiveName(o: string): string { return OBJECTIVE_NAMES[o] ?? 'Objective ' + o; }
 
+  /**
+   * For each weak objective, the lesson part that teaches most of the questions you last missed there, or its first
+   * hands-on part when none are missed (see teach.ts).
+   */
+  readonly weakLessons = computed(() => {
+    const teach = this.teach(), records = this.progress.questions();
+    const out = new Map<string, TeachLink | null>();
+    if (!teach) return out;
+    for (const o of this.weakObjectives()) {
+      const missed = this.pool().filter(q => q.objective === o.objective && records[q.id] && !records[q.id].last);
+      out.set(o.objective, teach.teachMissed(missed)[0]?.link ?? teach.teachObjective(o.objective));
+    }
+    return out;
+  });
+
+  /** The lesson part for the weakest objective, for the plan's weak-spots task. */
+  private readonly weakLesson = computed(() => {
+    const first = this.weakObjectives()[0];
+    const l = first && this.weakLessons().get(first.objective);
+    return l ? { slug: l.slug, part: l.part, label: l.label, title: l.partTitle } : null;
+  });
+
   private readonly concepts = computed(() => conceptIndex(this.acronymNames(), this.termNames()));
 
   /** What you picked instead of the right answer on exam questions not yet answered right since (see mixups.ts). */
@@ -256,7 +283,8 @@ export class ProgressComponent implements OnInit {
     const byId = new Map(pool.map(q => [q.id, q]));
     return recentMixups(this.progress.data().exams, this.progress.questions(), id => byId.get(id), this.concepts()).slice(0, 10).map(m => {
       const picked = conceptParts(m.picked), right = conceptParts(m.right);
-      return { ...m, pickedName: picked.name, rightName: right.name, link: right.kind === 'acr' ? '/acronyms' : '/terms' };
+      const lesson = this.teach()?.teachCard(right) ?? null;
+      return { ...m, pickedName: picked.name, rightName: right.name, link: right.kind === 'acr' ? '/acronyms' : '/terms', lesson };
     });
   });
 

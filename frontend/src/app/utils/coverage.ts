@@ -63,7 +63,7 @@ function stem(word: string): string {
 }
 
 /** Abbreviations given in brackets: "Hardware security module (HSM)" gives HSM. */
-function abbreviations(name: string): string[] {
+export function abbreviations(name: string): string[] {
   return [...name.matchAll(/\(([A-Za-z0-9.\-/ ]+)\)/g)].flatMap(m => m[1].split('/')).map(s => s.trim()).filter(Boolean);
 }
 
@@ -113,7 +113,7 @@ export function cardsFor(topic: ObjectiveTopic, parent: string | undefined, inde
 }
 
 /** Whether `needle` appears in `text` as whole words (both already normalized). */
-function mentions(text: string, needle: string): boolean {
+export function mentions(text: string, needle: string): boolean {
   return ` ${text} `.includes(` ${needle} `);
 }
 

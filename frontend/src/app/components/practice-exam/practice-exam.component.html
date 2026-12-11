@@ -314,18 +314,53 @@
         }
       </div>
 
+      @if (studyList.length) {
+        @let all = studyOpenFor === grade;
+        <h2>What to study</h2>
+        <p class="mix-note">The lesson part that teaches each question you missed or guessed.</p>
+        <div class="study-list">
+          @for (s of studyList; track s.link.slug + '#' + s.link.part; let i = $index) {
+            @if (all || i < studyShown) {
+              <a class="lesson-link study" [routerLink]="['/lessons', s.link.slug]" [queryParams]="{ part: s.link.part }">
+                <mat-icon aria-hidden="true">{{ s.link.handsOn ? 'science' : 'school' }}</mat-icon>
+                <span class="st"><strong>{{ s.link.partTitle }}</strong><span class="sl">{{ s.link.label }}: {{ s.link.lessonTitle }}</span></span>
+                <span class="sc">{{ s.questions.length }} question{{ s.questions.length === 1 ? '' : 's' }}</span>
+                <mat-icon aria-hidden="true">chevron_right</mat-icon>
+              </a>
+            }
+          }
+        </div>
+        @if (studyList.length > studyShown) {
+          <button mat-button class="study-more" (click)="studyOpenFor = all ? null : grade">
+            {{ all ? 'Show fewer' : 'Show all ' + studyList.length }}
+          </button>
+        }
+      }
+
       @if (mixups.length) {
         <h2>Mix-ups</h2>
-        <p class="mix-note">What you picked instead of the right answer. Both flashcards come first in Review.</p>
+        <p class="mix-note">What you picked instead of the right answer. A chip with a cap opens the lesson that teaches the right one; the rest open its flashcard. Both flashcards come first in Review.</p>
         <div class="mixups">
           @for (m of mixups; track m.picked + m.right) {
             @let picked = conceptLink(m.picked);
             @let right = conceptLink(m.right);
-            <a class="mixup" [routerLink]="right.path" [queryParams]="{ q: right.name }" [title]="'You picked ' + picked.name + ' where ' + right.name + ' was right. Opens ' + right.name + '.'"
-              [attr.aria-label]="picked.name + ' instead of ' + right.name + (m.count > 1 ? ', ' + m.count + ' times' : '')">
-              <span class="was">{{ picked.name }}</span><span class="for">instead of</span><strong>{{ right.name }}</strong>
-              @if (m.count > 1) { <span class="times">×{{ m.count }}</span> }
-            </a>
+            @let lesson = conceptLesson(m.right);
+            @let label = picked.name + ' instead of ' + right.name + (m.count > 1 ? ', ' + m.count + ' times' : '');
+            @if (lesson) {
+              <a class="mixup" [routerLink]="['/lessons', lesson.slug]" [queryParams]="{ part: lesson.part }"
+                [title]="'You picked ' + picked.name + ' where ' + right.name + ' was right. Opens ' + lesson.label + ': ' + lesson.partTitle + '.'"
+                [attr.aria-label]="label + '. Opens ' + lesson.label + ': ' + lesson.partTitle">
+                <span class="was">{{ picked.name }}</span><span class="for">instead of</span><strong>{{ right.name }}</strong>
+                @if (m.count > 1) { <span class="times">×{{ m.count }}</span> }
+                <mat-icon class="mx-icon" aria-hidden="true">school</mat-icon>
+              </a>
+            } @else {
+              <a class="mixup" [routerLink]="right.path" [queryParams]="{ q: right.name }" [title]="'You picked ' + picked.name + ' where ' + right.name + ' was right. Opens ' + right.name + '.'"
+                [attr.aria-label]="label">
+                <span class="was">{{ picked.name }}</span><span class="for">instead of</span><strong>{{ right.name }}</strong>
+                @if (m.count > 1) { <span class="times">×{{ m.count }}</span> }
+              </a>
+            }
           }
         </div>
       }
@@ -418,9 +453,9 @@
     }
     <p class="card-note"><mat-icon aria-hidden="true">lightbulb</mat-icon> <span>{{ q.takeaway }}</span></p>
     @if (lessonFor(q); as lesson) {
-      <a class="lesson-link" [routerLink]="['/lessons', lesson.slug]">
-        <mat-icon aria-hidden="true">school</mat-icon>
-        <span>Review the background: {{ trackTitle(lesson) }} {{ lesson.number }}, {{ lesson.title }}</span>
+      <a class="lesson-link" [routerLink]="['/lessons', lesson.slug]" [queryParams]="{ part: lesson.part }">
+        <mat-icon aria-hidden="true">{{ lesson.handsOn ? 'science' : 'school' }}</mat-icon>
+        <span>Learn it: {{ lesson.label }}, {{ lesson.partTitle }}</span>
         <mat-icon aria-hidden="true">chevron_right</mat-icon>
       </a>
     }

@@ -228,7 +228,17 @@ li.picked-wrong .part-head mat-icon { color: var(--c-error); }
   .was { color: var(--c-text-2); font-weight: 600; }
   .for { margin: 0 4px; font-size: 12px; color: var(--c-text-2); }
   .times { margin-left: 4px; color: var(--c-error); font-weight: 800; }
+  .mx-icon { width: 15px; height: 15px; font-size: 15px; margin-left: 5px; vertical-align: -3px; color: var(--c-accent-solid); }
   &:hover { border-color: var(--c-accent); } }
+// What to study: one row per lesson part, built on .lesson-link.
+.study-list { display: flex; flex-direction: column; gap: 6px;
+  .lesson-link.study { margin-top: 0; font-weight: 400; color: var(--c-text);
+    > mat-icon { color: var(--c-accent-solid); }
+    .st { display: flex; flex-direction: column; gap: 2px; min-width: 0;
+      strong { font-weight: 700; color: var(--c-accent-solid); }
+      .sl { font-size: 13px; color: var(--c-text-2); } }
+    .sc { flex: none; font-size: 13px; font-weight: 700; color: var(--c-text-2); white-space: nowrap; } } }
+.study-more { margin-top: 4px; }
 .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
   button { padding: 7px 12px; border-radius: 999px; cursor: pointer; font: 600 13px inherit;
     border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text-2);

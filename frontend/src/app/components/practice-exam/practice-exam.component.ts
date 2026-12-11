@@ -15,8 +15,7 @@ import { portOutcomes } from '../ports/firewall-scenarios';
 import { reviewCardOf } from '../ports/port-links';
 import { ConceptIndex, MixupCount, conceptIndex, conceptParts, countMixups, questionMixup } from '../../utils/mixups';
 import { forkJoin } from 'rxjs';
-import { lessonBySlug } from '../networking/lessons/lesson-index';
-import { LessonMeta } from '../networking/networking.model';
+import type { TeachLink } from '../networking/lessons/teach';
 import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
 import { ExhibitComponent } from './exhibit.component';
 import {
@@ -117,9 +116,12 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   reviewGone = false;
   /** Glossary names, for finding mix-ups in answers (see mixups.ts). */
   private concepts?: ConceptIndex;
+  /** Finds the lesson part that teaches a question or card. Loaded on demand, since it brings every lesson with it. */
+  private teach?: typeof import('../networking/lessons/teach');
   private timer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
+    import('../networking/lessons/teach').then(m => (this.teach = m));
     const asked = this.route.snapshot.queryParamMap.get('length');
     if (asked && Object.hasOwn(this.specs, asked) && asked !== 'objective') this.length = asked as ExamLength;
     const objective = this.route.snapshot.queryParamMap.get('objective');
@@ -252,9 +254,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   /** The lesson behind a question, for the "review the lesson" link in feedback. */
-  lessonFor(q: ExamQuestion) { return lessonBySlug(q.lesson); }
+  /** The lesson part that teaches a question's background. */
+  lessonFor(q: ExamQuestion): TeachLink | null { return this.teach?.teachQuestion(q) ?? null; }
   /** "Networking Basics lesson" or "Hands-on topic". */
-  trackTitle(l: LessonMeta) { return l.track === 'networking' ? 'Networking Basics lesson' : 'Hands-on topic'; }
 
   /** Starting replaces an unfinished attempt, so with one saved the button first asks. */
   confirmStart = false;
@@ -680,6 +682,30 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     return list;
   }
   private mixupCache?: { grade: ExamGrade; index: ConceptIndex; list: MixupCount[] };
+
+  /**
+   * The lesson parts that teach what this attempt got wrong or only guessed right, most questions first. Each
+   * question goes to one part (see teach.ts).
+   */
+  get studyList(): { link: TeachLink; questions: string[] }[] {
+    if (!this.grade || !this.teach) return [];
+    if (this.studyCache?.grade === this.grade) return this.studyCache.list;
+    const missed = this.items
+      .map((it, i) => ({ q: this.question(it), g: this.grade!.results[i] }))
+      .filter(({ q, g }) => !g.correct || this.luckyGuess(q, g))
+      .map(({ q }) => q);
+    const list = this.teach.teachMissed(missed);
+    this.studyCache = { grade: this.grade, list };
+    return list;
+  }
+  private studyCache?: { grade: ExamGrade; list: { link: TeachLink; questions: string[] }[] };
+  /** How many of the study list show before "Show all". */
+  readonly studyShown = 6;
+  /** The attempt whose whole study list is open, so opening another attempt starts short again. */
+  studyOpenFor: ExamGrade | null = null;
+
+  /** The lesson part that teaches a concept, for a mix-up. */
+  conceptLesson(key: string): TeachLink | null { return this.teach?.teachCard(conceptParts(key)) ?? null; }
 
   /** Where a concept's flashcard is: its deck page, searched for it. */
   conceptLink(key: string) {

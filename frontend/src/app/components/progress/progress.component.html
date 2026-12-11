@@ -242,6 +242,12 @@
                 <span class="obj-name">{{ objectiveName(o.objective) }}</span>
                 <span class="bar small"><span [style.width.%]="o.rate * 100" class="weak"></span></span>
                 <span class="bar-val">{{ (o.rate * 100).toFixed(0) }}% score · {{ o.seen }} answers</span>
+                @if (weakLessons().get(o.objective); as l) {
+                  <a class="learn" [routerLink]="['/lessons', l.slug]" [queryParams]="{ part: l.part }">
+                    <mat-icon aria-hidden="true">{{ l.handsOn ? 'science' : 'school' }}</mat-icon>
+                    <span>Learn it: {{ l.label }}, {{ l.partTitle }}</span>
+                  </a>
+                }
               </li>
             }
           </ul>
@@ -259,14 +265,25 @@
 
       @if (mixups().length) {
         <h3>Mix-ups from your exams</h3>
-        <p class="note">What you picked instead of the right answer.</p>
+        <p class="note">What you picked instead of the right answer. A chip with a cap opens the lesson that teaches the right one; the rest open its flashcard.</p>
         <div class="chips">
           @for (m of mixups(); track m.picked + m.right) {
-            <a class="chip" [routerLink]="m.link" [queryParams]="{ q: m.rightName }" [title]="'You picked ' + m.pickedName + ' where ' + m.rightName + ' was right. Opens ' + m.rightName + '.'"
-              [attr.aria-label]="m.pickedName + ' instead of ' + m.rightName + (m.count > 1 ? ', ' + m.count + ' times' : '')">
-              <span class="was">{{ m.pickedName }}</span><span class="for">instead of</span><span>{{ m.rightName }}</span>
-              @if (m.count > 1) { <span class="miss">×{{ m.count }}</span> }
-            </a>
+            @let label = m.pickedName + ' instead of ' + m.rightName + (m.count > 1 ? ', ' + m.count + ' times' : '');
+            @if (m.lesson; as l) {
+              <a class="chip" [routerLink]="['/lessons', l.slug]" [queryParams]="{ part: l.part }"
+                [title]="'You picked ' + m.pickedName + ' where ' + m.rightName + ' was right. Opens ' + l.label + ': ' + l.partTitle + '.'"
+                [attr.aria-label]="label + '. Opens ' + l.label + ': ' + l.partTitle">
+                <span class="was">{{ m.pickedName }}</span><span class="for">instead of</span><span>{{ m.rightName }}</span>
+                @if (m.count > 1) { <span class="miss">×{{ m.count }}</span> }
+                <mat-icon class="mx-icon" aria-hidden="true">school</mat-icon>
+              </a>
+            } @else {
+              <a class="chip" [routerLink]="m.link" [queryParams]="{ q: m.rightName }" [title]="'You picked ' + m.pickedName + ' where ' + m.rightName + ' was right. Opens ' + m.rightName + '.'"
+                [attr.aria-label]="label">
+                <span class="was">{{ m.pickedName }}</span><span class="for">instead of</span><span>{{ m.rightName }}</span>
+                @if (m.count > 1) { <span class="miss">×{{ m.count }}</span> }
+              </a>
+            }
           }
         </div>
       }
