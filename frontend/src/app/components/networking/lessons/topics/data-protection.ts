@@ -1,0 +1,80 @@
+import { HuntRow, LessonBody } from '../../networking.model';
+import { exam, h, hunt, lab, mcq, p, recap, trap, words } from '../dsl';
+
+const SHARE: HuntRow[] = [
+  { id: '1', cells: ['1', 'clinic-visits.csv', 'Occupational health', 'Staff appointments and diagnoses from the company nurse'] },
+  { id: '2', cells: ['2', 'lunch-menu.pdf', 'Facilities', 'This week\'s canteen menu, also on the public website'] },
+  { id: '3', cells: ['3', 'sauce-formula.docx', 'Kitchen R&D', 'The recipe that makes the product sell; only three people know it and it is never published'] },
+  { id: '4', cells: ['4', 'patent-draft-v4.pdf', 'Engineering', 'The filing for the new bottle design, before it goes to the patent office'] },
+  { id: '5', cells: ['5', 'settlement-agreement.pdf', 'Legal', 'Terms agreed to end a lawsuit with a former supplier'] },
+  { id: '6', cells: ['6', 'q3-ledger.xlsx', 'Finance', 'The company\'s accounts, bank balances and unpaid invoices'] },
+  { id: '7', cells: ['7', 'badge-events.bin', 'Security', 'Raw binary records written by the door controllers'] },
+  { id: '8', cells: ['8', 'team-photo.jpg', 'Marketing', 'Photo from the summer party, already posted online'] },
+];
+
+export const DATA_PROTECTION: LessonBody = {
+  goals: [
+    'Name the data types the exam lists: regulated, trade secrets, intellectual property, legal, financial, and data people cannot read',
+    'Choose hashing, tokenization, masking or encryption for each piece of data, by what still has to work',
+    'Protect copies and locations too: masked test data, data sovereignty and permissions by role',
+  ],
+  blocks: [
+    recap('From topic 3: **encryption** can be reversed with the key, and a **hash** cannot be reversed at all. From topic 19: **data classification** labels data by how sensitive it is. From topic 21: privacy laws give people rights over their data. This topic is how the data itself is protected.'),
+    words(
+      ['Regulated data', 'Data a law or standard says how to handle, such as health records or card numbers'],
+      ['Trade secret', 'Business knowledge kept secret because its value depends on nobody else knowing it'],
+      ['Intellectual property', 'Creations protected by law, such as patents, copyrights and trademarks'],
+      ['Non-human-readable', 'Data stored in a form only machines read, such as binary records or barcodes'],
+      ['Data states', 'At rest (stored), in transit (moving over a network) and in use (being processed in memory)'],
+      ['Data sovereignty', 'Data is subject to the laws of the country where it is stored'],
+      ['Geographic restrictions', 'Rules that keep data, or access to it, inside chosen locations'],
+      ['Hashing', 'A one-way fingerprint: you can check a value against it but never get the value back'],
+      ['Tokenization', 'Replacing a value with a random token; the real value sits in a separate vault'],
+      ['Data masking', 'Hiding part or all of a value, such as showing only the last four digits, or swapping in realistic fake data'],
+      ['Obfuscation', 'Making data or code hard to understand without changing what it does'],
+      ['Permission restrictions', 'Letting only the roles that need data read it'],
+    ),
+
+    h('Label the file share', { objective: '3.3', keep: 'Regulated data has a law behind it; a trade secret is valuable because it is secret; intellectual property is protected by patents, copyrights or trademarks; legal and financial information explain themselves; non-human-readable data is for machines.' }),
+    hunt('Shared drive: Q3 audit', 'records', ['#', 'File', 'Folder', 'What is in it'], SHARE, [
+      { ask: 'Pin the **regulated** data.', answer: ['1'],
+        hint: 'Look for health information, which laws protect.',
+        why: 'Diagnoses are health data. Privacy and health laws say how it must be stored, shared and deleted, so it is regulated.' },
+      { ask: 'Pin the **trade secret**.', answer: ['3'],
+        hint: 'Look for something valuable only while nobody outside knows it.',
+        why: 'The formula is protected by being kept secret, not by registering it. If it leaks, the protection is gone.' },
+      { ask: 'Pin the **intellectual property** that will be registered.', answer: ['4'],
+        hint: 'Look for something going to a patent office.',
+        why: 'A patent protects the design by law once filed. Before filing, the draft must stay confidential, or the idea can be lost.' },
+      { ask: 'Pin the **legal information**.', answer: ['5'],
+        hint: 'Look in the folder that deals with lawsuits.',
+        why: 'Settlement terms are often confidential by agreement, and leaking them can break that agreement.' },
+      { ask: 'Pin the **financial information**.', answer: ['6'],
+        hint: 'Look for accounts and bank balances.',
+        why: 'Accounts and bank details can enable fraud, and leaked results before they are announced can break market rules.' },
+      { ask: 'Pin the data that is **not human-readable**.', answer: ['7'],
+        hint: 'Look for a file only a machine can make sense of.',
+        why: 'Binary records need software to read them. Tools that scan for sensitive words, such as DLP, often cannot see inside them.' },
+    ], 'Open a row to see it in full, then pin the one each task asks for.'),
+
+    h('Protect the customer table', { objective: '3.3', keep: 'Hash what you only check (passwords). Tokenize what someone else needs back (card numbers). Mask what people only partly need, and give developers masked copies. Keep data where the law says. Grant access by role, not by department.' }),
+    p('Each choice is judged twice: does the business still work, and what does an attacker get?'),
+    lab('dataprot'),
+    exam('Pick the method by what must still work. **Need the exact value back?** Encrypt or tokenize. **Only need to check it?** Hash. **Only need part of it, or something realistic?** Mask. Tokenization beats encryption when the real values can live in someone else\'s vault, away from the breached server.'),
+    trap('Encrypting data does nothing against an attacker who also has the key. If the key sits on the same server as the data, a server breach takes both.'),
+  ],
+  check: [
+    mcq('An online shop charges customers every month but wants a stolen copy of its database to contain no usable card numbers. What is the BEST method?',
+      'Tokenization through the payment processor', ['Salted hashing of each card number', 'Masking all but the last four digits', 'Encrypting the column with a key on the server'],
+      'Billing needs the real number back, which rules out hashing and masking. Tokens are useless outside the processor\'s vault, while a key on the same server is stolen with the data.'),
+    mcq('Developers need realistic customer data on their laptops to test a new feature. What should they be given?',
+      'A masked copy of the data', ['A full copy, encrypted on each laptop', 'A tokenized copy with access to the vault', 'A hashed copy of every column'],
+      'Masked data looks real but is not, so a stolen laptop exposes nothing. An encrypted copy still holds real data once the developer decrypts it to work.'),
+    mcq('A company is told its customer backups must not be stored outside the country. Which concept is this?',
+      'Data sovereignty', ['Data classification', 'Data masking', 'Data in transit'],
+      'Data sovereignty means data falls under the laws of the country where it is stored, so some laws require it to stay in the country.'),
+    mcq('Which state of data is hardest to protect with encryption, because it must be decrypted to be worked on?',
+      'Data in use', ['Data at rest', 'Data in transit', 'Data in archive'],
+      'Data in use is in memory being processed, so it is usually in the clear. Data at rest and in transit are routinely encrypted.'),
+  ],
+};

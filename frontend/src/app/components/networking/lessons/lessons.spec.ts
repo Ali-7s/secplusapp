@@ -14,6 +14,13 @@ import { Playbook, SOAR_MISSIONS, START as SOAR_START, runDay, soarMissions } fr
 import { CLAUSES, CONTRACT_MISSIONS, ContractMission, DOCS as CONTRACT_DOCS, contractMissions, runContract } from '../blocks/contract';
 import { HOSTS as RECON_HOSTS, RECON_MISSIONS, ReconMission, Step as ReconStep, reconMissions, replay as replayRecon } from '../blocks/recon';
 import { AWARENESS_MISSIONS, AwarenessMission, Program, TOPICS as AWARENESS_TOPICS, awarenessMissions, runYear } from '../blocks/awareness';
+import { CHANGES, CHANGE_MISSIONS, ChangeMission, ChangePicks, changeMissions, changeResult } from '../blocks/changes';
+import { ATTEMPTS, SITE_BUDGET, SITE_CONTROLS, SITE_MISSIONS, SiteControl, SiteMission, runSite, siteMissions, spend } from '../blocks/site';
+import { CLOUD_MISSIONS, CloudMission, CloudPlan, MODELS, WORKLOADS, cloudMissions } from '../blocks/cloud';
+import { DATA_CHOICES, DATA_MISSIONS, DataMission, DataPicks, dataMissions, safeInBreach, works } from '../blocks/dataprot';
+import { DR_BUDGET, DR_MISSIONS, DrMission, DrPlan, drCost, drMissions, runDr } from '../blocks/drtest';
+import { ATTACKS as TUNING_ATTACKS, CAPACITY, TUNING_MISSIONS, TuningMission, TuningPlan, runTuning, tuningMissions } from '../blocks/tuning';
+import { APPETITE, REGISTER_MISSIONS, RESPONSES, RISKS, Register, RegisterMission, registerMissions, reviewRegister, score } from '../blocks/register';
 import { Block, CIA_GOALS } from '../networking.model';
 import { mcq } from './dsl';
 import { LESSON_META, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
@@ -875,3 +882,130 @@ describe('the security awareness lab', () => {
     expect(runYear({ ...best, sims: 'none' }).report).toBeLessThan(0.6);
   });
 });
+
+describe('the change board lab', () => {
+  const best = (): ChangePicks => Object.fromEntries(CHANGES.map(c => [c.id, c.best]));
+
+  it('can complete every mission', () => {
+    const done = new Set<ChangeMission>(changeMissions(best()));
+    changeMissions({ ...best(), fw: 'asis' }).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(CHANGE_MISSIONS.map(m => m.id).sort());
+  });
+
+  it('has one good decision per request, lets only the emergency through at once, and never rewards rejecting', () => {
+    for (const c of CHANGES) {
+      const good = (['asis', 'window', 'back', 'reject'] as const).filter(d => changeResult(c.id, d).status === 'good');
+      expect(good).withContext(c.id).toEqual([c.best]);
+    }
+    expect(changeResult('vpn', 'window').status).toBe('breach');
+    expect(changeResult('web', 'asis').status).toBe('down');
+  });
+});
+
+describe('the site security lab', () => {
+  const lean: SiteControl[] = ['bollards', 'vestibule', 'badges', 'fence', 'infrared', 'honeypot', 'honeyfile', 'honeytoken'];
+
+  it('can complete every mission', () => {
+    const done = new Set<SiteMission>(siteMissions(lean));
+    siteMissions([...lean.filter(c => c !== 'fence'), 'video', 'lighting']).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(SITE_MISSIONS.map(m => m.id).sort());
+  });
+
+  it('stops each attempt only with the controls that really work on it, and buying everything is over budget', () => {
+    expect(runSite(SITE_CONTROLS.map(c => c.id).filter(c => c !== 'vestibule' && c !== 'guard')).find(r => r.attempt.id === 'tailgate')!.verdict).toBe('missed');
+    expect(runSite(['video']).find(r => r.attempt.id === 'climb')!.verdict).toBe('missed');
+    expect(runSite(['honeypot', 'honeynet']).filter(r => r.verdict !== 'missed').map(r => r.attempt.id)).toEqual(['scan']);
+    expect(runSite([]).every(r => r.verdict === 'missed')).toBeTrue();
+    expect(spend(SITE_CONTROLS.map(c => c.id))).toBeGreaterThan(SITE_BUDGET);
+    expect(ATTEMPTS.every(a => runSite(SITE_CONTROLS.map(c => c.id)).find(r => r.attempt.id === a.id)!.verdict !== 'missed')).toBeTrue();
+  });
+});
+
+describe('the architecture lab', () => {
+  const best: CloudPlan = { place: { shop: 'serverless', resize: 'serverless', plc: 'onprem', legacy: 'iaas', mail: 'saas', api: 'paas' }, iac: true };
+
+  it('can complete every mission', () => {
+    expect(cloudMissions(best).sort()).toEqual(CLOUD_MISSIONS.map(m => m.id).sort() as CloudMission[]);
+  });
+
+  it('gives every workload a good home, keeps the factory line on-premises, and the old app on full VMs', () => {
+    for (const w of WORKLOADS) expect(MODELS.some(m => w.fits[m.id].fit === 'good')).withContext(w.id).toBeTrue();
+    expect(MODELS.filter(m => WORKLOADS.find(w => w.id === 'plc')!.fits[m.id].fit === 'good').map(m => m.id)).toEqual(['onprem']);
+    expect(MODELS.filter(m => WORKLOADS.find(w => w.id === 'legacy')!.fits[m.id].fit === 'good').map(m => m.id)).toEqual(['onprem', 'iaas']);
+    expect(cloudMissions({ ...best, iac: false })).not.toContain('iac');
+  });
+});
+
+describe('the data protection lab', () => {
+  const best: DataPicks = { password: 'hash', card: 'token', natid: 'mask', test: 'masked', backups: 'here', access: 'roles' };
+
+  it('can complete every mission', () => {
+    const done = new Set<DataMission>(dataMissions(best));
+    dataMissions({ ...best, password: 'encrypt' }).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(DATA_MISSIONS.map(m => m.id).sort());
+  });
+
+  it('has one right option per choice, and only right ones both keep working and survive the breach', () => {
+    for (const c of DATA_CHOICES) {
+      expect(c.options.filter(o => c.results[o.id].ok).map(o => o.id)).withContext(c.id).toEqual([best[c.id]!]);
+      if (c.sample) for (const o of c.options) {
+        expect(c.results[o.id].ok).withContext(`${c.id} ${o.id}`).toBe(works(c.id, o.id) && safeInBreach(o.id));
+      }
+    }
+  });
+});
+
+describe('the resilience lab', () => {
+  const best: DrPlan = { power: 'both', site: 'warm', where: 'region', diverse: true, second: true, tests: ['tabletop', 'failover', 'parallel'] };
+
+  it('can complete every mission, within the budget', () => {
+    const done = new Set<DrMission>(drMissions(best));
+    drMissions({ ...best, power: 'ups' }).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(DR_MISSIONS.map(m => m.id).sort());
+    expect(drCost(best)).toBeLessThanOrEqual(DR_BUDGET);
+  });
+
+  it('fails a UPS alone, a site in the same city and a cold site, and prices a hot site over the budget', () => {
+    expect(runDr({ ...best, power: 'ups' })[0].ok).toBeFalse();
+    expect(runDr({ ...best, where: 'city' })[2].ok).toBeFalse();
+    expect(runDr({ ...best, site: 'cold' })[2].ok).toBeFalse();
+    expect(runDr({ ...best, site: 'hot' }).every(e => e.ok)).toBeTrue();
+    expect(drCost({ ...best, site: 'hot' })).toBeGreaterThan(DR_BUDGET);
+  });
+});
+
+describe('the SIEM tuning lab', () => {
+  const tuned: TuningPlan = { sources: ['dc', 'fw', 'netflow', 'snmp', 'edr'], rules: { signin: 'five', scan: 'host', upload: '500', admin: 'on', beacon: 'on', port: 'on', pup: 'report' }, archive: true };
+
+  it('can complete every mission', () => {
+    const done = new Set<TuningMission>(tuningMissions(tuned));
+    tuningMissions({ ...tuned, rules: { ...tuned.rules, pup: 'alert' } }).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(TUNING_MISSIONS.map(m => m.id).sort());
+    expect(runTuning(tuned).perDay).toBeLessThanOrEqual(CAPACITY);
+  });
+
+  it('misses everything when overloaded, and misses the scan when a whole subnet is excluded or a source is missing', () => {
+    expect(runTuning({ ...tuned, rules: { ...tuned.rules, signin: 'every' } }).attacks.every(a => !a.ok)).toBeTrue();
+    expect(runTuning({ ...tuned, rules: { ...tuned.rules, scan: 'subnet' } }).attacks.find(a => a.id === 'scan')!.ok).toBeFalse();
+    expect(runTuning({ ...tuned, sources: ['dc', 'fw', 'snmp', 'edr'] }).attacks.find(a => a.id === 'beacon')!.ok).toBeFalse();
+    expect(TUNING_ATTACKS.length).toBe(6);
+  });
+});
+
+describe('the risk register lab', () => {
+  const best = (): Register => Object.fromEntries(RISKS.map(r => [r.id, { l: r.likelihood, i: r.impact, r: r.best }]));
+
+  it('can complete every mission', () => {
+    const done = new Set<RegisterMission>(registerMissions(best()));
+    registerMissions({ ...best(), ransom: { ...best()['ransom'], r: 'transfer' } }).forEach(m => done.add(m));
+    expect([...done].sort()).toEqual(REGISTER_MISSIONS.map(m => m.id).sort());
+  });
+
+  it('never accepts a risk above the appetite, uses every response once, and reviews every risk', () => {
+    for (const r of RISKS) if (score(r) > APPETITE) expect(r.best).withContext(r.id).not.toBe('accept');
+    expect(RISKS.map(r => r.best).sort()).toEqual(RESPONSES.map(r => r.id).sort());
+    for (const r of RISKS) for (const o of RESPONSES) expect(r.results[o.id].length).withContext(`${r.id} ${o.id}`).toBeGreaterThan(30);
+    expect(reviewRegister(best())!.every(x => x.placed && x.ok)).toBeTrue();
+  });
+});
+

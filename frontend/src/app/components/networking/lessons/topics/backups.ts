@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { backupWeek, exam, examPbqs, h, mcq, p, pbq, recap, words } from '../dsl';
+import { backupWeek, exam, examPbqs, h, lab, mcq, p, pbq, recap, trap, words } from '../dsl';
 
 const PICK_THE_PROTECTION: MatchQuestion = {
   id: 'topic-backups-pick', domain: 3, objective: '3.4', kind: 'match',
@@ -31,6 +31,7 @@ export const BACKUPS: LessonBody = {
     'Say which backup sets a restore needs for full, incremental and differential schedules, and how long it takes',
     'Match a requirement to the right protection: a snapshot, synchronous replication, immutable or offline backups, or a hot, warm or cold site',
     'Keep systems running through a power cut with a UPS, then a generator',
+    'Plan a recovery site, platform diversity and tests, and see which disaster each one answers',
   ],
   blocks: [
     recap('From topic 7: the **RTO** is how long a system may be down, and the **RPO** is how much recent data may be lost. From topic 6: the **recovery** phase restores from a backup you know is clean, and ransomware tries to encrypt the backups too. This topic is how you make sure those backups exist and work.'),
@@ -49,12 +50,24 @@ export const BACKUPS: LessonBody = {
       ['Failback', 'Moving work back to the main site once it is repaired'],
       ['High availability', 'Designing so that a single failure does not stop the service'],
       ['UPS', 'Uninterruptible power supply: batteries that take over the moment power fails'],
+      ['Generator', 'An engine that makes power for hours or days, once the UPS has covered the seconds it takes to start'],
+      ['Geographic dispersion', 'Keeping sites far enough apart that one disaster cannot hit both'],
+      ['Platform diversity', 'Using different vendors or systems, so one flaw cannot take everything down'],
+      ['Capacity planning', 'Making sure there are enough people, technology and infrastructure to run the plan'],
+      ['Tabletop exercise', 'Talking a disaster through around a table, step by step, without touching systems'],
+      ['Failover test', 'Really switching to the standby system or site, to prove it works'],
+      ['Parallel processing', 'Running the backup system alongside the live one and comparing the results'],
     ),
 
     h('Try it: a week of backups', { objective: '3.4', keep: 'The restore point is the last good backup, so nightly backups can lose up to a day of data whatever the type. Backup type changes restore time and storage, not data loss. Back up more often to meet a tighter RPO.' }),
     p('A file server fails in the middle of the afternoon. Try each strategy and each day, and compare how many sets the restore needs, how long it takes, and what each strategy stores.'),
     backupWeek(),
     exam('Notice what never changes: **data lost**. With one backup a night, a failure at 15:00 loses everything since 23:00 whatever the backup type. Backup type affects the **RTO** (restore time); only backing up more often, or replicating, improves the **RPO**.'),
+
+    h('A year of disasters', { objective: '3.4', keep: 'A UPS covers seconds; a generator covers hours. Put the recovery site far away and match it to the RTO: hot is minutes, warm hours to a day, cold weeks. Diversify vendors, train a second person, and test before the disaster does.' }),
+    p('Plan for the online shop, then live through a power cut, a firewall software flaw and a flood.'),
+    lab('drtest'),
+    trap('A hot site is not automatically the best answer. Match the site to the **RTO**: if a day of downtime is acceptable, a warm site meets it for far less money.'),
 
     h('Practice: pick the protection', { objective: '3.4', keep: 'Match the requirement to the tool: recovery time picks the site type, zero data loss needs synchronous replication, quick rollback is a snapshot, ransomware calls for immutable or offline backups, and power cuts need a UPS then a generator.' }),
     pbq('Pick the protection', PICK_THE_PROTECTION, { intro: 'Each option is used once.' }),

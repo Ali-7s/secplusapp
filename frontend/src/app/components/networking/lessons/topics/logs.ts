@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { HuntRow, LessonBody } from '../../networking.model';
-import { examPbqs, h, hunt, mcq, p, pbq, recap, table, words } from '../dsl';
+import { exam, examPbqs, h, hunt, lab, mcq, p, pbq, recap, table, words } from '../dsl';
 
 const ev = (id: string, time: string, source: string, host: string, event: string): HuntRow => ({ id, source, cells: [id, time, source, host, event] });
 
@@ -57,6 +57,7 @@ export const LOGS: LessonBody = {
     'Search and filter a night of events to trace an attack from first guess to cleared logs',
     'Spot common indicators: spraying, beaconing, new admin accounts, exfiltration, cleared logs',
     'Tell true and false positives and negatives apart, and signature-based from anomaly-based detection',
+    'Tune a SIEM: aggregate the right sources, set thresholds and exclusions, report low-risk findings and archive logs',
     ],
     blocks: [
     recap('From Networking lesson 8: an **IDS** watches traffic and raises alerts, an **IPS** can block it, and a **SIEM** collects logs from everything in one place. From topic 6: an **indicator of compromise (IoC)** is a clue that an attack happened, and responders work from evidence. This topic is where that evidence comes from and how to read it.'),
@@ -75,6 +76,11 @@ export const LOGS: LessonBody = {
     ['Anomaly-based', 'Detection that flags anything far from the baseline'],
     ['False positive', 'An alert on harmless activity'],
     ['False negative', 'An attack that raised no alert'],
+    ['Alert tuning', 'Adjusting rules, thresholds and exclusions so alerts fire on what matters and not on everyday noise'],
+    ['Alert fatigue', 'So many alerts that analysts stop reading them properly, and real ones are missed'],
+    ['NetFlow', 'Records of who talked to whom, when and how much, without the packet contents'],
+    ['SNMP trap', 'A message a network device sends by itself when something happens, such as a port coming up'],
+    ['Archiving', 'Moving older logs to cheaper storage for months or years, so investigations can still reach them'],
     ),
 
     h('Hunt through a night of events', { objective: '4.9', keep: 'Investigate by pivoting: start from one clue, then search for the same address, user or host in every source. Regular timing means beaconing, large outbound transfers mean exfiltration, and a cleared log means someone is hiding something.' }),
@@ -117,6 +123,11 @@ export const LOGS: LessonBody = {
     ),
     p('Detection works in two main ways. **Signature-based** detection matches known patterns, such as a byte sequence from a known piece of malware: few false positives, but it misses anything new. **Anomaly-based** (behavioral) detection learns a **baseline** of normal and flags what is far from it: it can catch new attacks, but raises more false positives.'),
     pbq('Classify the alerts', ALERT_OUTCOMES, { intro: 'Decide whether each alert, or each silence, was right.' }),
+
+    h('Tune the SIEM', { objective: '4.4', keep: 'Send the SIEM every source its rules need. Set thresholds above everyday mistakes, exclude only the exact source of known noise, move low-risk findings into reports, and archive logs. More alerts than analysts can read means real ones are missed.' }),
+    p('Six attacks are hidden in a normal week. Two analysts can read 40 alerts a day.'),
+    lab('tuning'),
+    exam('A tuning answer is right when it removes noise **without creating a blind spot**. Excluding one known scanner address is tuning; excluding a whole subnet, or switching a rule off, hides attackers too.'),
 
     h('Practice: logs from the practice exam', { objective: '4.9', keep: 'Read every excerpt for who, what, when and from where, then name the pattern. The same few patterns come up again and again.' }),
     examPbqs('logs'),

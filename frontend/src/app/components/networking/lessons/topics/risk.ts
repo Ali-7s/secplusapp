@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { exam, examPbqs, h, list, mcq, p, pbq, recap, riskCalc, table, trap, words } from '../dsl';
+import { exam, examPbqs, h, lab, list, mcq, p, pbq, recap, riskCalc, table, trap, words } from '../dsl';
 
 const PRICE_TWO_RISKS: MatchQuestion = {
   id: 'topic-risk-two-risks', domain: 5, objective: '5.2', kind: 'match',
@@ -25,12 +25,12 @@ const PRICE_TWO_RISKS: MatchQuestion = {
 
 export const RISK: LessonBody = {
   goals: [
+    'Score risks on a heat map, keep to the risk appetite, and choose to accept, mitigate, transfer or avoid each one, or accept it with an exception or exemption',
     'Calculate SLE, ARO and ALE, and decide whether a control is worth what it costs',
-    'Decide whether to accept, mitigate or transfer a risk',
     'Use RTO, RPO, MTBF and MTTR correctly, and work out availability for chains and redundant pairs',
   ],
   blocks: [
-    recap('From topic 6: an incident costs money, downtime and reputation, and **recovery** restores systems from clean backups. From Networking lesson 10: **hardening** and other safeguards, called **controls**, reduce how likely or how damaging an attack is. Controls cost money too, which is where this topic starts.'),
+    recap('From topic 6: an incident costs money, downtime and reputation, and **recovery** restores systems from clean backups. From Networking lesson 10: **hardening** and other safeguards, called **controls**, reduce how likely or how damaging an attack is. Controls cost money too, so this topic weighs each risk before deciding what to spend on it.'),
     words(
       ['Risk', 'The chance that a threat harms something you value, and how badly'],
       ['Threat', 'Anything that could cause harm: an attacker, a flood, a careless employee'],
@@ -47,7 +47,20 @@ export const RISK: LessonBody = {
       ['BIA', 'Business impact analysis: what each process is worth and how long it can be down'],
       ['RTO', 'Recovery time objective: how long a system may be down'],
       ['RPO', 'Recovery point objective: how much recent data may be lost, measured in time'],
+      ['Qualitative analysis', 'Scoring risks on scales, such as likelihood 1 to 5 times impact 1 to 5, instead of in money'],
+      ['Heat map', 'A grid of likelihood against impact, coloured from low to high risk'],
+      ['Risk appetite', 'How much risk the organization is willing to take on: expansionary (more), neutral or conservative (less)'],
+      ['Risk tolerance', 'How far from the appetite a single risk may go before it must be acted on'],
+      ['Risk owner', 'The person accountable for a risk and its response'],
+      ['KRI', 'Key risk indicator: a measure that warns a risk is growing, such as the share of unpatched servers'],
+      ['Exception', 'Signed, time-limited permission to not meet a policy, usually with compensating controls'],
+      ['Exemption', 'Signed, lasting release of one system or group from a policy requirement'],
     ),
+
+    h('Run the risk register', { objective: '5.2', keep: 'Score likelihood times impact from the scales. Accept only what is inside the appetite. Mitigate what controls reduce, transfer the cost that remains, avoid what you do not need. An exception has an end date; an exemption does not.' }),
+    p('Six risks from this year\'s assessment. Score each from its description, choose a response, then take the register to the board.'),
+    lab('register'),
+    trap('**Transferring** a risk moves its cost, not the event. Insurance pays after ransomware, but the files are still locked and the business is still down, so a big risk that controls can reduce needs **mitigation** too.'),
 
     h('Putting a price on risk: SLE, ARO and ALE', { objective: '5.2', keep: 'SLE = AV × EF is the cost of one event. ARO is events per year: once every 5 years is 0.2, and it can be more than 1. ALE = SLE × ARO is the expected cost per year.' }),
     p('Quantitative analysis builds the yearly cost of a risk in three steps:'),

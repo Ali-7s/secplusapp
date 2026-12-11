@@ -38,6 +38,13 @@ import { SoarComponent } from './blocks/soar.component';
 import { ContractComponent } from './blocks/contract.component';
 import { ReconComponent } from './blocks/recon.component';
 import { AwarenessComponent } from './blocks/awareness.component';
+import { ChangesComponent } from './blocks/changes.component';
+import { SiteComponent } from './blocks/site.component';
+import { CloudComponent } from './blocks/cloud.component';
+import { DataprotComponent } from './blocks/dataprot.component';
+import { DrtestComponent } from './blocks/drtest.component';
+import { TuningComponent } from './blocks/tuning.component';
+import { RegisterComponent } from './blocks/register.component';
 import { MalwareLabComponent } from './blocks/malware-lab.component';
 import { OutbreakComponent } from './blocks/outbreak.component';
 import { DecideComponent } from './blocks/decide.component';
@@ -79,7 +86,7 @@ const CALLOUT_ICONS: Record<CalloutKind, string> = {
   imports: [
     RouterLink, NgTemplateOutlet, MatIconModule, MdPipe, LessonQuizComponent, SequenceComponent, LayerExplorerComponent,
     CidrReaderComponent, HardenListComponent, SpotIssuesComponent, PbqPracticeComponent, FlowComponent, NestedBoxesComponent, PortStripComponent,
-    HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, RaceComponent, DisposalComponent, SoarComponent, ContractComponent, ReconComponent, AwarenessComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
+    HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, RaceComponent, DisposalComponent, SoarComponent, ContractComponent, ReconComponent, AwarenessComponent, ChangesComponent, SiteComponent, CloudComponent, DataprotComponent, DrtestComponent, TuningComponent, RegisterComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
     BackupWeekComponent, EvidenceHuntComponent, PasswordPolicyComponent, PermsLabComponent, MdmConsoleComponent,
     ControlSorterComponent, CiaSorterComponent, EmailInspectorComponent, CvssCalcComponent, NetworkLabComponent, CaptureLabComponent,
   ],

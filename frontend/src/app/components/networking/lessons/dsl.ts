@@ -97,7 +97,7 @@ export const malwareLab = (round: 'spread' | 'hidden' | 'dns'): Block => ({ type
 export const outbreak = (): Block => ({ type: 'outbreak' });
 
 /** The attack labs: simulations you play as attacker, then defender. */
-export const lab = (kind: 'ddos' | 'onpath' | 'replay' | 'privesc' | 'csrf' | 'ssrf' | 'traversal' | 'race' | 'disposal' | 'soar' | 'contract' | 'recon' | 'awareness'): Block => ({ type: kind });
+export const lab = (kind: 'ddos' | 'onpath' | 'replay' | 'privesc' | 'csrf' | 'ssrf' | 'traversal' | 'race' | 'disposal' | 'soar' | 'contract' | 'recon' | 'awareness' | 'changes' | 'site' | 'cloud' | 'dataprot' | 'drtest' | 'tuning' | 'register'): Block => ({ type: kind });
 
 /** One step of a scenario. List the best option first; the options are shuffled the same way on every load. */
 export const step = (s: Omit<DecideStep, 'options'>, best: Omit<DecideOption, 'best'>, ...others: Omit<DecideOption, 'best'>[]): DecideStep =>

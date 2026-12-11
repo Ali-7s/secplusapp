@@ -37,6 +37,10 @@ import { GOVERNANCE } from './topics/governance';
 import { VENDORS } from './topics/vendors';
 import { AUDITS } from './topics/audits';
 import { AWARENESS } from './topics/awareness';
+import { PHYSICAL } from './topics/physical';
+import { CHANGE_MANAGEMENT } from './topics/change-management';
+import { ARCHITECTURE } from './topics/architecture';
+import { DATA_PROTECTION } from './topics/data-protection';
 
 /** Lesson text, keyed by slug. The list, titles and related cards live in lesson-index.ts. */
 export const LESSON_BODIES: Record<string, LessonBody> = {
@@ -76,6 +80,10 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   vendors: VENDORS,
   audits: AUDITS,
   awareness: AWARENESS,
+  physical: PHYSICAL,
+  'change-management': CHANGE_MANAGEMENT,
+  architecture: ARCHITECTURE,
+  'data-protection': DATA_PROTECTION,
 };
 
 export function getLesson(slug: string | null | undefined): Lesson | undefined {
