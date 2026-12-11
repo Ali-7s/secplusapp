@@ -6,7 +6,8 @@ export const ATTACKS: LessonBody = {
     'Take a shop down with a DDoS, then keep it up, and know which defence fits which flood',
     'Trace a wrong DNS answer to where the lie comes from: one PC, the resolver, the registrar, or a typo',
     'Put yourself on-path with ARP poisoning and see what HTTPS and HSTS still protect',
-    'Replay a stolen hash, cookie and request, and find what really stops each one, MFA included',
+    'Replay a stolen hash, cookie, request and cloned badge, and find what really stops each one, MFA included',
+    'Forge a contract with a birthday attack, and see why a hash needs twice the bits you might expect',
   ],
   blocks: [
     recap('Topic 14 was malware on one machine. Here the attacks travel over the network. In each lab you play the attacker first, then switch on defences and find the ones that work. Your course covers the definitions; this is the practice.'),
@@ -29,8 +30,11 @@ export const ATTACKS: LessonBody = {
     h('On-path: ARP poisoning on the office LAN', { objective: '2.4', keep: 'Forged ARP replies put you between victim and gateway; forward traffic or they notice. Plain HTTP shows passwords. SSL stripping downgrades HTTPS unless the site uses HSTS. Dynamic ARP Inspection stops the poisoning itself.' }),
     lab('onpath'),
 
-    h('Credential replay: reuse what you captured', { objective: '2.4', keep: 'Replay reuses a captured credential without cracking it: a hash (pass-the-hash), a session cookie, a whole request. MFA does not help after sign-in. Stop the theft, or make the captured thing useless: no NTLM, bound sessions, nonces.' }),
+    h('Credential replay: reuse what you captured', { objective: '2.4', keep: 'Replay reuses a captured credential without cracking it: a hash (pass-the-hash), a session cookie, a whole request, a cloned RFID badge. MFA does not help after sign-in. Stop the theft, or make the copy useless: no NTLM, bound sessions, nonces, smart cards, a PIN.' }),
     lab('replay'),
+
+    h('Birthday attack: two contracts, one fingerprint', { objective: '2.4', keep: 'A birthday attack finds any two inputs with the same hash (a collision), which takes about 2^(n/2) tries for an n-bit hash, far fewer than matching one given hash (2^n). Use long, unbroken hashes such as SHA-256.' }),
+    lab('birthday'),
   ],
   check: [
     mcq('A web shop is hit by 40 Gbps of DNS responses to queries it never sent, from thousands of resolvers. Its own firewall is overwhelmed. What BEST restores service?',

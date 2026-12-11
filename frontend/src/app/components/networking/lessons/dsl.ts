@@ -97,7 +97,7 @@ export const malwareLab = (round: 'spread' | 'hidden' | 'dns'): Block => ({ type
 export const outbreak = (): Block => ({ type: 'outbreak' });
 
 /** The attack labs: simulations you play as attacker, then defender. */
-export const lab = (kind: 'ddos' | 'onpath' | 'replay' | 'privesc' | 'csrf' | 'ssrf' | 'traversal' | 'race' | 'disposal' | 'soar' | 'contract' | 'recon' | 'awareness' | 'changes' | 'site' | 'cloud' | 'dataprot' | 'drtest' | 'tuning' | 'register' | 'survey'): Block => ({ type: kind });
+export const lab = (kind: 'ddos' | 'onpath' | 'replay' | 'privesc' | 'csrf' | 'ssrf' | 'traversal' | 'race' | 'disposal' | 'soar' | 'contract' | 'recon' | 'awareness' | 'changes' | 'site' | 'cloud' | 'dataprot' | 'drtest' | 'tuning' | 'register' | 'survey' | 'birthday'): Block => ({ type: kind });
 /** One of the shared "choose, then run" labs (blocks/picklabs.ts). */
 export const pick = (lab: PickKind): Block => ({ type: 'picklab', lab });
 

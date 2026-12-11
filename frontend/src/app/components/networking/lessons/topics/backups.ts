@@ -31,7 +31,7 @@ export const BACKUPS: LessonBody = {
     'Say which backup sets a restore needs for full, incremental and differential schedules, and how long it takes',
     'Match a requirement to the right protection: a snapshot, synchronous replication, immutable or offline backups, or a hot, warm or cold site',
     'Keep systems running through a power cut with a UPS, then a generator',
-    'Plan a recovery site, platform diversity and tests, and see which disaster each one answers',
+    'Plan a recovery site, platform diversity, a second cloud provider and tests, and see which disaster each one answers',
   ],
   blocks: [
     recap('From topic 7: the **RTO** is how long a system may be down, and the **RPO** is how much recent data may be lost. From topic 6: the **recovery** phase restores from a backup you know is clean, and ransomware tries to encrypt the backups too. This topic is how you make sure those backups exist and work.'),
@@ -64,8 +64,8 @@ export const BACKUPS: LessonBody = {
     backupWeek(),
     exam('Notice what never changes: **data lost**. With one backup a night, a failure at 15:00 loses everything since 23:00 whatever the backup type. Backup type affects the **RTO** (restore time); only backing up more often, or replicating, improves the **RPO**.'),
 
-    h('A year of disasters', { objective: '3.4', keep: 'A UPS covers seconds; a generator covers hours. Put the recovery site far away and match it to the RTO: hot is minutes, warm hours to a day, cold weeks. Diversify vendors, train a second person, and test before the disaster does.' }),
-    p('Plan for the online shop, then live through a power cut, a firewall software flaw and a flood.'),
+    h('A year of disasters', { objective: '3.4', keep: 'A UPS covers seconds; a generator covers hours. Put the recovery site far away and match it to the RTO: hot is minutes, warm hours to a day, cold weeks. Diversify vendors and cloud providers, train a second person, and test first.' }),
+    p('Plan for the online shop, then live through a power cut, a firewall software flaw, a cloud outage and a flood.'),
     lab('drtest'),
     trap('A hot site is not automatically the best answer. Match the site to the **RTO**: if a day of downtime is acceptable, a warm site meets it for far less money.'),
 

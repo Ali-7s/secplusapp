@@ -48,7 +48,7 @@ export const PKI: LessonBody = {
     words(
       ['Certificate', 'A signed document that says "this public key belongs to this name", valid for a set time'],
       ['Certificate authority (CA)', 'An organization trusted to check identities and sign certificates'],
-      ['Root CA', 'A CA at the top of a chain. Its certificate is signed by itself and comes preinstalled on your device'],
+      ['Root CA', 'A CA at the top of a chain, and the root of trust: its certificate is signed by itself and comes preinstalled on your device'],
       ['Intermediate (issuing) CA', 'A CA whose certificate the root signed, and which signs the certificates of sites'],
       ['Chain of trust', 'The line of signatures from a site certificate up to a trusted root'],
       ['Trust store', 'The list of root CA certificates a device or browser trusts. Also called the root store'],

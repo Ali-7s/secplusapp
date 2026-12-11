@@ -317,6 +317,11 @@ const KEYHOME: PickLabDef = {
       { id: 'lapfile', name: 'File encryption', sub: 'the Documents folder only' },
       { id: 'lapfde', name: 'Full-disk encryption', sub: 'key sealed in the TPM and released with a PIN at start-up' },
     ] },
+    { name: 'File server: a system disk, and a data volume spread across four disks', one: true, options: [
+      { id: 'fsnone', name: 'No encryption' },
+      { id: 'fspart', name: 'Partition encryption', sub: 'the data partition on the system disk' },
+      { id: 'fsvol', name: 'Volume encryption', sub: 'the whole data volume, across all four disks' },
+    ] },
     { name: 'HR database (salaries)', one: true, options: [
       { id: 'dbnone', name: 'No encryption' },
       { id: 'dbtde', name: 'Database encryption', sub: 'the database files are encrypted on disk' },
@@ -349,6 +354,14 @@ const KEYHOME: PickLabDef = {
         { needs: ['lapfile'], verdict: 'missed', text: 'Documents was encrypted, but copies of customer files sat in the downloads folder, the temporary files and the email cache, all readable.' },
       ],
       missed: 'The thief took the disk out and read everything on it.',
+    },
+    {
+      id: 'disk', when: 'February', what: 'A failed disk from the file server\'s data volume goes back to the supplier under warranty.',
+      rules: [
+        { needs: ['fsvol'], verdict: 'stopped', text: 'The volume was encrypted as one unit, so each of its four disks held only ciphertext, the returned one included.' },
+        { needs: ['fspart'], verdict: 'missed', text: 'A partition is part of one disk. You encrypted one on the system disk, but the shared files live on the data volume, and the returned disk held a quarter of it in plain text.' },
+      ],
+      missed: 'The supplier\'s technician could read a quarter of the company\'s shared files from the returned disk.',
     },
     {
       id: 'dba', when: 'March', what: 'A database admin, who needs full rights to run the database, browses colleagues\' salaries.',
@@ -400,7 +413,7 @@ const KEYHOME: PickLabDef = {
     { id: 'dba', text: 'Keep salaries from the database admin' },
     { id: 'sign', text: 'Keep the signing key when the build server falls' },
     { id: 'recover', text: 'Open the archive after its admin leaves' },
-    { id: 'perfect', text: 'Get through all seven' },
+    { id: 'perfect', text: 'Get through all eight' },
   ],
   check: (on, v) => [
     ...(v('laptop') === 'stopped' ? ['stolen'] : []),
@@ -409,7 +422,7 @@ const KEYHOME: PickLabDef = {
     ...(v('archive') === 'stopped' ? ['recover'] : []),
     ...(allOk(KEYHOME, v) ? ['perfect'] : []),
   ],
-  win: 'A TPM protects a device\'s own disk, an HSM guards keys that must never be copied, a KMS manages keys at cloud scale, a secure enclave keeps keys from even a compromised phone, escrow makes sure a key can be recovered, and the level of encryption decides who sees plain text.',
+  win: 'A TPM protects a device\'s own disk, an HSM guards keys that must never be copied, a KMS manages keys at cloud scale, a secure enclave keeps keys from even a compromised phone, escrow makes sure a key can be recovered, and the level of encryption, from a whole disk or a volume across several disks down to one record, decides who sees plain text.',
 };
 
 /** 3.2: SD-WAN, SASE, UTM and failure modes for a chain of shops. */
@@ -593,6 +606,165 @@ const FLEET: PickLabDef = {
   win: 'BYOD suits people who bring their own phones for a short time, since only the work profile is the company\'s. COPE suits staff who need one standard company phone they may use personally. CYOD gives a choice from an approved list while the company keeps control. Hidden Bluetooth, no auto-joining and app codes cover the connections.',
 };
 
+const assessTypes = (prefix: string) => [
+  { id: `${prefix}adhoc`, name: 'Ad hoc', sub: 'when something prompts it' },
+  { id: `${prefix}recur`, name: 'Recurring', sub: 'on a fixed schedule' },
+  { id: `${prefix}once`, name: 'One-time', sub: 'once, for a single change or project' },
+  { id: `${prefix}cont`, name: 'Continuous', sub: 'automated checks, all the time' },
+];
+
+/** 5.2: ad hoc, recurring, one-time and continuous risk assessments, each where it fits. */
+const ASSESS: PickLabDef = {
+  title: 'Plan the risk assessments', icon: 'date_range', aria: 'Risk assessment planning lab',
+  intro: 'Choose how each area is assessed, then run the year.',
+  run: { label: 'Run the year', icon: 'calendar_month' },
+  panels: [
+    { name: 'Card payment systems', note: 'The card schemes want a risk assessment as evidence every quarter.', one: true, options: assessTypes('pay') },
+    { name: 'The new warehouse system', note: 'It goes live in June and will hardly change after that.', one: true, options: assessTypes('wh') },
+    { name: 'Cloud storage settings', note: 'Developers change them dozens of times a day.', one: true, options: assessTypes('cloud') },
+    { name: 'Suppliers', note: 'There are 200 of them. You usually hear about their problems from the news.', one: true, options: assessTypes('sup') },
+  ],
+  events: [
+    {
+      id: 'quarter', when: 'March', what: 'The card schemes\' auditor asks for this quarter\'s risk assessment of the payment systems.',
+      rules: [
+        { needs: ['payrecur'], verdict: 'stopped', text: 'The assessment is in the calendar every quarter, so this one was finished and signed the week before.' },
+        { needs: ['paycont'], verdict: 'missed', text: 'Automated checks ran all quarter, but they are data, not an assessment. Nobody had weighed the threats, likelihood and impact, so there was no report to hand over.' },
+        { needs: ['payonce'], verdict: 'missed', text: 'The only assessment was done two years ago, when the systems were bought. The auditor wanted this quarter\'s.' },
+      ],
+      missed: 'Nothing had prompted an assessment this quarter, so there was none. Rules that want regular evidence need a recurring assessment.',
+    },
+    {
+      id: 'golive', when: 'June', what: 'The warehouse system goes live. Its design sends stock data to a partner over plain FTP.',
+      rules: [
+        { needs: ['whonce'], verdict: 'stopped', text: 'A one-time assessment before go-live identified the plain FTP link, and the design moved to SFTP before launch.' },
+        { needs: ['whrecur'], verdict: 'missed', text: 'The first quarterly assessment fell in July, a month after the plain FTP link went live. After that, each one found nothing new in a system that hardly changes.' },
+        { needs: ['whcont'], verdict: 'missed', text: 'Automated checks test settings against rules. Nobody assessed the design itself, so the plain FTP link went live.' },
+      ],
+      missed: 'Nothing prompted an assessment before launch, so the plain FTP link went live unexamined.',
+    },
+    {
+      id: 'bucket', when: 'August', what: 'At 02:00 a developer makes a storage bucket of customer files public by mistake.',
+      rules: [
+        { needs: ['cloudcont'], verdict: 'stopped', text: 'Continuous checks flagged the public bucket four minutes later and closed it.' },
+        { needs: ['cloudrecur'], verdict: 'missed', text: 'The next quarterly assessment was six weeks away. The bucket stayed public until a customer found it.' },
+        { needs: ['cloudonce'], verdict: 'missed', text: 'The one-time assessment happened at launch. The settings have changed thousands of times since.' },
+      ],
+      missed: 'Nothing prompted anyone to look until a customer emailed about it three weeks later.',
+    },
+    {
+      id: 'supplier', when: 'October', what: 'The news reports that the company\'s payroll supplier has been breached.',
+      rules: [
+        { needs: ['supadhoc'], verdict: 'stopped', text: 'An ad hoc assessment that week identified what the supplier held and which accounts it used. The shared keys were rotated by Friday, and two newly identified risks went into the register.' },
+        { needs: ['suprecur'], verdict: 'missed', text: 'The yearly supplier review is in November, so the breach waited a month before anyone assessed it.' },
+        { needs: ['supcont'], verdict: 'missed', text: 'Automated checks watch your own systems. They cannot see inside a supplier, and nobody was asked to assess the breach.' },
+        { needs: ['suponce'], verdict: 'missed', text: 'The supplier was assessed once, when it was hired. Nothing made anyone look again.' },
+      ],
+      missed: 'Nobody assessed the breach.',
+    },
+  ],
+  verdicts: { stopped: 'in time', caught: 'in time', missed: 'went wrong' },
+  tally: 'in time',
+  missions: [
+    { id: 'auto', text: 'Rely on automated checks for the card systems, and see what the auditor says' },
+    { id: 'golive', text: 'Catch the design flaw before the warehouse goes live' },
+    { id: 'bucket', text: 'Close the public bucket within minutes' },
+    { id: 'supplier', text: 'Assess the supplier breach the week it happens' },
+    { id: 'perfect', text: 'Get all four in time' },
+  ],
+  check: (on, v) => [
+    ...(on.includes('paycont') && v('quarter') === 'missed' ? ['auto'] : []),
+    ...(v('golive') === 'stopped' ? ['golive'] : []),
+    ...(v('bucket') === 'stopped' ? ['bucket'] : []),
+    ...(v('supplier') === 'stopped' ? ['supplier'] : []),
+    ...(allOk(ASSESS, v) ? ['perfect'] : []),
+  ],
+  win: 'Recurring assessments meet rules that want regular evidence, a one-time assessment fits a single change before it goes live, continuous checks catch settings that change all the time, and an ad hoc assessment answers a surprise and identifies new risks for the register.',
+};
+
+/** 4.1: validate input on the server against an allow list, protect the session cookie, sandbox risky files. */
+const WEBAPP: PickLabDef = {
+  title: 'Harden the order form', icon: 'shopping_cart', aria: 'Web application hardening lab',
+  intro: 'Choose how the shop\'s order form checks input and protects its session cookie, then run the month.',
+  run: { label: 'Run the month', icon: 'play_arrow' },
+  panels: [
+    { name: 'Where input validation happens', one: true, options: [
+      { id: 'browser', name: 'In the browser only', sub: 'the page checks each field before sending it' },
+      { id: 'server', name: 'On the server only' },
+      { id: 'both', name: 'In the browser, and again on the server' },
+    ] },
+    { name: 'How fields are checked', one: true, options: [
+      { id: 'deny', name: 'A deny list', sub: 'reject input containing known bad characters and words' },
+      { id: 'allow', name: 'An allow list', sub: 'accept only the expected format and length for each field' },
+    ] },
+    { name: 'Session cookie flags', options: [
+      { id: 'secure', name: 'Secure', sub: 'sent over HTTPS only' },
+      { id: 'httponly', name: 'HttpOnly', sub: 'scripts on the page cannot read it' },
+      { id: 'samesite', name: 'SameSite=Strict', sub: 'left off requests that other sites start' },
+    ] },
+    { name: 'Uploaded invoices', one: true, options: [
+      { id: 'direct', name: 'Converted on the web server itself' },
+      { id: 'sandbox', name: 'Converted in a sandbox', sub: 'a throwaway, isolated environment with no access to anything else' },
+    ] },
+  ],
+  events: [
+    {
+      id: 'negative', when: 'Week 1', what: 'Someone sends an order for -5 jackets straight to the server, without using the page, then asks for a refund.',
+      rules: [
+        { needs: ['server'], verdict: 'stopped', text: 'The server checked the quantity itself and refused the order.' },
+        { needs: ['both'], verdict: 'stopped', text: 'The page\'s check never ran, but the server checked again and refused the order.' },
+      ],
+      missed: 'The page\'s check never ran: the request went straight to the server, which trusted it. A refund for five jackets went out.',
+    },
+    {
+      id: 'long', when: 'Week 2', what: 'A bot pastes a 40,000-character delivery note into the form, and the label printer crashes.',
+      rules: [
+        { needs: ['allow', 'server'], verdict: 'stopped', text: 'The allow list says a delivery note is at most 200 characters, and the server enforced it.' },
+        { needs: ['allow', 'both'], verdict: 'stopped', text: 'The bot skipped the page, but the server applied the same allow list: at most 200 characters.' },
+        { needs: ['allow'], verdict: 'missed', text: 'The allow list was right, but it ran only in the browser, and bots do not use one.' },
+      ],
+      missed: 'Nothing on the deny list was in it: it was simply very long. A deny list stops only what someone thought of; an allow list defines what is allowed.',
+    },
+    {
+      id: 'wifi', when: 'Week 2', what: 'A customer opens an old http:// bookmark on café Wi-Fi while someone nearby captures the traffic.',
+      rules: [{ needs: ['secure'], verdict: 'stopped', text: 'The cookie is marked Secure, so the browser kept it off the plain HTTP request, and the site moved to HTTPS before sending it.' }],
+      missed: 'The browser sent the session cookie over plain HTTP, and the watcher used it to order as the customer.',
+    },
+    {
+      id: 'script', when: 'Week 3', what: 'An advertising partner\'s script, taken over by attackers, runs on the order page and tries to read the session cookie.',
+      rules: [{ needs: ['httponly'], verdict: 'stopped', text: 'HttpOnly hides the cookie from every script on the page, so there was nothing to read.' }],
+      missed: 'The script read the cookie and sent it away, and the attacker was signed in as the customer.',
+    },
+    {
+      id: 'forged', when: 'Week 3', what: 'A signed-in customer reads a forum post that quietly submits an order to the shop.',
+      rules: [{ needs: ['samesite'], verdict: 'stopped', text: 'The request started on another site, so the browser left the cookie off. The shop saw an anonymous order and refused it.' }],
+      missed: 'The browser attached the customer\'s cookie, and the shop shipped an order they never placed.',
+    },
+    {
+      id: 'upload', when: 'Week 4', what: 'A customer uploads an "invoice" PDF crafted to take over the document converter.',
+      rules: [{ needs: ['sandbox'], verdict: 'stopped', text: 'The converter ran in a sandbox. The exploit took over a throwaway environment with nothing in it, which was deleted after the job.' }],
+      missed: 'The converter ran on the web server, so the exploit ran there too, next to the order database.',
+    },
+  ],
+  verdicts: { stopped: 'stopped', caught: 'stopped', missed: 'got through' },
+  tally: 'stopped',
+  missions: [
+    { id: 'skip', text: 'Refuse the order that skips the page' },
+    { id: 'long', text: 'Refuse the 40,000-character delivery note' },
+    { id: 'cookie', text: 'Keep the session cookie from the watcher, the script and the forum post' },
+    { id: 'sandbox', text: 'Contain the booby-trapped invoice' },
+    { id: 'perfect', text: 'Stop all six' },
+  ],
+  check: (on, v) => [
+    ...(v('negative') === 'stopped' ? ['skip'] : []),
+    ...(v('long') === 'stopped' ? ['long'] : []),
+    ...(v('wifi') === 'stopped' && v('script') === 'stopped' && v('forged') === 'stopped' ? ['cookie'] : []),
+    ...(v('upload') === 'stopped' ? ['sandbox'] : []),
+    ...(allOk(WEBAPP, v) ? ['perfect'] : []),
+  ],
+  win: 'Do input validation on the server, where it cannot be skipped, against an allow list of what is expected; mark session cookies Secure, HttpOnly and SameSite; and open risky files in a sandbox.',
+};
+
 export const PICKLABS: Record<PickKind, PickLabDef> = {
-  flaws: FLAWS, tools: TOOLS, pam: PAM, keyhome: KEYHOME, branch: BRANCH, fleet: FLEET,
+  flaws: FLAWS, tools: TOOLS, pam: PAM, keyhome: KEYHOME, branch: BRANCH, fleet: FLEET, assess: ASSESS, webapp: WEBAPP,
 };

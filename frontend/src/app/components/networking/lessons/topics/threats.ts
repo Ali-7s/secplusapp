@@ -63,6 +63,8 @@ const SURFACE: HuntRow[] = [
   { id: '11', cells: ['11', 'Email', 'The gateway quarantines messages that fail DMARC.'] },
   { id: '12', cells: ['12', 'Printers', 'The vendor updates their firmware every month.'] },
   { id: '13', cells: ['13', 'Web server', 'Its libraries are current and come from the vendor\'s signed repository.'] },
+  { id: '14', cells: ['14', 'Laptops', 'Every laptop runs a remote-support client a former supplier installed. Its maker published a flaw in it last month.'] },
+  { id: '15', cells: ['15', 'Monitoring', 'An agentless tool signs in to every server over SSH with one shared admin password that never changes.'] },
 ];
 
 // ── 2.3: kinds of weakness ──────────────────────────────────────────────────
@@ -162,7 +164,7 @@ export const THREATS: LessonBody = {
     pbq('What did they want?', MOTIVES),
     trap('**Revenge** and **data exfiltration** can describe the same insider. Read the question: "why did they do it" is the motive (revenge); "what did they do" is the act (exfiltration).'),
 
-    h('Map the attack surface', { objective: '2.2', keep: 'The attack surface is every way in: open ports, default passwords, unsupported systems, open Wi-Fi and live wall ports, Bluetooth, removable media, suppliers with access, and people (phishing, vishing, smishing).' }),
+    h('Map the attack surface', { objective: '2.2', keep: 'The attack surface is every way in: open ports, default passwords, unsupported systems, client software on every endpoint, agentless tools\' shared accounts, open Wi-Fi and live wall ports, Bluetooth, removable media, suppliers with access, and people.' }),
     p('A branch office was scanned and walked through. Find every way in.'),
     hunt('Branch office: scan and walk-through', 'records', ['#', 'Where', 'What we found'], SURFACE, [
       { ask: 'Pin an **open service port** an attacker could reach from the internet.', answer: ['1'],
@@ -186,6 +188,12 @@ export const THREATS: LessonBody = {
       { ask: 'Pin the **removable device** vector.', answer: ['8'],
         hint: 'Look for something an employee might pick up and plug in.',
         why: 'Labelled USB sticks left by the door are bait: someone plugs one in to see the salaries, and the malware on it runs. Block or control USB storage.' },
+      { ask: 'Pin the **client-based** software risk: something installed on every endpoint.', answer: ['14'],
+        hint: 'Look for software that sits on each laptop and has a known flaw.',
+        why: 'Client-based software adds code to every endpoint, so one flaw in it is a way into all of them. Remove agents you no longer need, and patch the rest like the operating system.' },
+      { ask: 'Pin the **agentless** tool\'s risk.', answer: ['15'],
+        hint: 'Look for a tool that installs nothing but signs in remotely instead.',
+        why: 'Agentless means nothing to patch on the servers, but the tool needs a powerful account on all of them. One shared admin password that never changes opens every server at once.' },
       { ask: 'Pin the **supply chain** vector.', answer: ['9'],
         hint: 'Look for an outside company with access to your systems.',
         why: 'An attacker who breaks into the managed service provider gets its always-on admin access to every PC. Limit, monitor and time-box supplier access.' },

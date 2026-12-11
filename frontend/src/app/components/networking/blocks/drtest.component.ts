@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { LessonWork } from '../lesson-work.service';
-import { DIVERSE_COST, DR_BUDGET, DR_MISSIONS, DR_START, DrEvent, DrMission, DrPlan, POWER, Power, RTO_HOURS, SECOND_COST, SITES, Site, TESTS, TestId, WHERE, Where, drCost, drMissions, runDr } from './drtest';
+import { DIVERSE_COST, MULTI_COST, DR_BUDGET, DR_MISSIONS, DR_START, DrEvent, DrMission, DrPlan, POWER, Power, RTO_HOURS, SECOND_COST, SITES, Site, TESTS, TestId, WHERE, Where, drCost, drMissions, runDr } from './drtest';
 
 interface Saved { p: DrPlan; ran: boolean; done: DrMission[] }
 
@@ -51,6 +51,7 @@ interface Saved { p: DrPlan; ran: boolean; done: DrMission[] }
         <fieldset class="panel">
           <legend class="lbl">Platforms and people</legend>
           <label class="check"><input type="checkbox" [checked]="p.diverse" (change)="set({ diverse: !p.diverse })" /> Make the two firewalls different vendors (\${{ diverseCost }}k)</label>
+          <label class="check"><input type="checkbox" [checked]="p.multi" (change)="set({ multi: !p.multi })" /> Run checkout on a second cloud provider too, multi-cloud (\${{ multiCost }}k)</label>
           <label class="check"><input type="checkbox" [checked]="p.second" (change)="set({ second: !p.second })" /> Train a second admin and write a recovery runbook (\${{ secondCost }}k)</label>
         </fieldset>
         <fieldset class="panel">
@@ -89,7 +90,7 @@ interface Saved { p: DrPlan; ran: boolean; done: DrMission[] }
 
       @if (done.length === missions.length) {
         <div class="result" role="status"><mat-icon aria-hidden="true">emoji_events</mat-icon>
-          <span><strong>All five.</strong> A UPS bridges seconds and a generator covers hours; a recovery site far enough away and matched to the RTO; different vendors so one flaw cannot take out both; more than one person who knows the plan; and tests that find the problems before the disaster does.</span>
+          <span><strong>All five.</strong> A UPS bridges seconds and a generator covers hours; a recovery site far enough away and matched to the RTO; different vendors, and a second cloud provider, so one flaw or outage cannot take out both; more than one person who knows the plan; and tests that find the problems before the disaster does.</span>
         </div>
       }
     </section>
@@ -107,6 +108,7 @@ export class DrtestComponent implements OnInit {
   readonly rto = RTO_HOURS;
   readonly diverseCost = DIVERSE_COST;
   readonly secondCost = SECOND_COST;
+  readonly multiCost = MULTI_COST;
   p: DrPlan = { ...DR_START, tests: [] };
   events: DrEvent[] | null = null;
   done: DrMission[] = [];
@@ -119,7 +121,7 @@ export class DrtestComponent implements OnInit {
       power: POWER.some(o => o.id === q.power) ? q.power as Power : DR_START.power,
       site: SITES.some(o => o.id === q.site) ? q.site as Site : DR_START.site,
       where: WHERE.some(o => o.id === q.where) ? q.where as Where : DR_START.where,
-      diverse: !!q.diverse, second: !!q.second,
+      diverse: !!q.diverse, multi: !!q.multi, second: !!q.second,
       tests: TESTS.map(t => t.id).filter(id => Array.isArray(q.tests) && q.tests.includes(id)),
     };
     this.events = s.ran ? runDr(this.p) : null;

@@ -1,10 +1,10 @@
 /**
  * The SIEM tuning lab's engine: choose which logs the SIEM aggregates, tune seven alert rules and set log
- * retention, then run a week with six attacks hidden in normal noise. Two analysts can read 40 alerts a day; past
+ * retention, then run a week with seven attacks hidden in normal noise. Two analysts can read 40 alerts a day; past
  * that, alerts are closed unread. Pure, for the spec.
  */
 
-export type SourceId = 'dc' | 'fw' | 'netflow' | 'snmp' | 'edr';
+export type SourceId = 'dc' | 'fw' | 'netflow' | 'snmp' | 'edr' | 'scap';
 
 export const SOURCES: { id: SourceId; name: string; short: string }[] = [
   { id: 'dc', name: 'Domain controllers (Windows security logs)', short: 'domain controller logs' },
@@ -12,6 +12,7 @@ export const SOURCES: { id: SourceId; name: string; short: string }[] = [
   { id: 'netflow', name: 'NetFlow from the core switch', short: 'NetFlow records' },
   { id: 'snmp', name: 'SNMP traps from the switches', short: 'SNMP traps' },
   { id: 'edr', name: 'Endpoint agents (antivirus and EDR)', short: 'endpoint agent logs' },
+  { id: 'scap', name: 'Nightly SCAP scans of the servers against the hardening benchmark', short: 'SCAP scan results' },
 ];
 
 export interface Rule {
@@ -42,6 +43,8 @@ export const RULES: Rule[] = [
     { id: 'on', name: 'On', perDay: 4 }, { id: 'off', name: 'Off', perDay: 0 }] },
   { id: 'port', name: 'Device connected to an unused switch port', source: 'snmp', options: [
     { id: 'on', name: 'On', perDay: 1 }, { id: 'off', name: 'Off', perDay: 0 }] },
+  { id: 'drift', name: 'Server no longer matches the benchmark', source: 'scap', options: [
+    { id: 'on', name: 'On', perDay: 2 }, { id: 'off', name: 'Off', perDay: 0 }] },
   { id: 'pup', name: 'Unwanted software found (low risk)', source: 'edr', options: [
     { id: 'alert', name: 'Raise an alert', perDay: 70 },
     { id: 'report', name: 'Put it in the weekly report', perDay: 0 },
@@ -54,7 +57,7 @@ export interface TuningPlan { sources: SourceId[]; rules: Record<string, string>
 
 export const TUNING_START: TuningPlan = {
   sources: [],
-  rules: { signin: 'every', scan: 'all', upload: '10', admin: 'off', beacon: 'off', port: 'off', pup: 'alert' },
+  rules: { signin: 'every', scan: 'all', upload: '10', admin: 'off', beacon: 'off', port: 'off', drift: 'off', pup: 'alert' },
   archive: false,
 };
 
@@ -79,6 +82,9 @@ export const ATTACKS: Attack[] = [
   { id: 'rogue', when: 'Thursday 11:00', what: 'A small device is plugged into an empty meeting room network port', rule: 'port', catches: ['on'],
     caught: 'The switch sent an SNMP trap as the unused port came up, and someone found the device within the hour.',
     missed: 'Nothing watched the switch ports. The device sat on the network for a month.' },
+  { id: 'drift', when: 'Friday 16:00', what: 'An admin turns off a file server\'s host firewall "for a quick test" and goes home', rule: 'drift', catches: ['on'],
+    caught: 'That night\'s SCAP scan checked every server against the benchmark in the same standard way, flagged the disabled firewall, and it was back on by Saturday morning.',
+    missed: 'Nothing compared the servers with the benchmark. The firewall stayed off for months.' },
 ];
 
 export interface AttackResult { id: string; when: string; what: string; ok: boolean; text: string }
@@ -98,7 +104,7 @@ export function runTuning(p: TuningPlan): TuningWeek {
     const base = { id: a.id, when: a.when, what: a.what };
     if (!p.sources.includes(r.source)) {
       const src = SOURCES.find(s => s.id === r.source)!.short;
-      return { ...base, ok: false, text: `The SIEM never saw it: ${src} were not being sent to it, so no rule could fire.` };
+      return { ...base, ok: false, text: `The SIEM never saw it: log aggregation left out the ${src}, so no rule could fire.` };
     }
     if (!a.catches.includes(p.rules[a.rule])) return { ...base, ok: false, text: a.missed };
     if (overloaded) return { ...base, ok: false, text: `The rule fired, but with ${perDay} alerts a day and time for ${CAPACITY}, analysts were closing alerts unread. This one went with them.` };
@@ -114,9 +120,9 @@ export type TuningMission = 'fatigue' | 'exclude' | 'sources' | 'archive' | 'per
 export const TUNING_MISSIONS: { id: TuningMission; text: string }[] = [
   { id: 'fatigue', text: `Run a week with more than ${CAPACITY} alerts a day, and see what happens` },
   { id: 'exclude', text: 'Silence the vulnerability scanner without hiding the real scan' },
-  { id: 'sources', text: 'Catch the attacks that only show in NetFlow and SNMP traps' },
+  { id: 'sources', text: 'Catch the attacks that only show in NetFlow, SNMP traps and SCAP scans' },
   { id: 'archive', text: 'Have January\'s logs when the investigation needs them' },
-  { id: 'perfect', text: `Catch all six attacks with ${CAPACITY} alerts a day or fewer, and keep the logs` },
+  { id: 'perfect', text: `Catch all seven attacks with ${CAPACITY} alerts a day or fewer, and keep the logs` },
 ];
 
 export function tuningMissions(p: TuningPlan): TuningMission[] {
@@ -125,7 +131,7 @@ export function tuningMissions(p: TuningPlan): TuningMission[] {
   const out: TuningMission[] = [];
   if (w.overloaded) out.push('fatigue');
   if (p.rules['scan'] === 'host' && ok('scan')) out.push('exclude');
-  if (ok('beacon') && ok('rogue')) out.push('sources');
+  if (ok('beacon') && ok('rogue') && ok('drift')) out.push('sources');
   if (w.archive.ok) out.push('archive');
   if (w.attacks.every(a => a.ok) && w.archive.ok) out.push('perfect');
   return out;

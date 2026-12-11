@@ -24,6 +24,7 @@ import { APPETITE, REGISTER_MISSIONS, RESPONSES, RISKS, Register, RegisterMissio
 import { PickLabDef, allOptions, everyChoice, pickClean, pickCost, pickMissions, pickToggle, runPick } from '../blocks/picklab';
 import { PICKLABS } from '../blocks/picklabs';
 import { Ap, CHANNELS, SPOTS, cleanAps, overlaps, runSurvey, surveyMissions } from '../blocks/survey';
+import { BIRTHDAY_MISSIONS, FAIR, UNFAIR, birthdayMissions, fingerprint, pairSearch, targetSearch, variant } from '../blocks/birthday';
 import { Block, CIA_GOALS } from '../networking.model';
 import { mcq } from './dsl';
 import { LESSON_META, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
@@ -642,6 +643,12 @@ describe('the credential replay console', () => {
     }
   });
 
+  it('stops a cloned badge with a smart card or a PIN, but not with MFA on sign-ins', () => {
+    expect(replay('badge', 'door', ['smartcard']).blockedBy).toBe('smartcard');
+    expect(replay('badge', 'door', ['pin']).blockedBy).toBe('pin');
+    expect(replay('badge', 'door', ['mfa', 'tls', 'sessions', 'nonce', 'kerberos', 'credguard']).ok).toBeTrue();
+  });
+
   it('can complete every mission', () => {
     const done = new Set<ReplayMission>();
     let wins: typeof ITEMS[number]['id'][] = [];
@@ -651,7 +658,7 @@ describe('the credential replay console', () => {
     };
     for (const i of ITEMS) go(i.id, []);
     for (const i of ITEMS) go(i.id, ['mfa']);
-    go('hash', ['kerberos']); go('cookie', ['sessions']); go('request', ['nonce']);
+    go('hash', ['kerberos']); go('cookie', ['sessions']); go('request', ['nonce']); go('badge', ['smartcard']);
     expect([...done].sort()).toEqual(REPLAY_MISSIONS.map(m => m.id).sort());
   });
 });
@@ -959,7 +966,8 @@ describe('the data protection lab', () => {
 });
 
 describe('the resilience lab', () => {
-  const best: DrPlan = { power: 'both', site: 'warm', where: 'region', diverse: true, second: true, tests: ['tabletop', 'failover', 'parallel'] };
+  const best: DrPlan = { power: 'both', site: 'warm', where: 'region', diverse: true, multi: true, second: true, tests: ['tabletop', 'failover', 'parallel'] };
+  const ev = (p: DrPlan, id: string) => runDr(p).find(e => e.id === id)!;
 
   it('can complete every mission, within the budget', () => {
     const done = new Set<DrMission>(drMissions(best));
@@ -969,16 +977,18 @@ describe('the resilience lab', () => {
   });
 
   it('fails a UPS alone, a site in the same city and a cold site, and prices a hot site over the budget', () => {
-    expect(runDr({ ...best, power: 'ups' })[0].ok).toBeFalse();
-    expect(runDr({ ...best, where: 'city' })[2].ok).toBeFalse();
-    expect(runDr({ ...best, site: 'cold' })[2].ok).toBeFalse();
+    expect(ev({ ...best, power: 'ups' }, 'power').ok).toBeFalse();
+    expect(ev({ ...best, where: 'city' }, 'flood').ok).toBeFalse();
+    expect(ev({ ...best, site: 'cold' }, 'flood').ok).toBeFalse();
+    expect(ev({ ...best, multi: false }, 'cloud').ok).toBeFalse();
+    expect(drCost({ ...best, multi: false })).toBeLessThan(drCost(best));
     expect(runDr({ ...best, site: 'hot' }).every(e => e.ok)).toBeTrue();
     expect(drCost({ ...best, site: 'hot' })).toBeGreaterThan(DR_BUDGET);
   });
 });
 
 describe('the SIEM tuning lab', () => {
-  const tuned: TuningPlan = { sources: ['dc', 'fw', 'netflow', 'snmp', 'edr'], rules: { signin: 'five', scan: 'host', upload: '500', admin: 'on', beacon: 'on', port: 'on', pup: 'report' }, archive: true };
+  const tuned: TuningPlan = { sources: ['dc', 'fw', 'netflow', 'snmp', 'edr', 'scap'], rules: { signin: 'five', scan: 'host', upload: '500', admin: 'on', beacon: 'on', port: 'on', drift: 'on', pup: 'report' }, archive: true };
 
   it('can complete every mission', () => {
     const done = new Set<TuningMission>(tuningMissions(tuned));
@@ -991,7 +1001,8 @@ describe('the SIEM tuning lab', () => {
     expect(runTuning({ ...tuned, rules: { ...tuned.rules, signin: 'every' } }).attacks.every(a => !a.ok)).toBeTrue();
     expect(runTuning({ ...tuned, rules: { ...tuned.rules, scan: 'subnet' } }).attacks.find(a => a.id === 'scan')!.ok).toBeFalse();
     expect(runTuning({ ...tuned, sources: ['dc', 'fw', 'snmp', 'edr'] }).attacks.find(a => a.id === 'beacon')!.ok).toBeFalse();
-    expect(TUNING_ATTACKS.length).toBe(6);
+    expect(TUNING_ATTACKS.length).toBe(7);
+    expect(runTuning({ ...tuned, sources: ['dc', 'fw', 'netflow', 'snmp', 'edr'] }).attacks.find(a => a.id === 'drift')!.ok).toBeFalse();
   });
 });
 
@@ -1111,6 +1122,32 @@ describe('the shared choose-and-run labs', () => {
     expect(v(['dbtde'], 'dba')).toBe('missed');
     expect(v(['lapfile'], 'laptop')).toBe('missed');
     expect(v(['cloudhsm'], 'rotate')).toBe('missed');
+    expect(v(['fspart'], 'disk')).toBe('missed');
+    expect(v(['fsvol'], 'disk')).toBe('stopped');
+  });
+
+  it('teaches which kind of risk assessment fits each area', () => {
+    const def = PICKLABS.assess;
+    const right: Record<string, string> = { pay: 'recur', wh: 'once', cloud: 'cont', sup: 'adhoc' };
+    for (const area of Object.keys(right)) {
+      const works = ['adhoc', 'recur', 'once', 'cont'].filter(t =>
+        handled(def, Object.entries(right).map(([a, id]) => a === area ? area + t : a + id)));
+      expect(works).withContext(area).toEqual([right[area]]);
+    }
+    expect(pickMissions(def, ['paycont', 'whonce', 'cloudcont', 'supadhoc'])).toContain('auto');
+  });
+
+  it('teaches server-side allow lists, cookie flags and sandboxing in the order form lab', () => {
+    const def = PICKLABS.webapp;
+    const v = (on: string[], id: string) => runPick(def, on).find(r => r.event.id === id)!.verdict;
+    expect(v(['browser', 'allow'], 'negative')).toBe('missed');
+    expect(v(['browser', 'allow'], 'long')).toBe('missed');
+    expect(v(['both', 'deny'], 'long')).toBe('missed');
+    expect(v(['both', 'allow'], 'long')).toBe('stopped');
+    expect(v(['secure', 'samesite'], 'script')).toBe('missed');
+    expect(v(['httponly'], 'forged')).toBe('missed');
+    expect(handled(def, ['server', 'allow', 'secure', 'httponly', 'samesite', 'sandbox'])).toBeTrue();
+    expect(handled(def, ['server', 'allow', 'secure', 'httponly', 'samesite', 'direct'])).toBeFalse();
   });
 
   it('teaches the differences in the branch and phone labs', () => {
@@ -1159,5 +1196,33 @@ describe('the wireless site survey lab', () => {
     expect(aps.length).toBe(4);
     expect(aps[0]).toEqual({ spot: 'A', power: 'med', channel: 6 });
     expect(cleanAps('junk')).toEqual([]);
+  });
+});
+
+describe('the birthday attack lab', () => {
+  it('makes versions that read the same but hash differently', () => {
+    expect(variant(FAIR, 0)).toBe(FAIR);
+    expect(variant(FAIR, 5).replace(/ +/g, ' ')).toBe(FAIR);
+    expect(fingerprint(variant(FAIR, 1), 32)).not.toBe(fingerprint(FAIR, 32));
+  });
+
+  it('finds a real matching pair far sooner than a match for one fingerprint', () => {
+    for (const bits of [16, 24, 32] as const) {
+      const p = pairSearch(bits);
+      expect(p.found).withContext(`${bits}`).toBeTrue();
+      expect(fingerprint(variant(FAIR, p.fair!), bits)).toBe(p.print!);
+      expect(fingerprint(variant(UNFAIR, p.unfair!), bits)).toBe(p.print!);
+      expect(p.tries).toBeLessThan(2 ** (bits / 2) * 8);
+    }
+    const t16 = targetSearch(16);
+    expect(t16.found).toBeTrue();
+    expect(fingerprint(variant(UNFAIR, t16.unfair!), 16)).toBe(fingerprint(FAIR, 16));
+    expect(t16.tries).toBeGreaterThan(pairSearch(16).tries * 10);
+    expect(targetSearch(32).found).toBeFalse();
+  });
+
+  it('can complete every mission', () => {
+    const got = new Set([pairSearch(16), targetSearch(16), pairSearch(32), targetSearch(32)].flatMap(birthdayMissions));
+    expect([...got].sort()).toEqual(BIRTHDAY_MISSIONS.map(m => m.id).sort());
   });
 });

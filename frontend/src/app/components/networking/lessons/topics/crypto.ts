@@ -6,7 +6,7 @@ const CRYPTO_TOOLS: MatchQuestion = {
   id: 'topic-crypto-tools', domain: 1, objective: '1.4', kind: 'match',
   scenario: 'A security team has a list of jobs, and each one needs a different cryptographic tool.',
   stem: 'Choose the tool that BEST fits each job.',
-  choices: ['Symmetric encryption', 'Asymmetric encryption', 'Hashing', 'Digital signature', 'HMAC', 'Salted, stretched hash', 'Key exchange'],
+  choices: ['Symmetric encryption', 'Asymmetric encryption', 'Hashing', 'Digital signature', 'HMAC', 'Salted, stretched hash', 'Key exchange', 'Steganography', 'Blockchain (open public ledger)'],
   prompts: [
     { label: 'Encrypt a 2 TB backup drive quickly', answer: 'Symmetric encryption', why: 'Bulk data needs speed, and symmetric ciphers such as AES are fast. Asymmetric encryption would take far too long for terabytes.' },
     { label: 'Let a partner send you files that only you can open, without ever meeting to share a secret', answer: 'Asymmetric encryption', why: 'You publish your public key. Anything locked with it opens only with your private key, which never leaves you.' },
@@ -15,8 +15,10 @@ const CRYPTO_TOOLS: MatchQuestion = {
     { label: 'Two servers that already share a secret key check that each API message was not changed on the way', answer: 'HMAC', why: 'An HMAC is a hash mixed with the shared key. It proves integrity and that the sender knows the key, without the cost of a signature.' },
     { label: 'Store user passwords in a database', answer: 'Salted, stretched hash', why: 'Passwords are never stored, only salted hashes made slow on purpose (bcrypt, PBKDF2), so a stolen table resists rainbow tables and guessing.' },
     { label: 'Two parties who have never met agree on a fresh session key over an open network, without ever sending the key', answer: 'Key exchange', why: 'Diffie-Hellman lets both sides compute the same secret from values they swap in the open. An eavesdropper sees the values but cannot work out the secret.' },
+    { label: 'Hide a reseller\'s ID inside each product photo you send them, invisibly, so a leaked copy shows who leaked it', answer: 'Steganography', why: 'Steganography hides data inside other data, here a few pixels of each image, so the photo looks unchanged. It conceals that a message exists at all, which encryption does not.' },
+    { label: 'Publish a record of artwork certificates that anyone can check and nobody, the issuer included, can quietly change or remove', answer: 'Blockchain (open public ledger)', why: 'A blockchain chains each block to the hash of the one before and is copied to many parties, so changing an old entry breaks the chain for everyone to see.' },
   ],
-  takeaway: 'Ask what the job needs: secrecy for lots of data (symmetric), secrecy without a shared secret (asymmetric), proof of no change (hash), proof of who (signature), a check between key holders (HMAC), password storage (salted, stretched hash), or a shared key from scratch (key exchange).',
+  takeaway: 'Ask what the job needs: secrecy for lots of data (symmetric), secrecy without a shared secret (asymmetric), proof of no change (hash), proof of who (signature), a check between key holders (HMAC), password storage (salted, stretched hash), a shared key from scratch (key exchange), hidden data (steganography) or a shared record nobody can rewrite (blockchain).',
 };
 
 export const CRYPTO: LessonBody = {
@@ -70,7 +72,7 @@ export const CRYPTO: LessonBody = {
       ['Algorithm', 'Used for', 'Notes'],
       [
         ['RSA', 'Encryption, signatures, key exchange', 'Keys of 2,048 bits or more. Strength comes from factoring huge numbers'],
-        ['ECC (elliptic curve)', 'Signatures, key exchange', 'Much shorter keys for the same strength (256-bit ECC is about as strong as 3,072-bit RSA), so it suits phones and small devices'],
+        ['ECC (elliptic curve)', 'Signatures, key exchange', 'Much shorter keys for the same strength (at a key length of 256 bits, ECC is about as strong as 3,072-bit RSA), so it suits phones and small devices'],
         ['Diffie-Hellman (DH, ECDH)', 'Key exchange only', 'Lets two sides agree on a shared secret (more on this below)'],
         ['DSA, ECDSA', 'Signatures only', 'Signature algorithms; ECDSA is the elliptic curve version'],
       ],
@@ -144,12 +146,12 @@ export const CRYPTO: LessonBody = {
     analogy('Diffie-Hellman is like **mixing paint**. Alice and Bob agree in public on a common colour. Each adds a secret colour of their own and sends the mix across. Each then adds their secret colour to the mix they received, and both end up with the same final colour. An onlooker saw both mixes, but cannot unmix paint to find the secrets.'),
     exam('**DHE** and **ECDHE** (the extra E is for "ephemeral") are what give **perfect forward secrecy (PFS)**. Older TLS that sent the session key encrypted with the server\'s RSA key had no PFS: steal that one key and every recorded session opens.'),
 
-    h('Where do the keys live?', { objective: '1.4', keep: 'A TPM seals a disk key to its device; an HSM signs and decrypts without releasing the key; a KMS manages cloud keys; a secure enclave hides keys from the phone\'s own system; escrow keeps a recoverable copy. Encrypt records to hide them from admins.' }),
+    h('Where do the keys live?', { objective: '1.4', keep: 'A TPM seals a disk key to its device; an HSM signs without releasing the key; a KMS manages cloud keys; a secure enclave hides keys from the phone\'s system; escrow keeps a copy. Record encryption hides data from admins; a volume can span disks.' }),
     p('Six assets, a year of trouble. Encryption only helps if the key is somewhere the attacker cannot reach.'),
     pick('keyhome'),
     trap('**Database encryption** protects the files on disk, so stolen disks and backups are safe, but the database decrypts for anyone allowed to query it. To hide values from the admins themselves, encrypt the **record** or column with a key they cannot use.'),
 
-    h('Practice: which tool for the job?', { objective: '1.4', keep: 'Ask what the job needs: secrecy, proof of no change, proof of who sent it, a check between two key holders, password storage, or a shared key from scratch. Then pick the tool that does that one job.' }),
+    h('Practice: which tool for the job?', { objective: '1.4', keep: 'Ask what the job needs: secrecy, proof of no change, proof of who sent it, a check between key holders, password storage, a shared key from scratch, hiding that data exists, or a record nobody can rewrite. Pick the tool for that job.' }),
     pbq('Which tool for the job?', CRYPTO_TOOLS, { intro: 'Each tool is used once.' }),
 
     h('Practice: protect data in each state', { objective: '3.3', keep: 'Data at rest gets disk, database or file encryption; data in transit gets TLS or IPsec; keys belong in a key management service or HSM, never next to the data they protect.' }),

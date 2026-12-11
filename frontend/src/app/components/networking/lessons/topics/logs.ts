@@ -124,8 +124,8 @@ export const LOGS: LessonBody = {
     p('Detection works in two main ways. **Signature-based** detection matches known patterns, such as a byte sequence from a known piece of malware: few false positives, but it misses anything new. **Anomaly-based** (behavioral) detection learns a **baseline** of normal and flags what is far from it: it can catch new attacks, but raises more false positives.'),
     pbq('Classify the alerts', ALERT_OUTCOMES, { intro: 'Decide whether each alert, or each silence, was right.' }),
 
-    h('Tune the SIEM', { objective: '4.4', keep: 'Send the SIEM every source its rules need. Set thresholds above everyday mistakes, exclude only the exact source of known noise, move low-risk findings into reports, and archive logs. More alerts than analysts can read means real ones are missed.' }),
-    p('Six attacks are hidden in a normal week. Two analysts can read 40 alerts a day.'),
+    h('Tune the SIEM', { objective: '4.4', keep: 'Send the SIEM every source its rules need, SCAP scans included. Set thresholds above everyday mistakes, exclude only the exact source of known noise, report low-risk findings, and archive logs. More alerts than analysts can read means real ones are missed.' }),
+    p('Seven attacks are hidden in a normal week. Two analysts can read 40 alerts a day.'),
     lab('tuning'),
     exam('A tuning answer is right when it removes noise **without creating a blind spot**. Excluding one known scanner address is tuning; excluding a whole subnet, or switching a rule off, hides attackers too.'),
 

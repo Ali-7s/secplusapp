@@ -5,7 +5,7 @@ import { CAPACITY, RULES, SOURCES, SourceId, TUNING_MISSIONS, TUNING_START, Tuni
 
 interface Saved { p: TuningPlan; ran: boolean; done: TuningMission[] }
 
-/** Choose the SIEM's log sources, tune its rules and retention, then run a week with six attacks in the noise. */
+/** Choose the SIEM's log sources, tune its rules and retention, then run a week with seven attacks in the noise. */
 @Component({
   selector: 'app-tuning',
   standalone: true,
@@ -26,7 +26,7 @@ interface Saved { p: TuningPlan; ran: boolean; done: TuningMission[] }
 
       <div class="flow">
         <fieldset class="panel">
-          <legend class="lbl">Logs sent to the SIEM</legend>
+          <legend class="lbl">Logs sent to the SIEM (log aggregation)</legend>
           @for (s of sources; track s.id) {
             <label class="check"><input type="checkbox" [checked]="p.sources.includes(s.id)" (change)="toggleSource(s.id)" /> {{ s.name }}</label>
           }
@@ -83,7 +83,7 @@ interface Saved { p: TuningPlan; ran: boolean; done: TuningMission[] }
 
       @if (done.length === missions.length) {
         <div class="result" role="status"><mat-icon aria-hidden="true">emoji_events</mat-icon>
-          <span><strong>All five.</strong> Aggregate every log source the rules need, set thresholds that skip everyday mistakes, exclude only the exact source of known noise, move low-risk findings into reports, and archive logs for investigations.</span>
+          <span><strong>All five.</strong> Aggregate every log source the rules need, including SCAP scans that check servers against a benchmark the same standard way every night, set thresholds that skip everyday mistakes, exclude only the exact source of known noise, move low-risk findings into reports, and archive logs for investigations.</span>
         </div>
       }
     </section>

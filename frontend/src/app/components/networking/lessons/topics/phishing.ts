@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
-import { LessonBody } from '../../networking.model';
-import { emailInspector, examPbqs, h, mcq, pbq, recap, words } from '../dsl';
+import { HuntRow, LessonBody } from '../../networking.model';
+import { emailInspector, exam, examPbqs, h, hunt, mcq, pbq, recap, words } from '../dsl';
 
 const MAIL_AUTH: MatchQuestion = {
   id: 'topic-phishing-mail-auth', domain: 4, objective: '4.5', kind: 'match',
@@ -33,9 +33,24 @@ const MAIL_AUTH: MatchQuestion = {
   takeaway: 'SPF lists the servers allowed to send, DKIM signs each message, and DMARC passes when either one passes for the domain in the From line, then says what to do with failures: none, quarantine or reject.',
 };
 
+/** A week of reports to the security desk, from channels other than email. */
+const REPORTS: HuntRow[] = [
+  { id: '1', cells: ['1', 'Staff chat', 'A message from "IT Helpdesk (external)" asks Jo to approve a sign-in request on her phone "to finish the upgrade".'] },
+  { id: '2', cells: ['2', 'Staff chat', 'Jo\'s team lead shares the agenda for Friday\'s planning meeting.'] },
+  { id: '3', cells: ['3', 'Email', 'A "parking permit renewal" whose only content is a picture of a QR code. The gateway found no links in it to check.'] },
+  { id: '4', cells: ['4', 'Email', 'The monthly payslip notice from the HR system, linking to the intranet as always.'] },
+  { id: '5', cells: ['5', 'Phone', 'A caller says he is the new finance director and needs the supplier list sent to his personal address before a board meeting.'] },
+  { id: '6', cells: ['6', 'Phone', 'The help desk rings back on the number in the ticket Sam opened this morning, as agreed.'] },
+  { id: '7', cells: ['7', 'Web', 'Search ads lead to fernco-outlet.example, which copies Fernco\'s logo, colours and product photos and takes card payments.'] },
+  { id: '8', cells: ['8', 'Web', 'The careers pages moved to careers.fernco.example, as announced on the intranet last week.'] },
+  { id: '9', cells: ['9', 'Staff forum', 'An employee warns colleagues that the new badge readers record conversations. She believes it; the readers have no microphone.'] },
+  { id: '10', cells: ['10', 'Social media', 'An account created last week posts a forged memo claiming Fernco hid a data breach, timed for the day of the share sale.'] },
+];
+
 export const PHISHING: LessonBody = {
   goals: [
     'Inspect a message for warning signs: sender, reply address, links, attachments, urgency and authentication results',
+    'Spot lures that skip email: chat messages, QR codes, impersonation, look-alike brands and false stories',
     'Explain what SPF, DKIM and DMARC each check, and work out whether a message passes',
     'Decide whether an email gateway should deliver, quarantine or reject a message',
   ],
@@ -57,6 +72,29 @@ export const PHISHING: LessonBody = {
 
     h('Try it: which emails are phishing?', { objective: '2.2', keep: 'Check the sender\'s real address and the reply address, where links really go, the attachment\'s real type, the authentication results, and whether the message rushes you to sign in, pay or open something.' }),
     emailInspector(),
+
+    h('Beyond email: a week of reports', { objective: '2.2', keep: 'Lures come by chat, QR code images, phone and fake websites too. Impersonation pretends to be a person; brand impersonation copies a company. Misinformation is false but believed; disinformation is false on purpose.' }),
+    hunt('Reports to the security desk', 'records', ['#', 'Channel', 'Report'], REPORTS, [
+      { ask: 'Pin the **instant messaging** lure.', answer: ['1'],
+        hint: 'Look for a chat message from someone outside the company.',
+        why: 'Chat apps that accept outside contacts carry phishing past the email gateway. Here it is MFA fatigue: approving the prompt hands over the account. Label or block external chat.' },
+      { ask: 'Pin the **image-based** lure.', answer: ['3'],
+        hint: 'Look for a message whose link the gateway could not see.',
+        why: 'A QR code is a link drawn as a picture, so link scanners pass it, and it is opened on a phone outside the company\'s protection. Treat QR codes in messages like links.' },
+      { ask: 'Pin the **impersonation**.', answer: ['5'],
+        hint: 'Look for someone claiming to be a particular person in authority.',
+        why: 'The caller borrows a real role, with urgency and an unusual request: data to a personal address. Verify by calling back on a number from the directory, never the caller\'s.' },
+      { ask: 'Pin the **brand impersonation**.', answer: ['7'],
+        hint: 'Look for a copy of the company itself, aimed at customers.',
+        why: 'A look-alike shop copies the brand to take customers\' card details. Watch for new domains using your name, and have them taken down.' },
+      { ask: 'Pin the **misinformation**: false, but shared in good faith.', answer: ['9'],
+        hint: 'Look for a false claim from someone who believes it.',
+        why: 'Misinformation is wrong but not meant to deceive. Answer it with the facts, here the reader\'s specification, rather than treating the employee as an attacker.' },
+      { ask: 'Pin the **disinformation**: false on purpose.', answer: ['10'],
+        hint: 'Look for a fake made and timed to cause harm.',
+        why: 'A forged memo from a brand-new account, timed for the share sale, is deliberate. Disinformation needs a response plan: report the account, publish the facts and brief staff.' },
+    ], 'Pin the report each task asks for. Some reports are fine.'),
+    exam('**Misinformation** and **disinformation** are both false. The difference is intent: disinformation is spread on purpose to deceive.'),
 
     h('Try it: deliver, quarantine or reject', { objective: '4.5', keep: 'For each message, ask: is the server in SPF, is there a valid DKIM signature, and does either pass for the From domain? One aligned pass is enough; otherwise the DMARC policy decides.' }),
     pbq('Try it: will this message be delivered?', MAIL_AUTH),

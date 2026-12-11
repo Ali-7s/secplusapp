@@ -17,7 +17,7 @@ interface Saved { item: ItemId; target: TargetId; on: GuardId[]; done: ReplayMis
         <div class="title"><mat-icon aria-hidden="true">replay</mat-icon> Credential replay console</div>
         <div class="count" aria-live="polite">{{ done.length }} of {{ missions.length }} missions</div>
       </header>
-      <p class="intro">You have captured three things, but no passwords. Pick what to replay and where, then press Replay. Afterwards, switch on defences and find what really stops each one.</p>
+      <p class="intro">You have captured four things, but no passwords. Pick what to replay and where, then press Replay. Afterwards, switch on defences and find what really stops each one.</p>
 
       <ol class="missions">
         @for (m of missions; track m.id) {
@@ -74,7 +74,7 @@ interface Saved { item: ItemId; target: TargetId; on: GuardId[]; done: ReplayMis
 
       @if (done.length === missions.length) {
         <div class="result" role="status"><mat-icon aria-hidden="true">emoji_events</mat-icon>
-          <span><strong>All seven.</strong> MFA protects the moment of sign-in; replay reuses what comes after it. Stop the theft (Credential Guard, encryption), or make the captured thing useless (no NTLM, bound sessions, nonces).</span>
+          <span><strong>All nine.</strong> MFA protects the moment of sign-in; replay reuses what comes after it, and a door reader never asks for MFA at all. Stop the theft (Credential Guard, encryption, smart card badges), or make the captured thing useless (no NTLM, bound sessions, nonces, a PIN at the door).</span>
         </div>
       }
     </section>

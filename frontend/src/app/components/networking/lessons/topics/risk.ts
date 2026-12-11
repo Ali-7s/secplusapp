@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { exam, examPbqs, h, lab, list, mcq, p, pbq, recap, riskCalc, table, trap, words } from '../dsl';
+import { exam, examPbqs, h, lab, list, mcq, p, pbq, pick, recap, riskCalc, table, trap, words } from '../dsl';
 
 const PRICE_TWO_RISKS: MatchQuestion = {
   id: 'topic-risk-two-risks', domain: 5, objective: '5.2', kind: 'match',
@@ -26,6 +26,7 @@ const PRICE_TWO_RISKS: MatchQuestion = {
 export const RISK: LessonBody = {
   goals: [
     'Score risks on a heat map, keep to the risk appetite, and choose to accept, mitigate, transfer or avoid each one, or accept it with an exception or exemption',
+    'Choose ad hoc, recurring, one-time or continuous assessment for each part of the business',
     'Calculate SLE, ARO and ALE, and decide whether a control is worth what it costs',
     'Use RTO, RPO, MTBF and MTTR correctly, and work out availability for chains and redundant pairs',
   ],
@@ -61,6 +62,10 @@ export const RISK: LessonBody = {
     p('Six risks from this year\'s assessment. Score each from its description, choose a response, then take the register to the board.'),
     lab('register'),
     trap('**Transferring** a risk moves its cost, not the event. Insurance pays after ransomware, but the files are still locked and the business is still down, so a big risk that controls can reduce needs **mitigation** too.'),
+
+    h('Plan the year\'s risk assessments', { objective: '5.2', keep: 'Risk identification needs the right kind of assessment: recurring where rules want regular evidence, one-time before a single change goes live, continuous for settings that change all day, and ad hoc when something unexpected happens.' }),
+    pick('assess'),
+    exam('Automated scans and checks are inputs to a risk assessment, not the assessment itself. An assessment weighs threats, likelihood and impact, and someone signs it.'),
 
     h('Putting a price on risk: SLE, ARO and ALE', { objective: '5.2', keep: 'SLE = AV × EF is the cost of one event. ARO is events per year: once every 5 years is 0.2, and it can be more than 1. ALE = SLE × ARO is the expected cost per year.' }),
     p('Quantitative analysis builds the yearly cost of a risk in three steps:'),

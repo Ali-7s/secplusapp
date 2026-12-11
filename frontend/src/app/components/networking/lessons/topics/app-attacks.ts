@@ -1,5 +1,5 @@
 import { HuntRow, LessonBody } from '../../networking.model';
-import { h, hunt, lab, mcq, recap, words } from '../dsl';
+import { h, hunt, lab, mcq, pick, recap, trap, words } from '../dsl';
 
 const ev = (id: string, time: string, source: string, host: string, event: string, detail?: string[]): HuntRow =>
   ({ id, source, cells: [id, time, source, host, event], detail });
@@ -35,6 +35,7 @@ export const APP_ATTACKS: LessonBody = {
     'Escalate from an ordinary user to root three different ways, and from one customer to another, then close every path',
     'Forge requests from both sides: make a victim\'s browser send one (CSRF) and make a server fetch one (SSRF)',
     'Climb out of a download folder past weak filters, and see what a real path check and least privilege change',
+    'Harden a web form: server-side allow-list validation, secure cookie flags and a sandbox for risky files',
     'Spot each indicator of malicious activity in a day of logs, and tell it from the harmless look-alike',
   ],
   blocks: [
@@ -59,6 +60,10 @@ export const APP_ATTACKS: LessonBody = {
 
     h('Directory traversal: climb out of the folder', { objective: '2.4', keep: 'Traversal adds ../ to a file name to leave the intended folder. Removing or rejecting ../ is beaten by nesting (....//) and encoding (%2e%2e%2f). Resolve the real path and check where it lands; run the server with least privilege.' }),
     lab('traversal'),
+
+    h('Harden the order form', { objective: '4.1', keep: 'Validate input on the server, against an allow list of the expected format and length; checks in the browser can be skipped. Mark session cookies Secure, HttpOnly and SameSite. Open risky uploads in a sandbox.' }),
+    pick('webapp'),
+    trap('Checking input in the browser is for the user\'s convenience. An attacker sends requests without the page, so only **server-side** validation is a security control.'),
 
     h('Indicators of malicious activity: a day of logs', { objective: '2.4', keep: 'Account lockout, concurrent sessions, impossible travel, blocked content, resource consumption, resource inaccessibility, out-of-cycle logging, missing logs, and published or documented leaks. Each has a harmless look-alike: check the context before raising the alarm.' }),
     hunt('SIEM: Tuesday at Fernco', 'siem', ['#', 'Time', 'Source', 'Host', 'Event'], TUESDAY, [
