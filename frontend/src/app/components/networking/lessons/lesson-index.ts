@@ -283,13 +283,13 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 12,
   },
   {
-    slug: 'app-attacks', number: 16, minutes: 46, icon: 'code',
+    slug: 'app-attacks', number: 16, minutes: 51, icon: 'code',
     objectives: ['2.4', '4.1'],
     cia: { goals: ['C', 'I', 'A'], how: 'Escalation and forged requests let an attacker read and change what they should not (confidentiality and integrity); the indicators also reveal attacks on availability.' },
-    title: 'System and app attacks: escalation, forgery, traversal and indicators',
-    summary: 'Become root three ways and read another customer\'s invoice, forge a bank transfer through a victim\'s browser and steal cloud credentials through a link preview, climb out of a download folder past weak filters, harden an order form with server-side checks and cookie flags, then hunt a day of logs for every indicator.',
-    related: [...term('Privilege escalation'), ...acr('CSRF'), ...term('Server-side request forgery', 'Directory traversal', 'Indicators of malicious activity', 'Account lockout', 'Concurrent session usage', 'Impossible travel', 'Out-of-cycle logging', 'Missing logs'),
-      ...term('Least privilege', 'Input validation', 'Secure cookie', 'Sandboxing', 'Patch management', 'Indicator of compromise', 'Cryptojacking'), ...acr('IoC', 'SIEM', 'WAF')],
+    title: 'System and app attacks: escalation, forgery, traversal, overflow and indicators',
+    summary: 'Become root three ways and read another customer\'s invoice, forge a bank transfer through a victim\'s browser and steal cloud credentials through a link preview, climb out of a download folder past weak filters, overfill a name box in memory past DEP and ASLR, harden an order form with server-side checks and cookie flags, then hunt a day of logs for every indicator.',
+    related: [...term('Privilege escalation'), ...acr('CSRF'), ...term('Server-side request forgery', 'Directory traversal', 'Buffer overflow', 'Indicators of malicious activity', 'Account lockout', 'Concurrent session usage', 'Impossible travel', 'Out-of-cycle logging', 'Missing logs'),
+      ...term('Least privilege', 'Input validation', 'Secure cookie', 'Sandboxing', 'Patch management', 'Indicator of compromise', 'Cryptojacking'), ...acr('IoC', 'SIEM', 'WAF', 'ASLR', 'DEP')],
     focus: 10,
   },
   {

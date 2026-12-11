@@ -227,7 +227,7 @@ export type Block =
    *  contract, penetration test reconnaissance and a year of security awareness. */
   | { type: 'race' } | { type: 'disposal' } | { type: 'soar' } | { type: 'contract' } | { type: 'recon' } | { type: 'awareness' }
   | { type: 'changes' } | { type: 'site' } | { type: 'cloud' } | { type: 'dataprot' } | { type: 'drtest' } | { type: 'tuning' } | { type: 'register' }
-  | { type: 'picklab'; lab: PickKind } | { type: 'survey' } | { type: 'birthday' }
+  | { type: 'picklab'; lab: PickKind } | { type: 'survey' } | { type: 'birthday' } | { type: 'overflow' }
   /** A scenario told one decision at a time: pick what you would do, see why, then move on. */
   | { type: 'decide'; title: string; intro?: string; steps: DecideStep[] }
   /** Risk calculators: SLE and ALE with a control's yearly value (`ale`), or uptime from MTBF, SLAs and redundancy (`availability`). */

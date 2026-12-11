@@ -25,6 +25,7 @@ import { PickLabDef, allOptions, everyChoice, pickClean, pickCost, pickMissions,
 import { PICKLABS } from '../blocks/picklabs';
 import { Ap, CHANNELS, SPOTS, cleanAps, overlaps, runSurvey, surveyMissions } from '../blocks/survey';
 import { BIRTHDAY_MISSIONS, FAIR, UNFAIR, birthdayMissions, fingerprint, pairSearch, targetSearch, variant } from '../blocks/birthday';
+import { ATTACK, Defence, FIXED, OVERFLOW_MISSIONS, overflowMissions, randomLayout, run as runOverflow, write as writeOverflow } from '../blocks/overflow';
 import { Block, CIA_GOALS } from '../networking.model';
 import { mcq } from './dsl';
 import { LESSON_META, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
@@ -1224,5 +1225,46 @@ describe('the birthday attack lab', () => {
   it('can complete every mission', () => {
     const got = new Set([pairSearch(16), targetSearch(16), pairSearch(32), targetSearch(32)].flatMap(birthdayMissions));
     expect([...got].sort()).toEqual(BIRTHDAY_MISSIONS.map(m => m.id).sort());
+  });
+});
+
+describe('the buffer overflow lab', () => {
+  const go = (input: string, d: Defence[] = []) => runOverflow(input, d, d.includes('aslr') ? randomLayout() : FIXED);
+
+  it('keeps a name that fits inside the box, and lets a long one spill into the role and return address', () => {
+    expect(go('Sam').end).toBe('menu');
+    expect(writeOverflow('Sam', [], FIXED).spilled).toBe(0);
+    const admin = go('12345678admin');
+    expect(admin.admin).toBeTrue();
+    expect(admin.end).toBe('menu');
+    expect(go('aaaaaaaaaaaaaaaaa').end).toBe('crash');
+  });
+
+  it('runs the captured request, and DEP, ASLR and bounds checking each stop it their own way', () => {
+    expect(go(ATTACK).end).toBe('takeover');
+    expect(go(ATTACK, ['dep']).end).toBe('dep');
+    expect(go(ATTACK, ['aslr']).end).toBe('missed');
+    const b = go(ATTACK, ['bounds']);
+    expect(b.end).toBe('menu');
+    expect(b.mem.spilled).toBe(0);
+    expect(b.mem.role.join('')).toBe('guest');
+  });
+
+  it('shows DEP and ASLR do not stop the overflow itself', () => {
+    expect(go('12345678admin', ['dep', 'aslr']).admin).toBeTrue();
+    expect(go('12345678admin', ['bounds']).admin).toBeFalse();
+  });
+
+  it('never puts the name box at its usual address under ASLR', () => {
+    let n = 0;
+    const rand = () => (n++ % 3072) / 3072;
+    for (let i = 0; i < 3072; i++) expect(randomLayout(rand).box).not.toBe(FIXED.box);
+  });
+
+  it('can complete every mission', () => {
+    const tries: [string, Defence[]][] = [['12345678admin', []], ['aaaaaaaaaaaaaaaaa', []], [ATTACK, []], [ATTACK, ['dep']], [ATTACK, ['aslr']],
+      ['12345678admin', ['dep', 'aslr']], [ATTACK, ['bounds']]];
+    const got = new Set(tries.flatMap(([i, d]) => overflowMissions(i, d, go(i, d))));
+    expect([...got].sort()).toEqual(OVERFLOW_MISSIONS.map(m => m.id).sort());
   });
 });

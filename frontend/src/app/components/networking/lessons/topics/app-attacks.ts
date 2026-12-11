@@ -35,6 +35,7 @@ export const APP_ATTACKS: LessonBody = {
     'Escalate from an ordinary user to root three different ways, and from one customer to another, then close every path',
     'Forge requests from both sides: make a victim\'s browser send one (CSRF) and make a server fetch one (SSRF)',
     'Climb out of a download folder past weak filters, and see what a real path check and least privilege change',
+    'Overfill a name box in memory to become admin, crash a service and let an attacker in, then see what DEP, ASLR and bounds checking each stop',
     'Harden a web form: server-side allow-list validation, secure cookie flags and a sandbox for risky files',
     'Spot each indicator of malicious activity in a day of logs, and tell it from the harmless look-alike',
   ],
@@ -60,6 +61,9 @@ export const APP_ATTACKS: LessonBody = {
 
     h('Directory traversal: climb out of the folder', { objective: '2.4', keep: 'Traversal adds ../ to a file name to leave the intended folder. Removing or rejecting ../ is beaten by nesting (....//) and encoding (%2e%2e%2f). Resolve the real path and check where it lands; run the server with least privilege.' }),
     lab('traversal'),
+
+    h('Buffer overflow: overfill the name box', { objective: '2.4', keep: 'A buffer overflow writes past a fixed-size buffer into nearby memory, changing data, crashing the program or running the attacker\'s code. DEP and ASLR stop the code running, not the overflow; bounds checking and memory-safe languages stop the overflow itself.' }),
+    lab('overflow'),
 
     h('Harden the order form', { objective: '4.1', keep: 'Validate input on the server, against an allow list of the expected format and length; checks in the browser can be skipped. Mark session cookies Secure, HttpOnly and SameSite. Open risky uploads in a sandbox.' }),
     pick('webapp'),
