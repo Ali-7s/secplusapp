@@ -1,10 +1,11 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, examPbqs, h, list, mcq, mdmConsole, p, recap, words } from '../dsl';
+import { analogy, exam, examPbqs, h, list, mcq, mdmConsole, p, pick, recap, trap, words } from '../dsl';
 
 export const ENDPOINTS: LessonBody = {
   goals: [
     'Harden a server or workstation: remove what is not needed, patch, and add host protections',
     'Read a list of listening ports and decide which services to close, restrict or keep',
+    'Choose enterprise tools by what each can see: web filters, DNS filtering, FIM, UBA, DLP, Group Policy, SELinux and NAC',
     'Configure MDM policies: containerization, full and selective wipe, geofencing, app control and compliance checks',
   ],
   blocks: [
@@ -24,6 +25,13 @@ export const ENDPOINTS: LessonBody = {
       ['Containerization', 'A separate, managed work area on a device'],
       ['Geofencing', 'Rules that apply when a device enters or leaves an area'],
       ['Sideloading', 'Installing apps from outside the official app store'],
+      ['Web filter', 'Blocks websites by category, reputation or address, from an agent on the device or a central proxy'],
+      ['DNS filtering', 'A resolver that refuses to look up domains known to be malicious'],
+      ['FIM', 'File integrity monitoring: alerts when protected files change'],
+      ['UBA', 'User behavior analytics: learns what is normal for each account and flags big changes'],
+      ['DLP', 'Data loss prevention: finds sensitive data on its way out and blocks it'],
+      ['SELinux', 'A Linux security module that confines each process to what its policy allows'],
+      ['NAC', 'Network access control: checks a device before a port lets it on the network'],
     ),
 
     h('Hardening servers and workstations', { objective: '2.5', keep: 'Remove unneeded software and services, close unused ports, patch on a schedule, enable the host firewall and EDR, encrypt the disk, use secure boot, allow only approved applications, and take away everyday admin rights.' }),
@@ -63,6 +71,11 @@ export const ENDPOINTS: LessonBody = {
         { text: 'PasswordAuthentication no   (in /etc/ssh/sshd_config)', fine: 'SSH accepts keys only, not passwords, which stops password guessing. Good practice.' },
       ],
     },
+
+    h('Switch on the security tools', { objective: '4.5', keep: 'An agent web filter goes with the laptop, a proxy covers the office network, DNS filtering covers every lookup, FIM watches files, UBA spots unusual behaviour, DLP stops data leaving, Group Policy and SELinux lock down systems, NAC guards ports.' }),
+    p('Ten problems in one week at a 400-person company. Each tool sees only part of it.'),
+    pick('tools'),
+    trap('**FIM** tells you a file changed; it does not stop the change. **SELinux** confines what a process may do; it does not notice a file the process is allowed to change.'),
 
     h('Mobile device management', { objective: '4.1', keep: 'MDM enforces screen lock, encryption and app rules, separates work data with containerization, wipes devices fully or selectively, uses geofencing and kiosk mode, and blocks devices that fail compliance checks, such as jailbroken phones.' }),
     p('**MDM** (often part of **UEM**, unified endpoint management, which covers laptops too) lets IT set policies for every enrolled device from one console:'),

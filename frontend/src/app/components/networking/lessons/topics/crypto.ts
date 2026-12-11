@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, examPbqs, h, hashLab, keys, list, mcq, p, pbq, recap, steps, table, words } from '../dsl';
+import { analogy, exam, examPbqs, h, hashLab, keys, list, mcq, p, pbq, pick, recap, steps, table, trap, words } from '../dsl';
 
 const CRYPTO_TOOLS: MatchQuestion = {
   id: 'topic-crypto-tools', domain: 1, objective: '1.4', kind: 'match',
@@ -26,6 +26,7 @@ export const CRYPTO: LessonBody = {
     'Choose the right key, yours or the other person\'s, public or private, for encrypting and for signing',
     'Explain what a hash is, why salts and key stretching protect passwords, and which algorithms are broken',
     'Follow how TLS combines key exchange, a session key and a signature',
+    'Choose where a key lives (TPM, HSM, KMS, secure enclave or escrow) and how much to encrypt, from a whole disk to one record',
   ],
   blocks: [
     recap('**HTTPS** is web traffic protected by **TLS** (Networking lessons 4 and 9). Nothing else is needed: this topic starts from scratch.'),
@@ -46,6 +47,11 @@ export const CRYPTO: LessonBody = {
       ['Key exchange', 'A way for two sides to end up with the same secret key without sending it'],
       ['Session key', 'A temporary symmetric key used for one connection, then thrown away'],
       ['HMAC', 'A hash mixed with a shared secret key: proves integrity between two key holders'],
+      ['TPM', 'Trusted Platform Module: a chip in a device that holds its keys and checks how it started'],
+      ['HSM', 'Hardware security module: a tamper-resistant device that uses keys without ever letting them out'],
+      ['KMS', 'Key management system: a service that creates, rotates, controls and logs keys'],
+      ['Secure enclave', 'A separate processor inside a device that keeps keys away from its own operating system'],
+      ['Key escrow', 'A copy of a key held by a trusted third party, released only under agreed conditions'],
     ),
 
     h('Asymmetric encryption: a key pair', { objective: '1.4', keep: 'Everyone has a key pair: a public key anyone may hold and a private key only they hold. What one key locks, only the other unlocks. To send a secret, lock it with the recipient\'s public key.' }),
@@ -137,6 +143,11 @@ export const CRYPTO: LessonBody = {
     },
     analogy('Diffie-Hellman is like **mixing paint**. Alice and Bob agree in public on a common colour. Each adds a secret colour of their own and sends the mix across. Each then adds their secret colour to the mix they received, and both end up with the same final colour. An onlooker saw both mixes, but cannot unmix paint to find the secrets.'),
     exam('**DHE** and **ECDHE** (the extra E is for "ephemeral") are what give **perfect forward secrecy (PFS)**. Older TLS that sent the session key encrypted with the server\'s RSA key had no PFS: steal that one key and every recorded session opens.'),
+
+    h('Where do the keys live?', { objective: '1.4', keep: 'A TPM seals a disk key to its device; an HSM signs and decrypts without releasing the key; a KMS manages cloud keys; a secure enclave hides keys from the phone\'s own system; escrow keeps a recoverable copy. Encrypt records to hide them from admins.' }),
+    p('Six assets, a year of trouble. Encryption only helps if the key is somewhere the attacker cannot reach.'),
+    pick('keyhome'),
+    trap('**Database encryption** protects the files on disk, so stolen disks and backups are safe, but the database decrypts for anyone allowed to query it. To hide values from the admins themselves, encrypt the **record** or column with a key they cannot use.'),
 
     h('Practice: which tool for the job?', { objective: '1.4', keep: 'Ask what the job needs: secrecy, proof of no change, proof of who sent it, a check between two key holders, password storage, or a shared key from scratch. Then pick the tool that does that one job.' }),
     pbq('Which tool for the job?', CRYPTO_TOOLS, { intro: 'Each tool is used once.' }),

@@ -41,6 +41,7 @@ import { PHYSICAL } from './topics/physical';
 import { CHANGE_MANAGEMENT } from './topics/change-management';
 import { ARCHITECTURE } from './topics/architecture';
 import { DATA_PROTECTION } from './topics/data-protection';
+import { WIRELESS } from './topics/wireless';
 
 /** Lesson text, keyed by slug. The list, titles and related cards live in lesson-index.ts. */
 export const LESSON_BODIES: Record<string, LessonBody> = {
@@ -84,6 +85,7 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   'change-management': CHANGE_MANAGEMENT,
   architecture: ARCHITECTURE,
   'data-protection': DATA_PROTECTION,
+  wireless: WIRELESS,
 };
 
 export function getLesson(slug: string | null | undefined): Lesson | undefined {

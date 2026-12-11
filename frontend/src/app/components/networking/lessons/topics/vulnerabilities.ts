@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { cvssCalc, exam, examPbqs, h, mcq, p, pbq, recap, words } from '../dsl';
+import { cvssCalc, exam, examPbqs, h, mcq, p, pbq, pick, recap, words } from '../dsl';
 
 const PRIORITIZE: MatchQuestion = {
   id: 'topic-vulnerabilities-prioritize', domain: 4, objective: '4.3', kind: 'match',
@@ -38,6 +38,7 @@ export const VULNERABILITIES: LessonBody = {
   goals: [
     'Score a vulnerability with CVSS 3.1 and read its vector string',
     'Prioritize findings using exposure, exploitation and asset value, not the score alone',
+    'Choose how flaws are found: code analysis, package monitoring, scans, threat feeds, penetration tests and bug bounties',
     'Choose a response, from patching to a documented exception, and validate that it worked',
   ],
   blocks: [
@@ -53,6 +54,12 @@ export const VULNERABILITIES: LessonBody = {
       ['False negative', 'The scanner misses a flaw that is there'],
       ['Exception', 'A documented decision to accept a vulnerability for a time, with an owner'],
       ['Zero-day', 'A flaw attackers know about before a fix exists'],
+      ['Static code analysis', 'Reading an application\'s source code for flaws without running it'],
+      ['Dynamic analysis', 'Testing a running application from outside, as an attacker would'],
+      ['Package monitoring', 'Tracking the open-source packages an application includes, and new flaws found in them'],
+      ['Threat feed', 'A stream of news about current threats: OSINT, paid feeds, sector groups and dark web monitoring'],
+      ['ISAC', 'Information Sharing and Analysis Center: organizations in one sector sharing what is attacking them'],
+      ['Bug bounty', 'A program that pays outside researchers for reporting flaws responsibly'],
     ),
 
     h('CVSS: scoring how bad a flaw is', { objective: '4.3', keep: 'CVSS 3.1 scores a flaw from 0 to 10 from eight base metrics: how it is reached, how hard it is, privileges, user interaction, scope, and impact on confidentiality, integrity and availability. 9.0 and above is critical.' }),
@@ -62,6 +69,11 @@ export const VULNERABILITIES: LessonBody = {
 
     h('Try it: a week of scan findings', { objective: '4.3', keep: 'Order findings by exposure and active exploitation first, then severity and asset value. Close false positives with evidence, and accept low-value risks only with a documented exception.' }),
     pbq('Try it: prioritize this week\'s findings', PRIORITIZE),
+
+    h('Find the flaws first', { objective: '4.3', keep: 'Static analysis reads the code; dynamic analysis tests the running app; package monitoring watches open-source parts; credentialed scans check servers; threat feeds bring outside news, peers first; people find logic flaws; a rescan proves the fix.' }),
+    p('Eight flaws turn up in the shop over one year. Each way of looking finds only some of them.'),
+    pick('flaws'),
+    exam('A **penetration test** is a point-in-time attack under **rules of engagement**; a **bug bounty** runs all year and pays only for valid findings. Both are forms of **responsible disclosure**: a set way for flaws to reach you before attackers use them.'),
 
     h('Practice: the full process', { objective: '4.3', keep: 'Identify, confirm, prioritize, remediate through change management, rescan to validate, and report.' }),
     examPbqs('vulnerabilities'),

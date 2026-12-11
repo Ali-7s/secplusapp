@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
-import { LessonBody } from '../../networking.model';
-import { decide, examPbqs, h, mcq, p, pbq, recap, step, words } from '../dsl';
+import { HuntRow, LessonBody } from '../../networking.model';
+import { decide, exam, examPbqs, h, hunt, mcq, p, pbq, recap, step, words } from '../dsl';
 
 const FORENSICS_TERMS: MatchQuestion = {
   id: 'topic-forensics-terms', domain: 4, objective: '4.8', kind: 'match',
@@ -19,12 +19,41 @@ const FORENSICS_TERMS: MatchQuestion = {
   takeaway: 'Chain of custody tracks who held the evidence, a write blocker and a hash keep it unchanged and prove it, order of volatility sets what to grab first, legal hold and e-Discovery serve the lawyers, and root cause analysis finds the real reason.',
 };
 
+const ev = (id: string, time: string, source: string, host: string, event: string, detail?: string[]): HuntRow =>
+  ({ id, source, cells: [id, time, source, host, event], detail });
+
+/** A day and a night at a retailer, with no alert fired. Each technique in the intel report sits next to a normal look-alike. */
+const HUNT_ROWS: HuntRow[] = [
+  ev('1', 'Wed 08:55:10', 'EDR', 'ws-071', 'Process rundll32.exe shell32.dll,Control_RunDLL desk.cpl, parent explorer.exe',
+    ['rundll32.exe runs from C:\\Windows\\System32.', 'Opening a Control Panel item starts rundll32 this way.']),
+  ev('2', 'Wed 09:12:03', 'EDR', 'ws-114', 'Process rundll32.exe C:\\Users\\l.osei\\AppData\\Local\\Temp\\x7q.dll,Start, parent winword.exe',
+    ['ws-114 is l.osei\'s laptop.', 'x7q.dll was written to Temp four seconds earlier, while an emailed document was open.']),
+  ev('3', 'Wed 09:12:40', 'DNS', 'ws-114', 'Query TXT a9f3k2l0q8z7x1m4n6b2c5v8.cdn-sync.example'),
+  ev('4', 'Wed 09:13:40', 'DNS', 'ws-114', 'Query TXT k2m9z1x8c7v6b5n4a3s2d1f0.cdn-sync.example',
+    ['The same pattern repeats every 60 seconds until the laptop is switched off.']),
+  ev('5', 'Wed 09:30:00', 'DNS', 'ws-090', 'Query A updates.av-vendor.example',
+    ['The antivirus checks for updates every four hours on every PC.']),
+  ev('6', 'Wed 10:02:17', 'Windows', 'fs02', '4624 logon type=3 user=t.berg src=ws-114',
+    ['t.berg works in the warehouse and has never signed in from ws-114 before.']),
+  ev('7', 'Wed 10:04:51', 'Windows', 'fs02', '4698 scheduled task created name="SysHealthUpdater" action=C:\\Users\\Public\\svc\\upd.exe trigger=logon by=t.berg',
+    ['No change request mentions this task.']),
+  ev('8', 'Wed 11:00:12', 'Windows', 'it-mgmt', '4698 scheduled task created name="BackupAgent Nightly" action=C:\\Program Files\\BackupAgent\\agent.exe trigger=daily 02:00 by=svc-backup',
+    ['Change request CHG-2291 covers it.']),
+  ev('9', 'Wed 11:20:45', 'Windows', 'dc01', '4720 account created name=helpdesk2 by=j.cole',
+    ['HR ticket HR-118: a new starter on the help desk on Monday.']),
+  ev('10', 'Thu 01:40:09', 'EDR', 'fs02', 'File created C:\\PerfLogs\\q3.7z (2.1 GB, password-protected) by upd.exe'),
+  ev('11', 'Thu 02:00:03', 'EDR', 'bk01', 'File created D:\\Backups\\weekly-full.bak (180 GB) by agent.exe'),
+  ev('12', 'Thu 02:14:30', 'Firewall', 'fs02', 'Outbound 2.1 GB to 203.0.113.77:443 (uncategorized)'),
+  ev('13', 'Thu 02:31:00', 'Firewall', 'bk01', 'Outbound 180 GB to 198.51.100.20:443 (offsite backup provider, under contract)'),
+];
+
 export const INCIDENT_RESPONSE: LessonBody = {
   goals: [
     'Put the incident response phases in order and say what happens in each',
     'Make the right call at each stage of a ransomware incident, and explain why the alternatives are worse',
     'Keep evidence admissible with hashes and a chain of custody',
     'Use legal hold, e-Discovery and root cause analysis correctly',
+    'Hunt for an attacker from a threat intelligence report, before any alert fires',
   ],
   blocks: [
     recap('From topic 3: a **hash** is a fingerprint that changes completely if even one bit of the data changes. From Networking lesson 8: security devices such as an **IDS** and the **SIEM** (the central log collector) raise alerts. **EDR** is security software on each computer that watches for and can block attacks.'),
@@ -44,6 +73,8 @@ export const INCIDENT_RESPONSE: LessonBody = {
       ['Write blocker', 'A device that lets a drive be read but never written to'],
       ['Chain of custody', 'A record of everyone who handled evidence, when and why'],
       ['Legal hold', 'An instruction to keep data that may matter in a lawsuit, stopping normal deletion'],
+      ['Threat hunting', 'Searching for attackers that tools have not alerted on, guided by threat intelligence'],
+      ['TTP', 'Tactics, techniques and procedures: how a particular attacker usually works'],
     ),
 
     h('Work through an incident', { objective: '4.8', keep: 'At each moment, ask which phase you are in. Analyze before acting, isolate before cleaning, preserve evidence before eradicating, close the way in before restoring, and finish with lessons learned.' }),
@@ -92,6 +123,30 @@ export const INCIDENT_RESPONSE: LessonBody = {
         { text: 'Buy a new antivirus product, since the current one failed', feedback: 'Maybe, but deciding before the review is guessing. The review finds the real causes, and the EDR actually did spot the attack.' },
       ),
     ], 'Six decisions, one per phase. Your choices are saved, so you can stop and come back.'),
+
+    h('Hunt from an intel report', { objective: '4.8', keep: 'Threat hunting starts from intelligence, not an alert: take the attacker\'s techniques, search the logs for each one, and tell it apart from the normal activity it imitates.' }),
+    p('Your sector\'s information-sharing group reports an attacker hitting retailers. A Word attachment runs **rundll32** on a DLL in the Temp folder; the laptop **beacons over DNS** with long random names; stolen credentials **move** it to a file server; a **scheduled task** posing as an updater keeps it there; data is **staged** in an archive and **sent out** at night.'),
+    hunt('Threat hunt: Wednesday and Thursday night', 'siem', ['#', 'Time', 'Source', 'Host', 'Event'], HUNT_ROWS, [
+      { ask: 'Pin **rundll32** used the way the report describes.', answer: ['2'],
+        hint: 'rundll32 is a normal Windows program. Check where the DLL lives and what started it.',
+        why: 'rundll32 loading a DLL from a Temp folder, started by Word: the document dropped code and ran it. Row 1 is rundll32 opening a Control Panel item from System32, started by Explorer.' },
+      { ask: 'Pin the **DNS beaconing**.', answer: ['3', '4'],
+        hint: 'Compare how long and random the names are, and how often they are asked for.',
+        why: 'Long random subdomains of one domain, asked for as TXT records every minute: commands and data carried inside DNS. The antivirus check is one short fixed name every four hours.' },
+      { ask: 'Pin the **lateral movement** to the file server.', answer: ['6'],
+        hint: 'Find a sign-in to the file server that came from the infected laptop.',
+        why: 'ws-114 is l.osei\'s infected laptop, yet it signed in to fs02 as t.berg, who has never used it: stolen credentials used to move sideways.' },
+      { ask: 'Pin the **persistence**.', answer: ['7'],
+        hint: 'Compare the two new scheduled tasks: where each program lives, and who created it.',
+        why: 'An "updater" that runs from C:\\Users\\Public, created minutes after the stolen sign-in, with no change request. The backup task runs from Program Files under its service account, with a change number.' },
+      { ask: 'Pin the **staged data**.', answer: ['10'],
+        hint: 'Look for a new archive somewhere nothing normally writes to.',
+        why: 'A password-protected archive in C:\\PerfLogs, written by the planted upd.exe at 01:40. The backup file is written by the backup agent to its usual folder.' },
+      { ask: 'Pin the **exfiltration**.', answer: ['12'],
+        hint: 'Compare the night\'s outbound transfers by size, destination and whether they are expected.',
+        why: '2.1 GB, the size of the staged archive, to an uncategorized address at 02:14. The 180 GB to the contracted backup provider is the weekly offsite copy.' },
+    ], 'No alert has fired. Find each technique from the report.'),
+    exam('**Threat hunting** is proactive: analysts look for attackers the tools missed, guided by **threat intelligence** about their TTPs. It is not a **penetration test**, which attacks on purpose, nor **incident response**, which starts from a known incident.'),
 
     h('Practice: forensics and the response order', { objective: '4.8', keep: 'Chain of custody tracks who held evidence, a write blocker and a hash keep it unchanged and prove it, legal hold and e-Discovery serve the lawyers, and root cause analysis finds the real reason.' }),
     pbq('Name the practice', FORENSICS_TERMS, { intro: 'Each practice is used once.' }),

@@ -379,6 +379,12 @@
       @case ('register') {
         <app-register />
       }
+      @case ('picklab') {
+        <app-picklab [kind]="b.lab" />
+      }
+      @case ('survey') {
+        <app-survey />
+      }
       @case ('decide') {
         <app-decide [title]="b.title" [intro]="b.intro ?? ''" [steps]="b.steps" />
       }

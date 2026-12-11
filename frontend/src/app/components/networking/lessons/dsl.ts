@@ -1,4 +1,4 @@
-import { Block, CalloutKind, CertCase, DecideOption, DecideStep, HuntRow, HuntTask, KeyTask, PbqQuestion, PolicyAttr, PolicyChallenge, PolicyRule, QuizQuestion } from '../networking.model';
+import { Block, CalloutKind, CertCase, DecideOption, DecideStep, HuntRow, HuntTask, KeyTask, PbqQuestion, PickKind, PolicyAttr, PolicyChallenge, PolicyRule, QuizQuestion } from '../networking.model';
 
 /** Small builders so lesson files read like the lessons themselves. Text supports **bold** and `code`. */
 
@@ -97,7 +97,9 @@ export const malwareLab = (round: 'spread' | 'hidden' | 'dns'): Block => ({ type
 export const outbreak = (): Block => ({ type: 'outbreak' });
 
 /** The attack labs: simulations you play as attacker, then defender. */
-export const lab = (kind: 'ddos' | 'onpath' | 'replay' | 'privesc' | 'csrf' | 'ssrf' | 'traversal' | 'race' | 'disposal' | 'soar' | 'contract' | 'recon' | 'awareness' | 'changes' | 'site' | 'cloud' | 'dataprot' | 'drtest' | 'tuning' | 'register'): Block => ({ type: kind });
+export const lab = (kind: 'ddos' | 'onpath' | 'replay' | 'privesc' | 'csrf' | 'ssrf' | 'traversal' | 'race' | 'disposal' | 'soar' | 'contract' | 'recon' | 'awareness' | 'changes' | 'site' | 'cloud' | 'dataprot' | 'drtest' | 'tuning' | 'register' | 'survey'): Block => ({ type: kind });
+/** One of the shared "choose, then run" labs (blocks/picklabs.ts). */
+export const pick = (lab: PickKind): Block => ({ type: 'picklab', lab });
 
 /** One step of a scenario. List the best option first; the options are shuffled the same way on every load. */
 export const step = (s: Omit<DecideStep, 'options'>, best: Omit<DecideOption, 'best'>, ...others: Omit<DecideOption, 'best'>[]): DecideStep =>

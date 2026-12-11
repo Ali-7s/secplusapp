@@ -45,6 +45,8 @@ import { DataprotComponent } from './blocks/dataprot.component';
 import { DrtestComponent } from './blocks/drtest.component';
 import { TuningComponent } from './blocks/tuning.component';
 import { RegisterComponent } from './blocks/register.component';
+import { PicklabComponent } from './blocks/picklab.component';
+import { SurveyComponent } from './blocks/survey.component';
 import { MalwareLabComponent } from './blocks/malware-lab.component';
 import { OutbreakComponent } from './blocks/outbreak.component';
 import { DecideComponent } from './blocks/decide.component';
@@ -86,7 +88,7 @@ const CALLOUT_ICONS: Record<CalloutKind, string> = {
   imports: [
     RouterLink, NgTemplateOutlet, MatIconModule, MdPipe, LessonQuizComponent, SequenceComponent, LayerExplorerComponent,
     CidrReaderComponent, HardenListComponent, SpotIssuesComponent, PbqPracticeComponent, FlowComponent, NestedBoxesComponent, PortStripComponent,
-    HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, RaceComponent, DisposalComponent, SoarComponent, ContractComponent, ReconComponent, AwarenessComponent, ChangesComponent, SiteComponent, CloudComponent, DataprotComponent, DrtestComponent, TuningComponent, RegisterComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
+    HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, RaceComponent, DisposalComponent, SoarComponent, ContractComponent, ReconComponent, AwarenessComponent, ChangesComponent, SiteComponent, CloudComponent, DataprotComponent, DrtestComponent, TuningComponent, RegisterComponent, PicklabComponent, SurveyComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
     BackupWeekComponent, EvidenceHuntComponent, PasswordPolicyComponent, PermsLabComponent, MdmConsoleComponent,
     ControlSorterComponent, CiaSorterComponent, EmailInspectorComponent, CvssCalcComponent, NetworkLabComponent, CaptureLabComponent,
   ],

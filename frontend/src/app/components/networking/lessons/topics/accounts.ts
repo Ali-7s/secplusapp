@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, examPbqs, h, list, mcq, p, passwordPolicy, pbq, permsLab, recap, table, trap, words } from '../dsl';
+import { analogy, exam, examPbqs, h, list, mcq, p, passwordPolicy, pbq, permsLab, pick, recap, table, trap, words } from '../dsl';
 
 const FACTORS: MatchQuestion = {
   id: 'topic-accounts-factors', domain: 4, objective: '4.6', kind: 'match',
@@ -53,6 +53,7 @@ export const ACCOUNTS: LessonBody = {
   goals: [
     'Build a password and lockout policy that stops real attacks without frustrating users',
     'Classify authentication factors, and say why some MFA methods are stronger than others',
+    'Lock down admin access with just-in-time rights, a password vault, ephemeral credentials and a break-glass account',
     'Set Linux permissions as rwx and as three digits, for files and folders',
     'Work out effective NTFS and share permissions on Windows',
   ],
@@ -72,6 +73,12 @@ export const ACCOUNTS: LessonBody = {
       ['Passwordless', 'Signing in with a device and a biometric or PIN instead of a password'],
       ['Permission', 'What an account may do with a file or folder: read, write, run'],
       ['NTFS', 'The Windows file system, which stores permissions on each file and folder'],
+      ['PAM', 'Privileged access management: tools that limit, control and record admin access'],
+      ['Just-in-time access', 'Admin rights granted for one task and removed automatically afterwards'],
+      ['Password vaulting', 'Shared admin passwords kept in a vault that logs each checkout and changes them'],
+      ['Ephemeral credentials', 'Credentials that expire minutes after they are issued'],
+      ['Attestation', 'A manager confirming that each person still needs their access'],
+      ['Identity proofing', 'Checking that someone is who they claim before creating or resetting an account'],
     ),
 
     h('Passwords that hold up', { objective: '4.6', keep: 'Modern guidance: long passwords (15+), no composition rules, no scheduled expiry (change when compromise is suspected), reject breached passwords, remember past passwords, lock out after about 10 failures with automatic unlock, and add MFA.' }),
@@ -109,6 +116,10 @@ export const ACCOUNTS: LessonBody = {
       '**Biometrics** are convenient but cannot be changed if copied, so they are best as an unlock for a device, not as the only proof.',
     ),
     pbq('Name the factor', FACTORS),
+
+    h('Lock down the admin accounts', { objective: '4.6', keep: 'Just-in-time rights leave nothing to steal between tasks; a vault that changes shared passwords after each checkout records who used them; ephemeral credentials expire; a break-glass account covers emergencies; HR events, access reviews and identity proofing keep the right people in.' }),
+    pick('pam'),
+    exam('**Just-in-time permissions**, **password vaulting** and **ephemeral credentials** are the three privileged access management tools the exam names. Access reviews where managers **attest** to each person\'s access catch the permissions that build up as people move jobs.'),
 
     h('File permissions on Linux', { objective: '4.6', keep: 'Linux gives read (4), write (2) and execute (1) to the owner, the group and everyone else. Add them per class for one digit each: 750 is rwxr-x---. On a folder, r lists, w adds or deletes, x lets you enter. Never 777.' }),
     p('Every Linux file has an **owner**, a **group**, and permissions for three classes: the owner, members of the group, and **others** (everyone else). Each class gets **r** (read, worth 4), **w** (write, 2) and **x** (execute, 1). Add them up for one digit per class, and `chmod` sets them: `chmod 640 db.conf` gives rw- to the owner, r-- to the group and nothing to others. `ls -l` shows the same thing as letters: `-rw-r-----`.'),

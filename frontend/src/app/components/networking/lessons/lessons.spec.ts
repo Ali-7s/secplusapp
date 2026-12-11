@@ -21,6 +21,9 @@ import { DATA_CHOICES, DATA_MISSIONS, DataMission, DataPicks, dataMissions, safe
 import { DR_BUDGET, DR_MISSIONS, DrMission, DrPlan, drCost, drMissions, runDr } from '../blocks/drtest';
 import { ATTACKS as TUNING_ATTACKS, CAPACITY, TUNING_MISSIONS, TuningMission, TuningPlan, runTuning, tuningMissions } from '../blocks/tuning';
 import { APPETITE, REGISTER_MISSIONS, RESPONSES, RISKS, Register, RegisterMission, registerMissions, reviewRegister, score } from '../blocks/register';
+import { PickLabDef, allOptions, everyChoice, pickClean, pickCost, pickMissions, pickToggle, runPick } from '../blocks/picklab';
+import { PICKLABS } from '../blocks/picklabs';
+import { Ap, CHANNELS, SPOTS, cleanAps, overlaps, runSurvey, surveyMissions } from '../blocks/survey';
 import { Block, CIA_GOALS } from '../networking.model';
 import { mcq } from './dsl';
 import { LESSON_META, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
@@ -1009,3 +1012,152 @@ describe('the risk register lab', () => {
   });
 });
 
+describe('the shared choose-and-run labs', () => {
+  const labs = Object.entries(PICKLABS) as [string, PickLabDef][];
+  const handled = (def: PickLabDef, on: string[]) => runPick(def, on).every(r => r.verdict !== 'missed');
+
+  it('use unique ids, and every option does something or is the starting choice', () => {
+    for (const [kind, def] of labs) {
+      const ids = allOptions(def).map(o => o.id);
+      expect(new Set(ids).size).withContext(kind + ' options').toBe(ids.length);
+      expect(new Set(def.events.map(e => e.id)).size).withContext(kind + ' events').toBe(def.events.length);
+      expect(new Set(def.missions.map(m => m.id)).size).withContext(kind + ' missions').toBe(def.missions.length);
+      const used = new Set(def.events.flatMap(e => e.rules.flatMap(r => r.needs)));
+      const starts = def.panels.filter(p => p.one).map(p => p.options[0].id);
+      for (const id of ids) expect(used.has(id) || starts.includes(id)).withContext(`${kind}: ${id} is never used`).toBeTrue();
+      for (const e of def.events) for (const n of e.rules.flatMap(r => r.needs)) expect(ids).withContext(`${kind} ${e.id}`).toContain(n);
+    }
+  });
+
+  it('can reach every rule and complete every mission', () => {
+    for (const [kind, def] of labs) {
+      const choices = everyChoice(def);
+      const done = new Set(choices.flatMap(on => pickMissions(def, on)));
+      expect([...done].sort()).withContext(kind).toEqual(def.missions.map(m => m.id).sort());
+      for (const e of def.events) {
+        e.rules.forEach((rule, i) => {
+          const reached = choices.some(on => e.rules.findIndex(r => r.needs.every(n => on.includes(n))) === i);
+          expect(reached).withContext(`${kind} ${e.id} rule ${i}`).toBeTrue();
+        });
+      }
+    }
+  });
+
+  it('give the last mission only when every event is handled, and make any budget matter', () => {
+    for (const [kind, def] of labs) {
+      const last = def.missions[def.missions.length - 1].id;
+      for (const on of everyChoice(def)) {
+        if (pickMissions(def, on).includes(last)) expect(handled(def, on)).withContext(`${kind}: ${on.join(' ')}`).toBeTrue();
+      }
+      if (def.budget) {
+        const over = everyChoice(def).some(on => handled(def, on) && pickCost(def, on) > def.budget!);
+        expect(over).withContext(kind + ': some full answer should cost too much').toBeTrue();
+      }
+    }
+  });
+
+  it('keep one choice in each pick-one panel and drop unknown saved options', () => {
+    for (const [kind, def] of labs) {
+      const clean = pickClean(def, ['nonsense', 42, ...allOptions(def).map(o => o.id)]);
+      for (const p of def.panels.filter(x => x.one)) {
+        expect(p.options.filter(o => clean.includes(o.id)).length).withContext(kind + ' ' + p.name).toBe(1);
+        const second = p.options[1].id;
+        const after = pickToggle(def, clean, second);
+        expect(p.options.filter(o => after.includes(o.id)).map(o => o.id)).withContext(kind + ' ' + p.name).toEqual([second]);
+      }
+      expect(clean).not.toContain('nonsense');
+    }
+  });
+
+  it('teaches the differences in the vulnerability lab', () => {
+    const def = PICKLABS.flaws;
+    const base = ['scan', 'rescan', 'sast', 'sca', 'osint', 'isac', 'dark'];
+    expect(handled(def, [...base, 'dast', 'bounty'])).toBeTrue();
+    expect(pickCost(def, [...base, 'dast', 'bounty'])).toBeLessThanOrEqual(def.budget!);
+    expect(handled(def, [...base, 'pentest'])).toBeTrue();
+    expect(pickCost(def, [...base, 'pentest'])).toBeGreaterThan(def.budget!);
+    const v = (on: string[], id: string) => runPick(def, on).find(r => r.event.id === id)!.verdict;
+    expect(v(['osint'], 'vpn')).toBe('missed');
+    expect(v(['scan'], 'patch')).toBe('missed');
+    expect(v(['dast', 'pentest'], 'secret')).toBe('missed');
+  });
+
+  it('teaches the differences in the security tools lab', () => {
+    const def = PICKLABS.tools;
+    const v = (on: string[], id: string) => runPick(def, on).find(r => r.event.id === id)!.verdict;
+    const best = allOptions(def).map(o => o.id).filter(id => id !== 'proxy');
+    expect(handled(def, best)).toBeTrue();
+    expect(pickCost(def, best)).toBeLessThanOrEqual(def.budget!);
+    expect(v(['proxy', 'dns'], 'home')).toBe('missed');
+    expect(v(['agent', 'proxy'], 'c2')).toBe('missed');
+    expect(v(['selinux'], 'page')).toBe('missed');
+    expect(v(['dlp'], 'insider')).toBe('missed');
+  });
+
+  it('teaches the differences in the privileged access lab', () => {
+    const def = PICKLABS.pam;
+    const v = (on: string[], id: string) => runPick(def, on).find(r => r.event.id === id)!.verdict;
+    expect(v(['jit', 'vault'], 'night')).toBe('missed');
+    expect(v(['jit', 'vault', 'glass'], 'night')).toBe('caught');
+    expect(v(['hr'], 'contractor')).toBe('missed');
+    expect(v(['review'], 'fired')).toBe('missed');
+    expect(v(['monthly', 'hr'], 'leaver')).toBe('missed');
+  });
+
+  it('teaches the differences in the key storage lab', () => {
+    const def = PICKLABS.keyhome;
+    const v = (on: string[], id: string) => runPick(def, on).find(r => r.event.id === id)!.verdict;
+    expect(v(['dbtde'], 'tapes')).toBe('stopped');
+    expect(v(['dbtde'], 'dba')).toBe('missed');
+    expect(v(['lapfile'], 'laptop')).toBe('missed');
+    expect(v(['cloudhsm'], 'rotate')).toBe('missed');
+  });
+
+  it('teaches the differences in the branch and phone labs', () => {
+    const branch = PICKLABS.branch;
+    expect(handled(branch, ['sdwan', 'sase', 'separate', 'failclosed'])).toBeFalse();
+    expect(handled(branch, ['mpls', 'sase', 'utm', 'failclosed'])).toBeFalse();
+    expect(handled(branch, ['sdwan', 'sase', 'utm', 'failclosed'])).toBeTrue();
+    const fleet = PICKLABS.fleet;
+    const right: Record<string, string> = { con: 'conbyod', eng: 'engcope', exe: 'execyod' };
+    for (const group of Object.keys(right)) {
+      const works = ['byod', 'cope', 'cyod'].filter(m =>
+        handled(fleet, [...Object.entries(right).map(([g, id]) => g === group ? group + m : id), 'btoff', 'nojoin', 'nosms']));
+      expect(works).withContext(group).toEqual([right[group].slice(3)]);
+    }
+  });
+});
+
+describe('the wireless site survey lab', () => {
+  const ap = (spot: string, power: Ap['power'], channel: number): Ap => ({ spot, power, channel });
+
+  it('lights up the car park when the corners are turned up', () => {
+    const loud = ['A', 'C', 'D', 'F'].map((s, i) => ap(s, 'high', [1, 6, 11, 1][i]));
+    const r = runSurvey(loud);
+    expect(r.covered).toBe(r.desks);
+    expect(r.leak).toBeGreaterThan(0);
+    expect(surveyMissions(loud)).toContain('loud');
+  });
+
+  it('has a plan that covers every desk, keeps the car park dark and clashes on no channel', () => {
+    const plan = [ap('A', 'high', 1), ap('B', 'high', 6), ap('C', 'high', 11)];
+    expect(surveyMissions(plan).sort()).toEqual(['channels', 'cover', 'leak', 'perfect']);
+    const same = plan.map(a => ({ ...a, channel: 6 }));
+    expect(runSurvey(same).clashes.length).toBeGreaterThan(0);
+    expect(surveyMissions(same)).not.toContain('channels');
+  });
+
+  it('treats channels fewer than five apart as overlapping, so 1, 6 and 11 are the clear three', () => {
+    for (const a of CHANNELS) for (const b of CHANNELS) expect(overlaps(a, b)).withContext(`${a} and ${b}`).toBe(Math.abs(a - b) < 5);
+    expect([[1, 6], [6, 11], [1, 11]].every(([a, b]) => !overlaps(a, b))).toBeTrue();
+    expect(overlaps(3, 1) && overlaps(3, 6) && overlaps(9, 6) && overlaps(9, 11)).toBeTrue();
+  });
+
+  it('cleans saved work: known spots once each, at most four, with valid settings', () => {
+    const saved = [{ spot: 'A', power: 'loud', channel: 7 }, { spot: 'A', power: 'low', channel: 1 }, { spot: 'Z' }, ...SPOTS.slice(1).map(s => ap(s.id, 'low', 1))];
+    const aps = cleanAps(saved);
+    expect(aps.length).toBe(4);
+    expect(aps[0]).toEqual({ spot: 'A', power: 'med', channel: 6 });
+    expect(cleanAps('junk')).toEqual([]);
+  });
+});
