@@ -5,10 +5,10 @@
  * explains what the learner picked as well as the right answer. Options are shuffled at run time, so nothing may
  * refer to a letter or to another option, and the correct option must not be a giveaway by being the longest.
  */
-import { EXAM_SPECS, normalizePort } from './exam-engine';
+import { EXAM_SPECS, buildExam, normalizePort } from './exam-engine';
 import { LESSON_META } from '../components/networking/lessons/lesson-index';
 import { LESSON_BODIES } from '../components/networking/lessons/lessons';
-import { ChoiceQuestion, ExamDomain, ExamQuestion, isPbq } from '../models/exam.model';
+import { ChoiceQuestion, ExamDomain, ExamQuestion, OBJECTIVE_NAMES, isPbq } from '../models/exam.model';
 import { PORTS } from '../components/reference/reference-data';
 import { portNumbers } from '../components/ports/firewall-scenarios';
 
@@ -46,6 +46,19 @@ describe('practice exam pool', () => {
     expect(pool.some(q => q.kind === 'firewall')).toBeTrue();
     expect(pool.some(q => q.kind === 'order')).toBeTrue();
     expect(pool.some(q => q.kind === 'match')).toBeTrue();
+  });
+
+  it('asks every objective at least once in every full exam and quick set', () => {
+    const objectives = Object.keys(OBJECTIVE_NAMES);
+    expect(objectives.length).toBe(28);
+    const byId = new Map(pool.map(q => [q.id, q]));
+    for (const length of ['full', 'quick'] as const) {
+      for (let seed = 1; seed <= 25; seed++) {
+        // The multiple choice alone covers them all; the PBQs come on top.
+        const asked = new Set(buildExam(pool, length, seed).slice(EXAM_SPECS[length].pbqs).map(i => byId.get(i.id)!.objective));
+        expect(objectives.filter(o => !asked.has(o))).withContext(`${length} seed ${seed}`).toEqual([]);
+      }
+    }
   });
 
   it('is large enough that back to back exams are mostly new questions', () => {

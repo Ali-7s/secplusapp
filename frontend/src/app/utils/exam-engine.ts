@@ -20,7 +20,11 @@ export interface ExamSpec {
 /** How each exam is assembled. PBQs come first, as on the real exam; the rest follows the SY0-701 domain weights. */
 export const EXAM_SPECS = {
   full: { label: 'Full exam', minutes: 90, pbqs: 5, perDomain: { 1: 10, 2: 19, 3: 15, 4: 24, 5: 17 } },
-  quick: { label: 'Quick set', minutes: 35, pbqs: 2, perDomain: { 1: 3, 2: 6, 3: 5, 4: 8, 5: 6 } },
+  /**
+   * One slot at least for each objective (Domain 1 has 4, Domain 4 has 9), still close to the real domain weights.
+   * 32 questions in 35 minutes is still a little more time per question than the real exam's 90 in 90.
+   */
+  quick: { label: 'Quick set', minutes: 35, pbqs: 2, perDomain: { 1: 4, 2: 6, 3: 5, 4: 9, 5: 6 } },
   /** Five PBQs and nothing else, timed question by question, to see how long the real exam's PBQs will take. */
   pbq: { label: 'PBQ pack', minutes: 0, pbqs: 5, choices: 0, everyKind: true, stopwatch: true },
   network: { label: 'Networking drill', minutes: 30, pbqs: 2, choices: 23, networking: true },
@@ -137,7 +141,8 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export type SeenCounts = Record<string, number>;
 
 /**
- * Draws an exam from the pool: PBQs first, then multiple choice spread by domain weight in random order. `rank`, for a weak-spots exam, puts questions with a lower rank first (see
+ * Draws an exam from the pool: PBQs first, then multiple choice spread by domain weight, every objective of a domain
+ * at least once when it has the slots (full exam and quick set), in random order. `rank`, for a weak-spots exam, puts questions with a lower rank first (see
  * weakQuestionRanks); otherwise, and within a rank, the least-seen questions come first.
  */
 export function buildExam(
@@ -164,8 +169,13 @@ export function buildExam(
   const choices: ExamQuestion[] = [];
   if (spec.perDomain) {
     for (const domain of [1, 2, 3, 4, 5] as ExamDomain[]) {
-      const inDomain = pool.filter(q => !isPbq(q) && q.domain === domain);
-      choices.push(...freshFirst(inDomain).slice(0, spec.perDomain[domain]));
+      const fresh = freshFirst(pool.filter(q => !isPbq(q) && q.domain === domain));
+      // The least-seen question of every objective first, so an objective with few questions is never crowded out
+      // by one with many (2.4 has seven times the questions of 4.7); the rest of the domain's slots are least-seen.
+      const firstOfEach = new Map<string, ExamQuestion>();
+      for (const q of fresh) if (!firstOfEach.has(q.objective)) firstOfEach.set(q.objective, q);
+      const firsts = new Set(firstOfEach.values());
+      choices.push(...[...firsts, ...fresh.filter(q => !firsts.has(q))].slice(0, spec.perDomain[domain]));
     }
   } else {
     choices.push(...freshFirst(pool.filter(q => !isPbq(q))).slice(0, spec.choices));

@@ -1,4 +1,4 @@
-import { ChoiceQuestion, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OrderQuestion } from '../models/exam.model';
+import { ChoiceQuestion, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OrderQuestion, isPbq } from '../models/exam.model';
 import {
   EXAM_SPECS, PASSING_SCALED, SeenCounts, buildExam, examSize, gradeExam, gradeQuestion, hasGuessParts, isAnswered, lowerLabel, luckyParts, matchSegments,
   normalizePort, paceAfterPbqs, scaledScore, withoutGuesses,
@@ -151,6 +151,21 @@ describe('exam engine', () => {
       const n = items.slice(spec.pbqs).filter(i => byId.get(i.id)!.domain === d).length;
       expect(n).withContext(`domain ${d}`).toBe(spec.perDomain[d]);
     }
+  });
+
+  it('asks every objective of a domain before a second question from any, rotating within each objective', () => {
+    // Domain 1 is mostly 1.1; 1.2 to 1.4 have two questions each.
+    const p = pool().filter(q => q.domain !== 1);
+    for (let i = 0; i < 30; i++) p.push(single(`big-${i}`, 1));
+    for (const o of ['1.2', '1.3', '1.4']) for (const n of [1, 2]) p.push({ ...single(`d1-${o}-${n}`, 1), objective: o });
+    const byId = new Map(p.map(q => [q.id, q]));
+    const domainOne = (items: { id: string }[]) => items.map(i => byId.get(i.id)!).filter(q => q.domain === 1 && !isPbq(q));
+    const first = buildExam(p, 'quick', 5);
+    expect(new Set(domainOne(first).map(q => q.objective))).toEqual(new Set(['1.1', '1.2', '1.3', '1.4']));
+    const seen = Object.fromEntries(first.map(i => [i.id, 1]));
+    const second = domainOne(buildExam(p, 'quick', 6, seen));
+    expect(new Set(second.map(q => q.objective))).toEqual(new Set(['1.1', '1.2', '1.3', '1.4']));
+    expect(second.some(q => seen[q.id])).toBeFalse();
   });
 
   it('rebuilds the same exam from the same seed and a different one from another seed', () => {

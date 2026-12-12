@@ -5,7 +5,7 @@
 
 import { ExamRecord, countsAsScore, isBlankAttempt } from './progress';
 import { CARD_SHARE, CardTime, NEW_CARD_SECONDS, REVIEW_SECONDS, RULE_SECONDS } from './budget';
-import { EXAM_SPECS } from './exam-engine';
+import { EXAM_SPECS, examSize } from './exam-engine';
 import { REVIEW_WINDOW_DAYS, daysToDate } from './srs';
 import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SECONDS, DrillFamily } from './drill-cards';
 
@@ -308,7 +308,7 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
       practice.detail = 'Read the explanations for anything you missed while it is fresh. Tomorrow picks the next set from your results.';
     } else if (!benchmarks.length) {
       practice.title = 'Take a quick set for a baseline';
-      practice.detail = '30 questions in 35 minutes. Your score and weak objectives shape the rest of the plan.';
+      practice.detail = `${examSize('quick')} questions in ${EXAM_SPECS.quick.minutes} minutes. Your score and weak objectives shape the rest of the plan.`;
       practice.links = [{ label: 'Start a quick set', path: '/exam', query: { length: 'quick' } }];
     } else if (phase === 'review' && (!lastFull || input.now - lastFull.at > 3 * DAY)) {
       practice.title = 'Take a full timed exam';
