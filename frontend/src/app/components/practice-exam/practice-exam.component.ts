@@ -115,8 +115,6 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   /** The PBQ pack's stopwatch: milliseconds spent on each question, and when the current one came on screen (null while paused). */
   private spent: Record<string, number> = {};
   private since: number | null = null;
-  /** Seconds on the stopwatch, refreshed every second. */
-  elapsed = 0;
   showNavigator = false;
   confirmSubmit = false;
 
@@ -171,7 +169,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.save();
   }
 
-  // ── Stopwatch (PBQ pack) ─────────────────────────────────────────────────
+  // ── Stopwatch (PBQ pack: timed without a clock on screen, shown only on the result) ──
 
   /** Whether an attempt of this length is timed question by question instead of by a deadline. */
   usesStopwatch(length: ExamLength): boolean { return !!(this.specs[length] as ExamSpec).stopwatch; }
@@ -396,11 +394,10 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     clearInterval(this.timer);
     this.tick();
     // An attempt whose time already ran out was graded by tick().
-    if (this.state === 'running' && (this.deadline || this.stopwatch)) this.timer = setInterval(() => this.tick(), 1000);
+    if (this.state === 'running' && this.deadline) this.timer = setInterval(() => this.tick(), 1000);
   }
 
   private tick() {
-    if (this.stopwatch) this.elapsed = Math.floor(Object.values(this.spentNow()).reduce((a, b) => a + b, 0) / 1000);
     if (!this.deadline) return;
     this.secondsLeft = Math.max(0, Math.round((this.deadline - Date.now()) / 1000));
     if (this.secondsLeft === 0) this.submit();

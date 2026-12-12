@@ -40,6 +40,7 @@
   padding: 10px 12px; margin: -24px -16px 16px; border-bottom: 1px solid var(--c-border);
   background: var(--c-surface); box-shadow: var(--shadow-sm);
   .progress { font-size: 13px; color: var(--c-text-2); }
+  .spacer { margin-left: auto; }
   .timer { margin-left: auto; display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 18px;
     font-variant-numeric: tabular-nums; color: var(--c-text);
     mat-icon { font-size: 20px; width: 20px; height: 20px; }

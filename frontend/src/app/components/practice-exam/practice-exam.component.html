@@ -53,7 +53,7 @@
             @if (l === 'weak' && !weakReady) {
               <span class="cc-sub">Unlocks once you have missed a few questions.</span>
             } @else if (usesStopwatch(l)) {
-              <span class="cc-sub">{{ pbqsFor(l) }} PBQs, every type, with a stopwatch.</span>
+              <span class="cc-sub">{{ pbqsFor(l) }} PBQs, every type. No clock: your time shows when you finish.</span>
             } @else {
               @let pbqs = pbqsFor(l);
               <span class="cc-sub">{{ totalFor(l) }} questions{{ pbqs ? ', ' + pbqs + ' PBQ' + (pbqs === 1 ? '' : 's') : '' }}, {{ minutesFor(l) }} minutes</span>
@@ -118,12 +118,13 @@
         <mat-icon aria-hidden="true">apps</mat-icon> {{ index + 1 }} / {{ items.length }}
       </button>
       <span class="progress">{{ answeredCount }} answered</span>
-      @if (stopwatch) {
-        <span class="timer" role="timer" [attr.aria-label]="'Time spent ' + clockText(elapsed)"><mat-icon aria-hidden="true">timer</mat-icon> {{ clockText(elapsed) }}</span>
-      } @else if (deadline) {
+      @if (deadline) {
         <span class="timer" [attr.aria-label]="'Time left ' + timerText"><mat-icon aria-hidden="true">timer</mat-icon> {{ timerText }}</span>
-      } @else {
+      } @else if (mode === 'study') {
         <span class="timer study"><mat-icon aria-hidden="true">school</mat-icon> Study</span>
+      } @else {
+        <!-- The PBQ pack times you without a clock on screen. -->
+        <span class="spacer"></span>
       }
       <button mat-flat-button color="primary" class="submit-btn" (click)="askFinish()">Finish</button>
     </div>
