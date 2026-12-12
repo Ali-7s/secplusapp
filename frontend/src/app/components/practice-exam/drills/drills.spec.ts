@@ -64,11 +64,14 @@ describe('generated log questions', () => {
     expect(problems).toEqual([]);
   });
 
-  it('never carry an attack payload', () => {
-    // The drills teach reading logs; nothing in them may be a working injection or traversal string.
+  it('carry attack text only in SQL injection\'s own lines, and only its textbook indicators', () => {
+    const attackText = /['"<>;`|]|\.\.\/|\.\.\\|--|%2e|union\s|select\s|script|\$\(/i;
     for (const fact of LOG_FACTS) for (const seed of SEEDS) {
       for (const l of buildLogQuestion(fact, seed).lines) {
-        expect(/['"<>;`|]|\.\.\/|\.\.\\|--|%2e|union\s|select\s|script|\$\(/i.test(l.text)).withContext(`${fact.id}: ${l.text}`).toBeFalse();
+        const sqli = fact.id === 'sqli' && !!l.malicious;
+        expect(attackText.test(l.text)).withContext(`${fact.id}: ${l.text}`).toBe(sqli);
+        // Even there: a stray quote, ORDER BY, OR 1=1 or UNION SELECT, never script, traversal or shell text.
+        if (sqli) expect(/[<>;`|"]|\.\.\/|script|\$\(/i.test(l.text)).withContext(l.text).toBeFalse();
       }
     }
   });
@@ -212,8 +215,8 @@ describe('drill scheduling', () => {
     expect(drillFamilyOf('gen:risk:sle')).toBe('risk');
     expect(drillFamilyOf('cur:logs')).toBeNull();
     const counts = savedDrillCounts(work, NOW);
-    expect(counts.logs).toEqual({ due: 1, started: 2, total: 12 });
-    expect(counts.risk).toEqual({ due: 1, started: 1, total: 9 });
+    expect(counts.logs).toEqual({ due: 1, started: 2, total: DRILL_FACTS.logs.length });
+    expect(counts.risk).toEqual({ due: 1, started: 1, total: DRILL_FACTS.risk.length });
     expect(DRILL_SLUG).toBe('exam-drills');
 
     const base = { now: NOW, decks: [], newPerDay: 20, exams: [], weakObjectives: [], untestedObjectives: [], weakSpotsReady: false, lessonsDone: 0, days: {} };

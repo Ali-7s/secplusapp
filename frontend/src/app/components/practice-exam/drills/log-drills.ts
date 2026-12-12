@@ -6,7 +6,9 @@
  * The facts come in look-alike groups (spraying and brute force, scan and SYN flood, beaconing and exfiltration,
  * tunneling and DGA, ARP poisoning, MAC flooding and rogue DHCP), and each one offers its look-alikes as the wrong
  * attack types, so telling them apart is what gets practised. Addresses are RFC 5737 or private, names are .example,
- * ports are ones the Ports trainer teaches, and no line carries an attack payload.
+ * and ports are ones the Ports trainer teaches. Only SQL injection's own lines carry attack text: the textbook
+ * indicators the exam expects you to spot (a stray quote, OR 1=1, UNION SELECT), as the exam bank's SQL injection
+ * PBQ shows them.
  */
 
 import { ExamOption, LogEntry, LogQuestion } from '../../../models/exam.model';
@@ -663,7 +665,87 @@ const RANSOM: LogFact = {
   },
 };
 
-export const LOG_FACTS: LogFact[] = [SPRAY, BRUTE, SCAN, FLOOD, BEACON, EXFIL, TUNNEL, DGA, ARP, MACFLOOD, ROGUE_DHCP, RANSOM];
+// ── Web application attacks ──────────────────────────────────────────────────
+
+/** Pages of a made-up shop whose number parameter goes into a database query. */
+const SHOP_PAGES = [
+  { path: '/products.php', param: 'id', what: 'product' },
+  { path: '/catalog/item', param: 'id', what: 'catalogue item' },
+  { path: '/news/article', param: 'id', what: 'news article' },
+  { path: '/orders/view', param: 'order', what: 'order' },
+];
+
+const SQLI: LogFact = {
+  id: 'sqli',
+  label: 'SQL injection',
+  answer: { text: 'SQL injection', why: 'Quotes and SQL keywords typed into a parameter that should hold a plain number are attempts to rewrite the database query.' },
+  others: [
+    { text: 'Cross-site scripting', why: 'Cross-site scripting plants script tags for other visitors\' browsers to run; these requests carry SQL aimed at the database.' },
+    { text: 'Directory traversal', why: 'Traversal climbs out of the web folder with dot-dot-slash sequences to read files; nothing here asks for a file path.' },
+    { text: 'Brute force', why: 'Brute force repeats sign-ins with password after password; these requests change a page\'s query, not a password.' },
+    { text: 'Server-side request forgery', why: 'Request forgery makes the server fetch an address the attacker chooses; no request here names another address to fetch.' },
+  ],
+  takeaway: 'A quote that makes the page fail, then OR 1=1 or UNION SELECT in a parameter with an oversized response, is SQL injection; script tags would be cross-site scripting.',
+  build(r) {
+    const d = randomDay(r);
+    const site = r.pick(['shop.example.com', 'store.example.net', 'catalog.example.org']);
+    const page = r.pick(SHOP_PAGES);
+    const ips = new Set<string>();
+    while (ips.size < 7) ips.add(outsideIp(r));
+    // The attacker, then one visitor for each normal line, so no shopper's visit happens in an odd order.
+    const [attacker, v1, v2, v3, v4, v5, v6] = [...ips];
+    const line = (s: number, ip: string, request: string, status: number, bytes: number) => `${isoTime(d, s)} ${ip} ${request} ${status} ${bytes}`;
+    const url = (value: string) => `${page.path}?${page.param}=${value}`;
+    const n = r.int(12, 480);
+    const start = WORKDAY(r);
+    const lines: Line[] = [];
+    let t = start;
+    lines.push({
+      at: t, bad: true, text: line(t, attacker, `GET ${url(`${n}'`)}`, 500, r.int(280, 520)),
+      why: 'A single quote after the number breaks the database query and the page fails with a 500 error: a test of whether input reaches SQL.',
+    });
+    // Without quotes the parameter is treated as a number, so the attacker sticks to that form once it is found.
+    const numeric = r.chance(0.5);
+    if (numeric) {
+      t += r.int(15, 60);
+      lines.push({
+        at: t, bad: true, text: line(t, attacker, `GET ${url(`${n} ORDER BY 3--`)}`, 500, r.int(280, 520)),
+        why: 'ORDER BY 3 fails, telling the attacker the query has two columns, the number a UNION SELECT must then ask for.',
+      });
+    }
+    t += r.int(20, 90);
+    const always = numeric ? `${n} OR 1=1--` : r.pick([`${n}' OR '1'='1`, `${n}' OR 1=1--`]);
+    lines.push({
+      at: t, bad: true, text: line(t, attacker, `GET ${url(always)}`, 200, r.int(60000, 160000)),
+      why: `OR 1=1 is always true, so the query returns every row: the response is many times the size of a normal ${page.what} page.`,
+    });
+    t += r.int(30, 120);
+    const table = r.pick(['users', 'customers', 'members', 'staff']);
+    lines.push({
+      at: t, bad: true, text: line(t, attacker, `GET ${url(`0 UNION SELECT username,password FROM ${table}--`)}`, 200, r.int(3000, 7000)),
+      why: `UNION SELECT adds rows from another table to the page, here the user names and passwords from the ${table} table.`,
+    });
+    const around = () => Math.max(60, start + r.int(-2400, 2400));
+    const normal: (() => Line)[] = [
+      () => { const s = around(); return { at: s, text: line(s, v1, `GET ${url(String(r.int(12, 480)))}`, 200, r.int(4200, 9800)), why: `A visitor opening a ${page.what} page with an ordinary number in the parameter and a normal page size.` }; },
+      () => { const s = around(); return { at: s, text: line(s, v2, `GET /search?q=${r.pick(['office+chair', 'usb+c+cable', 'printer+toner', 'desk+lamp'])}`, 200, r.int(4200, 9800)), why: 'A shopper searching with plain words; the plus signs are only the spaces between them.' }; },
+      () => { const s = around(); return { at: s, text: line(s, v3, 'GET /images/logo.png', 200, r.int(15000, 22000)), why: 'A browser loading the site logo, one of the images every page on the site asks for.' }; },
+      () => { const s = around(); return { at: s, text: line(s, v4, `GET ${r.pick(['/contcat', '/abuot-us', '/delivry'])}`, 404, r.int(180, 240)), why: 'A visitor mistyping an address gets page not found; one 404 with nothing but letters in it is ordinary.' }; },
+      () => { const s = around(); return { at: s, text: line(s, v5, 'POST /checkout', 302, 0), why: 'A shopper placing an order and being sent on to the confirmation page: normal checkout traffic.' }; },
+      () => { const s = around(); return { at: s, text: line(s, v6, `GET /cart?add=${r.int(12, 480)}&qty=${r.int(1, 3)}`, 200, r.int(700, 900)), why: 'A shopper adding an item to the cart, with ordinary numbers in both parameters.' }; },
+    ];
+    lines.push(...r.some(normal, r.int(3, 5)).map(make => make()));
+    return {
+      source: `Web server access log (${site})`, what: 'web server access log', lines,
+      scenario: r.pick([
+        'Monitoring flagged a run of server errors on the online shop, followed by one unusually large response.',
+        `The ${site} team wants to know why one visitor's requests set off an alert on the web server.`,
+      ]),
+    };
+  },
+};
+
+export const LOG_FACTS: LogFact[] = [SPRAY, BRUTE, SCAN, FLOOD, BEACON, EXFIL, TUNNEL, DGA, ARP, MACFLOOD, ROGUE_DHCP, RANSOM, SQLI];
 
 /**
  * The log question for a fact and seed. Lines are put in time order (the attack mixed in with the rest), and two lines
