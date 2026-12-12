@@ -914,7 +914,7 @@ describe('the change board lab', () => {
 });
 
 describe('the site security lab', () => {
-  const lean: SiteControl[] = ['bollards', 'vestibule', 'badges', 'fence', 'infrared', 'honeypot', 'honeyfile', 'honeytoken'];
+  const lean: SiteControl[] = ['bollards', 'vestibule', 'badges', 'fence', 'infrared', 'environment', 'honeypot', 'honeyfile', 'honeytoken'];
 
   it('can complete every mission', () => {
     const done = new Set<SiteMission>(siteMissions(lean));
@@ -925,6 +925,8 @@ describe('the site security lab', () => {
   it('stops each attempt only with the controls that really work on it, and buying everything is over budget', () => {
     expect(runSite(SITE_CONTROLS.map(c => c.id).filter(c => c !== 'vestibule' && c !== 'guard')).find(r => r.attempt.id === 'tailgate')!.verdict).toBe('missed');
     expect(runSite(['video']).find(r => r.attempt.id === 'climb')!.verdict).toBe('missed');
+    expect(runSite(SITE_CONTROLS.map(c => c.id).filter(c => c !== 'environment')).find(r => r.attempt.id === 'hvac')!.verdict).toBe('missed');
+    expect(runSite(['environment']).find(r => r.attempt.id === 'hvac')!.verdict).toBe('caught');
     expect(runSite(['honeypot', 'honeynet']).filter(r => r.verdict !== 'missed').map(r => r.attempt.id)).toEqual(['scan']);
     expect(runSite([]).every(r => r.verdict === 'missed')).toBeTrue();
     expect(spend(SITE_CONTROLS.map(c => c.id))).toBeGreaterThan(SITE_BUDGET);
@@ -948,7 +950,7 @@ describe('the architecture lab', () => {
 });
 
 describe('the data protection lab', () => {
-  const best: DataPicks = { password: 'hash', card: 'token', natid: 'mask', test: 'masked', backups: 'here', access: 'roles' };
+  const best: DataPicks = { password: 'hash', card: 'token', natid: 'mask', test: 'masked', backups: 'here', exports: 'role', access: 'roles' };
 
   it('can complete every mission', () => {
     const done = new Set<DataMission>(dataMissions(best));
@@ -1083,7 +1085,7 @@ describe('the shared choose-and-run labs', () => {
 
   it('teaches the differences in the vulnerability lab', () => {
     const def = PICKLABS.flaws;
-    const base = ['scan', 'rescan', 'sast', 'sca', 'osint', 'isac', 'dark'];
+    const base = ['scan', 'rescan', 'sast', 'sca', 'sbom', 'osint', 'isac', 'dark'];
     expect(handled(def, [...base, 'dast', 'bounty'])).toBeTrue();
     expect(pickCost(def, [...base, 'dast', 'bounty'])).toBeLessThanOrEqual(def.budget!);
     expect(handled(def, [...base, 'pentest'])).toBeTrue();
@@ -1092,18 +1094,25 @@ describe('the shared choose-and-run labs', () => {
     expect(v(['osint'], 'vpn')).toBe('missed');
     expect(v(['scan'], 'patch')).toBe('missed');
     expect(v(['dast', 'pentest'], 'secret')).toBe('missed');
+    expect(v(['sca', 'scan'], 'tills')).toBe('missed');
+    expect(v(['sbom'], 'tills')).toBe('caught');
   });
 
   it('teaches the differences in the security tools lab', () => {
     const def = PICKLABS.tools;
     const v = (on: string[], id: string) => runPick(def, on).find(r => r.event.id === id)!.verdict;
-    const best = allOptions(def).map(o => o.id).filter(id => id !== 'proxy');
+    const best = allOptions(def).map(o => o.id).filter(id => !['proxy', 'av', 'edr'].includes(id));
     expect(handled(def, best)).toBeTrue();
     expect(pickCost(def, best)).toBeLessThanOrEqual(def.budget!);
     expect(v(['proxy', 'dns'], 'home')).toBe('missed');
     expect(v(['agent', 'proxy'], 'c2')).toBe('missed');
     expect(v(['selinux'], 'page')).toBe('missed');
     expect(v(['dlp'], 'insider')).toBe('missed');
+    expect(v(['dlp'], 'zip')).toBe('missed');
+    expect(v(['dlp', 'unread'], 'zip')).toBe('stopped');
+    expect(v(['edr'], 'chain')).toBe('missed');
+    expect(v(['xdr'], 'chain')).toBe('caught');
+    expect(pickCost(def, best.filter(id => id !== 'xdr').concat('edr'))).toBeLessThan(pickCost(def, best));
   });
 
   it('teaches the differences in the privileged access lab', () => {
@@ -1114,6 +1123,9 @@ describe('the shared choose-and-run labs', () => {
     expect(v(['hr'], 'contractor')).toBe('missed');
     expect(v(['review'], 'fired')).toBe('missed');
     expect(v(['monthly', 'hr'], 'leaver')).toBe('missed');
+    expect(v(['hr', 'delete'], 'fired')).toBe('stopped');
+    expect(v(['hr', 'delete'], 'lawsuit')).toBe('missed');
+    expect(v(['hr', 'disable'], 'lawsuit')).toBe('caught');
   });
 
   it('teaches the differences in the key storage lab', () => {
@@ -1147,8 +1159,32 @@ describe('the shared choose-and-run labs', () => {
     expect(v(['both', 'allow'], 'long')).toBe('stopped');
     expect(v(['secure', 'samesite'], 'script')).toBe('missed');
     expect(v(['httponly'], 'forged')).toBe('missed');
-    expect(handled(def, ['server', 'allow', 'secure', 'httponly', 'samesite', 'sandbox'])).toBeTrue();
-    expect(handled(def, ['server', 'allow', 'secure', 'httponly', 'samesite', 'direct'])).toBeFalse();
+    const fixes = ['param', 'encode', 'frames'];
+    expect(handled(def, ['server', 'allow', 'secure', 'httponly', 'samesite', 'sandbox', ...fixes])).toBeTrue();
+    expect(handled(def, ['server', 'allow', 'secure', 'httponly', 'samesite', 'direct', ...fixes])).toBeFalse();
+    expect(v(['server', 'allow', 'joined'], 'surname')).toBe('missed');
+    expect(v(['asis', 'csp'], 'review')).toBe('caught');
+    expect(v(['asis'], 'review')).toBe('missed');
+    expect(v(['hsts'], 'wifi')).toBe('stopped');
+    expect(v(['csp', 'hsts'], 'frame')).toBe('missed');
+  });
+
+  it('applies privacy laws by whose data is held, and wastes money on rules that do not apply', () => {
+    const def = PICKLABS.laws;
+    expect(pickMissions(def, ['gdpr', 'ccpa', 'pci'])).toEqual(def.missions.map(m => m.id));
+    expect(handled(def, ['gdpr', 'ccpa', 'pci', 'hipaa'])).toBeFalse();
+    expect(handled(def, ['gdpr', 'ccpa', 'pci', 'sox'])).toBeFalse();
+    expect(handled(def, ['ccpa', 'pci'])).toBeFalse();
+  });
+
+  it('needs both mutual TLS and a list of allowed callers between microservices', () => {
+    const def = PICKLABS.mesh;
+    const v = (on: string[], id: string) => runPick(def, on).find(r => r.event.id === id)!.verdict;
+    expect(handled(def, ['mtls', 'listed'])).toBeTrue();
+    expect(v(['mtls', 'anyone'], 'resizer')).toBe('missed');
+    expect(v(['apikey', 'listed'], 'resizer')).toBe('missed');
+    expect(v(['apikey', 'listed'], 'rogue')).toBe('missed');
+    expect(v(['network', 'listed'], 'sniff')).toBe('missed');
   });
 
   it('teaches the differences in the branch and phone labs', () => {

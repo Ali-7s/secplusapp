@@ -47,7 +47,7 @@ interface Saved { picks: DataPicks; ran: boolean; done: DataMission[] }
 
       <div class="controls">
         <button type="button" class="btn primary" [attr.aria-disabled]="!ready" (click)="run()"><mat-icon aria-hidden="true">calendar_month</mat-icon> Run the month</button>
-        @if (!ready) { <span class="defs">Choose something for all six first.</span> }
+        @if (!ready) { <span class="defs">Choose something for all seven first.</span> }
         <span class="spacer"></span>
         <button type="button" class="btn ghost" (click)="reset()">Start over</button>
       </div>
@@ -59,7 +59,7 @@ interface Saved { picks: DataPicks; ran: boolean; done: DataMission[] }
 
       @if (done.length === missions.length) {
         <div class="result" role="status"><mat-icon aria-hidden="true">emoji_events</mat-icon>
-          <span><strong>All five.</strong> Hash what you only check, tokenize what someone else needs back, mask what people only partly need to see, give developers masked copies, keep data where the law says, and grant access by role.</span>
+          <span><strong>All five.</strong> Hash what you only check, tokenize what someone else needs back, mask what people only partly need to see, give developers masked copies, keep data where the law says, let a storage bucket's policy name who may read it, and grant access by role.</span>
         </div>
       }
     </section>

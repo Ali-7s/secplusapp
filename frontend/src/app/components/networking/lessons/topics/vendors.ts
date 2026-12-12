@@ -13,6 +13,8 @@ const BID: HuntRow[] = [
   { id: '9', cells: ['9', 'Due diligence', 'Financial health?', 'Losses for three years running; its main investor pulled out in March'] },
   { id: '10', cells: ['10', 'Due diligence', 'References?', 'Three customers of a similar size report good service'] },
   { id: '11', cells: ['11', 'Due diligence', 'Internal audit?', 'Last year\'s internal audit report, with every finding closed'] },
+  { id: '12', cells: ['12', 'Due diligence', 'Data centre the vendor rents?', 'The provider\'s SOC 2 Type II report, covering January to June of last year. It is now March.'] },
+  { id: '13', cells: ['13', 'Due diligence', 'Software it installs on your servers?', 'A software bill of materials (SBOM) listing every component and version in its payroll agent'] },
 ];
 
 export const VENDORS: LessonBody = {
@@ -60,6 +62,9 @@ export const VENDORS: LessonBody = {
       { ask: 'Pin the **due diligence** finding that the vendor may not last.', answer: ['9'],
         hint: 'Look at money this time, not at security.',
         why: 'A vendor that goes bust takes your service and maybe your data with it. Financial health is part of due diligence, along with an exit plan.' },
+      { ask: 'Pin the report that leaves a **gap** up to today.', answer: ['12'],
+        hint: 'Look at the dates a report covers, not only its type.',
+        why: 'A Type II report covers only its own period. For the nine months since, ask for a bridge letter: the provider\'s signed statement that nothing significant has changed, until the next report.' },
     ], 'Pin the finding each task asks for. Some answers are fine.'),
     exam('Vendor monitoring keeps going after the contract is signed: yearly questionnaires, new independent assessments and evidence of internal audits. **Rules of engagement** set what a vendor, such as a penetration tester, may and may not do.'),
 

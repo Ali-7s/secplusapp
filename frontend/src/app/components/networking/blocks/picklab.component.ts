@@ -77,7 +77,7 @@ interface Saved { on: string[]; ran: boolean; done: string[] }
 
       @if (done.length === def.missions.length) {
         <div class="result" role="status"><mat-icon aria-hidden="true">emoji_events</mat-icon>
-          <span><strong>All five.</strong> {{ def.win }}</span>
+          <span><strong>All {{ countWord }}.</strong> {{ def.win }}</span>
         </div>
       }
     </section>
@@ -102,6 +102,12 @@ export class PicklabComponent implements OnInit {
   on: string[] = [];
   results: PickResult[] | null = null;
   done: string[] = [];
+
+  /** "All five." and the like, for however many missions this lab has. */
+  get countWord(): string {
+    const n = this.def.missions.length;
+    return ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n);
+  }
 
   ngOnInit() {
     this.def = PICKLABS[this.kind];

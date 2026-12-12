@@ -5,7 +5,7 @@ import { AttemptResult, SITE_BUDGET, SITE_CONTROLS, SITE_MISSIONS, SiteControl, 
 
 interface Saved { on: SiteControl[]; ran: boolean; done: SiteMission[] }
 
-/** Buy physical controls and decoys for a small office, then run a week of eight intrusion attempts. */
+/** Buy physical controls and decoys for a small office, then run a week of nine attempts. */
 @Component({
   selector: 'app-site',
   standalone: true,
@@ -62,7 +62,7 @@ interface Saved { on: SiteControl[]; ran: boolean; done: SiteMission[] }
 
       @if (done.length === missions.length) {
         <div class="result" role="status"><mat-icon aria-hidden="true">emoji_events</mat-icon>
-          <span><strong>All five.</strong> Each control works on its own kind of attempt: bollards for vehicles, a vestibule or guard for tailgating, badges for internal doors, a fence or a lit camera for the perimeter, infrared in the dark, and a different decoy for scans, files and stolen passwords.</span>
+          <span><strong>All five.</strong> Each control works on its own kind of attempt: bollards for vehicles, a vestibule or guard for tailgating, badges for internal doors, a fence or a lit camera for the perimeter, infrared in the dark, a different decoy for scans, files and stolen passwords, and environmental sensors for an attack on the cooling.</span>
         </div>
       }
     </section>

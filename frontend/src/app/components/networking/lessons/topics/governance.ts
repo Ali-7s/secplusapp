@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { HuntRow, LessonBody } from '../../networking.model';
-import { decide, exam, h, hunt, mcq, p, pbq, recap, step, trap, words } from '../dsl';
+import { decide, exam, h, hunt, mcq, p, pbq, pick, recap, step, trap, words } from '../dsl';
 
 const DOCUMENTS: MatchQuestion = {
   id: 'topic-governance-documents', domain: 5, objective: '5.1', kind: 'match',
@@ -64,6 +64,7 @@ export const GOVERNANCE: LessonBody = {
   goals: [
     'Tell a policy from a standard, a procedure and a guideline by how it is written',
     'Handle a right-to-be-forgotten request: find the data, erase what can go, and keep what a law or a legal hold requires',
+    'Work out which privacy laws and industry rules apply from whose data a company holds and what it does',
     'Name the data roles: subject, controller, processor, owner, custodian and steward',
     'Report a compliance failure, and know the consequences: fines, sanctions, contract penalties, a lost licence and reputational damage',
   ],
@@ -111,6 +112,9 @@ export const GOVERNANCE: LessonBody = {
         why: 'Visitor totals by country contain no personal data, so there is nothing about Maya to erase.' },
     ], 'Pin the record each task asks for.'),
     trap('The right to be forgotten is not absolute. A legal obligation (such as tax records) or a legal hold overrides it.'),
+
+    h('Which rules apply?', { objective: '5.4', keep: 'Privacy law follows the people whose data you hold: GDPR for anyone in the EU, CCPA/CPRA for California residents. PCI DSS binds anyone taking cards, by contract. HIPAA covers health data at providers, insurers and partners; SOX covers financial reporting at listed companies.' }),
+    pick('laws'),
 
     h('Who is who', { objective: '5.1', keep: 'Data subject: who it is about. Controller: decides why and how. Processor: acts for the controller. Owner: the accountable senior person. Custodian: runs storage, backups and access. Steward: keeps it accurate and properly used.' }),
     pbq('Roles in the request', ROLES),

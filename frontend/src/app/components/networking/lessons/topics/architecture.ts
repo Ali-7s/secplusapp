@@ -6,6 +6,7 @@ export const ARCHITECTURE: LessonBody = {
     'Say what you and the provider each look after in on-premises, IaaS, PaaS, serverless and SaaS',
     'Place a workload by what it needs: scaling, fast responses, a full operating system, or nothing special',
     'Explain what infrastructure as code, microservices and software-defined networking change for security and recovery',
+    'Make microservices prove who is calling with mutual TLS, and accept only the callers each one expects',
     'Connect branch sites and home workers with SD-WAN, SASE and UTM, and choose whether a device fails open or closed',
   ],
   blocks: [
@@ -20,6 +21,7 @@ export const ARCHITECTURE: LessonBody = {
       ['Virtualization', 'Running several virtual machines, each with its own operating system, on one physical host'],
       ['Containerization', 'Packaging an application with what it needs to run, sharing the host\'s operating system kernel'],
       ['Microservices', 'An application split into small services that are deployed and scaled separately'],
+      ['Mutual TLS (mTLS)', 'TLS in which both ends show a certificate, so each proves who it is to the other'],
       ['IaC', 'Infrastructure as code: networks, servers and settings defined in files, so they can be rebuilt identically'],
       ['SDN', 'Software-defined networking: the network is controlled centrally by software, separate from the devices that forward traffic'],
       ['ICS and SCADA', 'Systems that control physical processes such as factory lines and power plants'],
@@ -36,6 +38,9 @@ export const ARCHITECTURE: LessonBody = {
     lab('cloud'),
     exam('Questions about the **considerations** usually turn on one word: **responsiveness** and running without the internet point on-premises; **scalability** points to serverless or PaaS; **ease of deployment** and **risk transference** point to SaaS; **inability to patch** points to isolating the system.'),
     trap('No cloud model moves responsibility for your **data** and **who can access it** to the provider. Even with SaaS, a breach through a weak password or an open sharing setting is the customer\'s.'),
+
+    h('Services that check each other', { objective: '3.1', keep: 'Microservices widen the attack surface: many services calling each other. Mutual TLS gives each its own certificate and encrypts every call; each service then accepts only the callers it expects. Trusting the network or one shared key lets one foothold reach everything.' }),
+    pick('mesh'),
 
     h('Connect the shops', { objective: '3.2', keep: 'SD-WAN gives each site several links and sends cloud traffic straight out instead of backhauling it; SASE puts security checks in the cloud near each user; a UTM box suits a small site with no IT staff; fail closed where inspection matters more than uptime.' }),
     pick('branch'),

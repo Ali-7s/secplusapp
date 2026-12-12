@@ -61,6 +61,23 @@ describe('lesson widgets keep their work', () => {
     expect((saved['hashlab:salt'] as { pw: string }).pw).toBe('changed');
   });
 
+  it('keeps the signature half apart, and accepts a signature only for the signed text and Alice\'s key', () => {
+    const sign = make(HashLabComponent);
+    sign.show = 'sign';
+    sign.ngOnInit();
+    expect(sign.signValid).toBeTrue();
+    sign.set('doc', sign.signed.replace('4,000', '40,000'));
+    expect(sign.signValid).toBeFalse();
+    expect((saved['hashlab:sign'] as { doc: string }).doc).toContain('40,000');
+    sign.set('doc', sign.signed);
+    sign.set('signer', 'other');
+    expect(sign.signValid).toBeFalse();
+    expect(saved['hashlab:digest']).toBeUndefined();
+    sign.reset();
+    expect(saved['hashlab:sign']).toBeNull();
+    expect(sign.signValid).toBeTrue();
+  });
+
   it('drops saves that older pages wrote under the wrong round', () => {
     saved['cia-controls'] = { active: 2, picks: [['c']], checked: [true] };
     const cia = make(CiaSorterComponent);

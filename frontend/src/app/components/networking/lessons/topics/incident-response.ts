@@ -19,6 +19,20 @@ const FORENSICS_TERMS: MatchQuestion = {
   takeaway: 'Chain of custody tracks who held the evidence, a write blocker and a hash keep it unchanged and prove it, order of volatility sets what to grab first, legal hold and e-Discovery serve the lawyers, and root cause analysis finds the real reason.',
 };
 
+/** Sentences from a draft forensic report on the file server break-in. Most are fine; a few would not survive review. */
+const REPORT: HuntRow[] = [
+  { id: '1', cells: ['1', 'Summary', 'The attacker clearly meant to sell the customer list to a competitor.'] },
+  { id: '2', cells: ['2', 'Evidence', 'Disk of FS01: imaged on 14 March at 09:40 by R. Diaz through a write blocker. SHA-256 at imaging and again before analysis: 9f2c…41ab, matching.'] },
+  { id: '3', cells: ['3', 'Evidence', 'Memory from FS01 was also captured during the response.'] },
+  { id: '4', cells: ['4', 'Chain of custody', 'Laptop LT-22: collected from m.lee\'s desk by R. Diaz, 14 March 10:05. Signed out of evidence locker 2 by K. Osei, 16 March 09:00.'] },
+  { id: '5', cells: ['5', 'Method', 'All analysis was done on copies. The original disks were not powered on again.'] },
+  { id: '6', cells: ['6', 'Timeline', 'All times are UTC, taken from the SIEM, whose clock is kept in sync by NTP.'] },
+  { id: '7', cells: ['7', 'Findings', 'Event 1102 on FS01 at 03:20:09 shows the account svc-backup2 cleared the Security log.'] },
+  { id: '8', cells: ['8', 'Findings', 'The firewall log (rule 7) shows 4.2 GB sent from FS01 to 198.51.100.23 between 03:02 and 03:40.'] },
+  { id: '9', cells: ['9', 'Conclusion', 'The breach was m.lee\'s fault.'] },
+  { id: '10', cells: ['10', 'Recommendations', 'Require MFA on every VPN account; m.lee\'s account had none enrolled.'] },
+];
+
 const ev = (id: string, time: string, source: string, host: string, event: string, detail?: string[]): HuntRow =>
   ({ id, source, cells: [id, time, source, host, event], detail });
 
@@ -54,6 +68,7 @@ export const INCIDENT_RESPONSE: LessonBody = {
     'Keep evidence admissible with hashes and a chain of custody',
     'Use legal hold, e-Discovery and root cause analysis correctly',
     'Hunt for an attacker from a threat intelligence report, before any alert fires',
+    'Review a forensic report: facts with their source, evidence others can check, and no gaps in custody',
   ],
   blocks: [
     recap('From topic 3: a **hash** is a fingerprint that changes completely if even one bit of the data changes. From Networking lesson 8: security devices such as an **IDS** and the **SIEM** (the central log collector) raise alerts. **EDR** is security software on each computer that watches for and can block attacks.'),
@@ -147,6 +162,22 @@ export const INCIDENT_RESPONSE: LessonBody = {
         why: '2.1 GB, the size of the staged archive, to an uncategorized address at 02:14. The 180 GB to the contracted backup provider is the weekly offsite copy.' },
     ], 'No alert has fired. Find each technique from the report.'),
     exam('**Threat hunting** is proactive: analysts look for attackers the tools missed, guided by **threat intelligence** about their TTPs. It is not a **penetration test**, which attacks on purpose, nor **incident response**, which starts from a known incident.'),
+
+    h('Review the forensic report', { objective: '4.8', keep: 'A forensic report states facts with their source, time and method, so anyone can check them: who collected each item, when, how, and its hash. Every hand-off goes in the chain of custody. Guesses about intent or blame stay out.' }),
+    hunt('Draft report: file server break-in', 'records', ['#', 'Section', 'Sentence'], REPORT, [
+      { ask: 'Pin a sentence that gives an **opinion** the evidence does not show.', answer: ['1', '9'],
+        hint: 'Look for a claim about what someone wanted, or who is to blame.',
+        why: 'A forensic report says what the evidence shows and how it was found. Intent and blame are for managers, lawyers or a court to decide. Write what happened instead: "4.2 GB of customer files were sent to 198.51.100.23."' },
+      { ask: 'Pin the evidence nobody else could **check or repeat**.', answer: ['3'],
+        hint: 'Compare it with the disk image above it.',
+        why: 'No time, no person, no tool and no hash: nobody can show this is the memory that was captured, and a court may refuse it. Record who, when, how and the hash, as the disk image does.' },
+      { ask: 'Pin the **gap in the chain of custody**.', answer: ['4'],
+        hint: 'Follow the laptop from desk to analyst. Is every hand-off there?',
+        why: 'It was collected at 10:05 and signed out of a locker two days later, but nothing records when it went in or who held it in between. Every hand-off needs a name, a time and a signature, or the other side can claim it was tampered with.' },
+      { ask: 'Pin a finding stated **the right way**: what happened, where, when and from which source.', answer: ['7', '8'],
+        hint: 'Look for an event, a host, a time and its source.',
+        why: 'An event, a host, a time and the log it came from: anyone can open that log and check it. That is what makes a finding hold up.' },
+    ], 'Pin the sentence each task asks for. Most sentences are fine.'),
 
     h('Practice: forensics and the response order', { objective: '4.8', keep: 'Chain of custody tracks who held evidence, a write blocker and a hash keep it unchanged and prove it, legal hold and e-Discovery serve the lawyers, and root cause analysis finds the real reason.' }),
     pbq('Name the practice', FORENSICS_TERMS, { intro: 'Each practice is used once.' }),

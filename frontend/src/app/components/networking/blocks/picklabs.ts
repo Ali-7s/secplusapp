@@ -9,13 +9,14 @@ const FLAWS: PickLabDef = {
   title: 'Find the flaws first', icon: 'bug_report', aria: 'Vulnerability finding lab',
   intro: 'Choose how the shop finds flaws this year, then run it.',
   run: { label: 'Run the year', icon: 'calendar_month' },
-  budget: 65,
+  budget: 67,
   panels: [
     { name: 'Scanning and code', options: [
       { id: 'scan', name: 'Credentialed vulnerability scan', sub: 'signs in to every server each month and checks installed versions', cost: 10 },
       { id: 'sast', name: 'Static code analysis', sub: 'reads the shop\'s source code in every build', cost: 10 },
       { id: 'dast', name: 'Dynamic analysis', sub: 'probes the running staging site from outside, as an attacker would', cost: 10 },
       { id: 'sca', name: 'Package monitoring', sub: 'lists every open-source package in the build and watches for new flaws in them', cost: 5 },
+      { id: 'sbom', name: 'Software bill of materials (SBOM) from suppliers', sub: 'every supplier lists the components and versions inside the software it delivers', cost: 2 },
     ] },
     { name: 'Threat feeds', options: [
       { id: 'osint', name: 'Open-source intelligence (OSINT)', sub: 'public advisories, vulnerability databases and researchers\' posts', cost: 0 },
@@ -83,6 +84,11 @@ const FLAWS: PickLabDef = {
       ],
       missed: 'Nothing checked the servers\' installed versions, so the missing patch was never noticed.',
     },
+    {
+      id: 'tills', when: 'October', what: 'A critical flaw is published in a compression library. Is it inside the till software a supplier installed in every shop?',
+      rules: [{ needs: ['sbom'], verdict: 'caught', text: 'The supplier\'s SBOM listed the library and its version. Within minutes you knew the tills were affected and asked the supplier for its fix.' }],
+      missed: 'The tills are the supplier\'s product, not your build, so package monitoring could not see inside them. It took three weeks to get an answer out of the supplier.',
+    },
   ],
   verdicts: { stopped: 'stopped before release', caught: 'found in time', missed: 'missed' },
   tally: 'found in time',
@@ -91,16 +97,16 @@ const FLAWS: PickLabDef = {
     { id: 'feeds', text: 'Hear about the VPN attacks before the vendor\'s advisory' },
     { id: 'logic', text: 'Find the flaw no scanner can' },
     { id: 'verify', text: 'Prove the file server patch really worked' },
-    { id: 'perfect', text: 'Find all eight in time for $65k or less' },
+    { id: 'perfect', text: 'Find all nine in time for $67k or less' },
   ],
   check: (on, v, cost) => [
     ...(v('secret') === 'stopped' ? ['build'] : []),
     ...(v('vpn') === 'caught' ? ['feeds'] : []),
     ...(v('logic') === 'caught' ? ['logic'] : []),
     ...(v('patch') === 'caught' ? ['verify'] : []),
-    ...(allOk(FLAWS, v) && cost <= 65 ? ['perfect'] : []),
+    ...(allOk(FLAWS, v) && cost <= 67 ? ['perfect'] : []),
   ],
-  win: 'Each method looks in a different place: static analysis reads the code, dynamic analysis tests the running site, package monitoring watches other people\'s code, scans check servers, threat feeds bring news from outside, people find flaws in the business logic, and a rescan proves the fix.',
+  win: 'Each method looks in a different place: static analysis reads the code, dynamic analysis tests the running site, package monitoring watches other people\'s code in your build, a supplier\'s SBOM shows what is inside software you buy, scans check servers, threat feeds bring news from outside, people find flaws in the business logic, and a rescan proves the fix.',
 };
 
 /** 4.5: web filters, FIM, UBA, DLP, Group Policy, SELinux and NAC, each seeing a different place. */
@@ -108,7 +114,7 @@ const TOOLS: PickLabDef = {
   title: 'Switch on the security tools', icon: 'security', aria: 'Enterprise security tools lab',
   intro: 'Choose the tools for a 400-person company, then run the week.',
   run: { label: 'Run the week', icon: 'play_arrow' },
-  budget: 85,
+  budget: 110,
   panels: [
     { name: 'Web filtering', options: [
       { id: 'agent', name: 'Agent-based web filter', sub: 'runs on each laptop and filters wherever it is', cost: 15 },
@@ -119,6 +125,12 @@ const TOOLS: PickLabDef = {
       { id: 'fim', name: 'File integrity monitoring (FIM)', sub: 'alerts when protected files on servers change', cost: 10 },
       { id: 'uba', name: 'User behavior analytics (UBA)', sub: 'learns each account\'s normal activity and flags big changes', cost: 20 },
       { id: 'dlp', name: 'Data loss prevention (DLP)', sub: 'spots sensitive data in email and uploads and blocks it leaving', cost: 15 },
+      { id: 'unread', name: 'DLP: hold files it cannot read', sub: 'outgoing encrypted ZIPs and other files DLP cannot inspect wait in quarantine until someone checks them', cost: 0 },
+    ] },
+    { name: 'Detection and response', one: true, options: [
+      { id: 'av', name: 'Antivirus only', cost: 0 },
+      { id: 'edr', name: 'EDR', sub: 'endpoint detection and response: records what happens on each laptop and server, and can isolate one', cost: 15 },
+      { id: 'xdr', name: 'XDR', sub: 'extended detection and response: EDR plus email, network and cloud sign-ins, linked into one view', cost: 25 },
     ] },
     { name: 'Operating systems and network', options: [
       { id: 'gpo', name: 'Group Policy baseline', sub: 'pushes the same settings to every Windows PC from the directory', cost: 2 },
@@ -174,6 +186,22 @@ const TOOLS: PickLabDef = {
       missed: 'The email left the company. Web filters and file monitoring do not look inside outgoing mail for sensitive data.',
     },
     {
+      id: 'zip', when: 'Thursday', what: 'Another employee emails the full customer list to a personal address, inside a password-protected ZIP.',
+      rules: [
+        { needs: ['dlp', 'unread'], verdict: 'stopped', text: 'DLP could not read inside the encrypted ZIP, so it held the email. Security checked with the sender, who had no reason to send it, and it never left.' },
+        { needs: ['dlp'], verdict: 'missed', text: 'DLP logged "attachment could not be inspected: encrypted" and let the email go. It can only match what it can read, so encryption walked straight past every rule.' },
+      ],
+      missed: 'Nothing looked inside outgoing mail, and the list left the company.',
+    },
+    {
+      id: 'chain', when: 'Friday', what: 'A phishing email lands, a laptop runs an odd script an hour later, and that evening the same account signs in to the cloud from abroad. Each on its own looks minor.',
+      rules: [
+        { needs: ['xdr'], verdict: 'caught', text: 'XDR pulled the email, the laptop\'s activity and the cloud sign-in into one incident, isolated the laptop and locked the account before anything was taken.' },
+        { needs: ['edr'], verdict: 'missed', text: 'EDR saw the script on the laptop and rated it low. It cannot see email or cloud sign-ins, so nobody linked the three, and the attacker downloaded the sales team\'s files.' },
+      ],
+      missed: 'Antivirus knew none of the files, and nothing linked the email, the laptop and the sign-in. The attacker downloaded the sales team\'s files.',
+    },
+    {
       id: 'usb', when: 'Friday', what: 'USB sticks left in the car park are plugged into three office PCs.',
       rules: [{ needs: ['gpo'], verdict: 'stopped', text: 'The Group Policy baseline blocks USB storage on every Windows PC, so the sticks never opened.' }],
       missed: 'The sticks opened and ran their script. One setting pushed to every PC from the directory would have blocked them.',
@@ -191,16 +219,20 @@ const TOOLS: PickLabDef = {
     { id: 'web', text: 'Stop all four web and DNS threats' },
     { id: 'page', text: 'Catch the changed checkout page' },
     { id: 'insider', text: 'Spot the insider who never broke a rule' },
-    { id: 'perfect', text: 'Block or catch all ten for $85k or less' },
+    { id: 'zip', text: 'Stop the customer list that DLP cannot read' },
+    { id: 'chain', text: 'Link the email, the laptop and the cloud sign-in into one incident' },
+    { id: 'perfect', text: 'Block or catch all twelve for $110k or less' },
   ],
   check: (on, v, cost) => [
     ...(v('home') === 'stopped' ? ['home'] : []),
     ...(['home', 'office', 'guest', 'c2'].every(id => v(id) === 'stopped') ? ['web'] : []),
     ...(v('page') === 'caught' ? ['page'] : []),
     ...(v('insider') === 'caught' ? ['insider'] : []),
-    ...(allOk(TOOLS, v) && cost <= 85 ? ['perfect'] : []),
+    ...(v('zip') === 'stopped' ? ['zip'] : []),
+    ...(v('chain') === 'caught' ? ['chain'] : []),
+    ...(allOk(TOOLS, v) && cost <= 110 ? ['perfect'] : []),
   ],
-  win: 'Each tool sees one place: an agent goes with the laptop, a proxy covers the office network, DNS filtering covers every lookup, FIM watches files, UBA learns normal behaviour, DLP watches data leaving, Group Policy and SELinux lock down the operating system, and NAC guards the ports.',
+  win: 'Each tool sees one place: an agent goes with the laptop, a proxy covers the office network, DNS filtering covers every lookup, FIM watches files, UBA learns normal behaviour, DLP watches data leaving but must decide what to do with files it cannot read, XDR links evidence from endpoints, email and the cloud into one incident, Group Policy and SELinux lock down the operating system, and NAC guards the ports.',
 };
 
 /** 4.6: privileged access management tools, plus the people processes around accounts. */
@@ -222,8 +254,12 @@ const PAM: PickLabDef = {
       { id: 'ephemeral', name: 'Ephemeral credentials for scripts', sub: 'jobs fetch a token that expires after 15 minutes' },
       { id: 'glass', name: 'Break-glass account', sub: 'an emergency admin account sealed in the safe; any use alerts security' },
     ] },
+    { name: 'When someone leaves', one: true, options: [
+      { id: 'delete', name: 'Delete their accounts', sub: 'mailbox and files go with them' },
+      { id: 'disable', name: 'Disable their accounts and end their sessions', sub: 'signed-in apps and tokens stop working; nothing is deleted until legal agrees' },
+    ] },
     { name: 'Joiners, movers and leavers', options: [
-      { id: 'hr', name: 'Deprovisioning driven by HR', sub: 'leaving the HR system disables the person\'s accounts' },
+      { id: 'hr', name: 'Deprovisioning driven by HR', sub: 'leaving the HR system starts the leaver steps within the hour' },
       { id: 'review', name: 'Quarterly access reviews', sub: 'managers attest to each person\'s access, and anything not confirmed is removed' },
       { id: 'proof', name: 'Identity proofing at the help desk', sub: 'callers are verified by calling back the number in their HR record before any reset' },
     ] },
@@ -235,12 +271,13 @@ const PAM: PickLabDef = {
       missed: 'The account was a domain admin all the time, so the attacker had full control within minutes.',
     },
     {
-      id: 'fired', when: 'Week 2', what: 'An employee is dismissed on Friday afternoon. On Saturday they try to sign in to email from home.',
+      id: 'fired', when: 'Week 2', what: 'An employee is dismissed on Friday afternoon. On Saturday they open work email on their phone, which is still signed in.',
       rules: [
-        { needs: ['hr'], verdict: 'stopped', text: 'HR ended the employment on Friday, which disabled the account within the hour.' },
+        { needs: ['hr', 'disable'], verdict: 'stopped', text: 'HR ended the employment on Friday. Within the hour the account was disabled and its sessions and tokens revoked, so the phone\'s mail app was signed out too.' },
+        { needs: ['hr', 'delete'], verdict: 'stopped', text: 'HR ended the employment on Friday, and within the hour the account was deleted, sessions and all.' },
         { needs: ['review'], verdict: 'missed', text: 'The next access review is two months away. Reviews catch access that has drifted, not someone who left yesterday.' },
       ],
-      missed: 'Nobody told IT, and the account still worked on Saturday.',
+      missed: 'Nobody told IT, and the phone was still reading work email on Saturday.',
     },
     {
       id: 'leaver', when: 'Week 3', what: 'An admin who left last week still remembers the shared root password for the database servers.',
@@ -250,6 +287,15 @@ const PAM: PickLabDef = {
         { needs: ['hr'], verdict: 'missed', text: 'Their own account was disabled when they left, but the shared root password belongs to no one, and it had not changed.' },
       ],
       missed: 'The password in the spreadsheet had not changed in two years, and it still worked.',
+    },
+    {
+      id: 'lawsuit', when: 'Week 4', what: 'The dismissed employee sues, saying they were never warned. Legal asks for their mailbox.',
+      rules: [
+        { needs: ['hr', 'delete'], verdict: 'missed', text: 'The account was deleted on Friday, and the mailbox with it, including the three written warnings their manager had sent. Disable leavers\' accounts; delete only when legal agrees.' },
+        { needs: ['hr', 'disable'], verdict: 'caught', text: 'The account was disabled, not deleted, so the mailbox and the three written warnings were all still there.' },
+        { needs: [], verdict: 'caught', text: 'Nobody had removed the account, so the mailbox was still there. The same delay let them read email on Saturday.' },
+      ],
+      missed: 'The mailbox was gone.',
     },
     {
       id: 'audit', when: 'Week 5', what: 'An auditor asks who used the root account on 12 March, and why.',
@@ -294,7 +340,7 @@ const PAM: PickLabDef = {
     { id: 'shared', text: 'Lock out the leaver who remembers the shared password' },
     { id: 'who', text: 'Tell the auditor who used root' },
     { id: 'night', text: 'Fix the 03:00 emergency with just-in-time access on' },
-    { id: 'perfect', text: 'Get through all eight' },
+    { id: 'perfect', text: 'Get through all nine' },
   ],
   check: (on, v) => [
     ...(v('phish') === 'stopped' ? ['standing'] : []),
@@ -303,7 +349,7 @@ const PAM: PickLabDef = {
     ...(on.includes('jit') && v('night') === 'caught' ? ['night'] : []),
     ...(allOk(PAM, v) ? ['perfect'] : []),
   ],
-  win: 'Just-in-time rights leave nothing to steal between tasks, a vault that changes passwords after each use logs who used them, ephemeral credentials expire before they leak, a break-glass account covers the emergency, and HR events, access reviews and identity proofing keep only the right people in.',
+  win: 'Just-in-time rights leave nothing to steal between tasks, a vault that changes passwords after each use logs who used them, ephemeral credentials expire before they leak, a break-glass account covers the emergency, and HR events, access reviews and identity proofing keep only the right people in. Disable leavers\' accounts and revoke their sessions at once, rather than deleting them.',
 };
 
 /** 1.4: where keys live (TPM, HSM, KMS, secure enclave, escrow) and the level of encryption. */
@@ -685,7 +731,7 @@ const ASSESS: PickLabDef = {
 /** 4.1: validate input on the server against an allow list, protect the session cookie, sandbox risky files. */
 const WEBAPP: PickLabDef = {
   title: 'Harden the order form', icon: 'shopping_cart', aria: 'Web application hardening lab',
-  intro: 'Choose how the shop\'s order form checks input and protects its session cookie, then run the month.',
+  intro: 'Choose how the shop\'s order form handles input and protects its visitors, then run the month.',
   run: { label: 'Run the month', icon: 'play_arrow' },
   panels: [
     { name: 'Where input validation happens', one: true, options: [
@@ -706,6 +752,19 @@ const WEBAPP: PickLabDef = {
       { id: 'direct', name: 'Converted on the web server itself' },
       { id: 'sandbox', name: 'Converted in a sandbox', sub: 'a throwaway, isolated environment with no access to anything else' },
     ] },
+    { name: 'How the order search asks the database', one: true, options: [
+      { id: 'joined', name: 'Joins the typed surname into the query text' },
+      { id: 'param', name: 'Parameterized query', sub: 'the query is fixed in advance, and the surname is passed to it separately, as a value' },
+    ] },
+    { name: 'How customer reviews are shown', one: true, options: [
+      { id: 'asis', name: 'Exactly as typed' },
+      { id: 'encode', name: 'With output encoding', sub: 'characters such as < and > are shown as text, never run by the browser' },
+    ] },
+    { name: 'Security headers on every page', options: [
+      { id: 'hsts', name: 'Strict-Transport-Security (HSTS)', sub: 'browsers use HTTPS for the shop, even from an old http:// link' },
+      { id: 'csp', name: 'Content-Security-Policy', sub: 'the browser runs only scripts from the shop\'s own files' },
+      { id: 'frames', name: 'X-Frame-Options: DENY', sub: 'no other site may show the shop inside a frame' },
+    ] },
   ],
   events: [
     {
@@ -715,6 +774,11 @@ const WEBAPP: PickLabDef = {
         { needs: ['both'], verdict: 'stopped', text: 'The page\'s check never ran, but the server checked again and refused the order.' },
       ],
       missed: 'The page\'s check never ran: the request went straight to the server, which trusted it. A refund for five jackets went out.',
+    },
+    {
+      id: 'surname', when: 'Week 1', what: 'The order search takes a surname, so it must accept apostrophes, as in O\'Brien. Someone types database commands into it instead.',
+      rules: [{ needs: ['param'], verdict: 'stopped', text: 'The query was fixed in advance and the surname went in only as a value, so the database searched for a customer with a very odd surname and found none.' }],
+      missed: 'The surname was joined into the query text, so the database ran the commands in it and listed every customer\'s orders: SQL injection. An allow list could not help, because a surname field has to accept apostrophes. Parameterized queries are the fix.',
     },
     {
       id: 'long', when: 'Week 2', what: 'A bot pastes a 40,000-character delivery note into the form, and the label printer crashes.',
@@ -727,8 +791,19 @@ const WEBAPP: PickLabDef = {
     },
     {
       id: 'wifi', when: 'Week 2', what: 'A customer opens an old http:// bookmark on café Wi-Fi while someone nearby captures the traffic.',
-      rules: [{ needs: ['secure'], verdict: 'stopped', text: 'The cookie is marked Secure, so the browser kept it off the plain HTTP request, and the site moved to HTTPS before sending it.' }],
+      rules: [
+        { needs: ['secure'], verdict: 'stopped', text: 'The cookie is marked Secure, so the browser kept it off the plain HTTP request, and the site moved to HTTPS before sending it.' },
+        { needs: ['hsts'], verdict: 'stopped', text: 'HSTS told the browser on an earlier visit to use only HTTPS for the shop, so it never sent the plain HTTP request at all.' },
+      ],
       missed: 'The browser sent the session cookie over plain HTTP, and the watcher used it to order as the customer.',
+    },
+    {
+      id: 'review', when: 'Week 2', what: 'A customer posts a product review with a script hidden in it.',
+      rules: [
+        { needs: ['encode'], verdict: 'stopped', text: 'Output encoding showed the review\'s angle brackets as text, so every visitor saw harmless characters and the script never ran.' },
+        { needs: ['csp'], verdict: 'caught', text: 'The script reached the page, but the Content-Security-Policy allows only the shop\'s own script files, so the browser refused to run it. Output encoding would have kept it off the page altogether.' },
+      ],
+      missed: 'The review went into the page as code, so every visitor\'s browser ran it, and it changed the checkout button to send card details to another site: stored cross-site scripting (XSS).',
     },
     {
       id: 'script', when: 'Week 3', what: 'An advertising partner\'s script, taken over by attackers, runs on the order page and tries to read the session cookie.',
@@ -745,6 +820,11 @@ const WEBAPP: PickLabDef = {
       rules: [{ needs: ['sandbox'], verdict: 'stopped', text: 'The converter ran in a sandbox. The exploit took over a throwaway environment with nothing in it, which was deleted after the job.' }],
       missed: 'The converter ran on the web server, so the exploit ran there too, next to the order database.',
     },
+    {
+      id: 'frame', when: 'Week 4', what: 'A prize site shows the shop\'s "Confirm order" page in an invisible frame, on top of its own "Claim your prize" button.',
+      rules: [{ needs: ['frames'], verdict: 'stopped', text: 'X-Frame-Options: DENY told the browser not to show the shop inside another site, so there was no hidden button to click.' }],
+      missed: 'Signed-in customers who clicked "Claim your prize" were really clicking "Confirm order" on the hidden shop page: clickjacking.',
+    },
   ],
   verdicts: { stopped: 'stopped', caught: 'stopped', missed: 'got through' },
   tally: 'stopped',
@@ -753,18 +833,151 @@ const WEBAPP: PickLabDef = {
     { id: 'long', text: 'Refuse the 40,000-character delivery note' },
     { id: 'cookie', text: 'Keep the session cookie from the watcher, the script and the forum post' },
     { id: 'sandbox', text: 'Contain the booby-trapped invoice' },
-    { id: 'perfect', text: 'Stop all six' },
+    { id: 'inject', text: 'Keep the commands in the surname box and the script in the review from running' },
+    { id: 'frame', text: 'Stop the invisible frame' },
+    { id: 'perfect', text: 'Stop all nine' },
   ],
   check: (on, v) => [
     ...(v('negative') === 'stopped' ? ['skip'] : []),
     ...(v('long') === 'stopped' ? ['long'] : []),
     ...(v('wifi') === 'stopped' && v('script') === 'stopped' && v('forged') === 'stopped' ? ['cookie'] : []),
     ...(v('upload') === 'stopped' ? ['sandbox'] : []),
+    ...(v('surname') === 'stopped' && v('review') === 'stopped' ? ['inject'] : []),
+    ...(v('frame') === 'stopped' ? ['frame'] : []),
     ...(allOk(WEBAPP, v) ? ['perfect'] : []),
   ],
-  win: 'Do input validation on the server, where it cannot be skipped, against an allow list of what is expected; mark session cookies Secure, HttpOnly and SameSite; and open risky files in a sandbox.',
+  win: 'Do input validation on the server, where it cannot be skipped, against an allow list of what is expected. Pass input to the database as parameters, and encode output so it is shown, not run. Mark session cookies Secure, HttpOnly and SameSite, send HSTS, CSP and X-Frame-Options, and open risky files in a sandbox.',
+};
+
+/** 5.4: which privacy laws and industry rules apply, decided by whose data you hold and what you do. */
+const LAWS: PickLabDef = {
+  title: 'Which rules apply?', icon: 'gavel', aria: 'Privacy law and compliance lab',
+  intro: 'Choose what Fernco prepares for, and leave out what does not apply. Then run the year.',
+  run: { label: 'Run the year', icon: 'calendar_month' },
+  panels: [
+    { name: 'Privacy laws', note: 'Fernco sells jackets online from Oregon, USA: $60M a year, with customers in California and Germany. It takes card payments, its shares are not on any stock exchange, and it holds no health data.', options: [
+      { id: 'gdpr', name: 'GDPR', sub: 'the EU\'s General Data Protection Regulation' },
+      { id: 'ccpa', name: 'CCPA, as amended by CPRA', sub: 'California\'s consumer privacy law' },
+      { id: 'hipaa', name: 'HIPAA', sub: 'the US law for health information held by healthcare providers, insurers and their partners' },
+    ] },
+    { name: 'Other rules', options: [
+      { id: 'pci', name: 'PCI DSS', sub: 'the card brands\' security standard' },
+      { id: 'sox', name: 'SOX', sub: 'the US law on financial reporting controls at companies listed on a stock exchange' },
+    ] },
+  ],
+  events: [
+    {
+      id: 'erase', when: 'February', what: 'A customer in Munich asks Fernco to delete everything it holds about her.',
+      rules: [{ needs: ['gdpr'], verdict: 'stopped', text: 'GDPR protects people in the EU wherever the company is based. The deletion process was ready, and her data was gone within the month the law allows.' }],
+      missed: 'Nobody planned for EU law because Fernco is American. GDPR follows the person, not the company: the German regulator fined Fernco, and the case made the news.',
+    },
+    {
+      id: 'optout', when: 'May', what: 'A customer in Los Angeles asks what Fernco has collected about them, and tells it to stop sharing their data with advertisers.',
+      rules: [{ needs: ['ccpa'], verdict: 'stopped', text: 'California\'s law covers businesses of Fernco\'s size that serve California residents. The request was answered within the 45 days it allows, and the sharing stopped.' }],
+      missed: 'The request sat unanswered for three months. California\'s privacy agency opened an investigation, and its fines are counted per violation.',
+    },
+    {
+      id: 'cards', when: 'August', what: 'The bank that processes Fernco\'s card payments asks for this year\'s evidence that card data is protected.',
+      rules: [{ needs: ['pci'], verdict: 'stopped', text: 'The self-assessment and quarterly scans were done, and the bank accepted them. PCI DSS is not a law: it is a contract with the card brands that binds anyone who takes cards.' }],
+      missed: 'There was no evidence to send. The bank raised Fernco\'s card fees and gave it 90 days before it would stop processing cards: the contractual cost of non-compliance.',
+    },
+    {
+      id: 'health', when: 'October', what: 'A customer emails a doctor\'s note to explain why a jacket came back late.',
+      rules: [
+        { needs: ['hipaa'], verdict: 'missed', text: 'The HIPAA work was wasted. HIPAA covers health information held by healthcare providers, health insurers and the partners working for them. A shop that is sent a note is none of these.' },
+        { needs: [], verdict: 'stopped', text: 'Right not to plan for HIPAA: it covers healthcare providers, health insurers and the partners working for them, not a shop. Fernco deleted the note, since it had no need to keep it.' },
+      ],
+      missed: 'HIPAA does not apply to a shop.',
+    },
+    {
+      id: 'shares', when: 'December', what: 'The finance director asks whether this year\'s audit must also test Fernco\'s SOX controls.',
+      rules: [
+        { needs: ['sox'], verdict: 'missed', text: 'The SOX work was wasted. SOX covers financial reporting at companies whose shares trade on a US stock exchange, and nobody can buy Fernco\'s shares on one.' },
+        { needs: [], verdict: 'stopped', text: 'Right not to plan for SOX: it covers companies whose shares trade on a US stock exchange. It would apply if Fernco ever listed its shares.' },
+      ],
+      missed: 'SOX does not apply to a company whose shares are not listed.',
+    },
+  ],
+  verdicts: { stopped: 'right call', caught: 'right call', missed: 'wrong call' },
+  tally: 'right calls',
+  missions: [
+    { id: 'erase', text: 'Delete the Munich customer\'s data in time' },
+    { id: 'optout', text: 'Answer the Los Angeles customer' },
+    { id: 'cards', text: 'Give the bank its card evidence' },
+    { id: 'skip', text: 'Leave out the rules that do not apply to Fernco' },
+    { id: 'perfect', text: 'Make all five calls right' },
+  ],
+  check: (on, v) => [
+    ...(v('erase') === 'stopped' ? ['erase'] : []),
+    ...(v('optout') === 'stopped' ? ['optout'] : []),
+    ...(v('cards') === 'stopped' ? ['cards'] : []),
+    ...(v('health') === 'stopped' && v('shares') === 'stopped' ? ['skip'] : []),
+    ...(allOk(LAWS, v) ? ['perfect'] : []),
+  ],
+  win: 'Privacy law follows the people whose data you hold: GDPR for anyone in the EU and CCPA/CPRA for California residents, wherever the company is based. PCI DSS binds anyone who takes cards, by contract. HIPAA covers health data held by healthcare providers, insurers and their partners, and SOX covers financial reporting at listed companies, so neither applies to Fernco.',
+};
+
+/** 3.1: microservices that prove who they are to each other (mutual TLS) and accept only the callers they expect. */
+const MESH: PickLabDef = {
+  title: 'Services that check each other', icon: 'lan', aria: 'Microservices trust lab',
+  intro: 'The shop runs as a dozen small services that call each other. Choose how they trust each other, then run the month.',
+  run: { label: 'Run the month', icon: 'play_arrow' },
+  panels: [
+    { name: 'How a service knows who is calling', one: true, options: [
+      { id: 'network', name: 'By network', sub: 'anything inside the cluster is trusted' },
+      { id: 'apikey', name: 'One shared API key', sub: 'every service sends the same key with each call' },
+      { id: 'mtls', name: 'Mutual TLS', sub: 'each service has its own certificate, and both ends of every call prove who they are' },
+    ] },
+    { name: 'Which callers each service accepts', one: true, options: [
+      { id: 'anyone', name: 'Any caller that passes the check above' },
+      { id: 'listed', name: 'Only the callers it lists', sub: 'the payment service accepts calls from checkout, and nothing else' },
+    ] },
+  ],
+  events: [
+    {
+      id: 'sniff', when: 'Week 1', what: 'An attacker on a compromised build server captures the traffic between services inside the cluster.',
+      rules: [
+        { needs: ['mtls'], verdict: 'stopped', text: 'Mutual TLS encrypts every call between services, so the capture held nothing readable.' },
+        { needs: ['apikey'], verdict: 'missed', text: 'Calls inside the cluster were plain HTTP, and every one carried the shared API key. The attacker now had the key every service accepts.' },
+      ],
+      missed: 'Calls inside the cluster were plain HTTP, so the attacker read customer details as they passed between services.',
+    },
+    {
+      id: 'rogue', when: 'Week 2', what: 'With a stolen deployment token, the attacker starts their own container in the cluster and calls the customer service.',
+      rules: [
+        { needs: ['mtls'], verdict: 'stopped', text: 'The container had no certificate from the cluster\'s certificate authority, so the customer service refused the connection.' },
+        { needs: ['apikey'], verdict: 'missed', text: 'The shared API key sits in every service\'s settings, so the attacker\'s container read it and sent it. The customer service answered.' },
+      ],
+      missed: 'The container was inside the cluster, so it was trusted, and the customer service answered.',
+    },
+    {
+      id: 'resizer', when: 'Week 3', what: 'A flaw in the image-resizing service lets an attacker run code in it. They make it call the payment service to issue refunds.',
+      rules: [
+        { needs: ['mtls', 'listed'], verdict: 'stopped', text: 'The resizer\'s certificate proved it was the resizer, and the payment service accepts only checkout. The refund call was refused.' },
+        { needs: ['mtls'], verdict: 'missed', text: 'Mutual TLS proved the caller really was the resizer, and that is all it checked. Proving who is calling is authentication; deciding what they may do is authorization.' },
+        { needs: ['listed'], verdict: 'missed', text: 'The payment service lists only checkout, but with no identity of its own, any caller can claim to be checkout. A list of allowed callers needs a way to prove who is calling.' },
+      ],
+      missed: 'The call came from inside, so the payment service trusted it and refunded $40,000.',
+    },
+  ],
+  verdicts: { stopped: 'stopped', caught: 'stopped', missed: 'got through' },
+  tally: 'stopped',
+  missions: [
+    { id: 'sniff', text: 'Keep captured traffic between services unreadable' },
+    { id: 'rogue', text: 'Refuse the attacker\'s own container' },
+    { id: 'resizer', text: 'Stop the hijacked resizer from issuing refunds' },
+    { id: 'perfect', text: 'Stop all three' },
+  ],
+  check: (on, v) => [
+    ...(v('sniff') === 'stopped' ? ['sniff'] : []),
+    ...(v('rogue') === 'stopped' ? ['rogue'] : []),
+    ...(v('resizer') === 'stopped' ? ['resizer'] : []),
+    ...(allOk(MESH, v) ? ['perfect'] : []),
+  ],
+  win: 'Microservices widen the attack surface: many services calling each other over the network. Mutual TLS gives each one its own identity and encrypts every call, and each service then accepts only the callers it expects. Trusting the network or one shared key lets one foothold reach everything; checking every call is zero trust between services.',
 };
 
 export const PICKLABS: Record<PickKind, PickLabDef> = {
   flaws: FLAWS, tools: TOOLS, pam: PAM, keyhome: KEYHOME, branch: BRANCH, fleet: FLEET, assess: ASSESS, webapp: WEBAPP,
+  laws: LAWS, mesh: MESH,
 };

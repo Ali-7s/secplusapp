@@ -1,10 +1,10 @@
 /**
  * The site security lab's engine: buy physical controls and decoys for a small office with a server room, then
- * run eight intrusion attempts. Each attempt is stopped or caught only by the controls that really work on it.
+ * run nine attempts, one of them on the server room's cooling. Each attempt is stopped or caught only by the controls that really work on it.
  * Pure, for the spec.
  */
 
-export type SiteControl = 'bollards' | 'fence' | 'lighting' | 'video' | 'guard' | 'badges' | 'vestibule' | 'infrared'
+export type SiteControl = 'bollards' | 'fence' | 'lighting' | 'video' | 'guard' | 'badges' | 'vestibule' | 'infrared' | 'environment'
   | 'honeypot' | 'honeynet' | 'honeyfile' | 'honeytoken';
 
 export const SITE_CONTROLS: { id: SiteControl; name: string; sub: string; cost: number; area: string }[] = [
@@ -16,13 +16,14 @@ export const SITE_CONTROLS: { id: SiteControl; name: string; sub: string; cost: 
   { id: 'vestibule', name: 'Access control vestibule', sub: 'Two doors at the staff entrance; one opens at a time, one badge per person', cost: 40, area: 'Entrances' },
   { id: 'badges', name: 'Access badges', sub: 'Badge readers on the internal doors', cost: 25, area: 'Inside' },
   { id: 'infrared', name: 'Infrared sensors', sub: 'Detect body heat moving in the server room', cost: 8, area: 'Inside' },
+  { id: 'environment', name: 'Environmental sensors', sub: 'Temperature and water alarms in the server room, reporting to the alarm company, not through the building system', cost: 5, area: 'Inside' },
   { id: 'honeypot', name: 'Honeypot', sub: 'One decoy server that no real user ever touches', cost: 5, area: 'On the network' },
   { id: 'honeynet', name: 'Honeynet', sub: 'A whole decoy network to watch how an attacker moves', cost: 25, area: 'On the network' },
   { id: 'honeyfile', name: 'Honeyfile', sub: 'A tempting decoy file that alerts when opened', cost: 1, area: 'On the network' },
   { id: 'honeytoken', name: 'Honeytoken', sub: 'A fake password and key planted in a config file; alerts when used', cost: 1, area: 'On the network' },
 ];
 
-export const SITE_BUDGET = 150;
+export const SITE_BUDGET = 155;
 
 export type Verdict = 'stopped' | 'caught' | 'missed';
 
@@ -86,6 +87,11 @@ export const ATTEMPTS: Attempt[] = [
     rules: [{ needs: ['honeytoken'], verdict: 'caught', text: 'The password was a honeytoken that no real system uses. The first sign-in with it raised the alarm.' }],
     missed: 'The password was real and old, so the attacker kept trying others until one worked.',
   },
+  {
+    id: 'hvac', when: 'Saturday 22:40', what: 'Someone signs in with the air-conditioning contractor\'s shared remote login and switches off the server room\'s cooling.',
+    rules: [{ needs: ['environment'], verdict: 'caught', text: 'The temperature alarm went off at 32°C. The on-call engineer shut the servers down cleanly and had the cooling back on within the hour. Hitting the cooling or power that systems depend on is an environmental attack.' }],
+    missed: 'By morning the room was at 45°C and two servers had cut out, corrupting the order database. Locks, cameras and decoys watch people; an environmental attack goes after the cooling or power instead.',
+  },
 ];
 
 export interface AttemptResult { attempt: Attempt; verdict: Verdict; text: string }
@@ -104,8 +110,8 @@ export const SITE_MISSIONS: { id: SiteMission; text: string }[] = [
   { id: 'tailgate', text: 'Stop the tailgater without hiring a guard' },
   { id: 'dark', text: 'Catch the night climber on camera' },
   { id: 'decoys', text: 'Catch all three network intruders with decoys' },
-  { id: 'all', text: 'Stop or catch all eight attempts' },
-  { id: 'budget', text: `Stop or catch all eight for $${SITE_BUDGET}k or less` },
+  { id: 'all', text: 'Stop or catch all nine attempts' },
+  { id: 'budget', text: `Stop or catch all nine for $${SITE_BUDGET}k or less` },
 ];
 
 export function siteMissions(on: SiteControl[]): SiteMission[] {

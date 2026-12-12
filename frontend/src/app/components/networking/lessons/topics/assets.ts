@@ -13,6 +13,7 @@ const INVENTORY: HuntRow[] = [
   { id: '9', cells: ['9', 'NAS-MKT (storage box)', 'No', 'Yes, on the office VLAN', 'Unknown', 'Unknown', 'Unknown'] },
   { id: '10', cells: ['10', 'SALES-LT-09 (laptop)', 'Yes', 'Yes', 'Sales', 'Confidential', '2028'] },
   { id: '11', cells: ['11', 'BACKUP-01 (backup server)', 'Yes', 'Yes', 'IT', 'Confidential', '2027'] },
+  { id: '12', cells: ['12', 'SW-03 and SW-04 (switches, bought from an online reseller that is not on the maker\'s partner list)', 'Yes', 'Yes', 'IT', 'Internal', 'Unknown: the maker has no record of the sale'] },
 ];
 
 export const ASSETS: LessonBody = {
@@ -56,6 +57,9 @@ export const ASSETS: LessonBody = {
       { ask: 'Pin the asset **past its end of support**.', answer: ['5'],
         hint: 'Look at the Support ends column.',
         why: 'An edge firewall with no more updates is an unpatched door to the internet. Plan to replace it, and record the risk until then.' },
+      { ask: 'Pin the hardware that may be **counterfeit or tampered with**.', answer: ['12'],
+        hint: 'Look at where something was bought, and what its maker says.',
+        why: 'Gray-market hardware from an unauthorized reseller may be counterfeit or carry tampered firmware, and the maker may refuse support and updates. Buying through authorized channels is part of the acquisition process.' },
     ], 'Open a row to see it in full, then pin the one each task asks for.'),
     exam('Asset management runs the whole life of an asset: **procurement** (bought through an approved process), **assignment** (an owner and a classification), **monitoring** (inventory and enumeration) and **disposal** (sanitized or destroyed, with a certificate).'),
 

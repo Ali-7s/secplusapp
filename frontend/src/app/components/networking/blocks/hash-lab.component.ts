@@ -4,9 +4,14 @@ import { LessonWork } from '../lesson-work.service';
 
 type Algo = 'SHA-1' | 'SHA-256' | 'SHA-512';
 
-interface HashLabState { a: string; b: string; algo: Algo; pw: string; salted: boolean }
+interface HashLabState { a: string; b: string; algo: Algo; pw: string; salted: boolean; doc: string; signer: 'alice' | 'other' }
 
-const DEFAULTS: HashLabState = { a: 'Pay Bob $100', b: 'Pay Bob $900', algo: 'SHA-256', pw: 'Summer2026!', salted: false };
+/** The text Alice signed in the signature half. */
+const SIGNED = 'Fernco pays Harbour Textiles $4,000 for 200 jackets, due 30 June.';
+
+const DEFAULTS: HashLabState = {
+  a: 'Pay Bob $100', b: 'Pay Bob $900', algo: 'SHA-256', pw: 'Summer2026!', salted: false, doc: SIGNED, signer: 'alice',
+};
 
 const PARAGRAPH = 'The quick brown fox jumps over the lazy dog. A hash function takes input of any length, a word or a whole '
   + 'disk image, and always returns a digest of the same fixed length. Change a single character anywhere and about half '
@@ -23,7 +28,9 @@ const ALGOS: { id: Algo; label: string; note: string }[] = [
 
 /**
  * A hands-on hash demo: the same text always gives the same digest, one changed character changes about half of
- * it, and a per-user salt makes the same password store as different hashes. Uses the browser's own SHA functions.
+ * it, and a per-user salt makes the same password store as different hashes. The signature half shows a check
+ * failing when the text changes or the signing key does not match the certificate. Uses the browser's own SHA
+ * functions; the signature itself is simulated, since only its outcome matters here.
  */
 @Component({
   selector: 'app-hash-lab',
@@ -31,7 +38,7 @@ const ALGOS: { id: Algo; label: string; note: string }[] = [
   imports: [MatIconModule],
   template: `
     <section class="w" aria-label="Hash lab">
-      <header class="head"><div class="title"><mat-icon aria-hidden="true">fingerprint</mat-icon> {{ show === 'digest' ? 'Hash lab: change one character' : 'Hash lab: two users, one password' }}</div></header>
+      <header class="head"><div class="title"><mat-icon aria-hidden="true">{{ show === 'sign' ? 'draw' : 'fingerprint' }}</mat-icon> {{ titles[show] }}</div></header>
       @if (!supported) {
         <p class="intro">This browser does not offer its hash functions here (they need a secure https page), so the lab cannot run.</p>
       } @else if (show === 'digest') {
@@ -69,6 +76,38 @@ const ALGOS: { id: Algo; label: string; note: string }[] = [
         <div class="controls">
           <button type="button" class="btn" (click)="set('a', paragraph)">Make A a whole paragraph</button>
           <button type="button" class="btn" (click)="set('b', s.a)">Copy A into B</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn ghost" (click)="reset()">Start over</button>
+        </div>
+      } @else if (show === 'sign') {
+        <p class="intro">Alice signed this contract and sent it to Bob. Change what arrives, or whose key signed it, and watch Bob's check.</p>
+        <div class="algos" role="radiogroup" aria-label="Who signed it">
+          <button type="button" role="radio" [attr.aria-checked]="s.signer === 'alice'" [class.on]="s.signer === 'alice'" (click)="set('signer', 'alice')">Signed with Alice's private key</button>
+          <button type="button" role="radio" [attr.aria-checked]="s.signer === 'other'" [class.on]="s.signer === 'other'" (click)="set('signer', 'other')">Signed with someone else's</button>
+        </div>
+        <label class="field">
+          <span class="lbl">Contract as Bob receives it</span>
+          <textarea rows="2" [value]="s.doc" (input)="set('doc', $any($event.target).value)" spellcheck="false"></textarea>
+        </label>
+        <div class="digest"><span class="dl">Signature that came with it</span><code class="mono hex">{{ sig }}</code></div>
+        <div class="digest"><span class="dl">1. Hash inside the signature, opened with the public key in Alice's certificate</span><code class="mono hex">{{ recovered }}</code></div>
+        <div class="digest"><span class="dl">2. SHA-256 of the contract Bob received</span>
+          <code class="mono hex">@for (c of diffDoc; track $index) {<span [class.diff]="c.diff">{{ c.ch }}</span>}</code>
+        </div>
+        <p class="verdict" role="status" [class.ok]="signValid" [class.warn]="!signValid">
+          @if (signValid) {
+            <mat-icon aria-hidden="true">verified</mat-icon> Valid. The hashes match, so the contract is exactly what was signed (integrity), and only the
+            private key that matches Alice's certificate could have made the signature (authentication and non-repudiation).
+          } @else if (s.signer === 'other') {
+            <mat-icon aria-hidden="true">gpp_bad</mat-icon> Invalid. The signature was not made with the private key that matches Alice's certificate, so her
+            public key opens it to a meaningless value. Someone else signed it, or the wrong certificate came with it: do not trust it.
+          } @else {
+            <mat-icon aria-hidden="true">gpp_bad</mat-icon> Invalid. The contract changed after Alice signed it, so its hash no longer matches the one inside
+            her signature. A signature covers one exact text, and cannot be moved to another.
+          }
+        </p>
+        <div class="controls">
+          <button type="button" class="btn" (click)="set('doc', signed)">Put back the text Alice signed</button>
           <span class="spacer"></span>
           <button type="button" class="btn ghost" (click)="reset()">Start over</button>
         </div>
@@ -115,7 +154,10 @@ export class HashLabComponent implements OnInit {
   private static readonly OLD_KEY = 'hashlab';
 
   /** Which half of the lab to show. Each half saves its own work. */
-  @Input() show: 'digest' | 'salt' = 'digest';
+  @Input() show: 'digest' | 'salt' | 'sign' = 'digest';
+
+  readonly titles = { digest: 'Hash lab: change one character', salt: 'Hash lab: two users, one password', sign: 'Signature check: did Alice sign this?' };
+  readonly signed = SIGNED;
 
   readonly supported = typeof crypto !== 'undefined' && !!crypto.subtle;
   readonly algos = ALGOS;
@@ -126,6 +168,9 @@ export class HashLabComponent implements OnInit {
   hashA = '';
   hashB = '';
   userHashes: string[] = ['', ''];
+  sig = '';
+  recovered = '';
+  hashDoc = '';
   /** Bumped on every change so a slow hash of old text never overwrites a newer one. */
   private run = 0;
 
@@ -153,6 +198,12 @@ export class HashLabComponent implements OnInit {
   get diffB(): { ch: string; diff: boolean }[] {
     return [...this.hashB].map((ch, i) => ({ ch, diff: ch !== this.hashA[i] }));
   }
+
+  get diffDoc(): { ch: string; diff: boolean }[] {
+    return [...this.hashDoc].map((ch, i) => ({ ch, diff: ch !== this.recovered[i] }));
+  }
+
+  get signValid(): boolean { return this.s.signer === 'alice' && this.s.doc === SIGNED; }
 
   get diffCount(): number { return this.diffB.filter(c => c.diff).length; }
 
@@ -185,13 +236,22 @@ export class HashLabComponent implements OnInit {
   private async update() {
     if (!this.supported) return;
     const run = ++this.run;
-    const { a, b, algo, pw, salted } = this.s;
-    const [ha, hb, ...hu] = await Promise.all([
-      digest(algo, a), digest(algo, b), ...USERS.map(u => digest('SHA-256', (salted ? u.salt : '') + pw)),
+    const { a, b, algo, pw, salted, doc, signer } = this.s;
+    // A stand-in for the real maths: Alice's public key opens her signature to the hash of what she signed, while a
+    // signature made with any other key opens to a value unrelated to it.
+    const [ha, hb, sig, rec, hd, ...hu] = await Promise.all([
+      digest(algo, a), digest(algo, b),
+      digest('SHA-256', `${signer} private key|${SIGNED}`),
+      signer === 'alice' ? digest('SHA-256', SIGNED) : digest('SHA-256', `opened with the wrong key|${SIGNED}`),
+      digest('SHA-256', doc),
+      ...USERS.map(u => digest('SHA-256', (salted ? u.salt : '') + pw)),
     ]);
     if (run !== this.run) return;
     this.hashA = ha;
     this.hashB = hb;
+    this.sig = sig;
+    this.recovered = rec;
+    this.hashDoc = hd;
     this.userHashes = hu;
   }
 }

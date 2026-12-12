@@ -6,6 +6,7 @@ export const PHYSICAL: LessonBody = {
     'Match each physical control to the attempt it really stops: bollards, fencing, lighting, cameras, guards, badges and vestibules',
     'Tell infrared, pressure, microwave and ultrasonic sensors apart',
     'Choose a honeypot, honeynet, honeyfile or honeytoken for the intruder you want to catch',
+    'Catch an environmental attack on the server room\'s cooling',
   ],
   blocks: [
     recap('From topic 2: a control has a **category** (physical is one) and a **type**, such as preventive, deterrent or detective. From topic 13: one phished PC gives an attacker a way in. From topic 10: an alert with no false positives is worth far more than a noisy one.'),
@@ -25,7 +26,7 @@ export const PHYSICAL: LessonBody = {
       ['Honeytoken', 'A fake credential or record planted to be stolen; using it raises an alert'],
     ),
 
-    h('Secure the site', { objective: '1.2', keep: 'Bollards stop vehicles; a vestibule or guard stops tailgating; badges lock internal doors; a fence keeps people out; a camera needs light; infrared senses body heat in the dark. Decoys catch intruders: honeypots for scans, honeyfiles for files, honeytokens for stolen passwords.' }),
+    h('Secure the site', { objective: '1.2', keep: 'Bollards stop vehicles; a vestibule or guard stops tailgating; badges lock internal doors; a fence keeps people out; a camera needs light; infrared does not. Decoys catch intruders: honeypots for scans, honeyfiles for files, honeytokens for stolen passwords. Environmental sensors catch attacks on cooling.' }),
     p('A small office with a server room. Each control below works on some attempts and does nothing for others.'),
     lab('site'),
     exam('Deception and disruption technology works because **no real user has any reason to touch a decoy**. That makes its alerts almost free of false positives, which is the usual reason an answer picks a honeypot, honeyfile or honeytoken.'),

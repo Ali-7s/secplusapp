@@ -117,7 +117,7 @@ export const ACCOUNTS: LessonBody = {
     ),
     pbq('Name the factor', FACTORS),
 
-    h('Lock down the admin accounts', { objective: '4.6', keep: 'Just-in-time rights leave nothing to steal between tasks; a vault that changes shared passwords after each checkout records who used them; ephemeral credentials expire; a break-glass account covers emergencies; HR events, access reviews and identity proofing keep the right people in.' }),
+    h('Lock down the admin accounts', { objective: '4.6', keep: 'Just-in-time rights leave nothing to steal; a vault changes shared passwords after each checkout; ephemeral credentials expire; break-glass covers emergencies. HR-driven leaver steps disable accounts and end sessions, never deleting what legal may need; access reviews and identity proofing keep the right people in.' }),
     pick('pam'),
     exam('**Just-in-time permissions**, **password vaulting** and **ephemeral credentials** are the three privileged access management tools the exam names. Access reviews where managers **attest** to each person\'s access catch the permissions that build up as people move jobs.'),
 

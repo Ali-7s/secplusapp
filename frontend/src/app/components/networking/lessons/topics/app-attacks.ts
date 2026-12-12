@@ -65,7 +65,7 @@ export const APP_ATTACKS: LessonBody = {
     h('Buffer overflow: overfill the name box', { objective: '2.4', keep: 'A buffer overflow writes past a fixed-size buffer into nearby memory, changing data, crashing the program or running the attacker\'s code. DEP and ASLR stop the code running, not the overflow; bounds checking and memory-safe languages stop the overflow itself.' }),
     lab('overflow'),
 
-    h('Harden the order form', { objective: '4.1', keep: 'Validate input on the server, against an allow list of the expected format and length; checks in the browser can be skipped. Mark session cookies Secure, HttpOnly and SameSite. Open risky uploads in a sandbox.' }),
+    h('Harden the order form', { objective: '4.1', keep: 'Validate input on the server, against an allow list. Pass input to the database as parameters and encode output, so neither runs as code. Mark session cookies Secure, HttpOnly and SameSite; send HSTS, CSP and X-Frame-Options; open risky uploads in a sandbox.' }),
     pick('webapp'),
     trap('Checking input in the browser is for the user\'s convenience. An attacker sends requests without the page, so only **server-side** validation is a security control.'),
 

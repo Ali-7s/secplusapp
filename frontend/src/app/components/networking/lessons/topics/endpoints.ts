@@ -72,7 +72,7 @@ export const ENDPOINTS: LessonBody = {
       ],
     },
 
-    h('Switch on the security tools', { objective: '4.5', keep: 'An agent web filter goes with the laptop, a proxy covers the office network, DNS filtering covers every lookup, FIM watches files, UBA spots unusual behaviour, DLP stops data leaving, Group Policy and SELinux lock down systems, NAC guards ports.' }),
+    h('Switch on the security tools', { objective: '4.5', keep: 'An agent filter travels with laptops; a proxy covers offices; DNS filtering, every lookup; FIM, files; UBA, odd behaviour; DLP stops data leaving, holding what it cannot read; XDR links endpoint, email and cloud alerts; Group Policy and SELinux lock systems down; NAC guards ports.' }),
     p('Ten problems in one week at a 400-person company. Each tool sees only part of it.'),
     pick('tools'),
     trap('**FIM** tells you a file changed; it does not stop the change. **SELinux** confines what a process may do; it does not notice a file the process is allowed to change.'),

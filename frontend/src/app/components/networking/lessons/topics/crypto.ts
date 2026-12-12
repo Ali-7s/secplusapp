@@ -113,7 +113,7 @@ export const CRYPTO: LessonBody = {
     p('**Key stretching** fixes the last problem: hashes are fast, so an attacker with a graphics card can still try billions of guesses a second. Stretching runs the hash thousands of times (or uses a deliberately slow, memory-hungry function) so each guess takes a noticeable fraction of a second. The names to know are **bcrypt**, **PBKDF2**, **scrypt** and **Argon2**.'),
     exam('If a question mentions **rainbow tables**, the answer is **salting**. If it mentions **brute force** or **GPU cracking** of a stolen password file, the answer is **key stretching** (bcrypt, PBKDF2).'),
 
-    h('Digital signatures: proving who sent it', { objective: '1.4', keep: 'To sign, hash the message and encrypt the hash with your own private key. Anyone verifies with your public key. Only you could have signed it: non-repudiation. A signature does not hide the message.' }),
+    h('Digital signatures: proving who sent it', { objective: '1.4', keep: 'To sign, encrypt the message\'s hash with your own private key; anyone verifies with your public key. Only you could have signed it: non-repudiation. It fails if the text changed or the key does not match the certificate. It does not hide the message.' }),
     p('A digital signature combines hashing and asymmetric keys, but uses the keys the other way round. Here is what happens when Alice signs a contract:'),
     steps(
       'Alice hashes the contract.',
@@ -127,7 +127,9 @@ export const CRYPTO: LessonBody = {
       { goal: 'Bob signs a software update so Alice can check that it really came from Bob.', verbs: ['Sign with', 'Verify with'], answer: ['bob-private', 'bob-public'], why: 'The signer always uses **their own private key**, and everyone else verifies with the signer\'s public key.' },
       { goal: 'Alice sends Bob a message that only Bob can read and that proves it came from Alice.', verbs: ['Sign with', 'Encrypt with'], answer: ['alice-private', 'bob-public'], why: 'She signs with her own private key (proof it is her) and encrypts with Bob\'s public key (only he can read it).' },
       { goal: 'Bob receives that message. How does he open it and check it?', verbs: ['Decrypt with', 'Verify with'], answer: ['bob-private', 'alice-public'], why: 'Bob\'s private key opens what was locked with his public key, and Alice\'s public key checks the signature her private key made.' },
+      { goal: 'Alice, Fernco\'s finance director, approves a payment by email using S/MIME, so the bank can prove she approved it.', verbs: ['Sign with', 'Verify with'], answer: ['alice-private', 'alice-public'], why: 'S/MIME signs with the person\'s own private key, often kept on their smart card, so it proves Alice herself sent it. DKIM signs with the mail domain\'s key instead: it proves the email left Fernco\'s mail server, not which person wrote it.' },
     ], 'The rule: whoever must be the only one able to do something uses their own private key. Signing must be only Alice; reading must be only Bob.'),
+    hashLab('sign'),
     p('An **HMAC** (hash-based message authentication code) is a lighter alternative when both sides already share a secret key: the sender hashes the message mixed with the key, and the receiver does the same and compares. It proves the message is unchanged and came from someone who knows the key, but it gives **no non-repudiation**, because both sides hold the same key and either could have made it.'),
 
     h('Putting it together: hybrid encryption in TLS', { objective: '1.4', keep: 'Real systems combine both: asymmetric cryptography to agree on a fresh symmetric session key, then fast symmetric encryption for the data. New keys every session give perfect forward secrecy.' }),

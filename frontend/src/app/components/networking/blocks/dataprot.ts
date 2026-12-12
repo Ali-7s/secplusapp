@@ -1,6 +1,6 @@
 /**
  * The data protection lab's engine: protect three columns of a customer table and decide how its test copy,
- * backups and permissions work, then run a month with logins, billing, support calls, a server breach, a stolen
+ * backups, nightly export and permissions work, then run a month with logins, billing, support calls, a server breach, a stolen
  * laptop, a regulator's audit and an insider. Pure, for the spec.
  */
 
@@ -85,6 +85,15 @@ export const DATA_CHOICES: DataChoice[] = [
     },
   },
   {
+    id: 'exports', name: 'The nightly export for analytics', icon: 'cloud_upload',
+    detail: 'Each night the table is exported to a cloud storage bucket, which is encrypted at rest. The analytics team reads it.',
+    options: [{ id: 'anyone', name: 'Bucket policy: any principal may read' }, { id: 'role', name: 'Bucket policy: only the analytics role may read, with public access blocked' }],
+    results: {
+      anyone: { ok: false, text: 'A researcher scanning for open buckets downloaded every export. Encryption at rest did not help: the storage service decrypts for anyone the policy allows, and it allowed everyone. This is a misconfiguration, not a broken cipher.' },
+      role: { ok: true, text: 'Only the analytics role could read the exports. Blocking public access means nobody can open the bucket to everyone by mistake later.' },
+    },
+  },
+  {
     id: 'access', name: 'Who can query the table', icon: 'admin_panel_settings',
     detail: 'IT staff, the billing app and the support team all use the database server.',
     options: [{ id: 'all', name: 'Everyone in IT' }, { id: 'roles', name: 'Only the billing app and the support role' }],
@@ -102,8 +111,8 @@ export const DATA_MISSIONS: { id: DataMission; text: string }[] = [
   { id: 'encrypt', text: 'Encrypt the passwords, and see what a server breach does' },
   { id: 'business', text: 'Keep sign-in, billing and support calls working' },
   { id: 'breach', text: 'Leave the attacker nothing usable from the server breach' },
-  { id: 'copies', text: 'Protect the test copy, the backups and the table\'s permissions' },
-  { id: 'perfect', text: 'Get all six right in one run' },
+  { id: 'copies', text: 'Protect the test copy, the backups, the nightly export and the table\'s permissions' },
+  { id: 'perfect', text: 'Get all seven right in one run' },
 ];
 
 export const dataResult = (id: string, opt: string) => DATA_CHOICES.find(c => c.id === id)!.results[opt];
@@ -128,7 +137,7 @@ export function dataMissions(picks: DataPicks): DataMission[] {
   if (picks['password'] === 'encrypt') out.push('encrypt');
   if (cols.every(c => works(c, picks[c]!))) out.push('business');
   if (cols.every(c => safeInBreach(picks[c]!))) out.push('breach');
-  if (['test', 'backups', 'access'].every(c => dataResult(c, picks[c]!).ok)) out.push('copies');
+  if (['test', 'backups', 'exports', 'access'].every(c => dataResult(c, picks[c]!).ok)) out.push('copies');
   if (DATA_CHOICES.every(c => dataResult(c.id, picks[c.id]!).ok)) out.push('perfect');
   return out;
 }

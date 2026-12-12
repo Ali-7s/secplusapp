@@ -183,7 +183,7 @@ export interface HuntTask {
 }
 
 /** The "choose, then run" labs that share one engine (blocks/picklab.ts), each with its own content. */
-export type PickKind = 'flaws' | 'tools' | 'pam' | 'keyhome' | 'branch' | 'fleet' | 'assess' | 'webapp';
+export type PickKind = 'flaws' | 'tools' | 'pam' | 'keyhome' | 'branch' | 'fleet' | 'assess' | 'webapp' | 'laws' | 'mesh';
 
 export type Block =
   /**
@@ -211,7 +211,7 @@ export type Block =
   /** The practice exam's PBQs tagged with this lesson, one at a time. */
   | { type: 'pbqs'; title: string; intro?: string; lesson: string }
   /** The hash lab: type text and watch its hash change (`digest`), or see what a salt does to stored passwords (`salt`). */
-  | { type: 'hashlab'; show: 'digest' | 'salt' }
+  | { type: 'hashlab'; show: 'digest' | 'salt' | 'sign' }
   /** Pick which of Alice's and Bob's keys each step uses. */
   | { type: 'keys'; title: string; intro?: string; tasks: KeyTask[] }
   /** Look at certificate chains and decide whether the browser should trust each one. */

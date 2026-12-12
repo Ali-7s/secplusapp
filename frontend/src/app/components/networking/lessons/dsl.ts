@@ -81,7 +81,7 @@ function seededShuffle<T>(items: T[], seed: string): T[] {
 }
 
 /** The hash lab: change a character and watch the hash (`digest`), or watch a salt at work (`salt`). */
-export const hashLab = (show: 'digest' | 'salt'): Block => ({ type: 'hashlab', show });
+export const hashLab = (show: 'digest' | 'salt' | 'sign'): Block => ({ type: 'hashlab', show });
 
 /** A "which key?" exercise with Alice's and Bob's key pairs. */
 export const keys = (title: string, tasks: KeyTask[], intro?: string): Block => ({ type: 'keys', title, intro, tasks });

@@ -25,7 +25,7 @@ const KINDS: MatchQuestion = {
     { label: 'Each department fills in a checklist rating its own controls against the security standard.', answer: 'Self-assessment',
       why: 'Teams grading themselves is a self-assessment: cheap and quick, but the least independent kind.' },
     { label: 'The national banking regulator sends examiners to check the bank\'s controls under banking law.', answer: 'Regulatory examination',
-      why: 'A government regulator checking compliance with the law is a regulatory examination. The bank cannot decline it.' },
+      why: 'A government regulator checking compliance with the law is a regulatory examination. The regulator sets its scope and timing, the bank cannot decline it, and findings can lead to fines or enforcement orders. An audit the bank pays for is scoped by the bank.' },
     { label: 'An outside audit firm with no ties to the bank tests its controls and issues a report customers can rely on.', answer: 'Independent third-party audit',
       why: 'An external auditor with no stake in the result gives an independent third-party audit, the most trusted kind of evidence.' },
     { label: 'The chief executive signs a formal statement that the controls in the report are in place and working.', answer: 'Attestation',

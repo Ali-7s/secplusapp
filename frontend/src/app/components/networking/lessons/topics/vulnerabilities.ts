@@ -70,7 +70,7 @@ export const VULNERABILITIES: LessonBody = {
     h('Try it: a week of scan findings', { objective: '4.3', keep: 'Order findings by exposure and active exploitation first, then severity and asset value. Close false positives with evidence, and accept low-value risks only with a documented exception.' }),
     pbq('Try it: prioritize this week\'s findings', PRIORITIZE),
 
-    h('Find the flaws first', { objective: '4.3', keep: 'Static analysis reads the code; dynamic analysis tests the running app; package monitoring watches open-source parts; credentialed scans check servers; threat feeds bring outside news, peers first; people find logic flaws; a rescan proves the fix.' }),
+    h('Find the flaws first', { objective: '4.3', keep: 'Static analysis reads the code; dynamic analysis tests the running app; package monitoring watches open-source parts; a supplier\'s SBOM lists what is in bought software; credentialed scans check servers; threat feeds bring outside news, peers first; people find logic flaws; a rescan proves the fix.' }),
     p('Eight flaws turn up in the shop over one year. Each way of looking finds only some of them.'),
     pick('flaws'),
     exam('A **penetration test** is a point-in-time attack under **rules of engagement**; a **bug bounty** runs all year and pays only for valid findings. Both are forms of **responsible disclosure**: a set way for flaws to reach you before attackers use them.'),

@@ -57,7 +57,7 @@ export const DATA_PROTECTION: LessonBody = {
         why: 'Binary records need software to read them. Tools that scan for sensitive words, such as DLP, often cannot see inside them.' },
     ], 'Open a row to see it in full, then pin the one each task asks for.'),
 
-    h('Protect the customer table', { objective: '3.3', keep: 'Hash what you only check (passwords). Tokenize what someone else needs back (card numbers). Mask what people only partly need, and give developers masked copies. Keep data where the law says. Grant access by role, not by department.' }),
+    h('Protect the customer table', { objective: '3.3', keep: 'Hash what you only check (passwords). Tokenize what someone else needs back (card numbers). Mask what people only partly need, and give developers masked copies. Keep data where the law says. Grant access by role. Encryption at rest cannot save a public bucket.' }),
     p('Each choice is judged twice: does the business still work, and what does an attacker get?'),
     lab('dataprot'),
     exam('Pick the method by what must still work. **Need the exact value back?** Encrypt or tokenize. **Only need to check it?** Hash. **Only need part of it, or something realistic?** Mask. Tokenization beats encryption when the real values can live in someone else\'s vault, away from the breached server.'),
