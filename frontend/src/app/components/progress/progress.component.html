@@ -203,7 +203,7 @@
             @for (e of recentExams(); track e.at) {
               <tr>
                 <td>{{ e.at | date: 'MMM d, h:mm a' }}</td>
-                <td>{{ lengthLabel(e) }}{{ e.mode === 'study' ? ' (study)' : '' }}</td>
+                <td>{{ lengthLabel(e) }}{{ e.mode === 'study' ? ' (study)' : '' }}@if (timeTaken(e); as t) {, {{ t }}}</td>
                 <td>
                   @if (isBlankAttempt(e)) {
                     <span class="score drill" title="Fewer than half the questions were answered, so this attempt does not count toward your scores">Not counted</span>
@@ -217,7 +217,7 @@
                 <td class="wide-only">{{ e.correct }} of {{ e.total }}</td>
                 <td class="review-cell">
                   @if (e.review) {
-                    <a class="review-link" routerLink="/exam" [queryParams]="{ review: e.at }" [attr.aria-label]="'Review the ' + lengthLabel(e).toLowerCase() + ' from ' + (e.at | date: 'MMM d, h:mm a')">Review</a>
+                    <a class="review-link" routerLink="/exam" [queryParams]="{ review: e.at }" [attr.aria-label]="'Review the ' + lower(lengthLabel(e)) + ' from ' + (e.at | date: 'MMM d, h:mm a')">Review</a>
                   }
                 </td>
               </tr>

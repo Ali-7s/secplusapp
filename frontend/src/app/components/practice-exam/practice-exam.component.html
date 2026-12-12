@@ -23,7 +23,7 @@
         <div class="resume">
           <mat-icon aria-hidden="true">history</mat-icon>
           <div class="resume-text">
-            <strong>Unfinished {{ specs[saved.length].label.toLowerCase() }}</strong>
+            <strong>Unfinished {{ lower(specs[saved.length].label) }}</strong>
             <span>{{ savedExpired ? 'Time ran out' : (saved.mode === 'exam' ? 'Exam mode' : 'Study mode') + ', ' + saved.flagged.length + ' flagged' }}</span>
           </div>
           <button mat-flat-button color="primary" (click)="resume()">{{ savedExpired ? 'Grade it' : 'Resume' }}</button>
@@ -52,6 +52,8 @@
             <span class="cc-title">{{ spec.label }}</span>
             @if (l === 'weak' && !weakReady) {
               <span class="cc-sub">Unlocks once you have missed a few questions.</span>
+            } @else if (usesStopwatch(l)) {
+              <span class="cc-sub">{{ pbqsFor(l) }} PBQs, every type, with a stopwatch.</span>
             } @else {
               @let pbqs = pbqsFor(l);
               <span class="cc-sub">{{ totalFor(l) }} questions{{ pbqs ? ', ' + pbqs + ' PBQ' + (pbqs === 1 ? '' : 's') : '' }}, {{ minutesFor(l) }} minutes</span>
@@ -78,7 +80,7 @@
 
       @if (confirmStart && saved) {
         <div class="confirm" role="alertdialog" aria-label="Replace the unfinished attempt" (keydown.escape)="$event.preventDefault(); confirmStart = false">
-          <p><strong>Start a new {{ specs[length].label.toLowerCase() }}?</strong> It replaces your unfinished {{ specs[saved.length].label.toLowerCase() }}.</p>
+          <p><strong>Start a new {{ lower(specs[length].label) }}?</strong> It replaces your unfinished {{ lower(specs[saved.length].label) }}.</p>
           <div class="confirm-actions">
             <button mat-button (click)="confirmStart = false">Cancel</button>
             <button mat-flat-button color="primary" (click)="start()">Start anyway</button>
@@ -86,7 +88,7 @@
         </div>
       } @else {
         <button mat-flat-button color="primary" class="start-btn" [disabled]="!canStart" (click)="start()">
-          <mat-icon aria-hidden="true">play_arrow</mat-icon> Start {{ specs[length].label.toLowerCase() }}
+          <mat-icon aria-hidden="true">play_arrow</mat-icon> Start {{ lower(specs[length].label) }}
         </button>
       }
       <p class="pool-note">
@@ -116,7 +118,9 @@
         <mat-icon aria-hidden="true">apps</mat-icon> {{ index + 1 }} / {{ items.length }}
       </button>
       <span class="progress">{{ answeredCount }} answered</span>
-      @if (deadline) {
+      @if (stopwatch) {
+        <span class="timer" role="timer" [attr.aria-label]="'Time spent ' + clockText(elapsed)"><mat-icon aria-hidden="true">timer</mat-icon> {{ clockText(elapsed) }}</span>
+      } @else if (deadline) {
         <span class="timer" [attr.aria-label]="'Time left ' + timerText"><mat-icon aria-hidden="true">timer</mat-icon> {{ timerText }}</span>
       } @else {
         <span class="timer study"><mat-icon aria-hidden="true">school</mat-icon> Study</span>
@@ -311,6 +315,24 @@
           </div>
         }
       </div>
+
+      @if (timing; as t) {
+        <h2>Time</h2>
+        <div class="times">
+          @for (r of t.rows; track $index) {
+            <div class="trow">
+              <span class="tname">{{ $index + 1 }}. {{ r.label }}</span>
+              <span class="tpct">{{ r.percent }}%</span>
+              <span class="tclock">{{ clockText(r.seconds) }}</span>
+            </div>
+          }
+          <div class="trow total">
+            <span class="tname">All {{ t.rows.length }}, {{ clockText(t.average) }} each on average</span>
+            <span class="tclock">{{ clockText(t.total) }}</span>
+          </div>
+        </div>
+        <p class="pace">At this pace, {{ t.rows.length }} PBQs leave {{ t.pace.minutesLeft }} of the real exam's 90 minutes for up to {{ t.pace.others }} more questions: {{ t.pace.perQuestion }} seconds each.</p>
+      }
 
       <h2>By domain</h2>
       <div class="domains">

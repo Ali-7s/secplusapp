@@ -1,7 +1,7 @@
 import { ChoiceQuestion, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OrderQuestion } from '../models/exam.model';
 import {
-  EXAM_SPECS, PASSING_SCALED, buildExam, examSize, gradeExam, gradeQuestion, hasGuessParts, isAnswered, luckyParts, matchSegments, normalizePort,
-  scaledScore, withoutGuesses,
+  EXAM_SPECS, PASSING_SCALED, SeenCounts, buildExam, examSize, gradeExam, gradeQuestion, hasGuessParts, isAnswered, lowerLabel, luckyParts, matchSegments,
+  normalizePort, paceAfterPbqs, scaledScore, withoutGuesses,
 } from './exam-engine';
 
 const why = 'because this explanation is long enough';
@@ -49,6 +49,36 @@ function pool(): ExamQuestion[] {
 }
 
 describe('exam engine', () => {
+  it('builds a PBQ pack from five PBQs, one of every kind, and rotates through the bank pack after pack', () => {
+    const bank: ExamQuestion[] = [
+      ...Array.from({ length: 5 }, (_, i) => ({ ...firewall, id: `fw${i}` })),
+      ...Array.from({ length: 5 }, (_, i) => ({ ...order, id: `or${i}` })),
+      ...Array.from({ length: 5 }, (_, i) => ({ ...logs, id: `lg${i}` })),
+      ...Array.from({ length: 10 }, (_, i) => ({ ...match, id: `mt${i}` })),
+      ...Array.from({ length: 20 }, (_, i) => single(`mc${i}`, 1)),
+    ];
+    const kindOf = new Map(bank.map(q => [q.id, q.kind]));
+    expect(examSize('pbq')).toBe(5);
+    const seen: SeenCounts = {};
+    const drawn: string[][] = [];
+    for (let pack = 0; pack < 3; pack++) {
+      const ids = buildExam(bank, 'pbq', 100 + pack, seen).map(it => it.id);
+      expect(ids.length).toBe(5);
+      expect(new Set(ids.map(id => kindOf.get(id)))).toEqual(new Set(['firewall', 'order', 'logs', 'match']));
+      drawn.push(ids);
+      for (const id of ids) seen[id] = (seen[id] ?? 0) + 1;
+    }
+    // Three packs, fifteen PBQs, none repeated while unseen ones of the same kind remain.
+    expect(new Set(drawn.flat()).size).toBe(15);
+  });
+
+  it('works out what a PBQ pace leaves for the rest of the real exam', () => {
+    expect(paceAfterPbqs(25 * 60, 5)).toEqual({ minutesLeft: 65, others: 85, perQuestion: 45 });
+    expect(paceAfterPbqs(100 * 60, 5)).toEqual({ minutesLeft: 0, others: 85, perQuestion: 0 });
+    expect([lowerLabel('Full exam'), lowerLabel('PBQ pack')]).toEqual(['full exam', 'PBQ pack']);
+    expect(EXAM_SPECS.pbq.stopwatch).toBeTrue();
+  });
+
   it('fills a weak-spots exam with the questions you missed before any you have not seen', () => {
     const fresh = Array.from({ length: 40 }, (_, i) => single(`fresh${i}`, 2));
     const missed = Array.from({ length: 6 }, (_, i) => single(`missed${i}`, 2));

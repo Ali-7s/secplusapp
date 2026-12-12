@@ -11,7 +11,7 @@ import { SyncService } from '../../services/sync.service';
 import { SocStore } from '../soc/soc-store';
 import { SHIFT_INDEX } from '../soc/shift-index';
 import { DOMAIN_NAMES, ExamDomain, ExamQuestion, OBJECTIVE_NAMES, isPbq } from '../../models/exam.model';
-import { EXAM_SPECS, ExamLength, PASSING_SCALED } from '../../utils/exam-engine';
+import { EXAM_SPECS, ExamLength, PASSING_SCALED, lowerLabel } from '../../utils/exam-engine';
 import { CardRecord, ExamRecord, countsAsScore, isBenchmark, isBlankAttempt, objectiveScores, weakSpots } from '../../utils/progress';
 import { conceptIndex, conceptParts, recentMixups } from '../../utils/mixups';
 import { MINUTE_CHOICES, cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
@@ -234,6 +234,15 @@ export class ProgressComponent implements OnInit {
       line: exams.map((e, i) => `${x(i)},${y(e.scaled)}`).join(' '),
     };
   });
+
+  readonly lower = lowerLabel;
+
+  /** "23:40": how long a stopwatch-timed attempt (the PBQ pack) took, or '' for other attempts. */
+  timeTaken(e: ExamRecord): string {
+    if (!e.seconds?.length) return '';
+    const total = e.seconds.reduce((a, b) => a + b, 0);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  }
 
   lengthLabel(e: ExamRecord): string {
     if (e.length === 'objective' && e.objective) return `Objective ${e.objective} drill`;

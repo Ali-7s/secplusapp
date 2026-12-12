@@ -11,12 +11,18 @@ export interface ExamSpec {
   choices?: number;
   /** Only questions linked to a Networking Basics lesson. */
   networking?: boolean;
+  /** One PBQ of each kind (firewall, ordering, log, matching) before any kind repeats. */
+  everyKind?: boolean;
+  /** Timed by a stopwatch per question instead of a deadline, to gauge how long PBQs take (`minutes` is unused). */
+  stopwatch?: boolean;
 }
 
 /** How each exam is assembled. PBQs come first, as on the real exam; the rest follows the SY0-701 domain weights. */
 export const EXAM_SPECS = {
   full: { label: 'Full exam', minutes: 90, pbqs: 5, perDomain: { 1: 10, 2: 19, 3: 15, 4: 24, 5: 17 } },
   quick: { label: 'Quick set', minutes: 35, pbqs: 2, perDomain: { 1: 3, 2: 6, 3: 5, 4: 8, 5: 6 } },
+  /** Five PBQs and nothing else, timed question by question, to see how long the real exam's PBQs will take. */
+  pbq: { label: 'PBQ pack', minutes: 0, pbqs: 5, choices: 0, everyKind: true, stopwatch: true },
   network: { label: 'Networking drill', minutes: 30, pbqs: 2, choices: 23, networking: true },
   /** Built from the learner's history: the caller passes only the questions to draw from. */
   weak: { label: 'Weak spots', minutes: 35, pbqs: 2, choices: 28 },
@@ -24,6 +30,9 @@ export const EXAM_SPECS = {
   objective: { label: 'Objective drill', minutes: 25, pbqs: 1, choices: 15 },
 } satisfies Record<string, ExamSpec>;
 export type ExamLength = keyof typeof EXAM_SPECS;
+
+/** A length's label inside a sentence ("Start full exam"); an acronym stays in capitals ("Start PBQ pack"). */
+export const lowerLabel = (label: string) => label.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
 
 export function examSize(length: ExamLength): number {
   const spec: ExamSpec = EXAM_SPECS[length];
@@ -34,6 +43,19 @@ export function examSize(length: ExamLength): number {
 export const PBQ_POINTS = 3;
 /** CompTIA reports 100 to 900 and passes at 750. Its scaling is not public, so this is a straight-line estimate. */
 export const PASSING_SCALED = 750;
+/** The real exam: 90 minutes for at most 90 questions. */
+export const REAL_EXAM_MINUTES = 90;
+export const REAL_EXAM_QUESTIONS = 90;
+
+/**
+ * What a PBQ pace leaves for the rest of the real exam: the minutes left once `pbqs` PBQs have taken `seconds`, the
+ * questions still to answer, and the seconds each of those gets. Seconds left are never below zero.
+ */
+export function paceAfterPbqs(seconds: number, pbqs: number): { minutesLeft: number; others: number; perQuestion: number } {
+  const left = Math.max(0, REAL_EXAM_MINUTES * 60 - seconds);
+  const others = REAL_EXAM_QUESTIONS - pbqs;
+  return { minutesLeft: Math.floor(left / 60), others, perQuestion: Math.floor(left / others) };
+}
 
 export interface ExamItem {
   id: string;
@@ -133,7 +155,10 @@ export function buildExam(
   const allPbqs = freshFirst(pool.filter(isPbq));
   const firewall = rank ? undefined : allPbqs.find(q => q.kind === 'firewall');
   const ordering = !rank && spec.pbqs >= 3 ? allPbqs.find(q => q.kind === 'order') : undefined;
-  const first: ExamQuestion[] = [...(firewall ? [firewall] : []), ...(ordering ? [ordering] : [])];
+  // A PBQ pack takes the least-seen PBQ of every kind, so each pack mixes the kinds and rotates through the bank.
+  const first: ExamQuestion[] = spec.everyKind
+    ? (['firewall', 'order', 'logs', 'match'] as const).flatMap(kind => allPbqs.find(q => q.kind === kind) ?? [])
+    : [...(firewall ? [firewall] : []), ...(ordering ? [ordering] : [])];
   const picked = [...first, ...allPbqs.filter(q => !first.includes(q))];
   const pbqs = shuffled(picked.slice(0, spec.pbqs), rand);
   const choices: ExamQuestion[] = [];

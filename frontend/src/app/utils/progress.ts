@@ -30,6 +30,11 @@ export interface ExamRecord {
   answered?: number;
   /** The answers, so the attempt can be reviewed again. Only the newest attempts keep them (see capReviews). */
   review?: SavedReview;
+  /**
+   * Seconds spent on each question, in the attempt's order, for a stopwatch-timed attempt (the PBQ pack). Only time
+   * with the question on screen counts, and in study mode only until it was checked.
+   */
+  seconds?: number[];
 }
 
 /** Keeps the answers of the newest MAX_SAVED_REVIEWS attempts that have them; older attempts keep only their scores. */

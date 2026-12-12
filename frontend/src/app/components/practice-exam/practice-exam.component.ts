@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,7 +23,7 @@ import {
   isPbq,
 } from '../../models/exam.model';
 import {
-  EXAM_SPECS, ExamAnswer, ExamGrade, ExamItem, ExamLength, GradedQuestion, PASSING_SCALED,
+  EXAM_SPECS, ExamAnswer, ExamGrade, ExamItem, ExamLength, ExamSpec, GradedQuestion, PASSING_SCALED, lowerLabel, paceAfterPbqs,
   SeenCounts, buildExam, examSize, correctIndexes, gradeExam, gradeQuestion, hasGuessParts, isAnswered, isStarted, isTypedColumn, luckyParts,
   withoutGuesses,
 } from '../../utils/exam-engine';
@@ -51,6 +51,8 @@ interface SavedAttempt {
   checked: string[];
   index: number;
   deadline: number | null;
+  /** A stopwatch-timed attempt (the PBQ pack): milliseconds spent on each question so far, by question id. */
+  spent?: Record<string, number>;
 }
 
 const STORAGE_KEY = 'sp-exam';
@@ -81,7 +83,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   readonly drillNames = DRILL_NAMES;
   readonly drillBlurbs: Record<DrillFamily, string> = { logs: 'Pick the malicious lines and name the attack.', risk: 'SLE, ALE, ARO, RPO, RTO, MTTR and MTBF.' };
   readonly isTypedColumn = isTypedColumn;
-  readonly lengths: ExamLength[] = ['full', 'quick', 'network', 'weak'];
+  readonly lower = lowerLabel;
+  readonly lengths: ExamLength[] = ['full', 'quick', 'pbq', 'network', 'weak'];
   readonly domains = [1, 2, 3, 4, 5] as ExamDomain[];
   readonly domainNames = DOMAIN_NAMES;
   readonly passingScaled = PASSING_SCALED;
@@ -109,6 +112,11 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   index = 0;
   deadline: number | null = null;
   secondsLeft = 0;
+  /** The PBQ pack's stopwatch: milliseconds spent on each question, and when the current one came on screen (null while paused). */
+  private spent: Record<string, number> = {};
+  private since: number | null = null;
+  /** Seconds on the stopwatch, refreshed every second. */
+  elapsed = 0;
   showNavigator = false;
   confirmSubmit = false;
 
@@ -158,6 +166,68 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     clearInterval(this.timer);
+    // Leaving the page pauses the stopwatch; the attempt keeps the time spent so far.
+    this.stopClock();
+    this.save();
+  }
+
+  // ── Stopwatch (PBQ pack) ─────────────────────────────────────────────────
+
+  /** Whether an attempt of this length is timed question by question instead of by a deadline. */
+  usesStopwatch(length: ExamLength): boolean { return !!(this.specs[length] as ExamSpec).stopwatch; }
+  get stopwatch(): boolean { return this.state === 'running' && this.usesStopwatch(this.length); }
+
+  /** Runs the clock for the question on screen: never for a checked one, or while the page is hidden. */
+  private startClock() {
+    if (!this.stopwatch || this.since !== null || this.document.hidden || this.locked(this.item.id)) return;
+    this.since = Date.now();
+  }
+
+  /** Stops the clock and adds the time to the question on screen. */
+  private stopClock() {
+    if (this.since === null) return;
+    const id = this.items[this.index]?.id;
+    if (id) this.spent[id] = (this.spent[id] ?? 0) + Math.max(0, Date.now() - this.since);
+    this.since = null;
+  }
+
+  /** Time spent per question, the running stretch included. */
+  private spentNow(): Record<string, number> {
+    const out = { ...this.spent };
+    const id = this.items[this.index]?.id;
+    if (this.since !== null && id) out[id] = (out[id] ?? 0) + Math.max(0, Date.now() - this.since);
+    return out;
+  }
+
+  /** Another tab or app in front, or the screen locked: the time away does not count. */
+  @HostListener('document:visibilitychange')
+  onVisibility() {
+    if (this.document.hidden) { this.stopClock(); this.save(); } else this.startClock();
+  }
+
+  @HostListener('window:pagehide')
+  onPageHide() { this.stopClock(); this.save(); }
+
+  /** "12:04", or "1:02:09" past an hour. */
+  clockText(seconds: number): string {
+    const h = Math.floor(seconds / 3600), m = Math.floor(seconds / 60) % 60, sec = Math.floor(seconds % 60);
+    const two = (n: number) => n.toString().padStart(2, '0');
+    return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
+  }
+
+  /**
+   * How a finished PBQ pack went against the clock: time per PBQ with its score, the total, and what that pace leaves
+   * for the rest of the real exam. Null for attempts without a stopwatch.
+   */
+  get timing(): { rows: { label: string; seconds: number; percent: number }[]; total: number; average: number; pace: ReturnType<typeof paceAfterPbqs> } | null {
+    const secs = this.shown?.seconds;
+    if (!this.grade || !secs || secs.length !== this.items.length) return null;
+    const rows = this.items.map((it, i) => {
+      const r = this.grade!.results[i];
+      return { label: this.kindLabel(this.question(it)).replace('PBQ · ', ''), seconds: secs[i], percent: r.max ? Math.round((r.earned / r.max) * 100) : 0 };
+    });
+    const total = secs.reduce((a, b) => a + b, 0);
+    return { rows, total, average: Math.round(total / secs.length), pace: paceAfterPbqs(total, secs.length) };
   }
 
   // ── Starting, saving and resuming ────────────────────────────────────────
@@ -227,7 +297,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   /** "full exam", "quick set" and so on, for a length saved in the history. */
   lengthLabel(length: string): string {
-    return length in this.specs ? this.specs[length as ExamLength].label.toLowerCase() : 'practice exam';
+    return length in this.specs ? lowerLabel(this.specs[length as ExamLength].label) : 'practice exam';
   }
 
   readonly isBenchmark = isBenchmark;
@@ -280,7 +350,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         : buildExam(this.length === 'objective' ? this.objectivePool : this.pool, this.length, seed, this.seen),
       objective: this.length === 'objective' ? this.focusObjective ?? undefined : undefined,
       answers: {}, flagged: [], guessed: [], guessedParts: {}, checked: [],
-      index: 0, deadline: this.mode === 'exam' ? Date.now() + this.minutesFor(this.length) * 60_000 : null,
+      index: 0, deadline: this.mode === 'exam' && !this.usesStopwatch(this.length) ? Date.now() + this.minutesFor(this.length) * 60_000 : null,
+      spent: this.usesStopwatch(this.length) ? {} : undefined,
     });
   }
 
@@ -314,18 +385,22 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.checked = new Set(a.checked);
     this.index = Math.max(0, Math.min(a.index, this.items.length - 1));
     this.deadline = a.deadline;
+    this.spent = { ...(a.spent ?? {}) };
+    this.since = null;
     this.grade = null;
     this.confirmSubmit = false;
     this.reviewGone = false;
     this.state = 'running';
+    this.startClock();
     this.save();
     clearInterval(this.timer);
     this.tick();
     // An attempt whose time already ran out was graded by tick().
-    if (this.state === 'running' && this.deadline) this.timer = setInterval(() => this.tick(), 1000);
+    if (this.state === 'running' && (this.deadline || this.stopwatch)) this.timer = setInterval(() => this.tick(), 1000);
   }
 
   private tick() {
+    if (this.stopwatch) this.elapsed = Math.floor(Object.values(this.spentNow()).reduce((a, b) => a + b, 0) / 1000);
     if (!this.deadline) return;
     this.secondsLeft = Math.max(0, Math.round((this.deadline - Date.now()) / 1000));
     if (this.secondsLeft === 0) this.submit();
@@ -336,6 +411,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     const attempt: SavedAttempt = {
       length: this.length, mode: this.mode, seed: this.seed, items: this.items, answers: this.answers, flagged: [...this.flagged],
       objective: this.drillObjective, guessed: [...this.guessed], guessedParts: this.guessedParts, checked: [...this.checked], index: this.index, deadline: this.deadline,
+      spent: this.usesStopwatch(this.length) ? this.spentNow() : undefined,
     };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt)); } catch { /* storage unavailable */ }
   }
@@ -361,7 +437,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   go(i: number) {
     const next = Math.max(0, Math.min(this.items.length - 1, i));
     if (next !== this.index) this.document.querySelector('mat-sidenav-content')?.scrollTo({ top: 0 });
+    this.stopClock();
     this.index = next;
+    this.startClock();
     this.showNavigator = false;
     this.save();
   }
@@ -517,6 +595,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   check(q: ExamQuestion) {
     if (q.kind === 'order' && !this.answers[q.id]?.order) this.keepOrder(q);
     this.checked.add(q.id);
+    // Reading the explanations is not time the real exam would take.
+    if (q.id === this.item.id) this.stopClock();
     this.save();
   }
 
@@ -527,6 +607,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   submit() {
     if (this.state !== 'running') return;
     clearInterval(this.timer);
+    this.stopClock();
+    const seconds = this.usesStopwatch(this.length) ? this.items.map(it => Math.round((this.spent[it.id] ?? 0) / 1000)) : undefined;
     this.deadline = null;
     this.grade = gradeExam(this.pool, this.items, this.answers);
     this.recordSeen();
@@ -538,7 +620,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         length: this.length, mode: this.mode, scaled: g.scaled, percent: Math.round(g.percent), correct: g.correctCount,
         total: this.items.length, byDomain: byDomain as Record<ExamDomain, number | null>,
         guessedRight: this.guessedRight, knownScaled: this.knownScaled, objective: this.drillObjective,
-        answered: this.answeredCount, review,
+        answered: this.answeredCount, review, ...(seconds ? { seconds } : {}),
       },
       // A right answer marked as a guess is remembered as not known, so it stays in the weak spots. A question left
       // unanswered says nothing about what you know, so it is not remembered at all and comes back as unseen.
@@ -631,6 +713,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   private showIntro() {
     clearInterval(this.timer);
+    this.since = null;
     this.confirmStart = false;
     this.state = 'intro';
     this.grade = null;
