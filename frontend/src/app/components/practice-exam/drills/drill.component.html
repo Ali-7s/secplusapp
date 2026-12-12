@@ -1,0 +1,109 @@
+<div class="exam-wrap">
+  <section class="drill">
+    <header class="page-header">
+      <mat-icon aria-hidden="true">{{ fam() === 'risk' ? 'calculate' : 'receipt_long' }}</mat-icon>
+      <div>
+        <h1>{{ name() }} drill</h1>
+        @if (counts(); as c) {
+          <p class="counts">{{ c.due }} due · {{ c.started }} of {{ c.total }} patterns started · not counted as exam scores</p>
+        }
+      </div>
+    </header>
+
+    @if (question(); as q) {
+      <article class="qcard">
+        <div class="qhead">
+          <span class="chip kind" [class.pbq]="q.kind === 'logs'">{{ q.kind === 'logs' ? 'Log analysis' : 'Calculation' }}</span>
+          <span class="chip">Domain {{ q.domain }} · {{ q.objective }}</span>
+          <app-guess-toggle class="guess" [on]="!!state()?.guessed" [disabled]="checked" (toggled)="toggleGuess()" />
+        </div>
+
+        @if (q.scenario) { <p class="scenario">{{ q.scenario }}</p> }
+        <app-exhibit [source]="q" />
+        <p class="stem">{{ q.stem }}</p>
+
+        @if (asLogs(q); as l) {
+          <app-log-pick [question]="l" [selected]="lines()" [attack]="attack()" [order]="order()" [disabled]="checked"
+            (toggled)="toggleLine($event)" (attackPicked)="pickAttack($event)" />
+        } @else {
+          @let c = asChoice(q);
+          <div class="options" role="radiogroup" aria-label="Answers">
+            @for (oi of order(); track oi; let n = $index) {
+              <div class="opt-row">
+                <button class="opt" [class.on]="chosen(oi)" [disabled]="checked" role="radio" [attr.aria-checked]="chosen(oi)" (click)="choose(oi)">
+                  <span class="oletter">{{ letters[n] }}</span>
+                  <span class="otxt">{{ c.options[oi].text }}</span>
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        @if (!checked) {
+          <button mat-flat-button color="primary" class="check-btn" [disabled]="!canCheck" (click)="check()">Check answer</button>
+        } @else {
+          @if (verdict; as v) {
+            <p class="verdict" [class]="v.tone" role="status">
+              <mat-icon aria-hidden="true">{{ v.icon }}</mat-icon>
+              <span><strong>{{ v.text }}.</strong> {{ comesBack }}</span>
+            </p>
+          }
+          <div class="feedback">
+            @if (graded(); as g) {
+              @if (q.kind === 'logs') {
+                <ul class="parts">
+                  @for (p of g.parts; track $index) {
+                    <li [class.correct]="p.ok" [class.picked-wrong]="!p.ok">
+                      <div class="part-head">
+                        <mat-icon aria-hidden="true">{{ p.ok ? 'check' : 'close' }}</mat-icon>
+                        <strong [class.code]="p.code">{{ p.label }}</strong>
+                      </div>
+                      @if (p.ok) {
+                        <p class="part-ans">{{ p.expected }}</p>
+                      } @else {
+                        <p class="part-ans"><span class="lbl">You:</span> {{ p.given }}</p>
+                        <p class="part-ans"><span class="lbl">Correct:</span> {{ p.expected }}</p>
+                      }
+                      <p class="why">{{ p.why }}</p>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                @let c = asChoice(q);
+                <ul class="why-list">
+                  @for (oi of order(); track oi; let n = $index) {
+                    @let opt = c.options[oi];
+                    @let mine = chosen(oi);
+                    <li [class.correct]="opt.correct" [class.picked-wrong]="mine && !opt.correct">
+                      <div class="why-head">
+                        <span class="oletter">{{ letters[n] }}</span>
+                        <span class="why-text">{{ opt.text }}</span>
+                        <span class="tags">
+                          @if (mine) { <span class="tag mine">Your answer</span> }
+                          @if (opt.correct) { <span class="tag ok">Correct</span> }
+                        </span>
+                      </div>
+                      <p class="why">{{ opt.why }}</p>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            <p class="card-note"><mat-icon aria-hidden="true">lightbulb</mat-icon> <span>{{ q.takeaway }}</span></p>
+            @if (lesson(); as lesson) {
+              <a class="lesson-link" [routerLink]="['/lessons', lesson.slug]" [queryParams]="{ part: lesson.part }">
+                <mat-icon aria-hidden="true">{{ lesson.handsOn ? 'science' : 'school' }}</mat-icon>
+                <span>Learn it: {{ lesson.label }}, {{ lesson.partTitle }}</span>
+                <mat-icon aria-hidden="true">chevron_right</mat-icon>
+              </a>
+            }
+          </div>
+          <div class="qnav">
+            <a mat-button routerLink="/exam"><mat-icon aria-hidden="true">chevron_left</mat-icon> Practice Exam</a>
+            <button mat-flat-button color="primary" (click)="next()">Next question <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button>
+          </div>
+        }
+      </article>
+    }
+  </section>
+</div>

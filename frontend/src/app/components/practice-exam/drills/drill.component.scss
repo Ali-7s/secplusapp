@@ -1,0 +1,11 @@
+// The question, options and feedback look come from the practice exam's stylesheet; these are the drill's own pieces.
+.drill { max-width: 860px; margin: 0 auto; }
+.counts { margin: 2px 0 0; font-size: 13px; color: var(--c-text-2); }
+
+.verdict { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding: 8px 12px; border-radius: var(--r-md); font-size: 14px;
+  border: 1px solid var(--c-border); color: var(--c-text);
+  mat-icon { flex-shrink: 0; }
+  &.ok { background: var(--c-success-light); border-color: var(--c-success); mat-icon { color: var(--c-success); } }
+  &.part { background: var(--c-warning-light); border-color: var(--c-warning); mat-icon { color: var(--c-warning); } }
+  &.miss { background: var(--c-error-light); border-color: var(--c-error); mat-icon { color: var(--c-error); } } }
+.qnav { align-items: center; }

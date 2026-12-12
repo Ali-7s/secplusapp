@@ -93,6 +93,18 @@
         Seen {{ seenCount }} of {{ pool.length }}; unseen questions come first.
         @if (seenCount) { <button class="link-btn" (click)="resetSeen()">Reset</button> }
       </p>
+
+      <h2 class="pick-title">Endless drills</h2>
+      <div class="choice-grid">
+        @for (f of drillFamilies; track f) {
+          @let c = drills[f];
+          <a class="choice-card" [routerLink]="['/exam/drills', f]">
+            <span class="cc-title"><mat-icon aria-hidden="true">{{ f === 'risk' ? 'calculate' : 'receipt_long' }}</mat-icon> {{ drillNames[f] }}</span>
+            <span class="cc-sub">{{ drillBlurbs[f] }}</span>
+            <span class="cc-sub">{{ c.started ? c.due + ' due, ' + c.started + ' of ' + c.total + ' started' : c.total + ' patterns, new questions every time' }}</span>
+          </a>
+        }
+      </div>
     </section>
   }
 

@@ -27,6 +27,7 @@ import {
   SeenCounts, buildExam, examSize, correctIndexes, gradeExam, gradeQuestion, hasGuessParts, isAnswered, isStarted, isTypedColumn, luckyParts,
   withoutGuesses,
 } from '../../utils/exam-engine';
+import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SLUG, DrillCounts, DrillFamily, savedDrillCounts } from '../../utils/drill-cards';
 
 export type ExamMode = 'exam' | 'study';
 type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'guessed';
@@ -76,6 +77,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   private destroyRef = inject(DestroyRef);
 
   readonly specs = EXAM_SPECS;
+  readonly drillFamilies = DRILL_FAMILIES;
+  readonly drillNames = DRILL_NAMES;
+  readonly drillBlurbs: Record<DrillFamily, string> = { logs: 'Pick the malicious lines and name the attack.', risk: 'SLE, ALE, ARO, RPO, RTO, MTTR and MTBF.' };
   readonly isTypedColumn = isTypedColumn;
   readonly lengths: ExamLength[] = ['full', 'quick', 'network', 'weak'];
   readonly domains = [1, 2, 3, 4, 5] as ExamDomain[];
@@ -211,6 +215,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   /** Enough history for a useful weak-spots exam. */
   get weakReady(): boolean { return this.weak.ready; }
+
+  /** Due and started facts in each endless drill (drills/drills.ts). Drills are practice, never exam scores. */
+  get drills(): Record<DrillFamily, DrillCounts> { return savedDrillCounts(this.progress.lessonRecord(DRILL_SLUG)?.work, Date.now()); }
 
   /** What a weak-spots drill draws on, for its card. */
   get weakSummary(): string {

@@ -7,6 +7,7 @@ import { ExamRecord, countsAsScore, isBlankAttempt } from './progress';
 import { CARD_SHARE, CardTime, NEW_CARD_SECONDS, REVIEW_SECONDS, RULE_SECONDS } from './budget';
 import { EXAM_SPECS } from './exam-engine';
 import { REVIEW_WINDOW_DAYS, daysToDate } from './srs';
+import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SECONDS, DrillFamily } from './drill-cards';
 
 export { REVIEW_WINDOW_DAYS };
 /** Whole days from today to a local date ("2026-12-15"); 0 on the day itself, negative once it has passed. */
@@ -56,10 +57,15 @@ export interface PlanInput {
   days: Record<string, number>;
   /** Firewall rules in the Ports trainer whose review time has come. */
   rulesDue?: number;
+  /** Facts in the endless drills (log analysis, risk maths) whose review time has come. */
+  drillsDue?: Partial<Record<DrillFamily, number>>;
   /** Minutes a day for study, and today's cards against them (budget.ts); none means no limit. */
   minutesPerDay?: number | null;
   cardTime?: CardTime | null;
 }
+
+/** "a", "a and b", "a, b and c". */
+const andList = (items: string[]) => (items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
 export interface TaskLink {
   label: string;
@@ -208,33 +214,44 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
   const t = input.minutesPerDay ? input.cardTime ?? null : null;
   const due = input.decks.reduce((s, d) => s + d.due, 0);
   const rules = input.rulesDue ?? 0;
-  const dueSeconds = due * REVIEW_SECONDS + rules * RULE_SECONDS;
+  const drillsDue = DRILL_FAMILIES.map(f => ({ f, n: input.drillsDue?.[f] ?? 0 })).filter(x => x.n > 0);
+  const drills = drillsDue.reduce((s, x) => s + x.n, 0);
+  const dueSeconds = due * REVIEW_SECONDS + rules * RULE_SECONDS + drillsDue.reduce((s, x) => s + x.n * DRILL_SECONDS[x.f], 0);
   const cardLeft = t && !t.keepGoing ? Math.max(0, t.share - t.used) : Infinity;
   const reviewSeconds = Math.min(dueSeconds, cardLeft);
   const reviewDecks = input.decks.filter(d => d.due > 0);
   const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
-  const waiting = [due ? count(due, 'due card') : '', rules ? `${count(rules, `${due ? '' : 'due '}firewall rule`)}` : ''].filter(Boolean);
+  const waiting = [
+    due ? count(due, 'due card') : '',
+    rules ? `${count(rules, `${due ? '' : 'due '}firewall rule`)}` : '',
+    drills ? count(drills, `${due || rules ? '' : 'due '}drill question`) : '',
+  ].filter(Boolean);
   const reviews: PlanTask = {
     id: 'reviews', icon: 'event_repeat', done: !waiting.length, minutes: Math.ceil(reviewSeconds / 60),
-    title: waiting.length ? `Review ${waiting.join(' and ')}` : 'Reviews: all caught up',
+    title: waiting.length ? `Review ${andList(waiting)}` : 'Reviews: all caught up',
     detail: waiting.length
       ? 'Do these first.'
       : 'Nothing is due right now.',
     links: [
       ...reviewDecks.map(d => ({ label: `${d.label} (${d.due})`, path: d.path, query: { mode: 'review' } })),
       ...(rules ? [{ label: `Firewall rules (${rules})`, path: '/ports', query: { view: 'firewalls' } }] : []),
+      ...drillsDue.map(x => ({ label: `${DRILL_NAMES[x.f]} (${x.n})`, path: `/exam/drills/${x.f}` })),
     ],
   };
   if (waiting.length && t?.spent) {
     Object.assign(reviews, {
       done: true, minutes: 0, title: 'Reviews: today\'s card time is used',
-      detail: `The ${count(due + rules, 'review')} still due wait for tomorrow.`,
+      detail: `The ${count(due + rules + drills, 'review')} still due wait for tomorrow.`,
     });
   } else if (waiting.length && dueSeconds > cardLeft) {
     // Review mode shows the likeliest to be forgotten first and stops when the card time is used.
     const share = cardLeft / dueSeconds;
-    const today = [due ? `${Math.max(1, Math.round(due * share))} of ${due} due cards` : '', rules && Math.round(rules * share) ? `${Math.round(rules * share)} of ${rules} firewall rules` : ''].filter(Boolean);
-    reviews.title = `Review about ${today.join(' and ')}`;
+    const today = [
+      due ? `${Math.max(1, Math.round(due * share))} of ${due} due cards` : '',
+      rules && Math.round(rules * share) ? `${Math.round(rules * share)} of ${rules} firewall rules` : '',
+      drills ? `${Math.max(1, Math.round(drills * share))} of ${drills} drill questions` : '',
+    ].filter(Boolean);
+    reviews.title = `Review about ${andList(today)}`;
     reviews.detail = 'Review mode stops when today\'s card time is used.';
   }
   tasks.push(reviews);

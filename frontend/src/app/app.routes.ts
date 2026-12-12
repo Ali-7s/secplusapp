@@ -10,6 +10,7 @@ export const routes: Routes = [
   { path: 'acronyms', loadComponent: () => import('./components/acronyms/acronyms.component').then(m => m.AcronymsComponent) },
   { path: 'terms', loadComponent: () => import('./components/terms/terms.component').then(m => m.TermsComponent) },
   { path: 'exam', loadComponent: () => import('./components/practice-exam/practice-exam.component').then(m => m.PracticeExamComponent) },
+  { path: 'exam/drills/:family', loadComponent: () => import('./components/practice-exam/drills/drill.component').then(m => m.DrillComponent) },
   { path: 'objectives', loadComponent: () => import('./components/objectives/objectives.component').then(m => m.ObjectivesComponent) },
   { path: 'today', loadComponent: () => import('./components/progress/progress.component').then(m => m.ProgressComponent) },
   { path: 'progress', redirectTo: '/today' },

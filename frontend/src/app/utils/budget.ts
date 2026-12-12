@@ -1,6 +1,6 @@
 /**
  * The daily time budget: how many minutes you have for study, and how the day's cards fit into them. CARD_SHARE of
- * the minutes is kept for cards (due reviews, new cards, firewall rules), the rest for lessons and practice exams:
+ * the minutes is kept for cards (due reviews, new cards, firewall rules, drill questions), the rest for lessons and practice exams:
  * at an hour a day that is 24 minutes of cards and room for a 35-minute practice set.
  *
  * Time is estimated from what was answered, not timed: a review takes about REVIEW_SECONDS, a new card
@@ -10,6 +10,7 @@
 
 import { PORTS_TRAINER_SLUG, ProgressData } from './progress';
 import { dayKey, isSrsCard } from './srs';
+import { DRILL_SECONDS, DRILL_SLUG, drillFamilyOf } from './drill-cards';
 
 export const REVIEW_SECONDS = 12;
 export const NEW_CARD_SECONDS = 45;
@@ -34,6 +35,8 @@ export interface CardTime {
   due: number;
   dueCards: number;
   dueRules: number;
+  /** Endless drill questions due (log analysis, risk maths). */
+  dueDrills: number;
   /** New cards first studied today. */
   learned: number;
   /** New cards there is still room for today, once everything due is done. */
@@ -67,12 +70,20 @@ export function cardTime(d: ProgressData, now: number): CardTime | null {
     if (rule) rules++;
     else reviewed++;
   }
+  // Drill facts due now, and drill questions answered today, each at its family's time.
+  let dueDrills = 0, drillDue = 0, drillUsed = 0;
+  for (const [key, saved] of Object.entries(d.lessons[DRILL_SLUG]?.work ?? {})) {
+    const family = drillFamilyOf(key), c = saved.v;
+    if (!family || !isSrsCard(c)) continue;
+    if (c.due <= now) { dueDrills++; drillDue += DRILL_SECONDS[family]; }
+    if (dayKey(c.at) === today) drillUsed += DRILL_SECONDS[family];
+  }
   const share = minutes * 60 * CARD_SHARE;
-  const used = reviewed * REVIEW_SECONDS + learned * NEW_CARD_SECONDS + rules * RULE_SECONDS;
-  const due = dueCards * REVIEW_SECONDS + dueRules * RULE_SECONDS;
+  const used = reviewed * REVIEW_SECONDS + learned * NEW_CARD_SECONDS + rules * RULE_SECONDS + drillUsed;
+  const due = dueCards * REVIEW_SECONDS + dueRules * RULE_SECONDS + drillDue;
   const keepGoing = d.review.pastBudget === today;
   return {
-    share, used, due, dueCards, dueRules, learned, keepGoing,
+    share, used, due, dueCards, dueRules, dueDrills, learned, keepGoing,
     newRoom: Math.max(0, Math.floor((share - used - due) / NEW_CARD_SECONDS)),
     spent: used >= share && !keepGoing,
   };

@@ -14,7 +14,7 @@ const exam = (length: string, scaled: number, at = NOW - DAY, extra: Partial<Exa
   ({ at, length, mode: 'exam', scaled, percent: 0, correct: 20, total: 30, byDomain: { 1: null, 2: null, 3: null, 4: null, 5: null }, ...extra });
 const lesson = (minutes: number) => ({ slug: 'ports', label: 'Lesson 4', section: 'Networking Basics', title: 'Ports', minutes });
 const time = (over: Partial<CardTime> = {}): CardTime =>
-  ({ share: 1440, used: 0, due: 0, dueCards: 0, dueRules: 0, learned: 0, newRoom: 0, keepGoing: false, spent: false, ...over });
+  ({ share: 1440, used: 0, due: 0, dueCards: 0, dueRules: 0, dueDrills: 0, learned: 0, newRoom: 0, keepGoing: false, spent: false, ...over });
 const input = (over: Partial<PlanInput> = {}): PlanInput => ({
   now: NOW, decks: [deck()], newPerDay: 20, exams: [], weakObjectives: [], untestedObjectives: [], weakSpotsReady: false, lessonsDone: 0, days: {}, ...over,
 });

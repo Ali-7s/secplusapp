@@ -24,6 +24,7 @@ import { referenceCards } from '../reference/reference-cards';
 import { MAX_LEVEL, transportCard } from '../ports/ports-trainer';
 import { adoptOldLevels, isDue, isNew, nameCard, numberCard, portLevel, trainerCards } from '../ports/port-memory';
 import { savedRuleCounts } from '../ports/rule-cards';
+import { DRILL_SLUG, DrillFamily, savedDrillCounts } from '../../utils/drill-cards';
 import { PORTS } from '../reference/reference-data';
 import { KIND_LABELS, InsightKind, WEEK_MIN, WeekTally, portInsights, weekTallies } from './port-insights';
 
@@ -169,6 +170,7 @@ export class ProgressComponent implements OnInit {
       lessonsDone: this.lessons.filter(l => d.lessons[l.slug]?.completedAt).length,
       days: d.days,
       rulesDue: this.portStats().rules.due,
+      drillsDue: Object.fromEntries(Object.entries(savedDrillCounts(d.lessons[DRILL_SLUG]?.work, now)).map(([f, c]) => [f, c.due])) as Record<DrillFamily, number>,
       minutesPerDay: minutesPerDay(d),
       cardTime: cardTime(d, now),
     }, this.objectives().length, Object.keys(OBJECTIVE_NAMES).length);

@@ -299,12 +299,13 @@ export class ProgressService {
     });
   }
 
-  /** Saves several pieces of a lesson's work in one go, each under its own key. */
-  setLessonWorks(slug: string, values: Record<string, unknown>) {
+  /** Saves several pieces of a lesson's work in one go, each under its own key. `answers` counts toward today's study (a checked drill). */
+  setLessonWorks(slug: string, values: Record<string, unknown>, answers = 0) {
     const at = Date.now();
     this.update(d => {
       const work = (this.lesson(d, slug).work ??= {});
       for (const [key, value] of Object.entries(values)) work[key] = { v: value == null ? null : structuredClone(value), at };
+      if (answers) this.studied(d, at, answers);
     });
   }
 

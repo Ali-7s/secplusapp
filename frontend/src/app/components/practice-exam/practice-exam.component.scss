@@ -23,7 +23,7 @@
 .choice-card {
   display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;
   padding: 14px 16px; border-radius: var(--r-md); border: 2px solid var(--c-border);
-  background: var(--c-surface); color: var(--c-text); font: inherit;
+  background: var(--c-surface); color: var(--c-text); font: inherit; text-decoration: none;
   &:hover { border-color: var(--c-accent); }
   &.on { border-color: var(--c-accent); background: var(--c-accent-light); }
   .cc-title { font-weight: 700; display: flex; align-items: center; gap: 6px;
