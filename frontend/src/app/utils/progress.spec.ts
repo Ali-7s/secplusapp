@@ -94,6 +94,19 @@ describe('weak spots', () => {
     expect(scores[0].rate).toBe(0.375);
   });
 
+  it('keeps objectives with equal scores in a steady order as the clock moves', () => {
+    // Both score 0.3; the more answered one comes first, whatever rounding the time weighting adds.
+    const rec = (score: number, seen: number) => ({ seen, right: 0, last: false, at: NOW, score });
+    const q = { a: rec(0.7, 1), b: rec(0.1, 1), d: rec(0.1, 1), c: rec(0.3, 2), e: rec(0.3, 2), f: rec(0.3, 2) };
+    const where: Record<string, { objective: string; domain: number }> = {
+      a: { objective: '2.4', domain: 2 }, b: { objective: '2.4', domain: 2 }, d: { objective: '2.4', domain: 2 },
+      c: { objective: '4.5', domain: 4 }, e: { objective: '4.5', domain: 4 }, f: { objective: '4.5', domain: 4 },
+    };
+    for (let i = 0; i < 200; i++) {
+      expect(objectiveScores(q, id => where[id], 3, NOW + i * 37_000_000).map(s => s.objective)).withContext(`step ${i}`).toEqual(['4.5', '2.4']);
+    }
+  });
+
   it('builds a weak-spots set from missed questions first, then the weakest objectives', () => {
     const q = { a: recordQuestion(undefined, false, NOW), c: recordQuestion(undefined, true, NOW) };
     const pool = [{ id: 'a', objective: '2.4' }, { id: 'b', objective: '2.4' }, { id: 'c', objective: '4.5' }, { id: 'd', objective: '1.4' }];

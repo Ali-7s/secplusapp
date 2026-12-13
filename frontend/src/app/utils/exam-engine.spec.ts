@@ -168,6 +168,28 @@ describe('exam engine', () => {
     expect(second.some(q => seen[q.id])).toBeFalse();
   });
 
+  it('builds a domain exam from the pool it is given, every objective before a second question from any', () => {
+    // As the page passes it: one domain's questions, mostly 4.1, with two questions each for 4.2 to 4.9.
+    const p: ExamQuestion[] = [match, order, { ...match, id: 'match2' }];
+    for (let i = 0; i < 40; i++) p.push(single(`big-${i}`, 4));
+    for (let o = 2; o <= 9; o++) for (const n of [1, 2]) p.push({ ...single(`d4-${o}-${n}`, 4), objective: `4.${o}` });
+    const byId = new Map(p.map(q => [q.id, q]));
+    const items = buildExam(p, 'domain', 3);
+    expect(items.length).toBe(examSize('domain'));
+    expect(items.slice(0, 2).every(i => isPbq(byId.get(i.id)!))).toBeTrue();
+    const choices = items.slice(2).map(i => byId.get(i.id)!);
+    expect(new Set(choices.map(q => q.objective))).toEqual(new Set(Array.from({ length: 9 }, (_, i) => `4.${i + 1}`)));
+    const seen = Object.fromEntries(items.map(i => [i.id, 1]));
+    const second = buildExam(p, 'domain', 4, seen).slice(2).map(i => byId.get(i.id)!);
+    expect(new Set(second.map(q => q.objective)).size).toBe(9);
+    // Each objective rotates: an objective with a question left unseen asks that one next.
+    for (let o = 2; o <= 9; o++) {
+      if (p.some(q => q.objective === `4.${o}` && !seen[q.id])) {
+        expect(second.some(q => q.objective === `4.${o}` && !seen[q.id])).withContext(`4.${o}`).toBeTrue();
+      }
+    }
+  });
+
   it('rebuilds the same exam from the same seed and a different one from another seed', () => {
     const p = pool();
     expect(buildExam(p, 'quick', 7)).toEqual(buildExam(p, 'quick', 7));

@@ -26,6 +26,8 @@ export interface ExamRecord {
   knownScaled?: number;
   /** The objective an objective drill covered, such as "4.6". */
   objective?: string;
+  /** The domain a domain exam covered. */
+  domain?: ExamDomainKey;
   /** Questions answered before it was graded. Missing on attempts saved before it was recorded. */
   answered?: number;
   /** The answers, so the attempt can be reviewed again. Only the newest attempts keep them (see capReviews). */
@@ -53,7 +55,7 @@ export function capReviews(exams: ExamRecord[]): ExamRecord[] {
 
 /**
  * Full exams and quick sets draw from every domain in the real exam's proportions, so only their scaled scores
- * predict the real one. Drills cover one objective, networking or weak spots: their scores count as practice only.
+ * predict the real one. Drills cover one objective, one domain, networking or weak spots: their scores count as practice only.
  */
 export const isBenchmark = (e: Pick<ExamRecord, 'length'>) => e.length === 'full' || e.length === 'quick';
 
@@ -419,7 +421,10 @@ export function objectiveScores(
   return [...by.values()]
     .filter(s => s.score.seen >= minSeen)
     .map(s => ({ ...s.score, rate: recentRate(s.records, now) ?? 0 }))
-    .sort((a, b) => a.rate - b.rate || b.seen - a.seen || a.objective.localeCompare(b.objective, undefined, { numeric: true }));
+    // Rates equal but for rounding (0.7, 0.1 and 0.1 against 0.3 three times) are a tie: the rounding moves with the
+    // clock, so the order would otherwise flip from one moment to the next.
+    .sort((a, b) => (Math.abs(a.rate - b.rate) > 1e-9 ? a.rate - b.rate : 0) || b.seen - a.seen
+      || a.objective.localeCompare(b.objective, undefined, { numeric: true }));
 }
 
 /**

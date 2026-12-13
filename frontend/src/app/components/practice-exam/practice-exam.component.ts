@@ -44,6 +44,8 @@ interface SavedAttempt {
   flagged: string[];
   /** The objective of an objective drill. */
   objective?: string;
+  /** The domain of a domain exam. */
+  domain?: ExamDomain;
   /** Questions marked "I'm guessing". Older saves lack it. */
   guessed?: string[];
   /** Parts of questions marked "I'm guessing" (see hasGuessParts), by question id. Older saves lack it. */
@@ -84,7 +86,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   readonly drillBlurbs: Record<DrillFamily, string> = { logs: 'Pick the malicious lines and name the attack.', risk: 'SLE, ALE, ARO, RPO, RTO, MTTR and MTBF.' };
   readonly isTypedColumn = isTypedColumn;
   readonly lower = lowerLabel;
-  readonly lengths: ExamLength[] = ['full', 'quick', 'pbq', 'network', 'weak'];
+  readonly lengths: ExamLength[] = ['full', 'quick', 'domain', 'pbq', 'network', 'weak'];
   readonly domains = [1, 2, 3, 4, 5] as ExamDomain[];
   readonly domainNames = DOMAIN_NAMES;
   readonly passingScaled = PASSING_SCALED;
@@ -135,6 +137,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     const asked = this.route.snapshot.queryParamMap.get('length');
     if (asked && Object.hasOwn(this.specs, asked) && asked !== 'objective') this.length = asked as ExamLength;
     const objective = this.route.snapshot.queryParamMap.get('objective');
+    const domain = Number(this.route.snapshot.queryParamMap.get('domain'));
     this.content.getPracticeExam().subscribe({
       next: pool => {
         this.pool = pool;
@@ -144,6 +147,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         }
         this.byId = new Map(pool.map(q => [q.id, q]));
         if (this.length === 'weak' && !this.weakReady) this.length = 'quick';
+        // A domain asked for in the address ("?length=domain&domain=4"), else the one with the weakest objective.
+        this.focusDomain = this.domains.find(d => d === domain) ?? (this.weakObjectives[0]?.domain as ExamDomain | undefined) ?? 1;
         this.saved = this.loadSaved();
         this.seen = this.loadSeen();
         this.state = 'intro';
@@ -231,24 +236,33 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   // ── Starting, saving and resuming ────────────────────────────────────────
 
   totalFor(length: ExamLength): number {
-    if (length !== 'weak' && length !== 'objective') return examSize(length);
-    return this.pbqsFor(length) + Math.min(this.poolFor(length).filter(q => !isPbq(q)).length, this.specs[length].choices);
+    const pool = this.poolFor(length);
+    if (!pool) return examSize(length);
+    return this.pbqsFor(length) + Math.min(pool.filter(q => !isPbq(q)).length, (this.specs[length] as ExamSpec).choices ?? 0);
   }
 
   /** PBQs in an attempt of this length: fewer than the spec when its pool has fewer. */
   pbqsFor(length: ExamLength): number {
-    const spec = this.specs[length];
-    return length === 'weak' || length === 'objective' ? Math.min(this.poolFor(length).filter(isPbq).length, spec.pbqs) : spec.pbqs;
+    const pool = this.poolFor(length), spec = this.specs[length];
+    return pool ? Math.min(pool.filter(isPbq).length, spec.pbqs) : spec.pbqs;
   }
 
   /** The time allowed, scaled down for a drill with fewer questions than its spec. */
   minutesFor(length: ExamLength): number {
-    if (length !== 'weak' && length !== 'objective') return this.specs[length].minutes;
-    const spec = this.specs[length];
-    return Math.max(5, Math.ceil((spec.minutes * this.totalFor(length)) / (spec.pbqs + spec.choices)));
+    const spec: ExamSpec = this.specs[length];
+    if (!this.poolFor(length)) return spec.minutes;
+    return Math.max(5, Math.ceil((spec.minutes * this.totalFor(length)) / (spec.pbqs + (spec.choices ?? 0))));
   }
 
-  private poolFor(length: 'weak' | 'objective'): ExamQuestion[] { return length === 'weak' ? this.weakPool : this.objectivePool; }
+  /** The questions a drill draws on when the page chooses them (weak spots, one objective, one domain); null for the whole bank. */
+  private poolFor(length: ExamLength): ExamQuestion[] | null {
+    switch (length) {
+      case 'weak': return this.weakPool;
+      case 'objective': return this.objectivePool;
+      case 'domain': return this.domainPool;
+      default: return null;
+    }
+  }
 
   /** Whether the chosen length has questions to draw. */
   get canStart(): boolean { return (this.length !== 'weak' || this.weakReady) && this.totalFor(this.length) > 0; }
@@ -262,6 +276,20 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   get objectivePool(): ExamQuestion[] { return this.pool.filter(q => q.objective === this.focusObjective); }
   get objectiveName(): string { return this.focusObjective ? OBJECTIVE_NAMES[this.focusObjective] ?? '' : ''; }
+
+  // ── Domain exam ───────────────────────────────────────────────────────
+
+  /** The domain picked for a domain exam. */
+  focusDomain: ExamDomain = 1;
+  /** The domain of the attempt in progress, when it is a domain exam. */
+  private drillDomain?: ExamDomain;
+
+  get domainPool(): ExamQuestion[] { return this.pool.filter(q => q.domain === this.focusDomain); }
+
+  /** "Domain 4 exam" for a domain exam, otherwise the length's name in a sentence ("quick set"). */
+  startLabel(length: ExamLength, domain?: ExamDomain): string {
+    return length === 'domain' && domain ? `Domain ${domain} exam` : lowerLabel(this.specs[length].label);
+  }
 
   /** The length cards on offer: the objective drill appears only when an objective was chosen. */
   get shownLengths(): ExamLength[] { return this.focusObjective ? ['objective', ...this.lengths] : this.lengths; }
@@ -293,9 +321,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     return list ? `Last missed, then ${list}.` : 'Questions you missed.';
   }
 
-  /** "full exam", "quick set" and so on, for a length saved in the history. */
-  lengthLabel(length: string): string {
-    return length in this.specs ? lowerLabel(this.specs[length as ExamLength].label) : 'practice exam';
+  /** "full exam", "Domain 4 exam" and so on, for an attempt saved in the history. */
+  lengthLabel(e: Pick<ExamRecord, 'length' | 'domain'>): string {
+    return e.length in this.specs ? this.startLabel(e.length as ExamLength, e.domain) : 'practice exam';
   }
 
   readonly isBenchmark = isBenchmark;
@@ -345,8 +373,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       length: this.length, mode: this.mode, seed,
       items: this.length === 'weak'
         ? buildExam(this.weakPool, 'weak', seed, this.seen, this.weakRanks)
-        : buildExam(this.length === 'objective' ? this.objectivePool : this.pool, this.length, seed, this.seen),
+        : buildExam(this.poolFor(this.length) ?? this.pool, this.length, seed, this.seen),
       objective: this.length === 'objective' ? this.focusObjective ?? undefined : undefined,
+      domain: this.length === 'domain' ? this.focusDomain : undefined,
       answers: {}, flagged: [], guessed: [], guessedParts: {}, checked: [],
       index: 0, deadline: this.mode === 'exam' && !this.usesStopwatch(this.length) ? Date.now() + this.minutesFor(this.length) * 60_000 : null,
       spent: this.usesStopwatch(this.length) ? {} : undefined,
@@ -378,6 +407,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.answers = a.answers;
     this.flagged = new Set(a.flagged);
     this.drillObjective = a.objective;
+    this.drillDomain = a.domain;
     this.guessed = new Set(a.guessed ?? []);
     this.guessedParts = { ...(a.guessedParts ?? {}) };
     this.checked = new Set(a.checked);
@@ -407,7 +437,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     if (this.state !== 'running') return;
     const attempt: SavedAttempt = {
       length: this.length, mode: this.mode, seed: this.seed, items: this.items, answers: this.answers, flagged: [...this.flagged],
-      objective: this.drillObjective, guessed: [...this.guessed], guessedParts: this.guessedParts, checked: [...this.checked], index: this.index, deadline: this.deadline,
+      objective: this.drillObjective, domain: this.drillDomain, guessed: [...this.guessed], guessedParts: this.guessedParts, checked: [...this.checked], index: this.index, deadline: this.deadline,
       spent: this.usesStopwatch(this.length) ? this.spentNow() : undefined,
     };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt)); } catch { /* storage unavailable */ }
@@ -616,7 +646,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       {
         length: this.length, mode: this.mode, scaled: g.scaled, percent: Math.round(g.percent), correct: g.correctCount,
         total: this.items.length, byDomain: byDomain as Record<ExamDomain, number | null>,
-        guessedRight: this.guessedRight, knownScaled: this.knownScaled, objective: this.drillObjective,
+        guessedRight: this.guessedRight, knownScaled: this.knownScaled, objective: this.drillObjective, domain: this.drillDomain,
         answered: this.answeredCount, review, ...(seconds ? { seconds } : {}),
       },
       // A right answer marked as a guess is remembered as not known, so it stays in the weak spots. A question left
@@ -660,6 +690,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.length = record.length in this.specs ? record.length as ExamLength : 'full';
     this.mode = record.mode;
     this.drillObjective = record.objective;
+    this.drillDomain = record.domain;
     this.items = opened.items;
     this.answers = opened.answers;
     this.flagged = opened.flagged;

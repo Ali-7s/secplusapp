@@ -61,6 +61,22 @@ describe('practice exam pool', () => {
     }
   });
 
+  it('fills a domain exam for every domain, asking every objective of the domain each time', () => {
+    const byId = new Map(pool.map(q => [q.id, q]));
+    const spec = EXAM_SPECS.domain;
+    for (const d of [1, 2, 3, 4, 5] as ExamDomain[]) {
+      const own = pool.filter(q => q.domain === d);
+      const objectives = Object.keys(OBJECTIVE_NAMES).filter(o => o.startsWith(`${d}.`));
+      for (let seed = 1; seed <= 25; seed++) {
+        const items = buildExam(own, 'domain', seed).map(i => byId.get(i.id)!);
+        expect(items.length).withContext(`domain ${d}`).toBe(spec.pbqs + spec.choices);
+        expect(items.slice(0, spec.pbqs).every(isPbq)).withContext(`domain ${d}`).toBeTrue();
+        const asked = new Set(items.slice(spec.pbqs).map(q => q.objective));
+        expect(objectives.filter(o => !asked.has(o))).withContext(`domain ${d} seed ${seed}`).toEqual([]);
+      }
+    }
+  });
+
   it('is large enough that back to back exams are mostly new questions', () => {
     // At least four full exams' worth per domain before the rotation has to repeat anything.
     for (const d of [1, 2, 3, 4, 5] as ExamDomain[]) {

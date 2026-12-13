@@ -246,6 +246,7 @@ export class ProgressComponent implements OnInit {
 
   lengthLabel(e: ExamRecord): string {
     if (e.length === 'objective' && e.objective) return `Objective ${e.objective} drill`;
+    if (e.length === 'domain' && e.domain) return `Domain ${e.domain} exam`;
     return e.length in EXAM_SPECS ? EXAM_SPECS[e.length as ExamLength].label : 'Practice exam';
   }
 

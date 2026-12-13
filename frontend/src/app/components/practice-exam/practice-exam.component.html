@@ -23,7 +23,7 @@
         <div class="resume">
           <mat-icon aria-hidden="true">history</mat-icon>
           <div class="resume-text">
-            <strong>Unfinished {{ lower(specs[saved.length].label) }}</strong>
+            <strong>Unfinished {{ startLabel(saved.length, saved.domain) }}</strong>
             <span>{{ savedExpired ? 'Time ran out' : (saved.mode === 'exam' ? 'Exam mode' : 'Study mode') + ', ' + saved.flagged.length + ' flagged' }}</span>
           </div>
           <button mat-flat-button color="primary" (click)="resume()">{{ savedExpired ? 'Grade it' : 'Resume' }}</button>
@@ -35,9 +35,9 @@
         <a class="last-score" routerLink="/today">
           <mat-icon aria-hidden="true">insights</mat-icon>
           @if (isBlankAttempt(last)) {
-            <span>Last {{ lengthLabel(last.length) }} ({{ last.at | date: 'MMM d' }}) was mostly unanswered, so it is <strong>not counted</strong>. See your progress</span>
+            <span>Last {{ lengthLabel(last) }} ({{ last.at | date: 'MMM d' }}) was mostly unanswered, so it is <strong>not counted</strong>. See your progress</span>
           } @else {
-            <span>Last result: <strong>{{ isBenchmark(last) ? last.scaled : last.percent + '%' }}</strong> on a {{ lengthLabel(last.length) }} ({{ last.at | date: 'MMM d' }}). See your progress</span>
+            <span>Last result: <strong>{{ isBenchmark(last) ? last.scaled : last.percent + '%' }}</strong> on a {{ lengthLabel(last) }} ({{ last.at | date: 'MMM d' }}). See your progress</span>
           }
           <mat-icon aria-hidden="true">chevron_right</mat-icon>
         </a>
@@ -65,6 +65,18 @@
         }
       </div>
 
+      @if (length === 'domain') {
+        <h2 class="pick-title">Domain</h2>
+        <div class="choice-grid" role="radiogroup" aria-label="Domain">
+          @for (d of domains; track d) {
+            <button class="choice-card" role="radio" [attr.aria-checked]="focusDomain === d" [class.on]="focusDomain === d" (click)="focusDomain = d">
+              <span class="cc-title">Domain {{ d }}</span>
+              <span class="cc-sub">{{ domainNames[d] }}</span>
+            </button>
+          }
+        </div>
+      }
+
       <h2 class="pick-title">Mode</h2>
       <div class="choice-grid" role="radiogroup" aria-label="Exam mode">
         <button class="choice-card" role="radio" [attr.aria-checked]="mode === 'exam'" [class.on]="mode === 'exam'" (click)="mode = 'exam'">
@@ -80,7 +92,7 @@
 
       @if (confirmStart && saved) {
         <div class="confirm" role="alertdialog" aria-label="Replace the unfinished attempt" (keydown.escape)="$event.preventDefault(); confirmStart = false">
-          <p><strong>Start a new {{ lower(specs[length].label) }}?</strong> It replaces your unfinished {{ lower(specs[saved.length].label) }}.</p>
+          <p><strong>Start a new {{ startLabel(length, focusDomain) }}?</strong> It replaces your unfinished {{ startLabel(saved.length, saved.domain) }}.</p>
           <div class="confirm-actions">
             <button mat-button (click)="confirmStart = false">Cancel</button>
             <button mat-flat-button color="primary" (click)="start()">Start anyway</button>
@@ -88,7 +100,7 @@
         </div>
       } @else {
         <button mat-flat-button color="primary" class="start-btn" [disabled]="!canStart" (click)="start()">
-          <mat-icon aria-hidden="true">play_arrow</mat-icon> Start {{ lower(specs[length].label) }}
+          <mat-icon aria-hidden="true">play_arrow</mat-icon> Start {{ startLabel(length, focusDomain) }}
         </button>
       }
       <p class="pool-note">
@@ -292,7 +304,7 @@
   @if (state === 'result' && grade) {
     <section class="result">
       @if (shown) {
-        <p class="when">{{ specs[length].label }}{{ shown.objective ? ' ' + shown.objective : '' }}{{ mode === 'study' ? ', study mode' : '' }}, {{ shown.at | date: 'MMM d, y, h:mm a' }}</p>
+        <p class="when">{{ length === 'domain' && shown.domain ? 'Domain ' + shown.domain + ' exam' : specs[length].label }}{{ shown.objective ? ' ' + shown.objective : '' }}{{ mode === 'study' ? ', study mode' : '' }}, {{ shown.at | date: 'MMM d, y, h:mm a' }}</p>
       }
       <div class="score" [class.pass]="benchmark ? grade.passed : grade.percent >= 75">
         @if (benchmark) {
