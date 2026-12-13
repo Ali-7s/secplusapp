@@ -113,7 +113,7 @@
         @for (f of drillFamilies; track f) {
           @let c = drills[f];
           <a class="choice-card" [routerLink]="['/exam/drills', f]">
-            <span class="cc-title"><mat-icon aria-hidden="true">{{ f === 'risk' ? 'calculate' : 'receipt_long' }}</mat-icon> {{ drillNames[f] }}</span>
+            <span class="cc-title"><mat-icon aria-hidden="true">{{ drillIcons[f] }}</mat-icon> {{ drillNames[f] }}</span>
             <span class="cc-sub">{{ drillBlurbs[f] }}</span>
             <span class="cc-sub">{{ c.started ? c.due + ' due, ' + c.started + ' of ' + c.total + ' started' : c.total + ' patterns, new questions every time' }}</span>
           </a>

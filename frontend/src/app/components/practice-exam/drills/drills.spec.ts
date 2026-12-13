@@ -1,11 +1,15 @@
 import { ChoiceQuestion, ExhibitTable, LogQuestion } from '../../../models/exam.model';
 import { PORTS } from '../../reference/reference-data';
 import { portNumbers } from '../../ports/firewall-scenarios';
-import { DRILL_FACTS, DRILL_SLUG, drillCardKey, drillFamilyOf, savedDrillCounts } from '../../../utils/drill-cards';
-import { GradedQuestion, gradeQuestion } from '../../../utils/exam-engine';
+import { DRILL_FACTS, DRILL_SLUG, drillCardKey, drillFamilyOf, generatedObjective, generatedRecordId, parseGeneratedId, savedDrillCounts } from '../../../utils/drill-cards';
+import { ExamItem, GradedQuestion, gradeQuestion } from '../../../utils/exam-engine';
+import { ExamQuestion } from '../../../models/exam.model';
+import { objectiveScores } from '../../../utils/progress';
+import { Vector, cvssScore, severity, vectorString } from '../../networking/blocks/cvss';
+import { CVSS_FACTS, buildCvssQuestion } from './cvss-drills';
 import { buildPlan } from '../../../utils/plan';
 import { SrsCard, schedule } from '../../../utils/srs';
-import { DrillMemory, buildDrill, drillRating, isDrillState, nextFact, optionOrder, rateFact } from './drills';
+import { DrillMemory, GENERATED_SHARE, MAX_GENERATED, buildDrill, drillRating, generatedQuestion, isDrillState, mixGenerated, nextFact, optionOrder, rateFact } from './drills';
 import { LOG_FACTS, buildLogQuestion } from './log-drills';
 import { RISK_FACTS, buildRiskQuestion } from './risk-drills';
 
@@ -157,6 +161,142 @@ describe('generated risk maths questions', () => {
 
   it('rebuild the same question from the same seed', () => {
     for (const fact of RISK_FACTS) expect(buildRiskQuestion(fact, 99)).toEqual(buildRiskQuestion(fact, 99));
+  });
+});
+
+describe('generated CVSS questions', () => {
+  const parse = (text: string): Vector => Object.fromEntries(text.replace('CVSS:3.1/', '').split('/').map(p => p.split(':'))) as Vector;
+  const table = (q: ChoiceQuestion) => q.blocks![0] as ExhibitTable;
+  const vectorOf = (q: ChoiceQuestion) => parse(table(q).rows.find(r => r[0] === 'CVSS vector')![1]);
+  const right = (q: ChoiceQuestion) => q.options.find(o => o.correct)!;
+  const RANK: Record<'AV' | 'PR' | 'UI', string> = { AV: 'NALP', PR: 'NLH', UI: 'NR' };
+
+  it('cover exactly the facts the drills schedule, in the same order', () => {
+    expect(CVSS_FACTS.map(f => f.id)).toEqual(DRILL_FACTS.cvss);
+  });
+
+  it('offer four different answers, one right, each with a reason, around real vectors', () => {
+    const problems: string[] = [];
+    for (const fact of CVSS_FACTS) for (const seed of SEEDS) {
+      const q = buildCvssQuestion(fact, seed);
+      const at = `${fact.id}/${seed}`;
+      if (q.options.length !== 4 || q.options.filter(o => o.correct).length !== 1) problems.push(`${at}: four options, one right`);
+      if (new Set(q.options.map(o => o.text)).size !== 4) problems.push(`${at}: repeated option`);
+      q.options.forEach(o => { if (words(o.why) < 8) problems.push(`${at}: ${o.text} why`); });
+      if (words(q.takeaway) < 8) problems.push(`${at}: takeaway`);
+      const vectors = table(q).rows.map(r => r.find(c => c.startsWith('CVSS:3.1/'))).filter((c): c is string => !!c);
+      if (!vectors.length) problems.push(`${at}: no vector`);
+      for (const text of vectors) {
+        const v = parse(text);
+        if (vectorString(v) !== text || !(cvssScore(v) > 0)) problems.push(`${at}: bad vector ${text}`);
+      }
+      if (/undefined|NaN/.test(JSON.stringify(q))) problems.push(`${at}: undefined`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('mark the answer the vector gives as right, and never make a look-alike option true', () => {
+    const problems: string[] = [];
+    for (const fact of CVSS_FACTS) for (const seed of SEEDS) {
+      const q = buildCvssQuestion(fact, seed);
+      const at = `${fact.id}/${seed}`;
+      const ok = right(q);
+      if (fact.id === 'match') {
+        // The right finding meets the threat; every other one asks for more on exactly one of AV, PR and UI.
+        const rows = table(q).rows.map(r => ({ id: r[0], v: parse(r[1]) }));
+        const target = rows.find(r => r.id === ok.text)!;
+        for (const d of rows.filter(r => r !== target)) {
+          const off = (['AV', 'PR', 'UI'] as const).filter(k => d.v[k] !== target.v[k]);
+          if (off.length !== 1 || RANK[off[0]].indexOf(d.v[off[0]]) <= RANK[off[0]].indexOf(target.v[off[0]])) problems.push(`${at}: ${d.id} is not harder on one metric`);
+        }
+        continue;
+      }
+      const v = vectorOf(q);
+      const expectStart: Record<string, string> = { av: `AV:${v.AV}`, pr: `PR:${v.PR}`, impact: `C:${v.C}/I:${v.I}/A:${v.A}` };
+      if (expectStart[fact.id] && !ok.why.startsWith(expectStart[fact.id])) problems.push(`${at}: right answer ${ok.why}`);
+      if (fact.id === 'ac' && (ok.text.startsWith('It works reliably') !== (v.AC === 'L') || v.PR === 'H' || v.UI !== 'N')) problems.push(`${at}: ac`);
+      if (fact.id === 'pr' && v.AV === 'P') problems.push(`${at}: physical look-alike is true`);
+      if (fact.id === 'ui' && (ok.text.startsWith('No:') !== (v.UI === 'N') || v.PR !== 'N' || v.AV === 'A')) problems.push(`${at}: ui`);
+      if (fact.id === 'scope' && (ok.text.startsWith('The damage stays') !== (v.S === 'U') || v.UI !== 'N' || v.AV === 'A')) problems.push(`${at}: scope`);
+      if (fact.id === 'severity' && ok.text !== severity(cvssScore(v))) problems.push(`${at}: severity ${ok.text}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('ask every severity band, low ones included', () => {
+    const fact = CVSS_FACTS.find(f => f.id === 'severity')!;
+    const bands = new Set(SEEDS.map(seed => right(buildCvssQuestion(fact, seed)).text));
+    expect([...bands].sort()).toEqual(['Critical', 'High', 'Low', 'Medium']);
+  });
+
+  it('rebuild the same question from the same seed', () => {
+    for (const fact of CVSS_FACTS) expect(buildCvssQuestion(fact, 77)).toEqual(buildCvssQuestion(fact, 77));
+  });
+});
+
+describe('generated questions in exams', () => {
+  const choice = (id: string, objective: string): ExamQuestion => ({
+    id, kind: 'single', domain: Number(objective[0]) as 1, objective, scenario: 's', stem: 'q?', takeaway: 't',
+    options: [{ text: 'a', correct: true, why: 'w' }, { text: 'b', why: 'w' }, { text: 'c', why: 'w' }, { text: 'd', why: 'w' }],
+  });
+  const logPbq = (id: string): ExamQuestion => ({ ...buildDrill('logs', 'spray', 1)!, id });
+  const bank = [
+    ...Array.from({ length: 10 }, (_, i) => choice(`r${i}`, '5.2')),
+    ...Array.from({ length: 10 }, (_, i) => choice(`c${i}`, '4.3')),
+    ...Array.from({ length: 10 }, (_, i) => choice(`o${i}`, '1.1')),
+    ...Array.from({ length: 4 }, (_, i) => logPbq(`l${i}`)),
+    choice('s0', '2.4'),
+  ];
+  const byId = new Map(bank.map(q => [q.id, q]));
+  const items: ExamItem[] = bank.map(q => ({ id: q.id }));
+  const empty = { logs: {}, risk: {}, cvss: {} };
+
+  it('swaps about its share of each family\'s objective for generated questions of the same kind', () => {
+    const counts = { logs: 0, risk: 0, cvss: 0 };
+    for (const seed of SEEDS) {
+      const out = mixGenerated(items, id => byId.get(id), 'full', seed, empty, NOW);
+      expect(out.length).toBe(items.length);
+      const facts: Record<string, string[]> = { logs: [], risk: [], cvss: [] };
+      out.forEach((it, i) => {
+        const g = parseGeneratedId(it.id);
+        if (!g) { expect(it.id).toBe(items[i].id); return; }
+        const was = byId.get(items[i].id)!, q = generatedQuestion(it.id)!;
+        expect(q.objective).toBe(was.objective);
+        expect(q.kind === 'logs').toBe(was.kind === 'logs');
+        expect(facts[g.family].length).toBeLessThan(MAX_GENERATED);
+        const n = q.kind === 'logs' ? q.attacks.length : (q as ChoiceQuestion).options.length;
+        expect([...it.optionOrder!].sort((a, b) => a - b)).toEqual(Array.from({ length: n }, (_, k) => k));
+        facts[g.family].push(g.fact);
+        counts[g.family]++;
+      });
+      for (const f of Object.values(facts)) expect(new Set(f).size).toBe(f.length);
+      expect(out).toEqual(mixGenerated(items, id => byId.get(id), 'full', seed, empty, NOW));
+    }
+    // 4 log PBQs and 10 CVSS questions per exam, times the share, on average over the seeds; risk's 10 hit the cap.
+    expect(counts.logs / SEEDS.length).toBeCloseTo(4 * GENERATED_SHARE.logs, 0);
+    expect(counts.cvss / SEEDS.length).toBeCloseTo(10 * GENERATED_SHARE.cvss, 0);
+    expect(counts.risk / SEEDS.length).toBe(MAX_GENERATED);
+  });
+
+  it('leaves the weak-spots and networking drills on the bank, and asks due facts first', () => {
+    expect(mixGenerated(items, id => byId.get(id), 'weak', 5, empty, NOW)).toEqual(items);
+    expect(mixGenerated(items, id => byId.get(id), 'network', 5, empty, NOW)).toEqual(items);
+    const due = { ...empty, risk: { mtbf: { ...schedule(undefined, 'good', NOW - 60 * MIN), state: 'review' as const, due: NOW - MIN } } };
+    const out = mixGenerated(items, id => byId.get(id), 'objective', 9, due, NOW);
+    const risk = out.map(it => parseGeneratedId(it.id)).filter(g => g?.family === 'risk').map(g => g!.fact);
+    // Three risk slots (the cap): the due fact, then new ones in teaching order.
+    expect(risk.sort()).toEqual(['ale', 'mtbf', 'sle']);
+  });
+
+  it('keeps exam results on generated questions one record per fact, counted in its objective', () => {
+    expect(parseGeneratedId('gen-risk-sle-123')).toEqual({ family: 'risk', fact: 'sle', seed: 123 });
+    expect(parseGeneratedId('gen-cvss-av')).toEqual({ family: 'cvss', fact: 'av' });
+    expect(parseGeneratedId('gen-risk-gone-1')).toBeNull();
+    expect(parseGeneratedId('d4c-rbac')).toBeNull();
+    expect(generatedRecordId('cvss', 'av')).toBe('gen-cvss-av');
+    expect(generatedObjective('gen-logs-spray')).toEqual({ objective: '2.4', domain: 2 });
+    const scores = objectiveScores({ 'gen-cvss-av': { seen: 3, right: 3, last: true, at: NOW, score: 1 } }, () => undefined, 1, NOW);
+    expect(scores.map(s => s.objective)).toEqual(['4.3']);
   });
 });
 

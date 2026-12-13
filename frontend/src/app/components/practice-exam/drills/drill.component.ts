@@ -6,15 +6,15 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ChoiceQuestion, ExamQuestion, LogQuestion } from '../../../models/exam.model';
 import { ProgressService } from '../../../services/progress.service';
-import { DRILL_FACTS, DRILL_NAMES, DRILL_SLUG, DrillFamily, drillCardKey, drillCurrentKey, savedDrillCounts } from '../../../utils/drill-cards';
+import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SLUG, DrillFamily, drillCardKey, drillCurrentKey, savedDrillCounts } from '../../../utils/drill-cards';
 import { ExamAnswer, gradeQuestion, isStarted } from '../../../utils/exam-engine';
 import { studyPrefs } from '../../../utils/progress';
-import { SrsCard, formatDelay, isSrsCard } from '../../../utils/srs';
+import { SrsCard, formatDelay } from '../../../utils/srs';
 import type { TeachLink } from '../../networking/lessons/teach';
 import { ExhibitComponent } from '../exhibit.component';
 import { GuessToggleComponent } from '../../guess-toggle/guess-toggle.component';
 import { LogPickComponent } from '../log-pick.component';
-import { DrillMemory, DrillState, buildDrill, drillRating, factLabel, isDrillState, nextFact, optionOrder, rateFact } from './drills';
+import { DrillMemory, DrillState, buildDrill, drillMemory, drillRating, factLabel, isDrillState, nextFact, optionOrder, rateFact } from './drills';
 import { newSeed } from './gen-util';
 
 const NO_LINES: number[] = [];
@@ -41,8 +41,9 @@ export class DrillComponent {
 
   readonly family = toSignal(this.route.paramMap.pipe(map(p => p.get('family'))), { initialValue: this.route.snapshot.paramMap.get('family') });
   /** The family, once the address names a real one. */
-  readonly fam = computed<DrillFamily | null>(() => { const f = this.family(); return f === 'logs' || f === 'risk' ? f : null; });
+  readonly fam = computed<DrillFamily | null>(() => { const f = this.family(); return DRILL_FAMILIES.includes(f as DrillFamily) ? f as DrillFamily : null; });
   readonly name = computed(() => { const f = this.fam(); return f ? DRILL_NAMES[f] : ''; });
+  readonly icon = computed(() => ({ logs: 'receipt_long', risk: 'calculate', cvss: 'speed' } as Record<DrillFamily, string>)[this.fam() ?? 'logs']);
 
   private readonly work = computed(() => this.progress.data().lessons[DRILL_SLUG]?.work);
   readonly state = computed<DrillState | null>(() => {
@@ -56,16 +57,7 @@ export class DrillComponent {
     return f && s ? buildDrill(f, s.fact, s.seed) : null;
   });
   readonly order = computed(() => { const q = this.question(), s = this.state(); return q && s ? optionOrder(q, s.seed) : []; });
-  readonly memory = computed<DrillMemory>(() => {
-    const f = this.fam(), work = this.work();
-    const out: DrillMemory = {};
-    if (!f) return out;
-    for (const fact of DRILL_FACTS[f]) {
-      const card = work?.[drillCardKey(f, fact)]?.v;
-      if (isSrsCard(card)) out[fact] = card;
-    }
-    return out;
-  });
+  readonly memory = computed<DrillMemory>(() => { const f = this.fam(); return f ? drillMemory(this.work(), f) : {}; });
   /** Re-read when the saved work changes, which every answer does. */
   readonly counts = computed(() => { const f = this.fam(); return f ? savedDrillCounts(this.work(), Date.now())[f] : null; });
   readonly graded = computed(() => {

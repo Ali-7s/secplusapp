@@ -7,6 +7,7 @@
 import { SrsCard, StudyPrefs, capDue, clampRetention, examStart, isSrsCard } from './srs';
 import { ScrollSpot } from './scroll-spot';
 import { MAX_SAVED_REVIEWS, SavedReview } from './exam-review';
+import { generatedObjective } from './drill-cards';
 
 export type ExamDomainKey = 1 | 2 | 3 | 4 | 5;
 
@@ -410,7 +411,8 @@ export function objectiveScores(
 ): ObjectiveScore[] {
   const by = new Map<string, { score: ObjectiveScore; records: QuestionRecord[] }>();
   for (const [id, r] of Object.entries(questions)) {
-    const o = objectiveOf(id);
+    // Generated questions in exams are kept one record per fact ("gen-risk-sle"), which the bank does not know.
+    const o = objectiveOf(id) ?? generatedObjective(id);
     if (!o) continue;
     const s = by.get(o.objective) ?? { score: { objective: o.objective, domain: o.domain, seen: 0, right: 0, rate: 0 }, records: [] };
     s.score.seen += r.seen;

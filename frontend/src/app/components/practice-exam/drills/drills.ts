@@ -5,9 +5,10 @@
  */
 
 import { ExamQuestion } from '../../../models/exam.model';
-import { ExamAnswer, GradedQuestion } from '../../../utils/exam-engine';
-import { DRILL_FACTS, DrillFamily } from '../../../utils/drill-cards';
-import { Rating, ScheduleOptions, SrsCard, recallNow, schedule } from '../../../utils/srs';
+import { ExamAnswer, ExamItem, ExamLength, GradedQuestion } from '../../../utils/exam-engine';
+import { DRILL_FACTS, DRILL_FAMILIES, DRILL_OBJECTIVE, DrillFamily, drillCardKey, parseGeneratedId } from '../../../utils/drill-cards';
+import { Rating, ScheduleOptions, SrsCard, isSrsCard, recallNow, schedule } from '../../../utils/srs';
+import { CVSS_FACTS, buildCvssQuestion } from './cvss-drills';
 import { Rand } from './gen-util';
 import { LOG_FACTS, buildLogQuestion } from './log-drills';
 import { RISK_FACTS, buildRiskQuestion } from './risk-drills';
@@ -35,12 +36,33 @@ export function buildDrill(family: DrillFamily, fact: string, seed: number): Exa
     const f = LOG_FACTS.find(x => x.id === fact);
     return f ? buildLogQuestion(f, seed) : null;
   }
+  if (family === 'cvss') {
+    const f = CVSS_FACTS.find(x => x.id === fact);
+    return f ? buildCvssQuestion(f, seed) : null;
+  }
   const f = RISK_FACTS.find(x => x.id === fact);
   return f ? buildRiskQuestion(f, seed) : null;
 }
 
 export function factLabel(family: DrillFamily, fact: string): string {
-  return (family === 'logs' ? LOG_FACTS : RISK_FACTS).find(x => x.id === fact)?.label ?? fact;
+  const facts: { id: string; label: string }[] = family === 'logs' ? LOG_FACTS : family === 'cvss' ? CVSS_FACTS : RISK_FACTS;
+  return facts.find(x => x.id === fact)?.label ?? fact;
+}
+
+/** A generated question rebuilt from its id ("gen-risk-sle-12345"), as an exam or a saved review needs it. */
+export function generatedQuestion(id: string): ExamQuestion | null {
+  const g = parseGeneratedId(id);
+  return g?.seed !== undefined ? buildDrill(g.family, g.fact, g.seed) : null;
+}
+
+/** A family's fact cards from the saved drill work. */
+export function drillMemory(work: Record<string, { v: unknown }> | undefined, family: DrillFamily): DrillMemory {
+  const out: DrillMemory = {};
+  for (const fact of DRILL_FACTS[family]) {
+    const card = work?.[drillCardKey(family, fact)]?.v;
+    if (isSrsCard(card)) out[fact] = card;
+  }
+  return out;
 }
 
 /** The display order of a question's options or attack types, drawn from its seed so a refresh keeps it. */
@@ -54,8 +76,9 @@ export function optionOrder(q: ExamQuestion, seed: number): number[] {
  * likeliest to have forgotten, then a fact never asked (in teaching order), and with nothing due, the one due soonest
  * (practice ahead). The fact just asked waits a turn when there is another to ask.
  */
-export function nextFact(family: DrillFamily, memory: DrillMemory, now: number, last?: string): string {
-  const facts = DRILL_FACTS[family];
+export function nextFact(family: DrillFamily, memory: DrillMemory, now: number, last?: string, skip?: ReadonlySet<string>): string {
+  const left = DRILL_FACTS[family].filter(f => !skip?.has(f));
+  const facts = left.length ? left : DRILL_FACTS[family];
   const pool = last && facts.length > 1 ? facts.filter(f => f !== last) : facts;
   const due = pool.filter(f => memory[f] && memory[f].due <= now);
   const learning = due.filter(f => memory[f].state !== 'review').sort((a, b) => memory[a].due - memory[b].due);
@@ -86,4 +109,48 @@ export function drillRating(q: ExamQuestion, g: GradedQuestion, guessed: boolean
 export function rateFact(card: SrsCard | undefined, rating: Rating, now: number, opts: ScheduleOptions = {}): SrsCard {
   if (rating !== 'again' && card && card.due > now) return { ...card, right: card.right + 1, at: now };
   return schedule(card, rating, now, opts);
+}
+
+/** The share of an exam's slots for a family's objective that its generated questions take (log PBQs for 2.4). */
+export const GENERATED_SHARE: Record<DrillFamily, number> = { logs: 0.5, risk: 0.4, cvss: 0.3 };
+/** At most this many per family in one exam, so an objective drill still asks the rest of its objective. */
+export const MAX_GENERATED = 3;
+/** Exams that mix in generated questions; the weak-spots and networking drills stay on the bank's own questions. */
+const MIXED: readonly ExamLength[] = ['full', 'quick', 'domain', 'objective', 'pbq'];
+
+/**
+ * Swaps some of an exam's questions for generated ones of the same objective and kind (a log PBQ for a 2.4 log PBQ, a
+ * risk sum for a 5.2 question, a CVSS reading for a 4.3 question), about GENERATED_SHARE of them and at most
+ * MAX_GENERATED, so exams never run out of new questions. Facts are picked as the drills pick them (due and forgotten first), each once per exam. The
+ * items carry the seed in their id, so a resumed or reviewed attempt rebuilds the same questions.
+ */
+export function mixGenerated(
+  items: readonly ExamItem[], questionOf: (id: string) => ExamQuestion | undefined, length: ExamLength, seed: number,
+  memory: Record<DrillFamily, DrillMemory>, now: number,
+): ExamItem[] {
+  const out = [...items];
+  if (!MIXED.includes(length)) return out;
+  const rand = new Rand((seed ^ 0x2545f491) >>> 0);
+  for (const family of DRILL_FAMILIES) {
+    const { objective } = DRILL_OBJECTIVE[family];
+    const slots = out.flatMap((it, i) => {
+      const q = questionOf(it.id);
+      const fits = q && q.objective === objective && (family === 'logs' ? q.kind === 'logs' : q.kind === 'single' || q.kind === 'multi');
+      return fits ? [i] : [];
+    });
+    const want = GENERATED_SHARE[family] * slots.length;
+    const count = Math.min(MAX_GENERATED, Math.floor(want) + (rand.float() < want - Math.floor(want) ? 1 : 0));
+    const used = new Set<string>();
+    let last: string | undefined;
+    for (const i of rand.shuffle(slots).slice(0, count)) {
+      const fact = nextFact(family, memory[family] ?? {}, now, last, used);
+      const qSeed = Math.floor(rand.float() * 2 ** 31);
+      const q = buildDrill(family, fact, qSeed);
+      if (!q) continue;
+      used.add(fact);
+      last = fact;
+      out[i] = { id: q.id, optionOrder: optionOrder(q, qSeed) };
+    }
+  }
+  return out;
 }

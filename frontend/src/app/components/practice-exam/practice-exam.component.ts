@@ -9,7 +9,7 @@ import { MatchBoardComponent } from './match-board.component';
 import { LogPickComponent } from './log-pick.component';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
-import { ExamRecord, isBenchmark, isBlankAttempt, weakSpots } from '../../utils/progress';
+import { ExamRecord, isBenchmark, isBlankAttempt, studyPrefs, weakSpots } from '../../utils/progress';
 import { MAX_SAVED_REVIEWS, openReview, packReview } from '../../utils/exam-review';
 import { portOutcomes } from '../ports/firewall-scenarios';
 import { reviewCardOf } from '../ports/port-links';
@@ -27,7 +27,9 @@ import {
   SeenCounts, buildExam, examSize, correctIndexes, gradeExam, gradeQuestion, hasGuessParts, isAnswered, isStarted, isTypedColumn, luckyParts,
   withoutGuesses,
 } from '../../utils/exam-engine';
-import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SLUG, DrillCounts, DrillFamily, savedDrillCounts } from '../../utils/drill-cards';
+import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SLUG, DrillCounts, DrillFamily, drillCardKey, generatedRecordId, parseGeneratedId, savedDrillCounts } from '../../utils/drill-cards';
+import { SrsCard } from '../../utils/srs';
+import { drillMemory, drillRating, generatedQuestion, mixGenerated, rateFact } from './drills/drills';
 
 export type ExamMode = 'exam' | 'study';
 type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'guessed';
@@ -83,7 +85,11 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   readonly specs = EXAM_SPECS;
   readonly drillFamilies = DRILL_FAMILIES;
   readonly drillNames = DRILL_NAMES;
-  readonly drillBlurbs: Record<DrillFamily, string> = { logs: 'Pick the malicious lines and name the attack.', risk: 'SLE, ALE, ARO, RPO, RTO, MTTR and MTBF.' };
+  readonly drillBlurbs: Record<DrillFamily, string> = {
+    logs: 'Pick the malicious lines and name the attack.', risk: 'SLE, ALE, ARO, RPO, RTO, MTTR and MTBF.',
+    cvss: 'Read AV, AC, PR, UI, scope and impact, then match a vector to a threat.',
+  };
+  readonly drillIcons: Record<DrillFamily, string> = { logs: 'receipt_long', risk: 'calculate', cvss: 'speed' };
   readonly isTypedColumn = isTypedColumn;
   readonly lower = lowerLabel;
   readonly lengths: ExamLength[] = ['full', 'quick', 'domain', 'pbq', 'network', 'weak'];
@@ -352,7 +358,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   /** Questions touched in this attempt; one never started stays unseen, so it is drawn first again. */
   private recordSeen() {
-    for (const it of this.items) if (isStarted(this.question(it), this.answers[it.id])) this.seen[it.id] = (this.seen[it.id] ?? 0) + 1;
+    // A generated question is new every time, so it has nothing to count.
+    for (const it of this.items) if (!parseGeneratedId(it.id) && isStarted(this.question(it), this.answers[it.id])) this.seen[it.id] = (this.seen[it.id] ?? 0) + 1;
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(this.seen)); } catch { /* storage unavailable */ }
   }
 
@@ -373,7 +380,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       length: this.length, mode: this.mode, seed,
       items: this.length === 'weak'
         ? buildExam(this.weakPool, 'weak', seed, this.seen, this.weakRanks)
-        : buildExam(this.poolFor(this.length) ?? this.pool, this.length, seed, this.seen),
+        : mixGenerated(buildExam(this.poolFor(this.length) ?? this.pool, this.length, seed, this.seen), id => this.byId.get(id), this.length, seed, this.drillMemories(), Date.now()),
       objective: this.length === 'objective' ? this.focusObjective ?? undefined : undefined,
       domain: this.length === 'domain' ? this.focusDomain : undefined,
       answers: {}, flagged: [], guessed: [], guessedParts: {}, checked: [],
@@ -401,7 +408,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.mode = a.mode;
     this.seed = a.seed;
     // A question removed from the bank since is dropped; the rest of the attempt and its answers stay.
-    const kept = a.items?.filter(it => this.byId.has(it.id));
+    const kept = a.items?.filter(it => !!this.questionFor(it.id));
     this.items = kept?.length ? kept : buildExam(this.pool, a.length, a.seed);
     if (!this.items.length) { this.discardSaved(); this.showIntro(); return; }
     this.answers = a.answers;
@@ -458,8 +465,26 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   // ── Navigation ─────────────────────────────────────────────────────────
 
   get item(): ExamItem { return this.items[this.index]; }
-  get current(): ExamQuestion { return this.byId.get(this.item.id)!; }
-  question(item: ExamItem): ExamQuestion { return this.byId.get(item.id)!; }
+  get current(): ExamQuestion { return this.questionFor(this.item.id)!; }
+  question(item: ExamItem): ExamQuestion { return this.questionFor(item.id)!; }
+
+  /** A bank question, or a generated one rebuilt from its id (kept, so it is built once). */
+  private questionFor(id: string): ExamQuestion | undefined {
+    const known = this.byId.get(id);
+    if (known) return known;
+    const made = generatedQuestion(id);
+    if (made) this.byId.set(id, made);
+    return made ?? undefined;
+  }
+
+  /** Every question grading may need: the bank plus the generated ones built so far. */
+  private get gradePool(): ExamQuestion[] { return [...this.byId.values()]; }
+
+  /** The drills' fact cards, so an exam asks the generated facts that are due first. */
+  private drillMemories(): Record<DrillFamily, Record<string, SrsCard>> {
+    const work = this.progress.lessonRecord(DRILL_SLUG)?.work;
+    return Object.fromEntries(DRILL_FAMILIES.map(f => [f, drillMemory(work, f)])) as Record<DrillFamily, Record<string, SrsCard>>;
+  }
 
   go(i: number) {
     const next = Math.max(0, Math.min(this.items.length - 1, i));
@@ -637,10 +662,10 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.stopClock();
     const seconds = this.usesStopwatch(this.length) ? this.items.map(it => Math.round((this.spent[it.id] ?? 0) / 1000)) : undefined;
     this.deadline = null;
-    this.grade = gradeExam(this.pool, this.items, this.answers);
+    this.grade = gradeExam(this.gradePool, this.items, this.answers);
     this.recordSeen();
     const g = this.grade;
-    const review = packReview(this.items, id => this.byId.get(id), this.answers, this.flagged, this.guessed, this.guessedParts);
+    const review = packReview(this.items, id => this.questionFor(id), this.answers, this.flagged, this.guessed, this.guessedParts);
     const byDomain = Object.fromEntries(this.domains.map(d => [d, g.byDomain[d].max ? Math.round((g.byDomain[d].earned / g.byDomain[d].max) * 100) : null]));
     const at = this.progress.recordExam(
       {
@@ -652,8 +677,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       // A right answer marked as a guess is remembered as not known, so it stays in the weak spots. A question left
       // unanswered says nothing about what you know, so it is not remembered at all and comes back as unseen.
       this.items.flatMap((it, i) => (this.answered(this.question(it))
-        ? [{ id: it.id, correct: g.results[i].correct && !this.isGuessed(it.id), credit: this.credit(it, g.results[i]) }] : [])),
+        ? [{ id: this.recordId(it.id), correct: g.results[i].correct && !this.isGuessed(it.id), credit: this.credit(it, g.results[i]) }] : [])),
     );
+    this.rateGenerated(g.results);
     // The ports typed in firewall tables count on the Ports trainer's cards, as a written scenario's do there.
     this.progress.recordCards('ref', this.items.flatMap(it => {
       const q = this.question(it);
@@ -676,10 +702,35 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.router.navigate([], { relativeTo: this.route, queryParams: { review: at }, replaceUrl: true });
   }
 
+  /** The id a question's result is kept under: generated questions share one record per fact ("gen-risk-sle"). */
+  private recordId(id: string): string {
+    const g = parseGeneratedId(id);
+    return g ? generatedRecordId(g.family, g.fact) : id;
+  }
+
+  /**
+   * Generated questions answered in an exam rate their facts as the drills do, so the drills and Today's reviews know
+   * what the exam showed. A question left unanswered says nothing, and any guess counts as not known.
+   */
+  private rateGenerated(results: GradedQuestion[]) {
+    const now = Date.now();
+    const prefs = studyPrefs(this.progress.data());
+    const memories = this.drillMemories();
+    const cards: Record<string, SrsCard> = {};
+    this.items.forEach((it, i) => {
+      const g = parseGeneratedId(it.id), q = this.question(it);
+      if (!g || !this.answered(q) || !results[i]) return;
+      const key = drillCardKey(g.family, g.fact);
+      const guessed = this.isGuessed(it.id) || !!this.guessedParts[it.id]?.length;
+      cards[key] = rateFact(cards[key] ?? memories[g.family][g.fact], drillRating(q, results[i], guessed), now, { ...prefs, id: key });
+    });
+    if (Object.keys(cards).length) this.progress.setLessonWorks(DRILL_SLUG, cards);
+  }
+
   /** Opens a finished attempt again from its saved answers, graded against today's questions. */
   private openPast(at: number, filter: ReviewFilter | null) {
     const record = this.progress.data().exams.find(e => e.at === at);
-    const opened = record?.review ? openReview(record.review, id => this.byId.get(id)) : null;
+    const opened = record?.review ? openReview(record.review, id => this.questionFor(id)) : null;
     if (!record || !opened) {
       this.reviewGone = true;
       this.showIntro();
@@ -697,7 +748,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.guessed = opened.guessed;
     this.guessedParts = opened.guessedParts;
     this.checked = new Set();
-    this.grade = gradeExam(this.pool, this.items, this.answers);
+    this.grade = gradeExam(this.gradePool, this.items, this.answers);
     this.reviewFilter = filter ?? (this.grade.correctCount === this.items.length ? 'all' : 'wrong');
     this.reviewGone = false;
     this.state = 'result';
@@ -787,7 +838,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       const k = withoutGuesses(this.question(it), a, this.partsGuessed(it.id));
       if (k) known[it.id] = k;
     }
-    return gradeExam(this.pool, this.items, known).scaled;
+    return gradeExam(this.gradePool, this.items, known).scaled;
   }
 
   /** The attempt's mix-ups: a wrong pick naming one concept where the right answer named another. */
