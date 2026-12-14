@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -14,15 +15,16 @@ import type { TeachLink } from '../../networking/lessons/teach';
 import { ExhibitComponent } from '../exhibit.component';
 import { GuessToggleComponent } from '../../guess-toggle/guess-toggle.component';
 import { LogPickComponent } from '../log-pick.component';
-import { DrillMemory, DrillState, buildDrill, drillMemory, drillRating, factLabel, isDrillState, nextFact, optionOrder, rateFact } from './drills';
+import { DrillMemory, DrillState, buildDrill, buildTypedDrill, drillMemory, drillRating, factLabel, isDrillState, nextFact, optionOrder, rateFact } from './drills';
+import { FieldKind, TypedQuestion, gradeTyped, teachable } from './subnet-drills';
 import { newSeed } from './gen-util';
 
 const NO_LINES: number[] = [];
 
 /**
- * An endless drill of generated questions, one at a time: log analysis PBQs or risk maths. Each question practises
- * one fact, chosen by spaced repetition, and is rebuilt from a saved seed, so a refresh shows the same question with
- * its answer. Drills never count as exam scores.
+ * An endless drill of generated questions, one at a time: log analysis PBQs, risk maths and CVSS vectors to choose
+ * from, and subnetting to work out and type. Each question practises one fact, chosen by spaced repetition, and is
+ * rebuilt from a saved seed, so a refresh shows the same question with its answer. Drills never count as exam scores.
  */
 @Component({
   selector: 'app-drill',
@@ -36,6 +38,7 @@ export class DrillComponent {
   private progress = inject(ProgressService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private document = inject(DOCUMENT);
 
   readonly letters = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -56,6 +59,15 @@ export class DrillComponent {
     const f = this.fam(), s = this.state();
     return f && s ? buildDrill(f, s.fact, s.seed) : null;
   });
+  /** A question answered by typing every value (subnetting). */
+  readonly typed = computed<TypedQuestion | null>(() => {
+    const f = this.fam(), s = this.state();
+    return f && s ? buildTypedDrill(f, s.fact, s.seed) : null;
+  });
+  readonly typedGrade = computed(() => {
+    const t = this.typed(), s = this.state();
+    return t && s?.checked ? gradeTyped(t, s.typed ?? []) : null;
+  });
   readonly order = computed(() => { const q = this.question(), s = this.state(); return q && s ? optionOrder(q, s.seed) : []; });
   readonly memory = computed<DrillMemory>(() => { const f = this.fam(); return f ? drillMemory(this.work(), f) : {}; });
   /** Re-read when the saved work changes, which every answer does. */
@@ -68,7 +80,10 @@ export class DrillComponent {
 
   /** Finds the lesson part that teaches a question. Loaded on demand, since it brings every lesson with it. */
   private readonly teach = signal<typeof import('../../networking/lessons/teach') | null>(null);
-  readonly lesson = computed<TeachLink | null>(() => { const q = this.question(), t = this.teach(); return q && t ? t.teachQuestion(q) : null; });
+  readonly lesson = computed<TeachLink | null>(() => {
+    const t = this.teach(), q = this.question() ?? (this.typed() ? teachable(this.typed()!) : null);
+    return q && t ? t.teachQuestion(q) : null;
+  });
 
   constructor() {
     void import('../../networking/lessons/teach').then(m => this.teach.set(m));
@@ -88,7 +103,29 @@ export class DrillComponent {
   attack(): number | undefined { return this.state()?.answer?.choices?.[0]; }
   chosen(i: number): boolean { return !!this.state()?.answer?.choices?.includes(i); }
   get checked(): boolean { return !!this.state()?.checked; }
-  get canCheck(): boolean { const q = this.question(); return !!q && isStarted(q, this.state()?.answer); }
+  get canCheck(): boolean {
+    const t = this.typed(), given = this.state()?.typed ?? [];
+    if (t) return t.fields.every((_, i) => !!given[i]?.trim());
+    const q = this.question();
+    return !!q && isStarted(q, this.state()?.answer);
+  }
+
+  given(i: number): string { return this.state()?.typed?.[i] ?? ''; }
+  shown(value: string): string { return value === 'yes' ? 'Yes' : value === 'no' ? 'No' : value; }
+  placeholder(kind: FieldKind): string { return { address: 'a.b.c.d', prefix: '/n', number: 'a number', yesno: '' }[kind]; }
+  /** Keeps every keystroke, so a refresh shows what was typed. */
+  type(i: number, value: string) {
+    const f = this.fam(), s = this.state(), t = this.typed();
+    if (!f || !s || !t || s.checked) return;
+    const typed = t.fields.map((_, k) => (k === i ? value : s.typed?.[k] ?? ''));
+    this.save(f, { ...s, typed });
+  }
+  /** Enter checks the answer, and after that moves on. */
+  enter(event: Event) {
+    event.preventDefault();
+    if (this.checked) this.next();
+    else if (this.canCheck) this.check();
+  }
 
   toggleLine(i: number) {
     const a = this.state()?.answer ?? {};
@@ -104,10 +141,11 @@ export class DrillComponent {
 
   /** Grades the question, rates its fact and keeps both, so a refresh shows the result. */
   check() {
-    const f = this.fam(), s = this.state(), q = this.question();
-    if (!f || !s || !q || s.checked || !this.canCheck) return;
+    const f = this.fam(), s = this.state(), q = this.question(), t = this.typed();
+    if (!f || !s || (!q && !t) || s.checked || !this.canCheck) return;
     const now = Date.now();
-    const rating = drillRating(q, gradeQuestion(q, s.answer), !!s.guessed);
+    // A typed answer cannot be a lucky pick: every value right is Good, anything wrong comes back soon.
+    const rating = t ? (gradeTyped(t, s.typed ?? []).correct ? 'good' : 'again') : drillRating(q!, gradeQuestion(q!, s.answer), !!s.guessed);
     const card = rateFact(this.memory()[s.fact], rating, now, { ...studyPrefs(this.progress.data()), id: drillCardKey(f, s.fact) });
     this.progress.setLessonWorks(DRILL_SLUG, { [drillCardKey(f, s.fact)]: card, [drillCurrentKey(f)]: { ...s, checked: true } }, 1);
   }
@@ -116,10 +154,17 @@ export class DrillComponent {
     const f = this.fam(), s = this.state();
     if (!f) return;
     this.save(f, { fact: nextFact(f, this.memory(), Date.now(), s?.fact), seed: newSeed() });
+    // Ready to type the next answer straight away.
+    if (this.typed()) setTimeout(() => this.document.querySelector<HTMLInputElement>('.tfield input')?.focus({ preventScroll: true }));
   }
 
   /** "Right", "Partly right" or "Missed", for the line under a checked question. */
   get verdict(): { text: string; icon: string; tone: 'ok' | 'part' | 'miss' } | null {
+    const tg = this.typedGrade();
+    if (tg) {
+      if (tg.correct) return { text: 'Right', icon: 'check_circle', tone: 'ok' };
+      return tg.right ? { text: `${tg.right} of ${tg.fields.length} right`, icon: 'adjust', tone: 'part' } : { text: 'Missed', icon: 'cancel', tone: 'miss' };
+    }
     const g = this.graded(), s = this.state();
     if (!g || !s) return null;
     if (g.correct) return s.guessed ? { text: 'Right, but a guess, so it counts as not known yet', icon: 'help', tone: 'part' } : { text: 'Right', icon: 'check_circle', tone: 'ok' };

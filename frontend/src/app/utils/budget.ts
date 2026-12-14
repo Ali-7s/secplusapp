@@ -10,7 +10,7 @@
 
 import { PORTS_TRAINER_SLUG, ProgressData } from './progress';
 import { dayKey, isSrsCard } from './srs';
-import { DRILL_SECONDS, DRILL_SLUG, drillFamilyOf } from './drill-cards';
+import { DRILL_FACTS, DRILL_SECONDS, DRILL_SLUG, drillFamilyOf } from './drill-cards';
 
 export const REVIEW_SECONDS = 12;
 export const NEW_CARD_SECONDS = 45;
@@ -74,7 +74,8 @@ export function cardTime(d: ProgressData, now: number): CardTime | null {
   let dueDrills = 0, drillDue = 0, drillUsed = 0;
   for (const [key, saved] of Object.entries(d.lessons[DRILL_SLUG]?.work ?? {})) {
     const family = drillFamilyOf(key), c = saved.v;
-    if (!family || !isSrsCard(c)) continue;
+    // A card for a fact the drills no longer ask can never be cleared, so it never counts.
+    if (!family || !isSrsCard(c) || !DRILL_FACTS[family].includes(key.split(':')[2])) continue;
     if (c.due <= now) { dueDrills++; drillDue += DRILL_SECONDS[family]; }
     if (dayKey(c.at) === today) drillUsed += DRILL_SECONDS[family];
   }

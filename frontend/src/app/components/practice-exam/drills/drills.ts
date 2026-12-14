@@ -12,7 +12,7 @@ import { CVSS_FACTS, buildCvssQuestion } from './cvss-drills';
 import { Rand } from './gen-util';
 import { LOG_FACTS, buildLogQuestion } from './log-drills';
 import { RISK_FACTS, buildRiskQuestion } from './risk-drills';
-import { SUBNET_FACTS, buildSubnetQuestion } from './subnet-drills';
+import { SUBNET_FACTS, TypedQuestion, buildSubnetQuestion } from './subnet-drills';
 
 /** Each fact's card, by fact id. */
 export type DrillMemory = Record<string, SrsCard>;
@@ -22,6 +22,8 @@ export interface DrillState {
   fact: string;
   seed: number;
   answer?: ExamAnswer;
+  /** Typed answers, one per field, for the families answered by typing (subnetting). */
+  typed?: string[];
   guessed?: boolean;
   /** Checked and rated; the next question comes when the learner asks for it. */
   checked?: boolean;
@@ -29,8 +31,12 @@ export interface DrillState {
 
 export function isDrillState(v: unknown, family: DrillFamily): v is DrillState {
   const s = v as DrillState | null | undefined;
-  return !!s && typeof s === 'object' && typeof s.seed === 'number' && Number.isInteger(s.seed) && DRILL_FACTS[family].includes(s.fact);
+  if (!s || typeof s !== 'object' || typeof s.seed !== 'number' || !Number.isInteger(s.seed) || !DRILL_FACTS[family].includes(s.fact)) return false;
+  // A picked answer left from when a typed family was multiple choice belongs to a question that no longer exists.
+  return !TYPED_FAMILIES.includes(family) || (s.answer === undefined && (s.typed === undefined || isStrings(s.typed)));
 }
+
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
 
 export function buildDrill(family: DrillFamily, fact: string, seed: number): ExamQuestion | null {
   if (family === 'logs') {
@@ -41,10 +47,7 @@ export function buildDrill(family: DrillFamily, fact: string, seed: number): Exa
     const f = CVSS_FACTS.find(x => x.id === fact);
     return f ? buildCvssQuestion(f, seed) : null;
   }
-  if (family === 'subnet') {
-    const f = SUBNET_FACTS.find(x => x.id === fact);
-    return f ? buildSubnetQuestion(f, seed) : null;
-  }
+  if (family === 'subnet') return null;
   const f = RISK_FACTS.find(x => x.id === fact);
   return f ? buildRiskQuestion(f, seed) : null;
 }
@@ -52,6 +55,16 @@ export function buildDrill(family: DrillFamily, fact: string, seed: number): Exa
 export function factLabel(family: DrillFamily, fact: string): string {
   const facts: { id: string; label: string }[] = { logs: LOG_FACTS, risk: RISK_FACTS, cvss: CVSS_FACTS, subnet: SUBNET_FACTS }[family];
   return facts.find(x => x.id === fact)?.label ?? fact;
+}
+
+/** Families answered by typing every value, with nothing to pick from. */
+export const TYPED_FAMILIES: readonly DrillFamily[] = ['subnet'];
+
+/** A typed question (subnetting), or null for the families answered by choosing. */
+export function buildTypedDrill(family: DrillFamily, fact: string, seed: number): TypedQuestion | null {
+  if (family !== 'subnet') return null;
+  const f = SUBNET_FACTS.find(x => x.id === fact);
+  return f ? buildSubnetQuestion(f, seed) : null;
 }
 
 /** A generated question rebuilt from its id ("gen-risk-sle-12345"), as an exam or a saved review needs it. */
@@ -117,26 +130,25 @@ export function rateFact(card: SrsCard | undefined, rating: Rating, now: number,
 }
 
 /** The share of an exam's matching slots that a family's generated questions take. */
-export const GENERATED_SHARE: Record<DrillFamily, number> = { logs: 0.5, risk: 0.4, cvss: 0.3, subnet: 0.5 };
+export const GENERATED_SHARE: Record<DrillFamily, number> = { logs: 0.5, risk: 0.4, cvss: 0.3, subnet: 0 };
 /** At most this many per family in one exam, so an objective drill still asks the rest of its objective. */
 export const MAX_GENERATED = 3;
 const SECURITY_PLUS: readonly ExamLength[] = ['full', 'quick', 'domain', 'objective', 'pbq'];
 const isChoice = (q: ExamQuestion) => q.kind === 'single' || q.kind === 'multi';
 /**
  * Which exams each family joins and which questions it may stand in for. Weak-spots drills stay on the bank's own
- * questions. Subnetting is networking groundwork rather than a Security+ objective, so it joins only the networking
- * drill, in place of questions from the Addresses lesson.
+ * questions. Subnetting is answered by typing, which exams have no question kind for, so it stays in its own drill.
  */
 const MIX: Record<DrillFamily, { lengths: readonly ExamLength[]; fits: (q: ExamQuestion) => boolean }> = {
   logs: { lengths: SECURITY_PLUS, fits: q => q.objective === DRILL_OBJECTIVE.logs.objective && q.kind === 'logs' },
   risk: { lengths: SECURITY_PLUS, fits: q => q.objective === DRILL_OBJECTIVE.risk.objective && isChoice(q) },
   cvss: { lengths: SECURITY_PLUS, fits: q => q.objective === DRILL_OBJECTIVE.cvss.objective && isChoice(q) },
-  subnet: { lengths: ['network'], fits: q => q.lesson === 'addresses' && isChoice(q) },
+  subnet: { lengths: [], fits: () => false },
 };
 
 /**
  * Swaps some of an exam's questions for generated ones of the same objective and kind (a log PBQ for a 2.4 log PBQ, a
- * risk sum for a 5.2 question, a CVSS reading for a 4.3 question, a subnetting sum in the networking drill), about
+ * risk sum for a 5.2 question, a CVSS reading for a 4.3 question), about
  * GENERATED_SHARE of them and at most MAX_GENERATED, so exams never run out of new questions. Facts are picked as the
  * drills pick them (due and forgotten first), each once per exam. The items carry the seed in their id, so a resumed
  * or reviewed attempt rebuilds the same questions.

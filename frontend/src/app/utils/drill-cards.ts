@@ -18,13 +18,13 @@ export const DRILL_FACTS: Record<DrillFamily, string[]> = {
   logs: ['spray', 'brute', 'portscan', 'synflood', 'beacon', 'exfil', 'tunnel', 'dga', 'arp', 'macflood', 'dhcp', 'ransom', 'sqli'],
   risk: ['sle', 'ale', 'aro', 'control', 'rpo', 'rto', 'mttr', 'mtbf', 'matrix'],
   cvss: ['av', 'ac', 'pr', 'ui', 'scope', 'impact', 'severity', 'match'],
-  subnet: ['mask', 'hosts', 'fit', 'network', 'broadcast', 'range', 'same', 'next', 'count', 'wide', 'kind'],
+  subnet: ['mask', 'hosts', 'fit', 'network', 'broadcast', 'range', 'same', 'next', 'count', 'wide'],
 };
 
 export const DRILL_NAMES: Record<DrillFamily, string> = { logs: 'Log analysis', risk: 'Risk maths', cvss: 'CVSS vectors', subnet: 'Subnetting' };
 
 /** Rough time one answer takes, for the daily plan and budget. */
-export const DRILL_SECONDS: Record<DrillFamily, number> = { logs: 90, risk: 45, cvss: 40, subnet: 60 };
+export const DRILL_SECONDS: Record<DrillFamily, number> = { logs: 90, risk: 45, cvss: 40, subnet: 75 };
 
 /** The objective each family's questions belong to, so exam results on them count there. */
 export const DRILL_OBJECTIVE: Record<DrillFamily, { objective: string; domain: number }> = {

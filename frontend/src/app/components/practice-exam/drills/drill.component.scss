@@ -9,3 +9,25 @@
   &.part { background: var(--c-warning-light); border-color: var(--c-warning); mat-icon { color: var(--c-warning); } }
   &.miss { background: var(--c-error-light); border-color: var(--c-error); mat-icon { color: var(--c-error); } } }
 .qnav { align-items: center; }
+
+// Typed answers (subnetting): one input per value, marked right or wrong once checked.
+.tfields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 4px 0 6px; }
+.tfield { display: flex; flex-direction: column; gap: 5px;
+  .flabel { font-size: 13px; font-weight: 700; color: var(--c-text-2); }
+  input { font: 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 10px 12px; border-radius: var(--r-sm); box-sizing: border-box;
+    width: 100%; border: 2px solid var(--c-border-dark); background: var(--c-surface-2); color: var(--c-text);
+    &:focus { outline: none; border-color: var(--c-accent); }
+    &:disabled { opacity: 1; } }
+  &.right input, &.right .yn.on { border-color: var(--c-success); background: var(--c-success-light); }
+  &.wrong input, &.wrong .yn.on { border-color: var(--c-error); background: var(--c-error-light); } }
+.yesno { display: flex; gap: 8px; }
+.yn { flex: 1; min-height: 44px; font: inherit; font-weight: 700; border-radius: var(--r-sm); border: 2px solid var(--c-border-dark);
+  background: var(--c-surface-2); color: var(--c-text); cursor: pointer;
+  &.on { border-color: var(--c-accent); background: var(--c-accent-light); }
+  &:disabled { cursor: default; } }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.working { margin: 14px 0 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--c-surface-2); border: 1px solid var(--c-border);
+  .working-title { margin: 0 0 6px; font-weight: 700; font-size: 14px; color: var(--c-text); }
+  ol { margin: 0; padding-left: 20px; }
+  li { margin: 5px 0; line-height: 1.55; font-size: 14px; color: var(--c-text); } }
+.feedback .lbl { margin-right: 6px; }

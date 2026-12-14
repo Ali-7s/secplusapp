@@ -10,10 +10,92 @@
       </div>
     </header>
 
+    @if (typed(); as t) {
+      <article class="qcard">
+        <div class="qhead">
+          <span class="chip kind">Calculation</span>
+          <span class="chip">Domain {{ t.domain }} · {{ t.objective }}</span>
+        </div>
+
+        <p class="scenario">{{ t.scenario }}</p>
+        <app-exhibit [source]="t" />
+        <p class="stem">{{ t.stem }}</p>
+
+        <div class="tfields">
+          @for (f of t.fields; track $index; let i = $index) {
+            @let g = typedGrade()?.fields?.[i];
+            <div class="tfield" [class.right]="g?.ok" [class.wrong]="g && !g.ok">
+              @if (f.kind === 'yesno') {
+                <span class="flabel" [id]="'tf-' + i">{{ f.label }}</span>
+                <div class="yesno" role="radiogroup" [attr.aria-labelledby]="'tf-' + i">
+                  @for (v of ['yes', 'no']; track v) {
+                    <button type="button" class="yn" role="radio" [class.on]="given(i) === v" [attr.aria-checked]="given(i) === v"
+                      [disabled]="checked" (click)="type(i, v)">{{ v === 'yes' ? 'Yes' : 'No' }}</button>
+                  }
+                </div>
+              } @else {
+                <label class="flabel" [for]="'tf-' + i">{{ f.label }}</label>
+                <input [id]="'tf-' + i" type="text" [value]="given(i)" [placeholder]="placeholder(f.kind)" [disabled]="checked"
+                  [attr.inputmode]="f.kind === 'address' ? 'decimal' : 'numeric'" autocomplete="off" autocapitalize="off" spellcheck="false"
+                  (input)="type(i, $any($event.target).value)" (keydown.enter)="enter($event)" />
+              }
+            </div>
+          }
+        </div>
+
+        @if (!checked) {
+          <button mat-flat-button color="primary" class="check-btn" [disabled]="!canCheck" (click)="check()">Check answer</button>
+        } @else {
+          @if (verdict; as v) {
+            <p class="verdict" [class]="v.tone" role="status">
+              <mat-icon aria-hidden="true">{{ v.icon }}</mat-icon>
+              <span><strong>{{ v.text }}.</strong> {{ comesBack }}</span>
+            </p>
+          }
+          <div class="feedback">
+            @if (typedGrade(); as tg) {
+              <ul class="parts">
+                @for (g of tg.fields; track $index) {
+                  <li [class.correct]="g.ok" [class.picked-wrong]="!g.ok">
+                    <div class="part-head">
+                      <mat-icon aria-hidden="true">{{ g.ok ? 'check' : 'close' }}</mat-icon>
+                      <strong>{{ g.field.label }}</strong>
+                    </div>
+                    @if (g.ok) {
+                      <p class="part-ans mono">{{ shown(g.field.answer) }}</p>
+                    } @else {
+                      <p class="part-ans"><span class="lbl">You:</span> <span class="mono">{{ shown(g.given) }}</span></p>
+                      <p class="part-ans"><span class="lbl">Correct:</span> <span class="mono">{{ shown(g.field.answer) }}</span></p>
+                      @if (g.slip) { <p class="why">{{ g.slip.why }}</p> }
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            <div class="working">
+              <p class="working-title">How to work it out</p>
+              <ol>@for (step of t.working; track $index) { <li>{{ step }}</li> }</ol>
+            </div>
+            <p class="card-note"><mat-icon aria-hidden="true">lightbulb</mat-icon> <span>{{ t.takeaway }}</span></p>
+            @if (lesson(); as lesson) {
+              <a class="lesson-link" [routerLink]="['/lessons', lesson.slug]" [queryParams]="{ part: lesson.part }">
+                <mat-icon aria-hidden="true">{{ lesson.handsOn ? 'science' : 'school' }}</mat-icon>
+                <span>Learn it: {{ lesson.label }}, {{ lesson.partTitle }}</span>
+                <mat-icon aria-hidden="true">chevron_right</mat-icon>
+              </a>
+            }
+          </div>
+          <div class="qnav">
+            <a mat-button routerLink="/exam"><mat-icon aria-hidden="true">chevron_left</mat-icon> Practice Exam</a>
+            <button mat-flat-button color="primary" (click)="next()">Next question <mat-icon iconPositionEnd aria-hidden="true">arrow_forward</mat-icon></button>
+          </div>
+        }
+      </article>
+    } @else {
     @if (question(); as q) {
       <article class="qcard">
         <div class="qhead">
-          <span class="chip kind" [class.pbq]="q.kind === 'logs'">{{ q.kind === 'logs' ? 'Log analysis' : fam() === 'risk' || fam() === 'subnet' ? 'Calculation' : 'Multiple choice' }}</span>
+          <span class="chip kind" [class.pbq]="q.kind === 'logs'">{{ q.kind === 'logs' ? 'Log analysis' : fam() === 'risk' ? 'Calculation' : 'Multiple choice' }}</span>
           <span class="chip">Domain {{ q.domain }} · {{ q.objective }}</span>
           <app-guess-toggle class="guess" [on]="!!state()?.guessed" [disabled]="checked" (toggled)="toggleGuess()" />
         </div>
@@ -104,6 +186,7 @@
           </div>
         }
       </article>
+    }
     }
   </section>
 </div>
