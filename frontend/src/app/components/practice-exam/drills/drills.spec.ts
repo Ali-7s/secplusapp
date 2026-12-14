@@ -8,7 +8,7 @@ import { objectiveScores } from '../../../utils/progress';
 import { Vector, cvssScore, severity, vectorString } from '../../networking/blocks/cvss';
 import { CVSS_FACTS, buildCvssQuestion } from './cvss-drills';
 import { SUBNET_FACTS, TypedQuestion, buildSubnetQuestion, gradeTyped, normalize } from './subnet-drills';
-import { analyse, parseIpv4 } from '../../networking/blocks/cidr';
+import { analyse, formatIpv4, parseIpv4 } from '../../networking/blocks/cidr';
 import { buildPlan } from '../../../utils/plan';
 import { SrsCard, schedule } from '../../../utils/srs';
 import { DrillMemory, GENERATED_SHARE, MAX_GENERATED, buildDrill, buildTypedDrill, drillRating, generatedQuestion, isDrillState, mixGenerated, nextFact, optionOrder, rateFact } from './drills';
@@ -297,7 +297,7 @@ describe('generated subnetting questions', () => {
           const a = analyse(`${ip}/${p}`);
           if (fact.id === 'network') is('Network address', a.network);
           if (fact.id === 'broadcast') is('Broadcast address', a.broadcast);
-          if (fact.id === 'range') { is('First usable', a.firstHost); is('Last usable', a.lastHost); }
+          if (fact.id === 'range') { is('First host', a.firstHost); is('Last host', a.lastHost); }
           break;
         }
         case 'same': {
@@ -324,6 +324,43 @@ describe('generated subnetting questions', () => {
         case 'count': {
           const m = Number(row(q, 'Network to split')!.split('/')[1]), n = Number(row(q, 'Each new subnet')!.slice(1));
           is('Number of subnets', (2 ** (n - m)).toLocaleString('en-US'));
+          break;
+        }
+        case 'breakdown': {
+          const { ip, p } = device(q, 'IPv4 address');
+          const a = analyse(`${ip}/${p}`);
+          const labels = q.fields.map(x => x.label);
+          const want = [row(q, 'Subnet mask') ? 'Prefix' : 'Subnet mask', 'Network address', 'First host', 'Last host', 'Broadcast address', 'Usable hosts'];
+          if (labels.join() !== want.join()) problems.push(`${at}: fields ${labels.join()}`);
+          if (row(q, 'Subnet mask')) is('Prefix', `/${p}`); else is('Subnet mask', a.mask);
+          is('Network address', a.network); is('First host', a.firstHost); is('Last host', a.lastHost);
+          is('Broadcast address', a.broadcast); is('Usable hosts', a.hosts);
+          break;
+        }
+        case 'ends': {
+          const first = row(q, 'First host'), last = row(q, 'Last host');
+          const net = row(q, 'Network address') ?? formatIpv4(parseIpv4(first!)! - 1);
+          const bc = row(q, 'Broadcast address') ?? formatIpv4(parseIpv4(last!)! + 1);
+          const p = 32 - Math.log2(parseIpv4(bc)! - parseIpv4(net)! + 1);
+          const a = Number.isInteger(p) ? analyse(`${net}/${p}`) : null;
+          if (!a || a.network !== net || a.broadcast !== bc) { problems.push(`${at}: ${net} to ${bc} is not a subnet`); break; }
+          is('Subnet mask', a.mask); is('Usable hosts', a.hosts);
+          if (first) { is('Network address', net); is('Broadcast address', bc); } else { is('First host', a.firstHost); is('Last host', a.lastHost); }
+          break;
+        }
+        case 'frombroadcast': {
+          const { ip: bc, p } = device(q, 'Broadcast address');
+          const a = analyse(`${bc}/${p}`);
+          if (a.broadcast !== bc) problems.push(`${at}: ${bc} is not a /${p} broadcast`);
+          is('Network address', a.network); is('First host', a.firstHost); is('Last host', a.lastHost); is('Usable hosts', a.hosts);
+          break;
+        }
+        case 'fromhosts': {
+          const net = row(q, 'Network address')!, p = 32 - Math.log2(Number(row(q, 'Usable hosts')!.replace(/,/g, '')) + 2);
+          const a = Number.isInteger(p) ? analyse(`${net}/${p}`) : null;
+          if (!a || a.network !== net) { problems.push(`${at}: ${net} with that many hosts is not a subnet`); break; }
+          if (q.fields[0].label === 'Prefix') is('Prefix', `/${p}`); else is('Subnet mask', a.mask);
+          is('First host', a.firstHost); is('Last host', a.lastHost); is('Broadcast address', a.broadcast);
           break;
         }
         case 'wide': {
@@ -354,9 +391,26 @@ describe('generated subnetting questions', () => {
   });
 
   it('ask both directions of prefix and mask, and both answers to same subnet', () => {
-    const mask = SUBNET_FACTS.find(f => f.id === 'mask')!, same = SUBNET_FACTS.find(f => f.id === 'same')!;
-    expect(new Set(SEEDS.map(seed => buildSubnetQuestion(mask, seed).fields[0].label)).size).toBe(2);
-    expect(new Set(SEEDS.map(seed => buildSubnetQuestion(same, seed).fields[2].answer))).toEqual(new Set(['yes', 'no']));
+    const fact = (id: string) => SUBNET_FACTS.find(f => f.id === id)!;
+    for (const id of ['mask', 'breakdown', 'fromhosts']) {
+      expect(new Set(SEEDS.map(seed => buildSubnetQuestion(fact(id), seed).fields[0].label))).toEqual(new Set(['Prefix', 'Subnet mask']));
+    }
+    expect(new Set(SEEDS.map(seed => buildSubnetQuestion(fact('ends'), seed).blocks[0]).map(b => (b as ExhibitTable).rows[0][0])))
+      .toEqual(new Set(['First host', 'Network address']));
+    expect(new Set(SEEDS.map(seed => buildSubnetQuestion(fact('same'), seed).fields[2].answer))).toEqual(new Set(['yes', 'no']));
+  });
+
+  it('cover masks that end in the second, third and fourth octets, not only /24 to /30', () => {
+    for (const id of ['mask', 'breakdown', 'ends', 'frombroadcast', 'fromhosts']) {
+      const octets = new Set(SEEDS.map(seed => {
+        const q = buildSubnetQuestion(SUBNET_FACTS.find(f => f.id === id)!, seed);
+        const mask = q.fields.find(x => x.label === 'Subnet mask')?.answer ?? (q.blocks[0] as ExhibitTable).rows.find(r => r[0] === 'Subnet mask')?.[1]
+          ?? analyse(`10.0.0.0${q.fields.find(x => x.label === 'Prefix')?.answer ?? '/' + String((q.blocks[0] as ExhibitTable).rows.find(r => /\//.test(r[1]))?.[1].split('/')[1])}`).mask
+          ?? '';
+        return mask.split('.').findIndex(o => o !== '255');
+      }));
+      expect([...octets].sort()).withContext(id).toEqual([1, 2, 3]);
+    }
   });
 
   it('rebuild the same question from the same seed, and never join an exam', () => {

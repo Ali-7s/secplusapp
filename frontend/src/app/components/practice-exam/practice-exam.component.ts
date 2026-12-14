@@ -88,7 +88,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   readonly drillBlurbs: Record<DrillFamily, string> = {
     logs: 'Pick the malicious lines and name the attack.', risk: 'SLE, ALE, ARO, RPO, RTO, MTTR and MTBF.',
     cvss: 'Read AV, AC, PR, UI, scope and impact, then match a vector to a threat.',
-    subnet: 'Type the mask, hosts, network, broadcast and range yourself.',
+    subnet: 'Work out masks, addresses and host counts yourself, forwards and backwards.',
   };
   readonly drillIcons: Record<DrillFamily, string> = { logs: 'receipt_long', risk: 'calculate', cvss: 'speed', subnet: 'grid_on' };
   readonly isTypedColumn = isTypedColumn;

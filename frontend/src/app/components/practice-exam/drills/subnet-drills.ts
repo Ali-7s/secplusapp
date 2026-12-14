@@ -1,8 +1,9 @@
 /**
  * Generated subnetting questions with typed answers: the learner works each value out and types it, with nothing to
  * pick from. Each fact is one step of the Addresses lesson's method (prefix and mask, usable hosts, hosts to prefix,
- * network, broadcast, usable range, same subnet, placing the next subnet, counting subnets, blocks wider than the last
- * octet). The numbers come from a seed and every answer is worked out exactly. A typed value that matches a common
+ * network, broadcast, usable range, blocks wider than the last octet, same subnet, placing the next subnet, counting
+ * subnets), plus the full breakdown of an address in any octet and the same values worked backwards (from the first
+ * and last host, from the broadcast, from the host count). The numbers come from a seed and every answer is exact. A typed value that matches a common
  * slip (the first usable address given as the network, a /24 habit, one bit too many) gets that slip's reason.
  * Networking groundwork under objective 3.2.
  */
@@ -112,9 +113,9 @@ const DEVICES = ['laptop', 'printer', 'IP camera', 'VoIP phone', 'workstation', 
 const NETS = ['the staff VLAN', 'the guest Wi-Fi', 'the camera VLAN', 'the server subnet', 'the lab network', 'the printer VLAN', 'the voice VLAN', 'the warehouse network'];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-/** A network address for a prefix of /16 or longer, inside one of the private ranges. */
+/** A network address inside one of the private ranges (10.0.0.0/8 for prefixes shorter than /16). */
 function network(r: Rand, p: number): string {
-  const [a, b] = r.pick(BASES);
+  const [a, b] = p < 16 ? [10, r.int(0, 255)] : r.pick(BASES);
   const ip = ((a << 24) | (b << 16) | (r.int(0, 255) << 8) | r.int(0, 255)) >>> 0;
   return formatIpv4((ip & maskBits(p)) >>> 0);
 }
@@ -192,6 +193,49 @@ const real = (answer: string, kind: FieldKind, slips: Slip[]) => slips.filter((s
   normalize(kind, s.value) !== normalize(kind, answer) && slips.findIndex(o => normalize(kind, o.value) === normalize(kind, s.value)) === i);
 const field = (label: string, kind: FieldKind, answer: string, slips: Slip[] = []): TypedField => ({ label, kind, answer, slips: real(answer, kind, slips) });
 
+/** A mask with the octet where the prefix ends set to another value: the slips of a wrong block size. */
+function maskWith(p: number, value: number): string {
+  const octets = maskOf(p).split('.');
+  octets[Math.ceil(p / 8) - 1] = String(value);
+  return octets.join('.');
+}
+
+/** Wrong masks for a prefix that ends inside an octet. */
+function maskSlips(p: number): Slip[] {
+  const block = 2 ** (8 - (p % 8)), value = 256 - block, other = p > 24 ? p - 8 : p + 8;
+  return [
+    { value: maskOf(p - 1), why: `That is the mask for /${p - 1}, which has one network bit fewer than /${p}.` },
+    { value: maskOf(p + 1), why: `That is the mask for /${p + 1}, which has one network bit more than /${p}.` },
+    { value: maskOf(other), why: `That puts ${value} in the wrong octet, which makes it a /${other}.` },
+    { value: maskWith(p, block), why: `${block} is the block size, not the mask. The mask octet is 256 − ${block} = ${value}.` },
+  ];
+}
+
+/** Wrong prefixes for a mask that ends inside an octet. */
+function prefixSlips(p: number): Slip[] {
+  const full = Math.floor(p / 8), rem = p % 8, value = 256 - 2 ** (8 - rem), other = p > 24 ? p - 8 : p + 8;
+  return [
+    { value: `/${p - 1}`, why: `/${p - 1} would be ${maskOf(p - 1)}, with one network bit fewer.` },
+    { value: `/${p + 1}`, why: `/${p + 1} would be ${maskOf(p + 1)}, with one network bit more.` },
+    { value: `/${other}`, why: `/${other} would be ${maskOf(other)}: the same partial octet in a different place.` },
+    { value: `/${full * 8}`, why: `That counts only the octets of 255 and misses the ${plural(rem, 'bit')} that make ${value}.` },
+    { value: `/${32 - p}`, why: `That is the number of host bits. The prefix is the network bits: 32 − ${32 - p} = ${p}.` },
+  ];
+}
+
+/** Wrong usable-host counts for a prefix. */
+function usableSlips(p: number): Slip[] {
+  const bits = 32 - p;
+  const out: Slip[] = [
+    { value: num(size(p)), why: 'That counts every address in the block, including the network and broadcast addresses, which no device can use.' },
+    { value: num(size(p) - 1), why: 'Only one address was taken away, but both the network address and the broadcast address are reserved.' },
+    { value: num(usable(p - 1)), why: `That is a /${p - 1}: one more host bit doubles the size of the block.` },
+    { value: num(bits), why: `That is the number of host bits. Each bit doubles the count, so it is 2 to the power of ${bits}, minus 2.` },
+  ];
+  if (p < 30) out.push({ value: num(usable(p + 1)), why: `That is a /${p + 1}: one fewer host bit halves the size of the block.` });
+  return out;
+}
+
 // ── Facts ────────────────────────────────────────────────────────────────────
 
 const BITS_TABLE = '1 bit makes 128, 2 make 192, 3 make 224, 4 make 240, 5 make 248, 6 make 252 and 7 make 254.';
@@ -201,24 +245,16 @@ const MASK: SubnetFact = {
   label: 'Prefix and mask',
   takeaway: 'Each 255 is 8 prefix bits. A partial octet is 256 minus the block size: 128, 192, 224, 240, 248, 252 or 254.',
   build(r) {
-    const p = r.pick([18, 19, 20, 21, 22, 23, 25, 26, 26, 27, 27, 28, 28, 29, 30]);
+    const p = r.pick([10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 25, 26, 26, 27, 27, 28, 28, 29, 30]);
     const full = Math.floor(p / 8), rem = p % 8, block = 2 ** (8 - rem), value = 256 - block;
-    const other = p > 24 ? p - 8 : p + 8;
     const net = r.pick(NETS);
     if (r.chance(0.5)) {
       // Prefix to mask. Writing the block size where the mask value belongs is the classic slip.
-      const octets = maskOf(p).split('.');
-      octets[full] = String(block);
       return {
         scenario: `A change request lists ${net} as a /${p}, but the firewall's form asks for a dotted subnet mask.`,
         title: 'Change request', rows: [['Subnet', `${network(r, p)}/${p}`]],
         stem: 'What subnet mask should be entered?',
-        fields: [field('Subnet mask', 'address', maskOf(p), [
-          { value: maskOf(p - 1), why: `That is the mask for /${p - 1}, which has one network bit fewer than /${p}.` },
-          { value: maskOf(p + 1), why: `That is the mask for /${p + 1}, which has one network bit more than /${p}.` },
-          { value: maskOf(other), why: `That puts ${value} in the wrong octet, which makes it a /${other}.` },
-          { value: octets.join('.'), why: `${block} is the block size, not the mask. The mask octet is 256 − ${block} = ${value}.` },
-        ])],
+        fields: [field('Subnet mask', 'address', maskOf(p), maskSlips(p))],
         working: [
           `/${p} means ${p} network bits. ${plural(full, 'full octet')} of 255 cover ${full * 8} of them.`,
           `That leaves ${plural(rem, 'bit')} for the ${ORDINAL[full]} octet. ${BITS_TABLE}`,
@@ -230,12 +266,7 @@ const MASK: SubnetFact = {
       scenario: `A device in ${net} shows the subnet mask below.`,
       title: 'Interface settings', rows: [['Subnet mask', maskOf(p)]],
       stem: 'What is that mask in CIDR notation?',
-      fields: [field('Prefix', 'prefix', `/${p}`, [
-        { value: `/${p - 1}`, why: `/${p - 1} would be ${maskOf(p - 1)}, with one network bit fewer.` },
-        { value: `/${p + 1}`, why: `/${p + 1} would be ${maskOf(p + 1)}, with one network bit more.` },
-        { value: `/${other}`, why: `/${other} would be ${maskOf(other)}: the same partial octet in a different place.` },
-        { value: `/${full * 8}`, why: `That counts only the octets of 255 and misses the ${plural(rem, 'bit')} that make ${value}.` },
-      ])],
+      fields: [field('Prefix', 'prefix', `/${p}`, prefixSlips(p))],
       working: [
         `Each 255 is 8 bits, so ${plural(full, 'octet')} of 255 make ${full * 8}.`,
         `${value} is ${plural(rem, 'bit')} switched on from the left. ${BITS_TABLE}`,
@@ -250,20 +281,13 @@ const HOSTS: SubnetFact = {
   label: 'Usable hosts',
   takeaway: 'Usable hosts are 2 to the power of the host bits, minus 2 for the network and broadcast addresses.',
   build(r) {
-    const p = r.pick([16, 18, 20, 21, 22, 22, 23, 23, 24, 25, 26, 26, 27, 27, 28, 28, 29, 30]);
+    const p = r.pick([10, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 22, 23, 23, 24, 25, 26, 26, 27, 27, 28, 28, 29, 30]);
     const bits = 32 - p;
-    const slips: Slip[] = [
-      { value: num(size(p)), why: 'That counts every address in the block, including the network and broadcast addresses, which no device can use.' },
-      { value: num(size(p) - 1), why: 'Only one address was taken away, but both the network address and the broadcast address are reserved.' },
-      { value: num(usable(p - 1)), why: `That is a /${p - 1}: one more host bit doubles the size of the block.` },
-      { value: num(bits), why: `That is the number of host bits. Each bit doubles the count, so it is 2 to the power of ${bits}, minus 2.` },
-    ];
-    if (p < 30) slips.push({ value: num(usable(p + 1)), why: `That is a /${p + 1}: one fewer host bit halves the size of the block.` });
     return {
       scenario: `${cap(r.pick(NETS))} is assigned the subnet below.`,
       title: 'Subnet', rows: [['Network', `${network(r, p)}/${p}`]],
       stem: 'How many usable host addresses does it have?',
-      fields: [field('Usable hosts', 'number', num(usable(p)), slips)],
+      fields: [field('Usable hosts', 'number', num(usable(p)), usableSlips(p))],
       working: [
         `32 − ${p} = ${bits} host bits.`,
         `Each host bit doubles the count, so the block holds 2 to the power of ${bits} = ${num(size(p))} addresses.`,
@@ -362,7 +386,7 @@ const RANGE: SubnetFact = {
       scenario: `A ${r.pick(DEVICES)} in ${r.pick(NETS)} has these settings.`,
       title: 'Interface settings', rows: addressRows(h, withMask),
       stem: 'Which addresses on its subnet can be given to devices?',
-      fields: [field('First usable', 'address', at(h.start + 1), first), field('Last usable', 'address', at(h.end - 1), last)],
+      fields: [field('First host', 'address', at(h.start + 1), first), field('Last host', 'address', at(h.end - 1), last)],
       working: blockSteps(h, withMask),
     };
   },
@@ -529,8 +553,234 @@ const WIDE: SubnetFact = {
   },
 };
 
-/** In teaching order: the order the Addresses lesson builds the method. */
-export const SUBNET_FACTS: SubnetFact[] = [MASK, HOSTS, FIT, NETWORK, BROADCAST, RANGE, SAME, NEXT, COUNT, WIDE];
+// ── Any octet, forwards and backwards ────────────────────────────────────────
+
+/** A subnet in whichever octet its prefix ends: that octet, its block size there, and where this block starts and ends. */
+interface Sub { p: number; net: number; bc: number; i: number; B: number; s: number; e: number }
+
+const f = formatIpv4;
+const netOf = (ip: number, p: number) => (ip & maskBits(p)) >>> 0;
+const bcOf = (ip: number, p: number) => (netOf(ip, p) | (~maskBits(p) >>> 0)) >>> 0;
+const octet = (ip: number, i: number) => (ip >>> (24 - 8 * i)) & 255;
+/** The octet boundary before a prefix: /24 for a /26, /16 for a /20. */
+const down = (p: number) => 8 * Math.floor(p / 8);
+/** The octet boundary after a prefix shorter than /24: /24 for a /20, /16 for a /12. */
+const up = (p: number) => 8 * Math.ceil(p / 8);
+/** The slip of treating the address as if its mask ended on the next octet boundary. */
+const upWhy = (u: Sub) => `That treats it as a /${up(u.p)}. A /${u.p} block spans ${u.B} values of the ${ORDINAL[u.i]} octet, ${u.s} to ${u.e}.`;
+
+function sub(ip: number, p: number): Sub {
+  const i = Math.ceil(p / 8) - 1, B = 2 ** (8 * (i + 1) - p), net = netOf(ip, p), s = octet(net, i);
+  return { p, net, bc: bcOf(ip, p), i, B, s, e: s + B - 1 };
+}
+
+/** Prefixes that end inside the second, third or fourth octet, weighted to the ones met most. */
+const ANY_PREFIX = [9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 25, 26, 26, 27, 27, 28, 28, 29, 30];
+
+/** A device address in a private range, never the network or broadcast address itself. */
+function anyHost(r: Rand, p: number): number {
+  const [a, b] = p < 16 ? [10, r.int(0, 255)] : r.pick(BASES);
+  const net = netOf(((a << 24) | (b << 16) | (r.int(0, 255) << 8) | r.int(0, 255)) >>> 0, p);
+  return net + r.int(1, size(p) - 2);
+}
+
+/** The steps of the method, for a subnet in any octet. */
+function blockLine(u: Sub, withMask: boolean): string {
+  const ord = ORDINAL[u.i], m = 256 - u.B, h = 8 * (u.i + 1) - u.p;
+  return withMask
+    ? `The mask's ${ord} octet, ${m}, is the last one that is not 0. 256 − ${m} = ${u.B}, so blocks in the ${ord} octet go up in ${u.B}.`
+    : `/${u.p} is ${plural(u.i, 'full octet')} of network bits plus ${u.p - 8 * u.i} in the ${ord} octet. That leaves ${plural(h, 'host bit')} there, so blocks in the ${ord} octet go up in 2 to the power of ${h} = ${u.B}.`;
+}
+function maskLine(u: Sub, withMask: boolean): string {
+  const ord = ORDINAL[u.i], m = 256 - u.B;
+  return withMask
+    ? `Counting the bits: ${plural(u.i, 'octet')} of 255 make ${8 * u.i}, and ${m} adds ${u.p - 8 * u.i}, so the prefix is /${u.p}.`
+    : `The mask's ${ord} octet is 256 − ${u.B} = ${m}, with 255 before it${u.i < 3 ? ' and 0 after it' : ''}: ${maskOf(u.p)}.`;
+}
+const blocksLine = (u: Sub, x: number) => `Blocks start at ${starts(u.B)}. The address's ${ORDINAL[u.i]} octet is ${x}, which falls in the block ${u.s} to ${u.e}.`;
+const endsLine = (u: Sub) => u.i === 3
+  ? `The network address is the start of the block, ${f(u.net)}, and the broadcast is its end, ${f(u.bc)}.`
+  : `Network: ${u.s} in the ${ORDINAL[u.i]} octet and 0 in every octet after it, so ${f(u.net)}. Broadcast: ${u.e} in the ${ORDINAL[u.i]} octet and 255 after it, so ${f(u.bc)}.`;
+const hostsLine = (u: Sub) => `First host: the network plus one, ${f(u.net + 1)}. Last host: the broadcast minus one, ${f(u.bc - 1)}.`;
+const usableLine = (p: number) => `Usable hosts: 32 − ${p} = ${32 - p} host bits, 2 to the power of ${32 - p} = ${num(size(p))}, minus 2 = ${num(usable(p))}.`;
+
+/** The usual wrong answers for each address of a subnet in any octet. `ip` is the device address when one is shown. */
+function anyNetworkSlips(u: Sub, ip?: number): Slip[] {
+  const ref = ip ?? u.net + 1, ord = ORDINAL[u.i];
+  const out: Slip[] = [
+    { value: f(u.net + 1), why: 'That is the first host, one after the network address.' },
+    { value: f(u.bc), why: 'That is the broadcast address, the last of the block. The network address is the first.' },
+  ];
+  if (ip !== undefined) out.push({ value: f(ip), why: "That is the device's own address. The network address is where its block starts." });
+  if (ip !== undefined && u.i < 3) out.push({ value: f(netOf(ip, up(u.p))), why: upWhy(u) });
+  out.push({ value: f(netOf(ref, down(u.p))), why: `That would be right for a /${down(u.p)}. A /${u.p} also cuts the ${ord} octet into blocks of ${u.B}.` });
+  out.push({ value: f(netOf(ref, u.p - 1)), why: `That is the network address for a /${u.p - 1}, whose blocks are twice as big.` });
+  if (u.p < 30) out.push({ value: f(netOf(ref, u.p + 1)), why: `That is the network address for a /${u.p + 1}, whose blocks are half as big.` });
+  if (u.bc < 0xffffffff) out.push({ value: f(u.bc + 1), why: `That is the next block's network address. This block runs from ${u.s} to ${u.e} in the ${ord} octet.` });
+  return out;
+}
+function anyBroadcastSlips(u: Sub, ip?: number): Slip[] {
+  const ref = ip ?? u.net + 1, ord = ORDINAL[u.i];
+  const out: Slip[] = [
+    { value: f(u.bc - 1), why: 'That is the last host, one before the broadcast address.' },
+    { value: f(u.net), why: 'That is the network address, the first of the block. The broadcast is the last.' },
+    ...(ip !== undefined && u.i < 3 ? [{ value: f(bcOf(ip, up(u.p))), why: upWhy(u) }] : []),
+    { value: f(bcOf(ref, down(u.p))), why: `That would be right for a /${down(u.p)}. A /${u.p} block ends at ${u.e} in the ${ord} octet.` },
+    { value: f(bcOf(ref, u.p - 1)), why: `That is the broadcast for a /${u.p - 1}, whose blocks are twice as big.` },
+  ];
+  if (u.p < 30) out.push({ value: f(bcOf(ref, u.p + 1)), why: `That is the broadcast for a /${u.p + 1}, whose blocks are half as big.` });
+  if (u.bc < 0xffffffff) out.push({ value: f(u.bc + 1), why: "That is one past the broadcast: the next block's network address." });
+  if (u.i < 3) out.push({ value: f(u.net + (u.B - 1) * 2 ** (24 - 8 * u.i)), why: `The octets after the ${ord} are all host bits, so the broadcast fills them with 255, not 0.` });
+  return out;
+}
+function firstSlips(u: Sub, ip?: number): Slip[] {
+  const ref = ip ?? u.net + 1;
+  const out: Slip[] = [{ value: f(u.net), why: 'That is the network address itself. The first host is one after it.' }];
+  if (ip !== undefined) out.push({ value: f(ip), why: "That is the device's own address, not the first host of its block." });
+  if (ip !== undefined && u.i < 3) out.push({ value: f(netOf(ip, up(u.p)) + 1), why: upWhy(u) });
+  out.push({ value: f(netOf(ref, down(u.p)) + 1), why: `That would be right for a /${down(u.p)}. A /${u.p} block starts at ${u.s} in the ${ORDINAL[u.i]} octet.` });
+  out.push({ value: f(netOf(ref, u.p - 1) + 1), why: `That is the first host for a /${u.p - 1}, whose blocks are twice as big.` });
+  if (u.p < 30) out.push({ value: f(netOf(ref, u.p + 1) + 1), why: `That is the first host for a /${u.p + 1}, whose blocks are half as big.` });
+  return out;
+}
+function lastSlips(u: Sub, ip?: number): Slip[] {
+  const ref = ip ?? u.net + 1;
+  const out: Slip[] = [
+    { value: f(u.bc), why: 'That is the broadcast address itself. The last host is one before it.' },
+    ...(ip !== undefined && u.i < 3 ? [{ value: f(bcOf(ip, up(u.p)) - 1), why: upWhy(u) }] : []),
+    { value: f(bcOf(ref, down(u.p)) - 1), why: `That would be right for a /${down(u.p)}. A /${u.p} block ends at ${u.e} in the ${ORDINAL[u.i]} octet.` },
+    { value: f(bcOf(ref, u.p - 1) - 1), why: `That is the last host for a /${u.p - 1}, whose blocks are twice as big.` },
+  ];
+  if (u.p < 30) out.push({ value: f(bcOf(ref, u.p + 1) - 1), why: `That is the last host for a /${u.p + 1}, whose blocks are half as big.` });
+  return out;
+}
+
+const BREAKDOWN: SubnetFact = {
+  id: 'breakdown',
+  label: 'Full breakdown',
+  takeaway: 'Find the octet where the mask stops being 255 and the block size there. The network, broadcast, first and last host and host count all follow.',
+  build(r) {
+    const p = r.pick(ANY_PREFIX), ip = anyHost(r, p), u = sub(ip, p), withMask = r.chance(0.5);
+    return {
+      scenario: `A ${r.pick(DEVICES)} in ${r.pick(NETS)} has these settings.`,
+      title: 'Interface settings',
+      rows: withMask ? [['IPv4 address', f(ip)], ['Subnet mask', maskOf(p)]] : [['IPv4 address', `${f(ip)}/${p}`]],
+      stem: `What are its subnet's ${withMask ? 'prefix' : 'mask'}, addresses and usable host count?`,
+      fields: [
+        withMask ? field('Prefix', 'prefix', `/${p}`, prefixSlips(p)) : field('Subnet mask', 'address', maskOf(p), maskSlips(p)),
+        field('Network address', 'address', f(u.net), anyNetworkSlips(u, ip)),
+        field('First host', 'address', f(u.net + 1), firstSlips(u, ip)),
+        field('Last host', 'address', f(u.bc - 1), lastSlips(u, ip)),
+        field('Broadcast address', 'address', f(u.bc), anyBroadcastSlips(u, ip)),
+        field('Usable hosts', 'number', num(usable(p)), usableSlips(p)),
+      ],
+      working: [blockLine(u, withMask), maskLine(u, withMask), blocksLine(u, octet(ip, u.i)), endsLine(u), hostsLine(u), usableLine(p)],
+    };
+  },
+};
+
+const ENDS: SubnetFact = {
+  id: 'ends',
+  label: 'Back from the ends',
+  takeaway: 'Backwards: the network and broadcast first differ in the octet where the mask ends. That span is the block size, and 256 minus it is the mask octet.',
+  build(r) {
+    const p = r.pick(ANY_PREFIX), u = sub(anyHost(r, p), p), fromHosts = r.chance(0.5);
+    const ord = ORDINAL[u.i], m = 256 - u.B;
+    const mask = field('Subnet mask', 'address', maskOf(p), [
+      ...maskSlips(p),
+      { value: maskWith(p, m + 1), why: `That uses ${u.e} − ${u.s} = ${u.B - 1} as the block. Count both ends: ${u.e} − ${u.s} + 1 = ${u.B}.` },
+      ...(u.i === 3 && u.B > 2 ? [{ value: maskWith(p, m + 2), why: `That counts from the first host to the last. Count from the network address to the broadcast: ${u.B} addresses.` }] : []),
+    ]);
+    const hosts = field('Usable hosts', 'number', num(usable(p)), [
+      ...usableSlips(p),
+      { value: num(usable(p) - 1), why: 'That is the gap between the first and last host. Count both of them: one more.' },
+    ]);
+    return {
+      scenario: `An old address plan lists only the ${fromHosts ? 'first and last host' : 'network and broadcast addresses'} of ${r.pick(NETS)}.`,
+      title: 'Address plan',
+      rows: fromHosts ? [['First host', f(u.net + 1)], ['Last host', f(u.bc - 1)]] : [['Network address', f(u.net)], ['Broadcast address', f(u.bc)]],
+      stem: fromHosts ? 'What are its mask, network and broadcast addresses, and usable host count?' : 'What are its mask, first and last hosts, and usable host count?',
+      fields: fromHosts
+        ? [mask, field('Network address', 'address', f(u.net), anyNetworkSlips(u)), field('Broadcast address', 'address', f(u.bc), anyBroadcastSlips(u)), hosts]
+        : [mask, field('First host', 'address', f(u.net + 1), firstSlips(u)), field('Last host', 'address', f(u.bc - 1), lastSlips(u)), hosts],
+      working: [
+        ...(fromHosts ? [`The network address is one before the first host, ${f(u.net)}, and the broadcast is one after the last host, ${f(u.bc)}.`] : []),
+        u.i === 3
+          ? `${f(u.net)} and ${f(u.bc)} differ only in the fourth octet: ${u.s} to ${u.e}, a block of ${u.e} − ${u.s} + 1 = ${u.B}.`
+          : `${f(u.net)} and ${f(u.bc)} first differ in the ${ord} octet: ${u.s} to ${u.e}, a block of ${u.e} − ${u.s} + 1 = ${u.B}. The octets after it run from 0 to 255, so they are all host bits.`,
+        `The mask's ${ord} octet is 256 − ${u.B} = ${m}, so the mask is ${maskOf(p)}, a /${p}.`,
+        ...(fromHosts ? [] : [hostsLine(u)]),
+        usableLine(p),
+      ],
+    };
+  },
+};
+
+const FROMBROADCAST: SubnetFact = {
+  id: 'frombroadcast',
+  label: 'Back from the broadcast',
+  takeaway: 'Backwards from a broadcast: its octet is the end of a block, so the block starts at that value minus the block size, plus one.',
+  build(r) {
+    const p = r.pick(ANY_PREFIX), u = sub(anyHost(r, p), p), withMask = r.chance(0.5);
+    const ord = ORDINAL[u.i], step = 2 ** (24 - 8 * u.i);
+    const network = [
+      ...(u.s > 0 ? [{ value: f(u.net - step), why: `That is ${u.e} − ${u.B} = ${u.s - 1}. The block includes ${u.e} itself, so it starts one later, at ${u.s}.` }] : []),
+      ...anyNetworkSlips(u),
+    ];
+    return {
+      scenario: `A capture on ${r.pick(NETS)} shows broadcasts sent to the address below.`,
+      title: 'Capture details',
+      rows: withMask ? [['Broadcast address', f(u.bc)], ['Subnet mask', maskOf(p)]] : [['Broadcast address', `${f(u.bc)}/${p}`]],
+      stem: 'What are the network address, first and last hosts, and usable host count of that subnet?',
+      fields: [
+        field('Network address', 'address', f(u.net), network),
+        field('First host', 'address', f(u.net + 1), firstSlips(u)),
+        field('Last host', 'address', f(u.bc - 1), lastSlips(u)),
+        field('Usable hosts', 'number', num(usable(p)), usableSlips(p)),
+      ],
+      working: [
+        blockLine(u, withMask),
+        `The broadcast's ${ord} octet, ${u.e}, is the end of a block, so the block starts at ${u.e} − ${u.B} + 1 = ${u.s}.`,
+        u.i === 3 ? `The network address is ${f(u.net)}.` : `Network: ${u.s} in the ${ord} octet and 0 in every octet after it, so ${f(u.net)}.`,
+        hostsLine(u),
+        usableLine(p),
+      ],
+    };
+  },
+};
+
+const FROMHOSTS: SubnetFact = {
+  id: 'fromhosts',
+  label: 'Back from the host count',
+  takeaway: 'Backwards from a host count: add the 2 reserved addresses to get the block, a power of 2. Its exponent is the host bits, and 32 minus that is the prefix.',
+  build(r) {
+    const p = r.pick(ANY_PREFIX), u = sub(anyHost(r, p), p), h = 32 - p, wantPrefix = r.chance(0.4);
+    const ord = ORDINAL[u.i];
+    return {
+      scenario: `${cap(r.pick(NETS))} was sized for exactly the number of usable hosts below.`,
+      title: 'Address plan', rows: [['Network address', f(u.net)], ['Usable hosts', num(usable(p))]],
+      stem: `What are its ${wantPrefix ? 'prefix' : 'mask'}, first and last hosts, and broadcast address?`,
+      fields: [
+        wantPrefix ? field('Prefix', 'prefix', `/${p}`, prefixSlips(p)) : field('Subnet mask', 'address', maskOf(p), maskSlips(p)),
+        field('First host', 'address', f(u.net + 1), firstSlips(u)),
+        field('Last host', 'address', f(u.bc - 1), [
+          ...lastSlips(u),
+          { value: f(u.bc - 2), why: `That is one short. Hosts run from the network plus 1 to the network plus ${num(usable(p))}.` },
+        ]),
+        field('Broadcast address', 'address', f(u.bc), anyBroadcastSlips(u)),
+      ],
+      working: [
+        `Add the 2 reserved addresses: ${num(usable(p))} + 2 = ${num(size(p))}, which is 2 to the power of ${h}. So there are ${h} host bits and the prefix is 32 − ${h} = /${p}.`,
+        `In the ${ord} octet that is a block of ${u.B}, so the mask's ${ord} octet is 256 − ${u.B} = ${256 - u.B}: ${maskOf(p)}.`,
+        `The block starts at ${u.s} in the ${ord} octet and ends at ${u.s} + ${u.B} − 1 = ${u.e}${u.i < 3 ? ', with 255 in every octet after it' : ''}, so the broadcast is ${f(u.bc)}.`,
+        hostsLine(u),
+      ],
+    };
+  },
+};
+
+/** In teaching order: the order the Addresses lesson builds the method, then the full breakdown and working backwards. */
+export const SUBNET_FACTS: SubnetFact[] = [MASK, HOSTS, FIT, NETWORK, BROADCAST, RANGE, WIDE, BREAKDOWN, ENDS, FROMBROADCAST, FROMHOSTS, SAME, NEXT, COUNT];
 
 export function buildSubnetQuestion(fact: SubnetFact, seed: number): TypedQuestion {
   const built = fact.build(new Rand(seed));
