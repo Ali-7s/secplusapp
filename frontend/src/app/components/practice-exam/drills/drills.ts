@@ -12,6 +12,7 @@ import { CVSS_FACTS, buildCvssQuestion } from './cvss-drills';
 import { Rand } from './gen-util';
 import { LOG_FACTS, buildLogQuestion } from './log-drills';
 import { RISK_FACTS, buildRiskQuestion } from './risk-drills';
+import { SUBNET_FACTS, buildSubnetQuestion } from './subnet-drills';
 
 /** Each fact's card, by fact id. */
 export type DrillMemory = Record<string, SrsCard>;
@@ -40,12 +41,16 @@ export function buildDrill(family: DrillFamily, fact: string, seed: number): Exa
     const f = CVSS_FACTS.find(x => x.id === fact);
     return f ? buildCvssQuestion(f, seed) : null;
   }
+  if (family === 'subnet') {
+    const f = SUBNET_FACTS.find(x => x.id === fact);
+    return f ? buildSubnetQuestion(f, seed) : null;
+  }
   const f = RISK_FACTS.find(x => x.id === fact);
   return f ? buildRiskQuestion(f, seed) : null;
 }
 
 export function factLabel(family: DrillFamily, fact: string): string {
-  const facts: { id: string; label: string }[] = family === 'logs' ? LOG_FACTS : family === 'cvss' ? CVSS_FACTS : RISK_FACTS;
+  const facts: { id: string; label: string }[] = { logs: LOG_FACTS, risk: RISK_FACTS, cvss: CVSS_FACTS, subnet: SUBNET_FACTS }[family];
   return facts.find(x => x.id === fact)?.label ?? fact;
 }
 
@@ -111,32 +116,42 @@ export function rateFact(card: SrsCard | undefined, rating: Rating, now: number,
   return schedule(card, rating, now, opts);
 }
 
-/** The share of an exam's slots for a family's objective that its generated questions take (log PBQs for 2.4). */
-export const GENERATED_SHARE: Record<DrillFamily, number> = { logs: 0.5, risk: 0.4, cvss: 0.3 };
+/** The share of an exam's matching slots that a family's generated questions take. */
+export const GENERATED_SHARE: Record<DrillFamily, number> = { logs: 0.5, risk: 0.4, cvss: 0.3, subnet: 0.5 };
 /** At most this many per family in one exam, so an objective drill still asks the rest of its objective. */
 export const MAX_GENERATED = 3;
-/** Exams that mix in generated questions; the weak-spots and networking drills stay on the bank's own questions. */
-const MIXED: readonly ExamLength[] = ['full', 'quick', 'domain', 'objective', 'pbq'];
+const SECURITY_PLUS: readonly ExamLength[] = ['full', 'quick', 'domain', 'objective', 'pbq'];
+const isChoice = (q: ExamQuestion) => q.kind === 'single' || q.kind === 'multi';
+/**
+ * Which exams each family joins and which questions it may stand in for. Weak-spots drills stay on the bank's own
+ * questions. Subnetting is networking groundwork rather than a Security+ objective, so it joins only the networking
+ * drill, in place of questions from the Addresses lesson.
+ */
+const MIX: Record<DrillFamily, { lengths: readonly ExamLength[]; fits: (q: ExamQuestion) => boolean }> = {
+  logs: { lengths: SECURITY_PLUS, fits: q => q.objective === DRILL_OBJECTIVE.logs.objective && q.kind === 'logs' },
+  risk: { lengths: SECURITY_PLUS, fits: q => q.objective === DRILL_OBJECTIVE.risk.objective && isChoice(q) },
+  cvss: { lengths: SECURITY_PLUS, fits: q => q.objective === DRILL_OBJECTIVE.cvss.objective && isChoice(q) },
+  subnet: { lengths: ['network'], fits: q => q.lesson === 'addresses' && isChoice(q) },
+};
 
 /**
  * Swaps some of an exam's questions for generated ones of the same objective and kind (a log PBQ for a 2.4 log PBQ, a
- * risk sum for a 5.2 question, a CVSS reading for a 4.3 question), about GENERATED_SHARE of them and at most
- * MAX_GENERATED, so exams never run out of new questions. Facts are picked as the drills pick them (due and forgotten first), each once per exam. The
- * items carry the seed in their id, so a resumed or reviewed attempt rebuilds the same questions.
+ * risk sum for a 5.2 question, a CVSS reading for a 4.3 question, a subnetting sum in the networking drill), about
+ * GENERATED_SHARE of them and at most MAX_GENERATED, so exams never run out of new questions. Facts are picked as the
+ * drills pick them (due and forgotten first), each once per exam. The items carry the seed in their id, so a resumed
+ * or reviewed attempt rebuilds the same questions.
  */
 export function mixGenerated(
   items: readonly ExamItem[], questionOf: (id: string) => ExamQuestion | undefined, length: ExamLength, seed: number,
   memory: Record<DrillFamily, DrillMemory>, now: number,
 ): ExamItem[] {
   const out = [...items];
-  if (!MIXED.includes(length)) return out;
   const rand = new Rand((seed ^ 0x2545f491) >>> 0);
   for (const family of DRILL_FAMILIES) {
-    const { objective } = DRILL_OBJECTIVE[family];
+    if (!MIX[family].lengths.includes(length)) continue;
     const slots = out.flatMap((it, i) => {
       const q = questionOf(it.id);
-      const fits = q && q.objective === objective && (family === 'logs' ? q.kind === 'logs' : q.kind === 'single' || q.kind === 'multi');
-      return fits ? [i] : [];
+      return q && !parseGeneratedId(q.id) && MIX[family].fits(q) ? [i] : [];
     });
     const want = GENERATED_SHARE[family] * slots.length;
     const count = Math.min(MAX_GENERATED, Math.floor(want) + (rand.float() < want - Math.floor(want) ? 1 : 0));

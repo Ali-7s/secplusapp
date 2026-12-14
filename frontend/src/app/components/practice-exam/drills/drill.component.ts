@@ -43,7 +43,7 @@ export class DrillComponent {
   /** The family, once the address names a real one. */
   readonly fam = computed<DrillFamily | null>(() => { const f = this.family(); return DRILL_FAMILIES.includes(f as DrillFamily) ? f as DrillFamily : null; });
   readonly name = computed(() => { const f = this.fam(); return f ? DRILL_NAMES[f] : ''; });
-  readonly icon = computed(() => ({ logs: 'receipt_long', risk: 'calculate', cvss: 'speed' } as Record<DrillFamily, string>)[this.fam() ?? 'logs']);
+  readonly icon = computed(() => ({ logs: 'receipt_long', risk: 'calculate', cvss: 'speed', subnet: 'grid_on' } as Record<DrillFamily, string>)[this.fam() ?? 'logs']);
 
   private readonly work = computed(() => this.progress.data().lessons[DRILL_SLUG]?.work);
   readonly state = computed<DrillState | null>(() => {

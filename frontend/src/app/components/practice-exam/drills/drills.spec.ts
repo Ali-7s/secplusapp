@@ -7,6 +7,8 @@ import { ExamQuestion } from '../../../models/exam.model';
 import { objectiveScores } from '../../../utils/progress';
 import { Vector, cvssScore, severity, vectorString } from '../../networking/blocks/cvss';
 import { CVSS_FACTS, buildCvssQuestion } from './cvss-drills';
+import { SUBNET_FACTS, buildSubnetQuestion } from './subnet-drills';
+import { analyse, describeAddress, parseIpv4 } from '../../networking/blocks/cidr';
 import { buildPlan } from '../../../utils/plan';
 import { SrsCard, schedule } from '../../../utils/srs';
 import { DrillMemory, GENERATED_SHARE, MAX_GENERATED, buildDrill, drillRating, generatedQuestion, isDrillState, mixGenerated, nextFact, optionOrder, rateFact } from './drills';
@@ -234,6 +236,119 @@ describe('generated CVSS questions', () => {
   });
 });
 
+describe('generated subnetting questions', () => {
+  const table = (q: ChoiceQuestion) => q.blocks![0] as ExhibitTable;
+  const row = (q: ChoiceQuestion, label: string) => table(q).rows.find(r => r[0] === label)?.[1];
+  const right = (q: ChoiceQuestion) => q.options.find(o => o.correct)!.text;
+  const wrongs = (q: ChoiceQuestion) => q.options.filter(o => !o.correct).map(o => o.text);
+  const bits = (mask: string) => parseIpv4(mask)!.toString(2).replace(/0/g, '').length;
+  const usable = (p: number) => 2 ** (32 - p) - 2;
+  /** The device's address and prefix, from "a.b.c.d/p" or an address with a separate mask. */
+  const device = (q: ChoiceQuestion) => {
+    const [ip, p] = row(q, 'IPv4 address')!.split('/');
+    return { ip, p: p ? Number(p) : bits(row(q, 'Subnet mask')!) };
+  };
+  const fromText = (text: string) => Number(text.replace(/[/,]/g, '').split(' ')[0]);
+
+  it('cover exactly the facts the drills schedule, in the same order', () => {
+    expect(SUBNET_FACTS.map(f => f.id)).toEqual(DRILL_FACTS.subnet);
+  });
+
+  it('offer four different answers, one right, each with a reason, using real addresses', () => {
+    const problems: string[] = [];
+    for (const fact of SUBNET_FACTS) for (const seed of SEEDS) {
+      const q = buildSubnetQuestion(fact, seed);
+      const at = `${fact.id}/${seed}`;
+      if (q.options.length !== 4 || q.options.filter(o => o.correct).length !== 1) problems.push(`${at}: four options, one right`);
+      if (new Set(q.options.map(o => o.text)).size !== 4) problems.push(`${at}: repeated option`);
+      q.options.forEach(o => { if (words(o.why) < 8) problems.push(`${at}: ${o.text} why`); });
+      if (words(q.takeaway) < 8 || !q.stem.endsWith('?')) problems.push(`${at}: takeaway or stem`);
+      const all = JSON.stringify(q);
+      if (/undefined|NaN/.test(all)) problems.push(`${at}: undefined`);
+      for (const quad of all.match(/\b\d+\.\d+\.\d+\.\d+\b/g) ?? []) if (parseIpv4(quad) === null) problems.push(`${at}: bad address ${quad}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('mark the answer the subnet maths gives as right, and every other option wrong', () => {
+    const problems: string[] = [];
+    for (const fact of SUBNET_FACTS) for (const seed of SEEDS) {
+      const q = buildSubnetQuestion(fact, seed);
+      const at = `${fact.id}/${seed}`;
+      const expect1 = (value: string | undefined) => { if (right(q) !== value) problems.push(`${at}: ${right(q)} should be ${value}`); };
+      switch (fact.id) {
+        case 'mask': {
+          const cidr = row(q, 'Subnet');
+          expect1(cidr ? analyse(cidr).mask : `/${bits(row(q, 'Subnet mask')!)}`);
+          break;
+        }
+        case 'hosts': expect1(analyse(row(q, 'Network')!).hosts); break;
+        case 'fit': {
+          const need = Number(row(q, 'Hosts needed')), p = fromText(right(q));
+          if (!(usable(p) >= need && usable(p + 1) < need)) problems.push(`${at}: /${p} is not the smallest for ${need}`);
+          for (const w of wrongs(q)) { const x = fromText(w); if (!(usable(x) < need || x < p)) problems.push(`${at}: /${x} also fits`); }
+          break;
+        }
+        case 'network': case 'broadcast': case 'range': case 'same': {
+          const { ip, p } = device(q);
+          const a = analyse(`${ip}/${p}`);
+          if (fact.id === 'network') expect1(a.network);
+          if (fact.id === 'broadcast') expect1(a.broadcast);
+          if (fact.id === 'range') expect1(`${a.firstHost} to ${a.lastHost}`);
+          if (fact.id === 'same') {
+            const inside = (x: string) => analyse(`${x}/${p}`).network === a.network;
+            const r = right(q);
+            if (!inside(r) || r === ip || r === a.network || r === a.broadcast) problems.push(`${at}: ${r} is not a usable neighbor of ${ip}/${p}`);
+            for (const w of wrongs(q)) if (inside(w)) problems.push(`${at}: ${w} is inside ${a.network}/${p}`);
+          }
+          break;
+        }
+        case 'next': {
+          const rows = table(q).rows;
+          const hosts = rows.map(r => Number(r[1]));
+          if (hosts.some((h, i) => i && h > hosts[i - 1])) problems.push(`${at}: not biggest first`);
+          if (!rows[0][2].endsWith('.0/' + rows[0][2].split('/')[1])) problems.push(`${at}: first subnet does not start at .0`);
+          const prev = analyse(rows[1][2]);
+          const next = parseIpv4(prev.broadcast!)! + 1;
+          let p = 30;
+          while (usable(p) < hosts[2]) p--;
+          const base = prev.broadcast!.split('.').slice(0, 3).join('.');
+          expect1(`${base}.${next & 255}/${p}`);
+          break;
+        }
+        case 'count': {
+          const m = Number(row(q, 'Network to split')!.split('/')[1]), n = Number(row(q, 'Each new subnet')!.slice(1));
+          expect1((2 ** (n - m)).toLocaleString('en-US'));
+          break;
+        }
+        case 'wide': {
+          const a = analyse(row(q, 'Source') ?? row(q, 'IPv4 address')!);
+          expect1(`${a.network} to ${a.broadcast}`);
+          break;
+        }
+        case 'kind': {
+          const ip = row(q, 'Address')!;
+          expect1(describeAddress(parseIpv4(ip)!).type);
+          break;
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('ask every address type and both directions of prefix and mask', () => {
+    const kind = SUBNET_FACTS.find(f => f.id === 'kind')!, mask = SUBNET_FACTS.find(f => f.id === 'mask')!;
+    const types = new Set(SEEDS.map(seed => right(buildSubnetQuestion(kind, seed))));
+    expect([...types].sort()).toEqual(['Link-local (APIPA)', 'Loopback', 'Multicast', 'Private (RFC 1918)', 'Public']);
+    const ways = new Set(SEEDS.map(seed => right(buildSubnetQuestion(mask, seed)).startsWith('/')));
+    expect(ways.size).toBe(2);
+  });
+
+  it('rebuild the same question from the same seed', () => {
+    for (const fact of SUBNET_FACTS) expect(buildSubnetQuestion(fact, 91)).toEqual(buildSubnetQuestion(fact, 91));
+  });
+});
+
 describe('generated questions in exams', () => {
   const choice = (id: string, objective: string): ExamQuestion => ({
     id, kind: 'single', domain: Number(objective[0]) as 1, objective, scenario: 's', stem: 'q?', takeaway: 't',
@@ -249,14 +364,14 @@ describe('generated questions in exams', () => {
   ];
   const byId = new Map(bank.map(q => [q.id, q]));
   const items: ExamItem[] = bank.map(q => ({ id: q.id }));
-  const empty = { logs: {}, risk: {}, cvss: {} };
+  const empty = { logs: {}, risk: {}, cvss: {}, subnet: {} };
 
   it('swaps about its share of each family\'s objective for generated questions of the same kind', () => {
-    const counts = { logs: 0, risk: 0, cvss: 0 };
+    const counts = { logs: 0, risk: 0, cvss: 0, subnet: 0 };
     for (const seed of SEEDS) {
       const out = mixGenerated(items, id => byId.get(id), 'full', seed, empty, NOW);
       expect(out.length).toBe(items.length);
-      const facts: Record<string, string[]> = { logs: [], risk: [], cvss: [] };
+      const facts: Record<string, string[]> = { logs: [], risk: [], cvss: [], subnet: [] };
       out.forEach((it, i) => {
         const g = parseGeneratedId(it.id);
         if (!g) { expect(it.id).toBe(items[i].id); return; }
@@ -286,6 +401,25 @@ describe('generated questions in exams', () => {
     const risk = out.map(it => parseGeneratedId(it.id)).filter(g => g?.family === 'risk').map(g => g!.fact);
     // Three risk slots (the cap): the due fact, then new ones in teaching order.
     expect(risk.sort()).toEqual(['ale', 'mtbf', 'sle']);
+  });
+
+  it('mixes subnetting only into the networking drill, in place of Addresses lesson questions', () => {
+    const net = [...Array.from({ length: 6 }, (_, i) => ({ ...choice(`a${i}`, '3.2'), lesson: 'addresses' })), ...Array.from({ length: 6 }, (_, i) => ({ ...choice(`v${i}`, '3.2'), lesson: 'vlans' }))];
+    const netById = new Map(net.map(q => [q.id, q]));
+    const netItems = net.map(q => ({ id: q.id }));
+    let mixed = 0;
+    for (const seed of SEEDS) {
+      const out = mixGenerated(netItems, id => netById.get(id), 'network', seed, { ...empty, subnet: {} }, NOW);
+      out.forEach((it, i) => {
+        const g = parseGeneratedId(it.id);
+        if (!g) return;
+        expect(g.family).toBe('subnet');
+        expect(netById.get(netItems[i].id)!.lesson).toBe('addresses');
+        mixed++;
+      });
+      expect(mixGenerated(netItems, id => netById.get(id), 'full', seed, { ...empty, subnet: {} }, NOW)).toEqual(netItems);
+    }
+    expect(mixed / SEEDS.length).toBeCloseTo(6 * GENERATED_SHARE.subnet, 0);
   });
 
   it('keeps exam results on generated questions one record per fact, counted in its objective', () => {

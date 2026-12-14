@@ -1,5 +1,5 @@
 /**
- * How the generated drills (log analysis, risk maths, CVSS vectors) are saved: one spaced repetition card per fact ("password
+ * How the generated drills (log analysis, risk maths, CVSS vectors, subnetting) are saved: one spaced repetition card per fact ("password
  * spraying", "ALE for once every N years") under its own key, plus the question in progress, all in the lesson work
  * of a slug of their own, so devices merge fact by fact. This file knows only the fact ids, not the generators, which
  * keeps it small enough for the Today page and the budget to count due drills.
@@ -7,8 +7,8 @@
 
 import { isSrsCard } from './srs';
 
-export type DrillFamily = 'logs' | 'risk' | 'cvss';
-export const DRILL_FAMILIES: DrillFamily[] = ['logs', 'risk', 'cvss'];
+export type DrillFamily = 'logs' | 'risk' | 'cvss' | 'subnet';
+export const DRILL_FAMILIES: DrillFamily[] = ['logs', 'risk', 'cvss', 'subnet'];
 
 /** Where drill work is kept in the progress data (it is not a lesson, as the Ports trainer's is not). */
 export const DRILL_SLUG = 'exam-drills';
@@ -18,18 +18,21 @@ export const DRILL_FACTS: Record<DrillFamily, string[]> = {
   logs: ['spray', 'brute', 'portscan', 'synflood', 'beacon', 'exfil', 'tunnel', 'dga', 'arp', 'macflood', 'dhcp', 'ransom', 'sqli'],
   risk: ['sle', 'ale', 'aro', 'control', 'rpo', 'rto', 'mttr', 'mtbf', 'matrix'],
   cvss: ['av', 'ac', 'pr', 'ui', 'scope', 'impact', 'severity', 'match'],
+  subnet: ['mask', 'hosts', 'fit', 'network', 'broadcast', 'range', 'same', 'next', 'count', 'wide', 'kind'],
 };
 
-export const DRILL_NAMES: Record<DrillFamily, string> = { logs: 'Log analysis', risk: 'Risk maths', cvss: 'CVSS vectors' };
+export const DRILL_NAMES: Record<DrillFamily, string> = { logs: 'Log analysis', risk: 'Risk maths', cvss: 'CVSS vectors', subnet: 'Subnetting' };
 
 /** Rough time one answer takes, for the daily plan and budget. */
-export const DRILL_SECONDS: Record<DrillFamily, number> = { logs: 90, risk: 45, cvss: 40 };
+export const DRILL_SECONDS: Record<DrillFamily, number> = { logs: 90, risk: 45, cvss: 40, subnet: 60 };
 
 /** The objective each family's questions belong to, so exam results on them count there. */
 export const DRILL_OBJECTIVE: Record<DrillFamily, { objective: string; domain: number }> = {
   logs: { objective: '2.4', domain: 2 },
   risk: { objective: '5.2', domain: 5 },
   cvss: { objective: '4.3', domain: 4 },
+  // The networking groundwork the bank files under 3.2 (the Addresses lesson).
+  subnet: { objective: '3.2', domain: 3 },
 };
 
 /**

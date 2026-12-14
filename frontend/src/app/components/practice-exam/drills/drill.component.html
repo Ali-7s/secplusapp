@@ -13,7 +13,7 @@
     @if (question(); as q) {
       <article class="qcard">
         <div class="qhead">
-          <span class="chip kind" [class.pbq]="q.kind === 'logs'">{{ q.kind === 'logs' ? 'Log analysis' : fam() === 'risk' ? 'Calculation' : 'Multiple choice' }}</span>
+          <span class="chip kind" [class.pbq]="q.kind === 'logs'">{{ q.kind === 'logs' ? 'Log analysis' : fam() === 'risk' || fam() === 'subnet' ? 'Calculation' : 'Multiple choice' }}</span>
           <span class="chip">Domain {{ q.domain }} · {{ q.objective }}</span>
           <app-guess-toggle class="guess" [on]="!!state()?.guessed" [disabled]="checked" (toggled)="toggleGuess()" />
         </div>
