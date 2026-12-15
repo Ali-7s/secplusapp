@@ -6,6 +6,7 @@ import { HuntRow, HuntTask, KeyTask } from '../networking.model';
 import { CaptureLabComponent } from './capture/capture-lab.component';
 import { CiaSorterComponent } from './cia-sorter.component';
 import { CidrReaderComponent } from './cidr-reader.component';
+import { ByteSwitchesComponent, byteSwitches, byteValue } from './byte-switches.component';
 import { DdosComponent } from './ddos.component';
 import { EvidenceHuntComponent } from './evidence-hunt.component';
 import { HashLabComponent } from './hash-lab.component';
@@ -37,6 +38,21 @@ describe('lesson widgets keep their work', () => {
     const fake = fakeWork();
     saved = fake.saved;
     injector = Injector.create({ providers: [{ provide: LessonWork, useValue: fake.work }] });
+  });
+
+  it('keeps the flipped switches and adds up only the ones that are on', () => {
+    expect(byteValue(byteSwitches(252))).toBe(252);
+    expect(byteSwitches(192)).toEqual([true, true, false, false, false, false, false, false]);
+    const first = make(ByteSwitchesComponent);
+    first.ngOnInit();
+    expect(first.value).toBe(192);
+    first.flip(2);
+    expect(first.value).toBe(224);
+    expect(first.working).toBe('128 + 64 + 32 = ');
+    expect(saved['bytes']).toBe(224);
+    const again = make(ByteSwitchesComponent);
+    again.ngOnInit();
+    expect(again.pattern).toBe('11100000');
   });
 
   it('saves each half of the hash lab under its own key, and moves the old shared save to both', () => {

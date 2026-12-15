@@ -49,9 +49,11 @@ export const ADDRESSES: LessonBody = {
       ],
     ),
 
-    h('Reading an IPv4 address', { keep: 'An IPv4 address is four numbers from 0 to 255, such as 192.168.1.25.' }),
+    h('Reading an IPv4 address', { keep: 'An IPv4 address is 32 switches in four groups of 8. The switches in a group are worth 128, 64, 32, 16, 8, 4, 2 and 1: add up the ones that are on (11000000 = 128 + 64 = 192).' }),
     p('The common kind of IP address is called **IPv4** (version 4). It is four numbers separated by dots, such as `192.168.1.25`. Each number is called an **octet** and can only be 0 to 255.'),
-    p('Why 0 to 255? Remember that computers store everything as **bits** (0s and 1s, like light switches). Each octet is 8 bits. Eight switches can be set in exactly 256 different on/off combinations, which give the numbers 0 to 255. Four octets make 32 bits in total.'),
+    p('Why 0 to 255? Computers store everything as **bits**. Picture each bit as a switch: **0 is off, 1 is on**. An octet is a group of **8 switches**, and an IPv4 address is four groups: `00000000.00000000.00000000.00000000`. That is 8 × 4 = **32 switches** in total.'),
+    p('Each switch in a group has a fixed value. The leftmost is worth **128**, and each one to its right is worth half as much: 128, 64, 32, 16, 8, 4, 2, 1. To read a group, add up the values of the switches that are **on**; a switch that is off counts as 0. So `11000000` is 128 + 64 = **192**. All 8 off is **0**, and all 8 on is 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = **255**, the biggest number a group can make.'),
+    { type: 'bytes' },
 
     h('Why an address has two parts', { keep: 'An IP address has a network part and a host part. Destination on my network: deliver it directly. On another network: send it to the router (the default gateway).' }),
     p('An IP address works like a street address. Part of it says **which network** the device is on (the street), and the rest says **which device** it is on that network (the house number). These are called the **network part** and the **host part** ("host" is just another word for device).'),
@@ -86,13 +88,28 @@ export const ADDRESSES: LessonBody = {
     ),
     p('Change the mask and the answer changes. With `255.255.0.0`, only the first **two** octets are the network, so `192.168.2.10` **would** count as the same network. That is all a subnet mask does: it tells a device how much of an address is the network, so it knows what it can reach directly.'),
     p('A network defined by an address and a mask is called a **subnet** (short for subnetwork). "Same subnet" and "same network" mean the same thing in this course.'),
-    p('Why 255 and 0? Remember each octet is 8 switches. **255** is all 8 switches on (`11111111`) and **0** is all 8 off (`00000000`). The mask is really 32 switches in a row: **on means network, off means host**, and the on switches always come first. Usually the split falls between octets, which gives the friendly 255s and 0s. When it falls in the middle of an octet you get values like `255.255.255.192`; the calculator below handles those for you.'),
+    p('Why 255 and 0? A subnet mask is also 32 switches, with one rule: the **on** switches always come first, with no gaps. **On means network, off means host.** Here is `255.255.255.0` as switches: `11111111.11111111.11111111.00000000`. That is 24 on, then 8 off. A group with all 8 on is 255 and a group with all 8 off is 0, which is why most masks are just 255s and 0s.'),
+    p('Sometimes the on switches stop partway through a group, and that group gets a number in between. `11111111.11111111.11111111.11000000` has 26 on, and its last group is 128 + 64 = 192, so the mask is `255.255.255.192`. Because the on switches fill from the left, turn them on one at a time and keep a running total. These eight totals are the only numbers a mask group can ever be:'),
+    table(
+      ['Switches on', 'Running total'],
+      [
+        ['10000000', '**128**'],
+        ['11000000', '128 + 64 = **192**'],
+        ['11100000', '192 + 32 = **224**'],
+        ['11110000', '224 + 16 = **240**'],
+        ['11111000', '240 + 8 = **248**'],
+        ['11111100', '248 + 4 = **252**'],
+        ['11111110', '252 + 2 = **254**'],
+        ['11111111', '254 + 1 = **255**'],
+      ],
+      { caption: 'A mask group is always one of these, or 0. A number such as 200 can never be part of a mask.', mono: [0] },
+    ),
     p('Two addresses in every subnet are reserved. The first one (host part all zeros, such as `192.168.1.0`) is the name of the network itself. The last one (host part all ones, such as `192.168.1.255`) is the **broadcast** address: a message sent to it reaches **every** device on that network at once. So the devices themselves get `.1` to `.254`.'),
 
     pbq('Try it: directly, or through the gateway?', ADDRESS_DECISION, { intro: 'Use the mask to compare the network octets.' }),
 
     h('CIDR notation: the /24 you keep seeing', { objective: '3.2', keep: '/24 is shorthand for the mask 255.255.255.0. A bigger number after the slash means a smaller network: a /24 holds 254 devices.' }),
-    p('Writing the mask in full is clumsy, so we just count how many of the 32 switches are on. **CIDR notation** (pronounced "cider") puts a slash and that count after the address. `255.255.255.0` is three octets of 8 on switches, so 24 on: `192.168.1.0/24`. It means exactly the same as the mask, just shorter.'),
+    p('Writing the mask in full is clumsy, so there is a shorter way. **CIDR notation** (pronounced "cider") just counts how many of the mask\'s 32 switches are on, and writes that count after a slash. `255.255.255.0` has 24 on, so the network is `192.168.1.0/24`. `255.255.255.192` has 26 on, so it is a `/26`. Same mask, just shorter.'),
     p('A **bigger** number after the slash means more of the address is network and less is host, so the network holds **fewer** devices.'),
     table(
       ['CIDR', 'Subnet mask', 'Usable addresses', 'Typically used for'],
@@ -136,7 +153,7 @@ export const ADDRESSES: LessonBody = {
     ),
     analogy('Packing boxes into a long shelf marked in centimeters. Each box must start on a mark that divides by its own width. Put the biggest boxes in first and every smaller box fits snugly after the one before; start with the small ones and the big ones no longer line up with their marks.'),
 
-    h('Worked example: carving up 192.168.50.0/24', { objective: '3.2', keep: 'Each subnet starts one address after the previous broadcast, and its network address divides evenly by its block size.', optional: 'Planning subnets is mostly a Network+ skill. Practice exams sometimes ask for it, so skip this on your first pass and come back once the rest of the course makes sense.' }),
+    h('Worked example: carving up 192.168.50.0/24', { objective: '3.2', keep: 'Each subnet starts one address after the previous broadcast, and its network address divides evenly by its block size. Check: network and last usable end even, first usable and broadcast end odd.', optional: 'Planning subnets is mostly a Network+ skill. Practice exams sometimes ask for it, so skip this on your first pass and come back once the rest of the course makes sense.' }),
     p('A small office needs four subnets: **Office** for 60 hosts, **Lab** for 25, **Printers** for 10, and a **router link** for 2 (one address for each router). They are already sorted biggest first.'),
     list(
       '**Office (60 hosts).** A /27 gives only 30 usable, so it is a **/26** (62 usable), with a block of 64 and the mask 255.255.255.192. It is first, so it starts at **.0** and runs to .0 + 64 − 1 = **.63**. Network `.0`, broadcast `.63`, usable `.1` to `.62`, gateway `.1`.',
@@ -154,6 +171,7 @@ export const ADDRESSES: LessonBody = {
       ],
       { caption: 'The result. Each network starts one address after the previous broadcast, and .116 to .255 are left free for later.', mono: [1, 2, 3, 4] },
     ),
+    p('Check every answer with **even and odd**, looking only at its last number. The **network address** and the **last usable** address always end **even**. The **first usable** address and the **broadcast** always end **odd**. In the Lab row: network .64 (even), first usable .65 (odd), last usable .94 (even), broadcast .95 (odd). An answer that breaks the pattern is off by one. It works because every block size is even, so every subnet starts on an even number and ends on an odd one. It says nothing about the **default gateway**, which can be the first usable (odd) or the last usable (even), and the tiny /31 and /32 do not follow it.'),
     p('The same idea works for bigger blocks, which you will meet in firewall rules. Two neighboring /24s combine into one **/23**: `10.50.0.0/23` covers both `10.50.0.x` and `10.50.1.x` (512 addresses). Four combine into a /22, and so on. So when a firewall rule must cover two side-by-side subnets, a /23 does it with one rule, and a /30 can cover exactly four neighboring addresses, such as two servers at `.53` and `.54` (the block `.52` to `.55`).'),
     {
       type: 'cta',

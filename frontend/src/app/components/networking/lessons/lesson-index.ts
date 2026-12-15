@@ -24,16 +24,16 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     objectives: ['3.2', '2.2'],
     title: 'Start here: what a network is',
     summary: 'For complete beginners: what a network is, what bits and packets are, what addresses, protocols, clients and servers are, and how your home network connects to the internet.',
-    related: [...acr('LAN', 'MAN', 'ISP', 'NIC', 'IP', 'MAC', 'TCP', 'UDP', 'DNS')],
+    related: [...acr('LAN', 'MAN', 'ISP', 'NIC', 'IP'), ...term('MAC address'), ...acr('TCP', 'UDP', 'DNS')],
     focus: 3,
   },
   {
-    slug: 'addresses', number: 2, minutes: 41, optionalMinutes: 14, icon: 'tag',
+    slug: 'addresses', number: 2, minutes: 44, optionalMinutes: 15, icon: 'tag',
     objectives: ['3.2', '2.5'],
     title: 'Addresses: MAC, IP and subnets',
     summary: 'Why every device has two addresses, what a subnet mask does, how to read a /24 and split a network into subnets, which ranges are private, and what a default gateway is.',
-    related: [...acr('MAC', 'IP', 'IPv4', 'IPv6', 'CIDR', 'VLSM'), ...term('MAC address', 'IP address', 'Subnet', 'Subnet mask', 'Default gateway', 'Spoofing'), ...acr('NAT', 'DHCP', 'ARP'), ...term('Network segmentation')],
-    focus: 12,
+    related: [...term('MAC address'), ...acr('IP', 'IPv4', 'IPv6', 'CIDR', 'VLSM'), ...term('IP address', 'Subnet', 'Subnet mask', 'Default gateway', 'Spoofing'), ...acr('NAT', 'DHCP', 'ARP'), ...term('Network segmentation')],
+    focus: 11,
   },
   {
     slug: 'layers', number: 3, minutes: 33, icon: 'layers',
@@ -52,7 +52,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 14,
   },
   {
-    slug: 'devices', number: 5, minutes: 32, icon: 'router',
+    slug: 'devices', number: 5, minutes: 33, icon: 'router',
     objectives: ['3.2', '4.1'],
     title: 'Hubs, switches and routers',
     summary: 'What each device looks at to decide where traffic goes, how a switch learns, why MAC addresses change at every hop while IP addresses do not, and how to harden switches and routers.',
@@ -115,7 +115,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     objectives: ['4.9', '2.4'],
     title: 'Lab: read a packet capture',
     summary: 'Open five real-looking captures packet by packet: a laptop joining the network, cleartext logins, a port scan, ARP poisoning and a firewall drop. Filter them in both filter languages and explain every address, port and flag.',
-    related: [...acr('PCAP', 'TCP', 'UDP', 'ARP', 'DHCP', 'DNS', 'TLS', 'ICMP', 'MAC', 'FTP', 'SSH'),
+    related: [...acr('PCAP', 'TCP', 'UDP', 'ARP', 'DHCP', 'DNS', 'TLS', 'ICMP'), ...term('MAC address'), ...acr('FTP', 'SSH'),
       ...term('Three-way handshake', 'Port mirroring', 'Network tap', 'ARP poisoning', 'Plaintext and ciphertext', 'Secure protocol selection')],
     // Another capstone: it revisits cards that belong to earlier lessons.
     focus: 0,

@@ -99,14 +99,15 @@ export const DEVICES: LessonBody = {
     h('The key idea: MAC addresses change at every hop, IP addresses do not', { keep: 'Switch = MAC, router = IP. MAC addresses change at every hop; IP addresses stay the same from end to end.' }),
     p('This one fact finally separates "switch" from "router". Follow a packet from your PC to a server on another network. The **IP addresses** in the packet say the final destination, so they stay the same the whole way. The **MAC addresses** in the frame only say "the next device on this local link", so each router strips off the old frame and wraps the packet in a new one for the next leg.'),
     table(
-      ['Where the frame is', 'Source MAC', 'Destination MAC', 'Source IP', 'Destination IP'],
+      ['MAC addresses', 'IP addresses'],
       [
-        ['On your LAN (PC to router)', 'Your PC', 'The router (your gateway)', 'Your PC', 'The server'],
-        ['Across the provider link', 'Your router', 'The next router', 'Your PC*', 'The server'],
-        ['On the server\'s LAN', 'The last router', 'The server', 'Your PC*', 'The server'],
+        ['1. Your PC → Router 1\'s inside port', 'Your PC → the server'],
+        ['2. Router 1\'s outside port → Router 2', 'Your PC* → the server'],
+        ['3. Router 2 → the server', 'Your PC* → the server'],
       ],
-      { caption: 'The MAC addresses are rewritten at every router. The IP addresses stay the same all the way (*unless NAT rewrites the source, lesson 7).' },
+      { caption: 'A packet from your PC to a server two routers away, leg by leg. The MAC pair changes on every leg; the IP pair never does (*unless NAT rewrites the source, lesson 7).' },
     ),
+    p('Two details complete the picture. A router has a separate interface on each network it joins, and **each interface has its own MAC address**. So Router 1 is the destination on leg 1 with its inside (LAN) port\'s MAC, then the source on leg 2 with its outside (WAN) port\'s MAC. And how does your PC learn Router 1\'s MAC in the first place? It asks with **ARP** ("who has this IP address?", lesson 7), and each router does the same for the next hop.'),
     analogy('A parcel crossing the country by several couriers. The address on the parcel (the IP address) never changes. But each courier writes a new handover slip (the MAC addresses) saying only "from this depot to the next depot".'),
     exam('**Switch = MAC. Router = IP.** MAC addresses only matter on the local link, while IP addresses travel end to end.'),
 

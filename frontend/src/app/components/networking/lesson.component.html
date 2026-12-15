@@ -288,6 +288,9 @@
       @case ('cidr') {
         <app-cidr-reader />
       }
+      @case ('bytes') {
+        <app-byte-switches />
+      }
       @case ('cta') {
         <a class="cta" [routerLink]="b.to" [queryParams]="b.query ?? null">
           <mat-icon aria-hidden="true">{{ b.icon }}</mat-icon>
