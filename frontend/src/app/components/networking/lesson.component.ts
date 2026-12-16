@@ -20,6 +20,7 @@ import { LayerExplorerComponent } from './blocks/layer-explorer.component';
 import { CidrReaderComponent } from './blocks/cidr-reader.component';
 import { ByteSwitchesComponent } from './blocks/byte-switches.component';
 import { HardenListComponent } from './blocks/harden-list.component';
+import { LogPatternsComponent } from './blocks/log-patterns.component';
 import { SpotIssuesComponent } from './blocks/spot-issues.component';
 import { PbqPracticeComponent } from './blocks/pbq-practice.component';
 import { FlowComponent, NestedBoxesComponent, PortStripComponent } from './blocks/visuals.component';
@@ -90,7 +91,7 @@ const CALLOUT_ICONS: Record<CalloutKind, string> = {
   standalone: true,
   imports: [
     RouterLink, NgTemplateOutlet, MatIconModule, MdPipe, LessonQuizComponent, SequenceComponent, LayerExplorerComponent,
-    CidrReaderComponent, ByteSwitchesComponent, HardenListComponent, SpotIssuesComponent, PbqPracticeComponent, FlowComponent, NestedBoxesComponent, PortStripComponent,
+    CidrReaderComponent, ByteSwitchesComponent, HardenListComponent, LogPatternsComponent, SpotIssuesComponent, PbqPracticeComponent, FlowComponent, NestedBoxesComponent, PortStripComponent,
     HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, RaceComponent, DisposalComponent, SoarComponent, ContractComponent, ReconComponent, AwarenessComponent, ChangesComponent, SiteComponent, CloudComponent, DataprotComponent, DrtestComponent, TuningComponent, RegisterComponent, PicklabComponent, SurveyComponent, BirthdayComponent, OverflowComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
     BackupWeekComponent, EvidenceHuntComponent, PasswordPolicyComponent, PermsLabComponent, MdmConsoleComponent,
     ControlSorterComponent, CiaSorterComponent, EmailInspectorComponent, CvssCalcComponent, NetworkLabComponent, CaptureLabComponent,

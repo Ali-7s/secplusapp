@@ -27,6 +27,8 @@ export const HELPERS: LessonBody = {
       ['Unicast', 'A message sent to one specific address, as opposed to a broadcast to everyone'],
       ['DHCP relay', 'A router feature that forwards DHCP requests to a server on another network (also called IP helper)'],
       ['On-path attack', 'An attacker secretly sitting between two devices so their traffic flows through the attacker'],
+      ['Zone', 'All the DNS records one organization is in charge of, such as every name under example.com'],
+      ['Zone transfer', 'A secondary DNS server copying every record of a zone from the primary, over TCP 53'],
     ),
 
     p('Before your computer can load a single web page, a handful of quiet **helper protocols** have to do their jobs. You never see them, but almost every local network attack on the exam is an abuse of one of them. Here is the cast:'),
@@ -128,10 +130,58 @@ export const HELPERS: LessonBody = {
       '**DNS hijacking.** Changing which DNS server a device or router uses, or changing the domain\'s records at the **registrar** (the company where the domain name was bought).',
       '**DNS tunneling.** Hiding stolen data or secret commands inside DNS lookups, because firewalls almost always let DNS through.',
       '**Amplification attacks.** The attacker sends small lookups with the victim\'s address faked as the sender. The servers send much larger answers to the victim, flooding them.',
-      '**Zone transfer leaks.** A zone transfer copies all of a domain\'s records from one DNS server to another. If anyone can request one, the attacker gets a full list of your systems.',
+      '**Zone transfer leaks.** A DNS server that hands its whole zone to anyone gives an attacker a list of your systems in one request (next part).',
       '**Lookalike domains.** **Typosquatting** registers misspellings of real names (`exmaple.com`) to catch typing mistakes, and **pharming** redirects users from the real site to a fake one.',
     ),
     secure('**DNSSEC** adds digital signatures to DNS records, so a resolver can tell a forged answer from a real one. **DoH and DoT** (DNS over HTTPS on port 443, and DNS over TLS on port 853) encrypt lookups so others cannot see or change them. Also: allow zone transfers only to your own named servers, do not answer lookups for strangers on the internet (no "open recursion"), patch DNS servers, limit how many answers one source can get, block known malicious domains (**DNS filtering**, or a **sinkhole** that sends them nowhere), and log lookups to spot tunneling.', 'Securing DNS'),
+
+    h('Zone transfers: when DNS switches to TCP', { objective: '2.4', keep: 'A zone transfer copies every record from the primary DNS server to a secondary, over TCP 53; ordinary lookups use UDP 53. Allow transfers only to your own secondaries, because an open one hands an attacker a map of your network.' }),
+    p('A **zone** is all the DNS records one organization is in charge of, such as every name under `example.com`. No company trusts one server with it, because if that server fails, every name in the zone stops working. So it runs a **primary** DNS server, which holds the master copy and is where changes are made, and one or more **secondary** servers that keep copies and answer lookups too. A **zone transfer** is how a secondary gets its copy: it asks the primary for the whole zone.'),
+    {
+      type: 'sequence',
+      title: 'A zone transfer, step by step',
+      steps: [
+        {
+          from: 'Secondary DNS', to: 'Primary DNS', label: 'Has the zone changed?',
+          note: 'Every zone has a **serial number** that goes up each time a record changes. Every so often the secondary asks for it with a small lookup and compares it with the serial of its own copy.',
+        },
+        {
+          from: 'Primary DNS', to: 'Secondary DNS', label: 'Serial 2026121502',
+          note: 'That is higher than the serial of the secondary\'s copy, so its copy is out of date.',
+        },
+        {
+          from: 'Secondary DNS', to: 'Primary DNS', label: 'Send the whole zone (TCP 53)',
+          note: 'The secondary opens a **TCP** connection to port 53 and asks for a full transfer, called **AXFR** (an **IXFR** asks only for the changes). A zone can hold thousands of records, far too many for one UDP packet, and a copy with a piece missing is worse than none. TCP delivers every record, in order, and resends anything lost.',
+        },
+        {
+          from: 'Primary DNS', to: 'Secondary DNS', label: 'Every record',
+          note: 'The secondary replaces its copy and now gives the same answers as the primary.',
+        },
+      ],
+    },
+    p('**Same port, different transport.** That gives DNS three firewall rules to tell apart:'),
+    table(
+      ['DNS traffic', 'Firewall rule'],
+      [
+        ['Devices looking up names (ordinary lookups)', 'UDP 53'],
+        ['Lookups that must also get large answers through (DNSSEC makes them common)', 'UDP 53 and TCP 53'],
+        ['A secondary DNS server copying the zone from the primary (zone transfer)', 'TCP 53, from the secondary\'s address only'],
+      ],
+    ),
+    trap('A rule that allows only **UDP 53** between two DNS servers lets their lookups through but **breaks the zone transfer**. When a PBQ says the secondary must copy the zone, or stay in sync with the primary, the answer is **TCP 53**.'),
+    p('**Why attackers want one.** The zone lists every name the company has: `vpn`, `mail`, `hr-db`, `dc01`, `backup01`. A DNS server that hands its zone to anyone gives an attacker a map of the network in one request, without scanning anything. Asking for one is a classic step of **active reconnaissance** (it touches the target\'s own server). The test is one command, `dig axfr example.com @ns1.example.com`, and a server that answers anyone returns something like this:'),
+    table(
+      ['Name', 'Address'],
+      [
+        ['vpn.example.com', '203.0.113.10'],
+        ['mail.example.com', '203.0.113.25'],
+        ['dc01.example.com', '10.0.1.5'],
+        ['hr-db.example.com', '10.0.5.20'],
+        ['backup01.example.com', '10.0.9.4'],
+      ],
+      { caption: 'An open zone transfer: internal servers, what they do and where they are, without a single scan.', mono: [0, 1] },
+    ),
+    secure('In the DNS server\'s settings, allow zone transfers **only to your own secondary servers**, by address, and sign them with **TSIG** (a shared secret key, so another server cannot pretend to be your secondary). The firewall rule for the transfer names the secondary as its source, never "any". And keep internal names out of the zone the internet can query (**split DNS**: one zone for the outside, another for inside).', 'Stopping zone transfer leaks'),
 
     h('ARP: finding the MAC address', { objective: '2.4', keep: 'ARP finds the MAC address that goes with an IP address on the local network. ARP poisoning puts the attacker in the middle; Dynamic ARP Inspection stops it.' }),
     p('Here is a gap from lesson 5: to deliver a frame on the local network, a device needs the destination\'s **MAC address**, but usually it only knows the **IP address**. Even to reach the internet, it needs the MAC address of its default gateway. **ARP** (Address Resolution Protocol) fills the gap by shouting a question to everyone, and the owner answers.'),
@@ -246,6 +296,12 @@ export const HELPERS: LessonBody = {
       'Port address translation (PAT)',
       ['Static NAT with a one-to-one mapping', 'Port mirroring', 'VLAN tagging'],
       'PAT, also called NAT overload, maps many private address and port pairs onto one public address.',
+    ),
+    mcq(
+      'After a firewall change, the secondary DNS server stops picking up new records from the primary, yet lookups on both servers still work. The new rule between the two servers allows UDP 53. What is the BEST fix?',
+      'Also allow TCP 53 from the secondary to the primary',
+      ['Allow TCP 853 between the two servers for DNS over TLS', 'Allow TCP 53 from any address to the primary', 'Turn on DNSSEC so the secondary trusts the primary\'s records'],
+      'Zone transfers run over TCP 53, so a rule that allows only UDP 53 lets lookups through but blocks the transfer. Allowing TCP 53 from any address would let anyone pull the zone, DNS over TLS is for lookups, and DNSSEC signs records without copying them.',
     ),
     mcq(
       'Which technology lets a resolver prove that a DNS answer is genuine and has not been forged?',

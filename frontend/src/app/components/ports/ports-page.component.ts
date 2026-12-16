@@ -19,7 +19,7 @@ import {
 import { Unlocked, unlockedAfter } from './firewall-locks';
 import { LOCK_AFTER, SetPractices, afterAnswer, afterRound, afterSetRound, isRested, lockedSets } from './set-breaks';
 import {
-  Asked, CORE_PORTS, GROUPS, MAX_LEVEL, PORT_HOOKS, PortGroup, PortQuestion, QRef, ROUND, buildQuestion, entryOf, isCore, isTransportCard, partOf, pickRound,
+  Asked, CORE_PORTS, GROUPS, MAX_LEVEL, PORT_HOOKS, PortGroup, PortQuestion, QRef, ROUND, TRANSPORT_PARTS, buildQuestion, entryOf, isCore, isTransportCard, partOf, pickRound,
   shortName, startOrder,
 } from './ports-trainer';
 import { TRANSPORT_WHY } from './transport-why';
@@ -613,7 +613,9 @@ export class PortsPageComponent {
 
   hookForQuestion(q: PortQuestion) { return PORT_HOOKS[q.port]; }
   /** Why the port uses TCP, UDP or both, shown after a TCP or UDP question instead of what the port is for. */
-  transportWhy(q: PortQuestion) { return TRANSPORT_WHY[q.port]; }
+  transportWhy(q: PortQuestion) {
+    return (q.part === undefined ? undefined : TRANSPORT_PARTS[q.port]?.[q.part]?.why) ?? TRANSPORT_WHY[q.port];
+  }
 
   /** At the end of a set's round, finished or stopped: its misses go toward the lock if it went badly enough. */
   private countMisses(r: Round) {

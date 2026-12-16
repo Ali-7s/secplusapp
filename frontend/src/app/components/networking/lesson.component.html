@@ -301,6 +301,9 @@
       @case ('harden') {
         <app-harden-list [title]="b.title" [intro]="b.intro ?? ''" [items]="b.items" />
       }
+      @case ('logs') {
+        <app-log-patterns [items]="b.items" />
+      }
       @case ('spot') {
         <app-spot-issues [title]="b.title" [intro]="b.intro" [lines]="b.lines" />
       }

@@ -182,6 +182,17 @@ export interface HuntTask {
   hint: string;
 }
 
+/**
+ * An attack pattern to recognize in logs, with a short made-up excerpt that shows it. `source` names the log, such as
+ * "Firewall log"; a log line starting with "..." or "(" is a note about the log, not a line in it.
+ */
+export interface LogPattern {
+  pattern: string;
+  is: string;
+  source: string;
+  log: string[];
+}
+
 /** The "choose, then run" labs that share one engine (blocks/picklab.ts), each with its own content. */
 export type PickKind = 'flaws' | 'tools' | 'pam' | 'keyhome' | 'branch' | 'fleet' | 'assess' | 'webapp' | 'laws' | 'mesh';
 
@@ -206,6 +217,8 @@ export type Block =
   | { type: 'bytes' }
   | { type: 'cta'; to: string; query?: Record<string, string>; label: string; icon: string; note?: string }
   | { type: 'harden'; title: string; intro?: string; items: HardenItem[] }
+  /** Attack patterns as they show up in logs, each with an example excerpt. */
+  | { type: 'logs'; items: LogPattern[] }
   | { type: 'spot'; title: string; intro: string; lines: SpotLine[] }
   /** A guided PBQ written for this lesson. `given` pre-fills (and locks) that many firewall rows as a worked example. */
   | { type: 'pbq'; title: string; intro?: string; question: PbqQuestion; given?: number }

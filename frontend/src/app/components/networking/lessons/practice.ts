@@ -121,7 +121,7 @@ export const FIREWALL_TRACE: MatchQuestion = {
 export const FIREWALL_PLACEMENT: MatchQuestion = {
   id: 'lesson-fw-placement', domain: 3, objective: '3.2', kind: 'match',
   stem: 'Decide where each server belongs, then which kind of firewall fits each job.',
-  scenario: 'A company is redesigning its network with an internet edge, a screened subnet (DMZ) between two firewalls, and an internal network.',
+  scenario: 'A company is redesigning its network into three zones: the internet, a screened subnet (DMZ) behind the edge firewall, and the internal network behind a second, internal firewall.',
   prompts: [
     { group: 'Where does each server go?', label: 'The public company website', answer: 'Screened subnet (DMZ)', choices: ['Screened subnet (DMZ)', 'Internal network'], why: 'The public must reach it, so it goes in the screened subnet. If it is hacked, the internal firewall still stands between the attacker and the staff.' },
     { group: 'Where does each server go?', label: 'The mail server that receives email from the internet', answer: 'Screened subnet (DMZ)', choices: ['Screened subnet (DMZ)', 'Internal network'], why: 'Other mail servers on the internet must be able to connect to it, which makes it public facing.' },

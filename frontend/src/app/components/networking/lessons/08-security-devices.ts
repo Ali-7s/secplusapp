@@ -21,6 +21,7 @@ export const SECURITY_DEVICES: LessonBody = {
       ['IDS / IPS', 'Intrusion detection / prevention system: watches traffic for signs of attack. An IDS alerts, an IPS also blocks'],
       ['Zone', 'A part of the network with one level of trust, such as "internet", "public servers" or "internal"'],
       ['Screened subnet (DMZ)', 'A buffer zone between the internet and the inside network, for servers the public must reach'],
+      ['Edge (internet edge)', 'Where the company network meets the internet. The edge router and the edge firewall sit there'],
       ['Proxy', 'A go-between that makes requests on someone else\'s behalf'],
       ['VPN', 'Virtual private network: an encrypted tunnel across an untrusted network such as the internet'],
       ['Tunnel', 'Traffic wrapped inside other traffic, so it can cross a network as if it were a private link'],
@@ -142,13 +143,14 @@ export const SECURITY_DEVICES: LessonBody = {
 
     h('Where firewalls sit: zones and the screened subnet', { objective: '3.2', keep: 'Public servers go in a screened subnet (DMZ) between the internet and the internal network, so a hacked web server cannot reach staff PCs directly.' }),
     p('Networks are divided into **zones** by how much they are trusted: the internet (not trusted at all), servers the public must reach (somewhat trusted), and the internal network (trusted). Firewalls enforce the rules where zones meet.'),
+    p('The place where the company network meets the internet is called the **edge** (or **internet edge**). The **edge router** connects the company to its internet provider, and the **edge firewall** is the first firewall that traffic from the internet meets: the external firewall in the picture below.'),
     p('Public-facing servers, such as a website, mail server or public DNS, must be reachable from the internet. But you do not want them sitting next to your staff PCs and databases, because a public server is the most likely thing to be hacked. So they go in a **screened subnet**: a buffer zone with a firewall on each side. Its older name, still widely used, is **DMZ** (demilitarized zone).'),
     {
       type: 'flow',
       caption: 'If the public web server is broken into, the attacker is still outside the internal firewall.',
       nodes: [
         { label: 'Internet', sub: 'Not trusted', tone: 'danger' },
-        { label: 'External firewall', sub: 'Lets only web, mail and DNS traffic in', tone: 'accent' },
+        { label: 'External (edge) firewall', sub: 'Lets only web, mail and DNS traffic in', tone: 'accent' },
         { label: 'Screened subnet (DMZ)', sub: 'Public web server, mail server, public DNS', tone: 'warn' },
         { label: 'Internal firewall', sub: 'Allows only specific traffic from the screened subnet inward', tone: 'accent' },
         { label: 'Internal network', sub: 'Staff, databases and file servers: trusted', tone: 'safe' },
@@ -252,23 +254,133 @@ export const SECURITY_DEVICES: LessonBody = {
     pbq('Try it: place the servers, pick the firewall', FIREWALL_PLACEMENT),
 
     h('Reading security logs: what attacks look like', { objective: '2.4', keep: 'Read logs for a pattern: many ports from one source is a scan, many failed logins on one account is brute force, one password tried on many accounts is spraying.' }),
-    p('Firewalls, IDS sensors, proxies and login servers all write logs, and a common PBQ hands you log excerpts and asks what each one shows. You are reading for a **pattern**. These are the ones to recognize:'),
-    table(
-      ['Pattern in the log', 'What it is'],
-      [
-        ['One source, **one target**, hundreds of different ports in seconds', '**Port scan**: mapping what is open on one machine'],
-        ['One source, **one port**, hundreds of different targets', '**Sweep**: hunting for every machine running one service (for example SMB on 445)'],
-        ['Huge numbers of SYNs from many sources, almost no completed handshakes', '**SYN flood**: a denial of service attack'],
-        ['Small connections to the same internet address at regular intervals (every 60 seconds, say), day and night', '**Beaconing**: malware checking in with the attacker\'s server, called **command and control (C2)**'],
-        ['A huge outbound transfer at an odd hour from a server that normally sends little', '**Data exfiltration**: stolen data being sent out'],
-        ['A workstation trying to send email (port 25) to hundreds of internet servers, blocked', '**Spam-sending malware**, caught by egress filtering'],
-        ['Many passwords tried against **one** account', '**Brute force**. If it ends with a success, the account is compromised'],
-        ['**One** common password tried once against **many** accounts', '**Password spraying**: slow and spread out, to avoid account lockouts'],
-        ['The same user logging in from two places too far apart for the time between them', '**Impossible travel**: someone else is using the account'],
-        ['Thousands of DNS lookups for long, random-looking subdomains', '**DNS tunneling**: data hidden inside DNS queries (lesson 7)'],
-        ['Big DNS replies flooding in that the victim never asked for', '**DNS amplification**: a reflected denial of service (lesson 7)'],
+    p('Firewalls, IDS sensors, proxies and login servers all write logs, and a common PBQ hands you log excerpts and asks what each one shows. You are reading for a **pattern**. These are the ones to recognize, each with a short example of how it looks:'),
+    {
+      type: 'logs',
+      items: [
+        {
+          pattern: 'One source, **one target**, hundreds of different ports in seconds', is: '**Port scan**: mapping what is open on one machine',
+          source: 'Firewall log',
+          log: [
+            '10:02:01 DENY  TCP 198.51.100.23 -> 203.0.113.10:21',
+            '10:02:01 ALLOW TCP 198.51.100.23 -> 203.0.113.10:22',
+            '10:02:01 DENY  TCP 198.51.100.23 -> 203.0.113.10:23',
+            '10:02:01 DENY  TCP 198.51.100.23 -> 203.0.113.10:25',
+            '10:02:02 DENY  TCP 198.51.100.23 -> 203.0.113.10:80',
+            '... 995 more ports on 203.0.113.10 in 5 seconds',
+          ],
+        },
+        {
+          pattern: 'One source, **one port**, hundreds of different targets', is: '**Sweep**: hunting for every machine running one service (for example SMB on 445)',
+          source: 'Firewall log',
+          log: [
+            '10:14:07 DENY TCP 198.51.100.23 -> 203.0.113.1:445',
+            '10:14:07 DENY TCP 198.51.100.23 -> 203.0.113.2:445',
+            '10:14:07 DENY TCP 198.51.100.23 -> 203.0.113.3:445',
+            '10:14:08 DENY TCP 198.51.100.23 -> 203.0.113.4:445',
+            '... 250 more, one per address, every one on port 445',
+          ],
+        },
+        {
+          pattern: 'Huge numbers of SYNs from many sources, almost no completed handshakes', is: '**SYN flood**: a denial of service attack',
+          source: 'Firewall session log',
+          log: [
+            '10:30:00 SYN 192.0.2.14 -> 203.0.113.80:443 half-open',
+            '10:30:00 SYN 198.51.100.201 -> 203.0.113.80:443 half-open',
+            '10:30:00 SYN 192.0.2.97 -> 203.0.113.80:443 half-open',
+            '10:30:00 SYN 198.51.100.8 -> 203.0.113.80:443 half-open',
+            '... 48,000 a second, from thousands of addresses',
+            '10:30:05 ALERT half-open=52114 on 203.0.113.80 (normal: 40)',
+          ],
+        },
+        {
+          pattern: 'Small connections to the same internet address at regular intervals (every 60 seconds, say), day and night', is: '**Beaconing**: malware checking in with the attacker\'s server, called **command and control (C2)**',
+          source: 'Firewall log',
+          log: [
+            '01:00:00 ALLOW TCP 10.0.2.44 -> 192.0.2.66:443 bytes=312',
+            '01:01:00 ALLOW TCP 10.0.2.44 -> 192.0.2.66:443 bytes=309',
+            '01:02:00 ALLOW TCP 10.0.2.44 -> 192.0.2.66:443 bytes=312',
+            '01:03:00 ALLOW TCP 10.0.2.44 -> 192.0.2.66:443 bytes=311',
+            '... every 60 seconds, all night and all weekend',
+          ],
+        },
+        {
+          pattern: 'A huge outbound transfer at an odd hour from a server that normally sends little', is: '**Data exfiltration**: stolen data being sent out',
+          source: 'Firewall log',
+          log: [
+            '(10.0.5.20 is the HR database server)',
+            'Mon 11:20 ALLOW TCP 10.0.5.20 -> 192.0.2.30:443 sent=2 MB',
+            'Tue 10:47 ALLOW TCP 10.0.5.20 -> 192.0.2.30:443 sent=3 MB',
+            'Wed 03:12 ALLOW TCP 10.0.5.20 -> 198.51.100.9:443 sent=18.4 GB',
+          ],
+        },
+        {
+          pattern: 'A workstation trying to send email (port 25) to hundreds of internet servers, blocked', is: '**Spam-sending malware**, caught by egress filtering',
+          source: 'Firewall log',
+          log: [
+            '(10.0.3.51 is a staff PC, not the mail server)',
+            '09:15:02 DENY TCP 10.0.3.51 -> 192.0.2.25:25',
+            '09:15:02 DENY TCP 10.0.3.51 -> 198.51.100.40:25',
+            '09:15:03 DENY TCP 10.0.3.51 -> 192.0.2.188:25',
+            '09:15:03 DENY TCP 10.0.3.51 -> 198.51.100.77:25',
+            '... 640 mail servers in 10 minutes',
+          ],
+        },
+        {
+          pattern: 'Many passwords tried against **one** account', is: '**Brute force**. If it ends with a success, the account is compromised',
+          source: 'Login server log',
+          log: [
+            '22:01:04 FAIL    login user=jsmith src=198.51.100.77',
+            '22:01:05 FAIL    login user=jsmith src=198.51.100.77',
+            '22:01:05 FAIL    login user=jsmith src=198.51.100.77',
+            '... 2,400 failures for jsmith in 20 minutes',
+            '22:21:38 SUCCESS login user=jsmith src=198.51.100.77',
+          ],
+        },
+        {
+          pattern: '**One** common password tried once against **many** accounts', is: '**Password spraying**: slow and spread out, to avoid account lockouts',
+          source: 'Login server log',
+          log: [
+            '06:00:01 FAIL login user=aadams src=192.0.2.140',
+            '06:00:02 FAIL login user=bbrown src=192.0.2.140',
+            '06:00:03 FAIL login user=ccheng src=192.0.2.140',
+            '06:00:04 FAIL login user=dpatel src=192.0.2.140',
+            '... 400 accounts, one try each; the next round starts an hour later',
+          ],
+        },
+        {
+          pattern: 'The same user logging in from two places too far apart for the time between them', is: '**Impossible travel**: someone else is using the account',
+          source: 'Sign-in log',
+          log: [
+            '08:02 SUCCESS login user=mgarcia src=203.0.113.45 location=Chicago, US',
+            '08:41 SUCCESS login user=mgarcia src=198.51.100.62 location=Singapore',
+            '(39 minutes apart, about 15,000 km)',
+          ],
+        },
+        {
+          pattern: 'Thousands of DNS lookups for long, random-looking subdomains', is: '**DNS tunneling**: data hidden inside DNS queries (lesson 7)',
+          source: 'DNS server log',
+          log: [
+            '14:20:01 query TXT ujzdegxdncf32epf3dhodzdocis2jh.sync-cdn.example src=10.0.2.44',
+            '14:20:01 query TXT tlgmxgedn73u55xtplpft7v4seh2kv.sync-cdn.example src=10.0.2.44',
+            '14:20:02 query TXT j72ceuvw75efr6edt4sywb5wkh7qxm.sync-cdn.example src=10.0.2.44',
+            '14:20:02 query TXT ipzz7fk4zri3r2wyojfljooa7lqsaj.sync-cdn.example src=10.0.2.44',
+            '... 4,000 an hour, every name new, all under sync-cdn.example',
+          ],
+        },
+        {
+          pattern: 'Big DNS replies flooding in that the victim never asked for', is: '**DNS amplification**: a reflected denial of service (lesson 7)',
+          source: 'Firewall log',
+          log: [
+            '11:05:00 UDP 192.0.2.53:53 -> 203.0.113.80:61001 DNS reply bytes=3412',
+            '11:05:00 UDP 198.51.100.53:53 -> 203.0.113.80:52210 DNS reply bytes=3398',
+            '11:05:00 UDP 192.0.2.211:53 -> 203.0.113.80:40177 DNS reply bytes=3420',
+            '... 90,000 a second, from thousands of DNS servers',
+            '(203.0.113.80 sent no DNS queries at all)',
+          ],
+        },
       ],
-    ),
+    },
 
     hSecure('How to secure it: firewalls, Wi-Fi and VPNs', { objective: '4.1', keep: 'Block by default in both directions, keep rules tidy with specific ones first, use WPA3 with WPS turned off, and protect every admin login.' }),
     {

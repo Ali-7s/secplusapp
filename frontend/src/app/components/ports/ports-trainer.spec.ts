@@ -1,8 +1,8 @@
 import { PORTS } from '../reference/reference-data';
 import { PORT_NAMES, referenceCards } from '../reference/reference-cards';
 import {
-  Asked, GROUPS, MAX_LEVEL, NUMBER_ASKS, PARTS, PORT_HOOKS, PortState, QKind, ROUND, SECURE_SWAPS, SITUATIONS, buildQuestion, kindsFor, pickRound,
-  transportCard,
+  Asked, GROUPS, MAX_LEVEL, NUMBER_ASKS, PARTS, PORT_HOOKS, PortState, QKind, ROUND, SECURE_SWAPS, SITUATIONS, TRANSPORT_PARTS, buildQuestion,
+  kindsFor, pickRound, transportCard,
 } from './ports-trainer';
 import { TRANSPORT_WHY } from './transport-why';
 import { mentions } from '../../utils/typed-answer';
@@ -149,6 +149,28 @@ describe('Ports trainer', () => {
     PORTS.forEach((p, i) => {
       for (const n of numbersOf(p.port)) expect(new RegExp(`\\b${n}\\b`).test(prompts[i])).withContext(prompts[i]).toBeFalse();
     });
+  });
+
+  it('asks the zone transfer on its own: TCP only, on the DNS transport card', () => {
+    const zone = buildQuestion({ kind: 'transport', port: '53', part: 0 });
+    expect(zone.prompt).toContain('zone transfer');
+    expect(zone.check('TCP').right).toBeTrue();
+    expect(zone.check('Both').right).toBeFalse();
+    expect(zone.check('UDP').right).toBeFalse();
+    expect(zone.card).toBe(transportCard('53'));
+    expect(buildQuestion({ kind: 'transport', port: '53' }).answer).toBe('Both');
+    for (const [port, jobs] of Object.entries(TRANSPORT_PARTS)) {
+      jobs.forEach((job, part) => {
+        const q = buildQuestion({ kind: 'transport', port, part });
+        for (const n of numbersOf(port)) {
+          for (const text of [q.prompt, job.why]) expect(new RegExp(`\\b${n}\\b`).test(text)).withContext(text).toBeFalse();
+        }
+      });
+    }
+    const st = (asked?: Asked): PortState => ({ level: 2, wants: { name: false, number: false, transport: false }, asked });
+    const asks = Array.from({ length: 200 }, (_, s) => pickRound(['53'], () => st({ kind: 'name' }), seeded(s + 1))[0]);
+    expect(asks.some(a => a.kind === 'transport' && a.part === 0)).withContext('never asks the zone transfer').toBeTrue();
+    expect(asks.some(a => a.kind === 'transport' && a.part === undefined)).withContext('never asks DNS as a whole').toBeTrue();
   });
 
   it('never leaks one question\'s answer into another about the same port', () => {

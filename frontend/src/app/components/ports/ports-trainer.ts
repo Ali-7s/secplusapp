@@ -31,7 +31,7 @@ export const GROUPS: PortGroup[] = [
   {
     id: 'names', title: 'Names, addresses and time', blurb: 'The helpers every network needs: DNS, DHCP and NTP.',
     ports: ['53', '67/68', '123', '853'],
-    hooks: ['DNS is 53, on UDP for lookups and TCP for big answers and zone transfers.', 'DHCP: the server gets the lower number, 67; the client 68.', 'NTP is 123, "one two three", like counting the seconds.', 'DNS over TLS is 853: DNS 53 with an 8 in front.'],
+    hooks: ['DNS is 53: UDP for lookups, TCP for big answers and zone transfers. A firewall rule for a zone transfer needs TCP 53.', 'DHCP: the server gets the lower number, 67; the client 68.', 'NTP is 123, "one two three", like counting the seconds.', 'DNS over TLS is 853: DNS 53 with an 8 in front.'],
   },
   {
     id: 'mail', title: 'Email', blurb: 'Sending mail, and reading it plain or encrypted.',
@@ -385,10 +385,23 @@ function numberQ(e: PortEntry, ref: QRef): PortQuestion {
   };
 }
 
-function transportQ(e: PortEntry): PortQuestion {
-  const want = transportAnswer(e.transport);
+/**
+ * Ports whose transport depends on the job. Their TCP or UDP question sometimes asks about that one job (`part` picks
+ * it) instead of the protocol as a whole. It reviews the same card as the plain question.
+ */
+export const TRANSPORT_PARTS: Record<string, { ask: string; answer: 'TCP' | 'UDP' | 'Both'; why: string }[]> = {
+  '53': [{
+    ask: 'A DNS zone transfer, a secondary DNS server copying the whole zone from the primary', answer: 'TCP',
+    why: 'A zone can hold thousands of records, far too many for one UDP packet, and a copy with a piece missing is worse than none. TCP delivers every record in order and resends anything lost. So the firewall rule for a zone transfer must allow TCP: a rule that allows only UDP lets lookups through but breaks the transfer.',
+  }],
+};
+
+function transportQ(e: PortEntry, ref: QRef): PortQuestion {
+  const job = ref.part === undefined ? undefined : TRANSPORT_PARTS[e.port]?.[ref.part];
+  const want = job?.answer ?? transportAnswer(e.transport);
   return {
-    kind: 'transport', port: e.port, label: 'TCP or UDP', prompt: `${shortName(e)}: TCP, UDP or both?`,
+    kind: 'transport', port: e.port, ...(job ? { part: ref.part } : {}), label: 'TCP or UDP',
+    prompt: `${job ? job.ask : shortName(e)}: TCP, UDP or both?`,
     choices: ['TCP', 'UDP', 'Both'], answer: want, card: transportCard(e.port),
     check: typed => ({ right: typed.trim().toLowerCase() === want.toLowerCase() }),
   };
@@ -443,7 +456,7 @@ export function buildQuestion(ref: QRef): PortQuestion {
   switch (ref.kind) {
     case 'name': return nameQ(e, ref);
     case 'number': return numberQ(e, ref);
-    case 'transport': return transportQ(e);
+    case 'transport': return transportQ(e, ref);
     case 'secure': return secureQ(e);
     case 'situation': return situationQ(e, ref);
   }
@@ -530,13 +543,18 @@ function nextAsk(port: string, st: PortState, random: () => number, ruledOut: QK
   const due = kinds.filter(k => wantOf(k, st) === 'due');
   const wanted = due.length ? due : kinds.filter(k => wantOf(k, st) === 'new');
   const parts = PARTS[port];
-  const asks: QRef[] = (wanted.length ? wanted : kinds)
-    .flatMap(kind => (parts && PER_NUMBER.includes(kind) ? parts.map((_, part) => ({ kind, port, part })) : [{ kind, port }]));
+  const jobs = TRANSPORT_PARTS[port] ?? [];
+  const asks: QRef[] = (wanted.length ? wanted : kinds).flatMap((kind): QRef[] =>
+    parts && PER_NUMBER.includes(kind) ? parts.map((_, part) => ({ kind, port, part }))
+      : kind === 'transport' ? [{ kind, port }, ...jobs.map((_, part) => ({ kind, port, part }))]
+        : [{ kind, port }]);
   const last = st.asked;
   const otherKind = asks.filter(a => a.kind !== last?.kind);
   const otherPart = otherKind.filter(a => a.part === undefined || a.part !== last?.part);
   const from = otherPart.length ? otherPart : otherKind.length ? otherKind : asks;
-  const transport = from.find(a => a.kind === 'transport');
-  if (!wanted.length && transport && random() < TRANSPORT_FIRST) return transport;
+  const transports = from.filter(a => a.kind === 'transport');
+  if (!wanted.length && transports.length && random() < TRANSPORT_FIRST) {
+    return transports.length > 1 ? transports[Math.floor(random() * transports.length)] : transports[0];
+  }
   return from[Math.floor(random() * from.length)];
 }
