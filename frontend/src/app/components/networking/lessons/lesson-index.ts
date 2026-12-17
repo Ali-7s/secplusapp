@@ -205,7 +205,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 8,
   },
   {
-    slug: 'responding-to-incidents', minutes: 8, icon: 'emergency',
+    slug: 'responding-to-incidents', minutes: 21, icon: 'emergency',
     objectives: ['4.8'],
     title: 'Explain appropriate incident response activities',
     summary: 'The seven phases from preparation to lessons learned, tabletop exercises and simulations, root cause analysis versus threat hunting, and handling evidence: legal hold, order of volatility and chain of custody.',

@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const RESPONDING_TO_INCIDENTS: LessonBody = {
   goals: [
@@ -33,6 +33,25 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
         { label: 'Eradication', sub: 'Remove the malware, the attacker\'s access and the flaw they used', tone: 'danger' },
         { label: 'Recovery', sub: 'Restore systems from clean backups and watch them closely', tone: 'safe' },
         { label: 'Lessons learned', sub: 'Review what happened and improve plans and controls', tone: 'accent' },
+      ],
+    },
+    {
+      type: 'sequence', title: 'One ransomware incident at Fernco, phase by phase',
+      steps: [
+        { from: 'IR team', to: 'Playbooks', label: 'Preparation (months before)',
+          note: 'A ransomware playbook, an on-call rota, offline backups tested each quarter, and the outside forensics firm\'s number on the contact list.' },
+        { from: 'EDR', to: 'SOC', label: 'Detection: 02:14',
+          note: 'EDR alerts: a process on file server FS-02 is renaming hundreds of files to .locked every minute.' },
+        { from: 'SOC', to: 'IR lead', label: 'Analysis: 02:20',
+          note: 'Real, not a false positive. Two more servers show the same process. Priority: critical. The IR lead is paged and the playbook opened.' },
+        { from: 'IR team', to: 'Network', label: 'Containment: 02:31',
+          note: 'The three servers are isolated on the quarantine network, the account that launched the process is disabled, and the attacker\'s address is blocked at the firewall.' },
+        { from: 'IR team', to: 'Servers', label: 'Eradication: day 1',
+          note: 'Memory and disks imaged for evidence first. Then the malware, a scheduled task it created and a rogue admin account are removed, and the VPN flaw it came through is patched.' },
+        { from: 'IR team', to: 'Backups', label: 'Recovery: days 1 to 3',
+          note: 'Servers rebuilt and data restored from the offline backup taken at midnight, then watched closely for a week in case the attacker returns.' },
+        { from: 'IR lead', to: 'Leadership', label: 'Lessons learned: day 10',
+          note: 'Root cause: the VPN patch sat untested for six weeks. Changes: a 7-day deadline for critical remote access patches, and MFA on the service account.' },
       ],
     },
     trap('Containment comes **before** eradication. Wiping one infected machine while the attacker still has access elsewhere just alerts them. Stop the spread first, then clean up.'),
@@ -73,8 +92,68 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
         ['**E-discovery**', 'Finding, collecting and handing over electronic information as part of a legal case'],
       ],
     ),
+    table(
+      ['Order', 'Evidence', 'Lost when'],
+      [
+        ['1', 'CPU registers and cache', 'Within nanoseconds'],
+        ['2', 'Memory (RAM): running processes, network connections, keys', 'The machine is switched off'],
+        ['3', 'Temporary files and swap space', 'Overwritten as the machine keeps working'],
+        ['4', 'Disk', 'Deleted or overwritten, but lasts far longer'],
+        ['5', 'Remote logs and monitoring data', 'Rotated out on a schedule, often days or weeks'],
+        ['6', 'Backups and archives', 'Kept for months or years'],
+      ],
+    ),
+    p('A chain of custody form travels with each item. A gap in it lets the other side argue the evidence was swapped or changed:'),
+    table(
+      ['When', 'Released by', 'Received by', 'Why', 'Hash checked'],
+      [
+        ['Mar 3 03:05', 'K Osei (responder)', 'Evidence locker 2', 'Disk image of FS-02 stored', 'Yes, matches'],
+        ['Mar 4 09:10', 'Evidence locker 2', 'R Diaz (forensics firm)', 'Analysis', 'Yes, matches'],
+        ['Mar 9 16:40', 'R Diaz', 'Evidence locker 2', 'Analysis finished', 'Yes, matches'],
+      ],
+    ),
     exam('If a question asks what to collect **first**, pick the most volatile: **memory** (RAM) before the hard disk, and never switch the machine off first, because that loses the memory.'),
     tryIt(['incident-response', 'Review the forensic report'], ['incident-response', 'Practice: forensics and the response order']),
+
+    h('Response calls', { objective: '4.8', keep: 'Contain every affected system before cleaning any. Collect memory before pulling the plug. Every hand-off goes on the chain of custody. Fix the root cause, not just the symptom.' }),
+    decide('Fernco\'s incident bridge', [
+      {
+        situation: 'The attacker has access to three servers. An admin wants to wipe and rebuild the first one straight away.',
+        question: 'What should happen first?',
+        options: [
+          { text: 'Contain all three servers, then eradicate', best: true, feedback: 'Right. Cleaning one while the attacker still holds the others only warns them; stop the spread everywhere first.' },
+          { text: 'Rebuild the first server now', feedback: 'The attacker keeps two footholds and learns they were spotted. Eradication comes after containment.' },
+          { text: 'Restore all three from backup', feedback: 'Recovery before eradication just gives the attacker clean systems to take over again.' },
+        ],
+      },
+      {
+        situation: 'A compromised laptop is still powered on and connected. A manager says to switch it off to stop the damage.',
+        question: 'What should the responder do?',
+        options: [
+          { text: 'Switch it off as asked', feedback: 'Switching off loses memory: running processes, network connections and possibly encryption keys.' },
+          { text: 'Disconnect it from the network and capture memory first', best: true, feedback: 'Right. Disconnecting contains it, and memory is the most volatile evidence, so it is collected before anything else.' },
+          { text: 'Image the hard disk first', feedback: 'The disk lasts; memory does not. Order of volatility puts memory ahead of disk.' },
+        ],
+      },
+      {
+        situation: 'The disk image was handed to an outside analyst at a coffee shop. Nobody wrote it down.',
+        question: 'What problem has this created?',
+        options: [
+          { text: 'None, as long as the analyst is trusted', feedback: 'Trust is not proof. Without a record, the other side can claim the evidence was changed.' },
+          { text: 'A legal hold violation', feedback: 'A legal hold is about keeping data; the problem here is the missing record of who handled it.' },
+          { text: 'A gap in the chain of custody', best: true, feedback: 'Right. Every hand-off must be recorded with who, when and why, or the evidence may not hold up.' },
+        ],
+      },
+      {
+        situation: 'The same phishing kit has infected the finance team three times this year. Each time, the laptops were cleaned.',
+        question: 'What has been missing?',
+        options: [
+          { text: 'Root cause analysis and real lessons learned', best: true, feedback: 'Right. Cleaning fixes the symptom; finding why the email keeps getting through and fixing that stops a fourth time.' },
+          { text: 'Faster laptop rebuilds', feedback: 'Faster cleanup still treats only the symptom; the infection will return the same way.' },
+          { text: 'More tabletop exercises', feedback: 'Exercises test the plan, but the problem here is an unfixed cause, not an untested plan.' },
+        ],
+      },
+    ], 'Make the call at each stage of the incident.'),
   ],
   check: [
     mcq('A worm is spreading between workstations. The team has identified it. What should they do next?',
