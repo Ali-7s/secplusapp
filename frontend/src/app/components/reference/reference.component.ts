@@ -17,10 +17,10 @@ import { Rating, isDueCard } from '../../utils/srs';
 import { PortLinks } from '../ports/port-links.service';
 import { REFERENCE_DECK_SECTIONS, referenceCards } from './reference-cards';
 import {
-  ACCESS_MODELS, ATTACK_FRAMEWORKS, AUTH_PROTOCOLS, BACKUP_TYPES, BCDR_METRICS, CIPHERS, CLOUD_MODELS, COMPLIANCE_FRAMEWORKS,
+  ACCESS_MODELS, ATTACK_CATEGORIES, ATTACK_FRAMEWORKS, ATTACKS, AUTH_PROTOCOLS, BACKUP_TYPES, BCDR_METRICS, CIPHERS, CLOUD_MODELS, COMPLIANCE_FRAMEWORKS,
   DATA_CLASSIFICATIONS, HASHES, IR_PHASES, MFA_FACTORS, PKI_REFERENCE, PORTS, RAID_LEVELS, REPLACEMENTS, RISK_FORMULAS,
   SITE_TYPES, STATUS_LABEL, Status, THREAT_ACTORS, VPN_PROTOCOLS, WIRELESS,
-  AuthEntry, CipherEntry, FormulaEntry, HashEntry, MetricEntry, PortEntry, ProcessStepEntry, RaidEntry, RefEntry, SiteEntry,
+  AttackCategory, AttackEntry, AuthEntry, CipherEntry, FormulaEntry, HashEntry, MetricEntry, PortEntry, ProcessStepEntry, RaidEntry, RefEntry, SiteEntry,
   ThreatActorEntry,
 } from './reference-data';
 
@@ -60,6 +60,7 @@ export class ReferenceComponent {
     { key: 'mfa', label: 'MFA Factors', group: 'Identity and access', count: () => this.filteredMfaFactors.length },
     { key: 'access', label: 'Access Models', group: 'Identity and access', count: () => this.filteredAccessModels.length },
     { key: 'actors', label: 'Threat Actors', group: 'Threats and response', count: () => this.filteredThreatActors.length },
+    { key: 'attacks', label: 'Attacks & Defenses', group: 'Threats and response', count: () => this.filteredAttacks.length },
     { key: 'frameworks', label: 'Attack Frameworks', group: 'Threats and response', count: () => this.filteredAttackFrameworks.length },
     { key: 'ir', label: 'IR Phases', group: 'Threats and response', count: () => this.filteredIrPhases.length },
     { key: 'bcdr', label: 'BCP/DR Metrics', group: 'Resilience and recovery', count: () => this.filteredBcdrMetrics.length },
@@ -365,6 +366,21 @@ export class ReferenceComponent {
       t.name.toLowerCase().includes(q) || t.motivation.toLowerCase().includes(q) ||
       t.sophistication.toLowerCase().includes(q) || t.notes.toLowerCase().includes(q)
     );
+  }
+
+  readonly ATTACK_CATEGORIES = ATTACK_CATEGORIES;
+
+  get filteredAttacks(): AttackEntry[] {
+    const q = this.query;
+    if (!q) return ATTACKS;
+    return ATTACKS.filter(a =>
+      a.name.toLowerCase().includes(q) || a.category.toLowerCase().includes(q) ||
+      a.does.toLowerCase().includes(q) || a.harden.toLowerCase().includes(q)
+    );
+  }
+
+  attacksIn(category: AttackCategory): AttackEntry[] {
+    return this.filteredAttacks.filter(a => a.category === category);
   }
 
   get filteredDataClassifications(): RefEntry[] {

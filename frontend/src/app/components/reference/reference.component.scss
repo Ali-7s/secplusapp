@@ -140,6 +140,13 @@
 
 .rep-category { margin-bottom: 32px; }
 
+// Fixed columns, so the attack groups line up under one another.
+.attack-table {
+  table-layout: fixed;
+  th:nth-child(1) { width: 22%; }
+  .notes-cell { max-width: none; }
+}
+
 .rep-cat-label {
   font-size: 13px; font-weight: 700; text-transform: uppercase;
   letter-spacing: .6px; color: var(--c-text-2); margin: 0 0 12px;

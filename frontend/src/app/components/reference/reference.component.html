@@ -4,7 +4,7 @@
     <mat-icon aria-hidden="true">table_chart</mat-icon>
     <div>
       <h1>Reference Sheet</h1>
-      <p>Ports, subnetting, ciphers, hashing, auth and VPN protocols: quick reference for SY0-701</p>
+      <p>Ports, subnetting, ciphers, attacks and defenses, auth and VPN protocols: quick reference for SY0-701</p>
     </div>
     <div class="legend">
       @for (s of statuses; track s) { <span class="badge" [class]="s">{{ statusLabel(s) }}</span> }
@@ -481,6 +481,47 @@
             </tbody>
           </table>
         </div>
+      </div>
+    </mat-tab>
+
+    <!-- ── Attacks & Defenses ─────────────────────────────────── -->
+    <mat-tab label="Attacks &amp; Defenses">
+      <div class="tab-content">
+        <div class="tab-hint-row">
+          <p class="tab-hint">{{ filteredAttacks.length }} {{ filteredAttacks.length === 1 ? 'attack' : 'attacks' }}</p>
+        </div>
+
+        @if (filteredAttacks.length === 0) {
+          <div class="no-results-block">No attacks match "{{ searchText }}"</div>
+        }
+
+        @for (cat of ATTACK_CATEGORIES; track cat) {
+          @if (attacksIn(cat).length > 0) {
+            <div class="rep-category">
+              <h3 class="rep-cat-label">{{ cat }}</h3>
+              <div class="table-wrap">
+                <table class="ref-table attack-table" appStackLabels>
+                  <thead>
+                    <tr>
+                      <th>Attack</th>
+                      <th>What it does</th>
+                      <th>How to harden</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of attacksIn(cat); track row.name) {
+                      <tr>
+                        <td class="bold">{{ row.name }}</td>
+                        <td class="notes-cell">{{ row.does }}</td>
+                        <td class="notes-cell">{{ row.harden }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        }
       </div>
     </mat-tab>
 
