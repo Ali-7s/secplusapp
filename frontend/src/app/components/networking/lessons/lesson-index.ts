@@ -51,7 +51,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 7,
   },
   {
-    slug: 'cryptography', minutes: 17, icon: 'key',
+    slug: 'cryptography', minutes: 29, icon: 'key',
     objectives: ['1.4'],
     title: 'Explain the importance of using appropriate cryptographic solutions',
     summary: 'Symmetric and asymmetric encryption, encryption levels from disk to field, where keys live, hashing, salting and signatures, tokenization and masking, blockchain, and how certificates are issued, trusted and revoked.',

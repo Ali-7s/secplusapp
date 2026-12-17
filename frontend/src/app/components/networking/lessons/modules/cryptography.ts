@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { analogy, decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const CRYPTOGRAPHY: LessonBody = {
   goals: [
@@ -80,6 +80,15 @@ export const CRYPTOGRAPHY: LessonBody = {
       ],
     ),
     p('A **digital signature** combines hashing and asymmetric keys. The sender hashes the message and encrypts the hash with their **private key**. The receiver decrypts it with the sender\'s **public key** and compares it with their own hash of the message. A match proves the message was not changed (**integrity**), who sent it (**authentication**) and that the sender cannot deny it (**non-repudiation**). A signature does not hide the message: that needs encryption too.'),
+    p('Which key does each person use? Pat and Lee each have a key pair:'),
+    table(
+      ['Goal', 'Pat uses', 'Lee uses', 'Gives'],
+      [
+        ['Pat sends Lee a secret file', 'Lee\'s **public** key to encrypt', 'Lee\'s **private** key to decrypt', 'Confidentiality'],
+        ['Pat signs a contract for Lee', 'Pat\'s **private** key to sign', 'Pat\'s **public** key to verify', 'Integrity, authentication, non-repudiation'],
+        ['Both at once', 'Signs with Pat\'s private, then encrypts with Lee\'s public', 'Decrypts with Lee\'s private, then verifies with Pat\'s public', 'All of the above'],
+      ],
+    ),
     exam('Which key? **Encrypt to someone** with **their public** key; they decrypt with their private key. **Sign** with **your private** key; anyone verifies with your public key.'),
     tryIt(['crypto', 'Hashing: a fingerprint of data'], ['crypto', 'Storing passwords: salting and key stretching'], ['crypto', 'Digital signatures: proving who sent it']),
 
@@ -116,7 +125,75 @@ export const CRYPTOGRAPHY: LessonBody = {
       ],
     ),
     p('A certificate whose private key is stolen must be **revoked** before it expires. A **certificate revocation list (CRL)** is a list of revoked certificates that the CA publishes and clients download now and then, so it can be out of date and grow large. The **Online Certificate Status Protocol (OCSP)** asks the CA about one certificate in real time. With **OCSP stapling**, the web server attaches a recent, signed OCSP answer itself, which saves every visitor a lookup.'),
+    p('What a browser reads in the web shop\'s certificate:'),
+    table(
+      ['Field', 'Value', 'What it is for'],
+      [
+        ['Subject', 'CN=shop.fernco.example', 'The name the certificate was issued to'],
+        ['Subject alternative names (SAN)', 'shop.fernco.example, fernco.example', 'Every name it is valid for; browsers check this list'],
+        ['Issuer', 'CN=Example Issuing CA 2', 'The CA that signed it, the next link in the chain'],
+        ['Valid from / to', '2026-09-01 to 2026-11-30', 'Outside these dates the browser refuses it'],
+        ['Public key', 'ECDSA P-256', 'The key that matches the server\'s private key'],
+        ['Signature algorithm', 'SHA-256 with ECDSA', 'How the CA signed it'],
+      ],
+      { mono: [1] },
+    ),
+    {
+      type: 'sequence', title: 'A browser decides whether to trust shop.fernco.example',
+      steps: [
+        { from: 'Browser', to: 'Web shop', label: 'Hello, show me your certificate',
+          note: 'The server sends its certificate and the issuing CA\'s certificate (the chain).' },
+        { from: 'Browser', to: 'Certificate', label: 'Name and dates',
+          note: 'Is shop.fernco.example in the SAN list? Is today between the valid-from and valid-to dates? Either failing means a warning.' },
+        { from: 'Browser', to: 'Trust store', label: 'Follow the chain',
+          note: 'The issuing CA\'s signature checks out, and its certificate was signed by a **root CA** in the browser\'s trust store.' },
+        { from: 'Browser', to: 'OCSP responder', label: 'Still valid?',
+          note: 'An **OCSP** check, or a stapled answer from the server, confirms the certificate has not been revoked.' },
+        { from: 'Browser', to: 'Web shop', label: 'Prove you hold the private key',
+          note: 'The server signs part of the handshake with its private key. Only now does the padlock appear.' },
+      ],
+    },
     tryIt(['pki', 'Getting a certificate: the CSR'], ['pki', 'Try it: check the certificates'], ['pki', 'Exam-level PBQs']),
+
+    h('Crypto calls', { objective: '1.4', keep: 'Encrypt to someone with their public key. One file to protect on a shared server: file-level encryption. A leaked private key: revoke the certificate now. A name missing from the SAN list: a warning.' }),
+    decide('Fernco\'s crypto questions', [
+      {
+        situation: 'Pat must email Lee a confidential spreadsheet so that only Lee can open it.',
+        question: 'Which key should Pat encrypt it with?',
+        options: [
+          { text: 'Pat\'s private key', feedback: 'Anything encrypted with Pat\'s private key opens with Pat\'s public key, which everyone has. That is signing, not secrecy.' },
+          { text: 'Lee\'s public key', best: true, feedback: 'Right. Only Lee\'s private key can decrypt it, and only Lee holds that key.' },
+          { text: 'Lee\'s private key', feedback: 'Pat never has Lee\'s private key; it never leaves Lee.' },
+        ],
+      },
+      {
+        situation: 'One folder of HR investigation notes on a shared file server must stay unreadable even to the server\'s admins.',
+        question: 'Which level of encryption fits?',
+        options: [
+          { text: 'File-level encryption with keys only HR holds', best: true, feedback: 'Right. File encryption protects those files individually, and admins without the key see only ciphertext.' },
+          { text: 'Full-disk encryption on the server', feedback: 'Full-disk encryption protects a stolen disk, but a running server shows files to anyone with access, admins included.' },
+          { text: 'TLS for the file share', feedback: 'TLS protects the files while they travel, not while they sit on the server.' },
+        ],
+      },
+      {
+        situation: 'The web shop\'s private key was found in a public code repository. The certificate is valid for two more months.',
+        question: 'What must happen?',
+        options: [
+          { text: 'Wait for it to expire, then replace it', feedback: 'For two months anyone with the key could impersonate the shop. A leaked key cannot wait for expiry.' },
+          { text: 'Change the server\'s password', feedback: 'The password is not the problem; the private key itself is out, and it still matches the certificate.' },
+          { text: 'Revoke the certificate and issue a new one with a new key pair', best: true, feedback: 'Right. Revocation tells clients through the CRL and OCSP to stop trusting it, and a new key pair replaces the leaked one.' },
+        ],
+      },
+      {
+        situation: 'Users get a browser warning on mail.fernco.example. The certificate is from a public CA, in date, with SAN entries shop.fernco.example and fernco.example.',
+        question: 'Why the warning?',
+        options: [
+          { text: 'The certificate is self-signed', feedback: 'It came from a public CA, so the chain is trusted. The problem is the names it covers.' },
+          { text: 'mail.fernco.example is not in the SAN list', best: true, feedback: 'Right. Browsers check the requested name against the SAN list, and mail is not on it.' },
+          { text: 'The certificate has expired', feedback: 'The question says it is in date, so the dates are not the problem.' },
+        ],
+      },
+    ], 'Answer each question.'),
   ],
   check: [
     mcq('Two servers must agree on a shared encryption key over the internet without ever sending the key. What do they use?',
