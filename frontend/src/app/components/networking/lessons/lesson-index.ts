@@ -43,7 +43,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 27,
   },
   {
-    slug: 'managing-change', minutes: 10, icon: 'published_with_changes',
+    slug: 'managing-change', minutes: 22, icon: 'published_with_changes',
     objectives: ['1.3'],
     title: 'Explain the importance of change management processes and the impact to security',
     summary: 'How a change goes from request to close: owners, stakeholders, impact analysis, testing, approval, backout plans and maintenance windows; what a change can break; and keeping documents current.',
