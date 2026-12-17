@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const SECURITY_AUTOMATION: LessonBody = {
   goals: [
@@ -37,6 +37,32 @@ export const SECURITY_AUTOMATION: LessonBody = {
       ],
     ),
     tryIt(['automation', 'Build a phishing playbook']),
+    table(
+      ['', 'Automation', 'Orchestration'],
+      [
+        ['Scope', 'One task, often in one tool', 'Many tasks across many tools, in order, with decisions'],
+        ['Example', 'A script that disables an account', 'A playbook: check the sender, search mailboxes, delete the email, reset the password, open a ticket'],
+        ['Usually built with', 'Scripts and scheduled jobs', 'A SOAR platform calling each tool\'s API'],
+      ],
+    ),
+
+    h('A playbook at 3 a.m.', { objective: '4.7', keep: 'Detection opens a ticket, the playbook gathers evidence and checks reputation through APIs, acts within seconds, and escalates to a person only for the decision that needs judgment.' }),
+    {
+      type: 'sequence', title: 'Fernco\'s phishing playbook, 46 seconds end to end',
+      steps: [
+        { from: 'Mail gateway', to: 'SOAR', label: 'User reports a phish',
+          note: 'An employee clicks Report. **Ticket creation**: the SOAR platform opens a ticket with the email attached.' },
+        { from: 'SOAR', to: 'Threat intel', label: 'Check the link and sender',
+          note: '**Integrations and APIs**: the link\'s domain was registered yesterday and appears on a threat feed. Verdict: malicious.' },
+        { from: 'SOAR', to: 'Mail server', label: 'Find every copy',
+          note: 'The same email reached 37 mailboxes. All 37 copies are deleted, and the sender\'s domain is blocked.' },
+        { from: 'SOAR', to: 'Proxy logs', label: 'Who clicked?',
+          note: 'Two users opened the link. **Disabling access**: both sessions are revoked and their passwords reset; MFA is re-registered on their next sign-in.' },
+        { from: 'SOAR', to: 'On-call analyst', label: 'Escalate the judgment call',
+          note: '**Escalation**: one of the two typed a password on the fake page. Should finance be warned about a possible payment fraud? A person decides.' },
+      ],
+    },
+    p('By hand, that is about an hour of an analyst\'s night: 46 seconds is **reaction time**, and one analyst covering the queue is the **workforce multiplier**.'),
 
     h('Why automate', { objective: '4.7', keep: 'Automation saves time, enforces baselines and standard configurations, scales safely, reacts in seconds, multiplies a small team and keeps staff by removing dull work.' }),
     table(
@@ -65,8 +91,58 @@ export const SECURITY_AUTOMATION: LessonBody = {
         ['**Ongoing supportability**', 'Every API and tool it touches will change, so automation needs owners, documentation and maintenance'],
       ],
     ),
+    p('A real example of the single point of failure: Fernco\'s guard rail script removed "unused" firewall rules every night. One night the cloud provider\'s API returned an empty list by mistake, so the script decided **every** rule was unused and deleted them all. The fix was not to stop automating, but to add limits:'),
+    table(
+      ['Safeguard', 'What it would have done'],
+      [
+        ['Sanity limit', 'Refuse to delete more than 5% of rules in one run'],
+        ['Dry run first', 'Report what it would change, and wait for approval on large changes'],
+        ['Change management', 'Treat the script\'s change like any other: tested, reviewed, logged'],
+        ['Rollback', 'Keep the last good rule set and restore it in one step'],
+      ],
+    ),
     trap('Automation spreads mistakes as fast as it spreads fixes. A wrong rule pushed by automation reaches every system in seconds, so automated changes still need testing, change management and a way to roll back.'),
     tryIt(['automation', 'Benefits and considerations']),
+
+    h('Automate it or not?', { objective: '4.7', keep: 'Automate what is frequent, repeatable and well understood. Keep a person on decisions that need judgment. Give every automation an owner, documentation, tests and a rollback.' }),
+    decide('Fernco\'s automation backlog', [
+      {
+        situation: 'Each new hire waits two days for accounts, and three of the last ten got the wrong groups.',
+        question: 'What should be automated?',
+        options: [
+          { text: 'User provisioning triggered by the HR system', best: true, feedback: 'Right. A repeatable, rules-based task is ideal: the right groups on day one, and removal on the last day.' },
+          { text: 'Escalation of help desk tickets', feedback: 'Faster escalation would not stop the wrong groups being assigned; the provisioning itself is the problem.' },
+          { text: 'Nothing; write a longer checklist', feedback: 'Checklists still depend on people clicking correctly, which is what went wrong three times already.' },
+        ],
+      },
+      {
+        situation: 'Developers keep making cloud storage buckets public by accident. Training has not stopped it.',
+        question: 'Which automation fits?',
+        options: [
+          { text: 'A weekly report of public buckets', feedback: 'A report finds the problem days later; the data may already be exposed.' },
+          { text: 'A guard rail that blocks making any bucket public', best: true, feedback: 'Right. A guard rail stops the unsafe change from happening at all, whoever tries it.' },
+          { text: 'Disable the developers\' accounts', feedback: 'That stops all their work. The aim is to block one unsafe action, not every action.' },
+        ],
+      },
+      {
+        situation: 'An analyst wrote a clever script that blocks attacker addresses. Only they know how it works, and they are leaving.',
+        question: 'What is the risk, and the fix?',
+        options: [
+          { text: 'Cost; buy a commercial tool', feedback: 'Cost is not the problem here; the script works but nobody else can maintain it.' },
+          { text: 'Complexity; delete the script', feedback: 'Deleting it throws away a useful control. Make it supportable instead.' },
+          { text: 'Technical debt; document it, add tests and assign a new owner', best: true, feedback: 'Right. Undocumented automation with one owner becomes debt; documentation, tests and an owner give it ongoing supportability.' },
+        ],
+      },
+      {
+        situation: 'A playbook could automatically wire money back when it detects a fraudulent payment.',
+        question: 'Should the playbook act alone?',
+        options: [
+          { text: 'No: gather the evidence and escalate to a person to decide', best: true, feedback: 'Right. Moving money is high impact and hard to undo, so the playbook prepares the case and a person approves.' },
+          { text: 'Yes: faster is always better', feedback: 'Speed matters less than getting a high-impact, hard-to-undo action right.' },
+          { text: 'No: turn the playbook off completely', feedback: 'The evidence gathering is still valuable. Only the final decision needs a person.' },
+        ],
+      },
+    ], 'Decide what to automate.'),
   ],
   check: [
     mcq('A cloud team wants to make it impossible for anyone to create a storage bucket open to the public, even by mistake. What should they set up?',

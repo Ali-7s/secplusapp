@@ -196,7 +196,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 25,
   },
   {
-    slug: 'security-automation', minutes: 7, icon: 'smart_toy',
+    slug: 'security-automation', minutes: 19, icon: 'smart_toy',
     objectives: ['4.7'],
     title: 'Explain the importance of automation and orchestration related to secure operations',
     summary: 'What to automate, from provisioning and guard rails to tickets, escalation and CI/CD; the benefits for speed, baselines and scaling; and the costs, from complexity to technical debt.',
