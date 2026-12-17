@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const MITIGATION_TECHNIQUES: LessonBody = {
   goals: [
@@ -29,6 +29,26 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
         ['**Application allow list**', 'Only listed programs may run. **Stops:** malware and unapproved software, even brand-new malware no scanner knows'],
       ],
     ),
+    table(
+      ['', 'Segmentation', 'Isolation'],
+      [
+        ['How much', 'Zones that may talk only in approved ways', 'Cut off entirely, or almost'],
+        ['Lasts', 'Permanent design', 'Often temporary, such as quarantining an infected laptop'],
+        ['Example', 'Payment servers in their own VLAN behind firewall rules', 'An air-gapped control network, a sandbox, a quarantine network'],
+      ],
+    ),
+    p('An ACL is read from the top, and the first rule that matches wins. This is the server VLAN\'s ACL at Fernco, with one mistake:'),
+    table(
+      ['#', 'Action', 'Source', 'Destination', 'Port', 'Effect'],
+      [
+        ['1', 'Allow', '10.0.8.0/24 (admins)', '10.0.3.0/24 (servers)', '22', 'Admins can SSH to the servers'],
+        ['2', 'Allow', 'Any', '10.0.3.0/24', 'Any', '**The mistake**: everything is allowed from here on'],
+        ['3', 'Deny', '10.0.4.0/24 (office)', '10.0.3.0/24', '22', 'Never reached: rule 2 already matched'],
+        ['4', 'Allow', '10.0.4.0/24', '10.0.3.10', '443', 'Never reached either'],
+      ],
+      { mono: [2, 3, 4] },
+    ),
+    p('Removing rule 2 fixes it: office PCs reach the web app on 443, SSH from the office is denied, and anything else falls to the **implicit deny** at the end.'),
     trap('An **allow list** blocks everything not on it, so it even stops unknown malware. A **deny list** blocks only what is listed, so anything new gets through.'),
     tryIt(['vlans', 'Segmentation: the whole family'], ['accounts', 'File permissions on Linux']),
 
@@ -60,6 +80,64 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
     ),
     exam('"Reduce the attack surface" points to **disabling ports and protocols** and **removing unnecessary software**. "Only approved programs may run" is an **application allow list**.'),
     tryIt(['hardening', 'A checklist that works for any device'], ['endpoints', 'Hardening servers and workstations'], ['hardening', 'Exercise: spot the weaknesses']),
+
+    h('Layers against one attack', { objective: '2.5', keep: 'No single mitigation stops everything. Each step of an attack meets a different control, so the attacker has to beat all of them and the defenders only need one to hold.' }),
+    p('A ransomware crew tries the same plan against Fernco. Each step meets a different mitigation:'),
+    {
+      type: 'sequence', title: 'Where each mitigation bites',
+      steps: [
+        { from: 'Attacker', to: 'Laptop', label: 'Emailed invoice.exe',
+          note: '**Application allow list**: invoice.exe is not an approved program, so it never runs, even though no scanner has seen it before.' },
+        { from: 'Attacker', to: 'Laptop', label: 'Macro tries a script instead',
+          note: '**Endpoint protection** (EDR) blocks a document spawning a script. **Patching** closed the flaw the script would have used to gain admin rights.' },
+        { from: 'Laptop', to: 'Other PCs', label: 'Spread over SMB',
+          note: '**Host-based firewalls** refuse SMB between workstations, and **segmentation** keeps office PCs away from the server VLAN except on approved ports.' },
+        { from: 'Laptop', to: 'File server', label: 'Use the stolen account',
+          note: '**Least privilege**: the user can write only to their team\'s share, not the whole server, and is not an admin anywhere.' },
+        { from: 'SOC', to: 'Laptop', label: 'Alert, then quarantine',
+          note: '**Monitoring** raises the alert; the laptop is **isolated** on the quarantine network. The attacker had to beat every layer; one held.' },
+      ],
+    },
+
+    h('Pick the mitigation', { objective: '2.5', keep: 'Run only one app: allow list. Infected machine: isolate. New device with factory password: change it and segment it. Server replaced: decommission it. Settings drifting: configuration enforcement.' }),
+    decide('Fernco\'s mitigation requests', [
+      {
+        situation: 'The lobby kiosks should only ever run the visitor sign-in app.',
+        question: 'Which mitigation fits best?',
+        options: [
+          { text: 'An application allow list with only the sign-in app', best: true, feedback: 'Right. When a device has one job, allowing only that program blocks everything else, known or not.' },
+          { text: 'A deny list of known malware', feedback: 'A deny list only blocks what it names; any new program would still run on the kiosks.' },
+          { text: 'Full-disk encryption', feedback: 'Encryption protects data if a kiosk is stolen; it does not stop programs from running.' },
+        ],
+      },
+      {
+        situation: 'EDR reports ransomware behavior on a laptop in accounts. It is still on the office network.',
+        question: 'What comes first?',
+        options: [
+          { text: 'Patch the laptop', feedback: 'Patching takes time and does not stop malware already running from spreading.' },
+          { text: 'Remove unnecessary software', feedback: 'Useful hardening later, but the urgent need is to stop the spread now.' },
+          { text: 'Isolate it on the quarantine network', best: true, feedback: 'Right. Isolation cuts it off so the malware cannot reach other systems while it is investigated.' },
+        ],
+      },
+      {
+        situation: 'Facilities installed twelve new door cameras. They still use the maker\'s admin password and sit on the office network.',
+        question: 'Which pair of mitigations fits?',
+        options: [
+          { text: 'Encryption and monitoring', feedback: 'Neither fixes a published password or keeps the cameras away from office PCs.' },
+          { text: 'Change the default passwords and move them to their own segment', best: true, feedback: 'Right. A published password is the easiest way in, and a separate segment limits what a hacked camera can reach.' },
+          { text: 'Decommission them and install endpoint protection', feedback: 'They are needed, and cameras usually cannot run endpoint protection software.' },
+        ],
+      },
+      {
+        situation: 'The old intranet server was replaced in June. In November it is still powered on and unpatched.',
+        question: 'Which mitigation was skipped?',
+        options: [
+          { text: 'Decommissioning', best: true, feedback: 'Right. A replaced system should be removed from the network, its data wiped and its records closed.' },
+          { text: 'Configuration enforcement', feedback: 'Enforcement keeps live systems on baseline; the real problem is that this one should not be live.' },
+          { text: 'Isolation', feedback: 'Isolating it would reduce the risk, but the step that was missed was retiring it.' },
+        ],
+      },
+    ], 'Choose the mitigation for each request.'),
   ],
   check: [
     mcq('A company wants to stop any program not approved by IT from running on its kiosks, including malware nobody has seen before. What should it use?',

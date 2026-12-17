@@ -97,7 +97,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 24,
   },
   {
-    slug: 'mitigation-techniques', minutes: 8, icon: 'healing',
+    slug: 'mitigation-techniques', minutes: 19, icon: 'healing',
     objectives: ['2.5'],
     title: 'Explain the purpose of mitigation techniques used to secure the enterprise',
     summary: 'Segmentation, isolation, access control lists, permissions and application allow lists; patching, encryption, monitoring, least privilege, configuration enforcement and decommissioning; and the hardening techniques from endpoint protection to removing unneeded software.',
