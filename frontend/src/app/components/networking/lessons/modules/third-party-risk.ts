@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const THIRD_PARTY_RISK: LessonBody = {
   goals: [
@@ -20,6 +20,27 @@ export const THIRD_PARTY_RISK: LessonBody = {
       ['Rules of engagement', 'The agreed limits of a test: what may be tested, when, how, and who to call'],
     ),
 
+    h('A vendor from first call to last day', { objective: '5.3', keep: 'Research and questionnaire before choosing, evidence and supply chain checks before signing, the right contracts (MSA, SOW, SLA, NDA, right to audit) at signing, monitoring during, and data returned or destroyed at the end.' }),
+    p('Fernco is moving payroll to an outside provider, Ledgerline. Every step below happens before Ledgerline sees a single salary.'),
+    {
+      type: 'sequence', title: 'Fernco takes on a payroll provider',
+      steps: [
+        { from: 'Fernco', to: 'Ledgerline', label: 'Due diligence and a questionnaire',
+          note: '**Due diligence**: finances, past breaches, references from other customers. The **questionnaire** asks how they encrypt data, how fast they patch and who can see salaries. Answers are claims, not proof.' },
+        { from: 'Ledgerline', to: 'Fernco', label: 'Evidence: audit reports and a pen test',
+          note: '**Independent assessment** (an outside auditor\'s report against a security standard), **evidence of internal audits** with the fixes made, and a summary of last year\'s **penetration test**.' },
+        { from: 'Fernco', to: 'Ledgerline\'s suppliers', label: 'Supply chain analysis',
+          note: 'Ledgerline hosts on a cloud provider and sends printing to a subcontractor. **Supply chain analysis** checks those links too, because an attacker can come in through the weakest one.' },
+        { from: 'Fernco', to: 'Ledgerline', label: 'Sign MSA, SOW, SLA and NDA',
+          note: 'The **MSA** sets the general terms, the **SOW** the migration project, the **SLA** 99.9% uptime and a 4-hour response, the **NDA** confidentiality, and the MSA includes a **right-to-audit clause**.' },
+        { from: 'Fernco', to: 'Ledgerline', label: 'Monitor every year',
+          note: '**Vendor monitoring**: a fresh questionnaire and audit report each year, SLA performance each month, and news of breaches. A change of ownership or a breach starts a new assessment.' },
+        { from: 'Ledgerline', to: 'Fernco', label: 'At the end: return and destroy data',
+          note: 'When the contract ends, accounts are removed and Ledgerline returns the data and proves it destroyed its copies, as the contract requires.' },
+      ],
+    },
+    exam('A vendor\'s **questionnaire** answers are its own claims. When a question asks for the **most reliable** evidence, pick the **independent** assessment by an outside auditor.'),
+
     h('Assessing vendors', { objective: '5.3', keep: 'Check vendors with penetration tests, a right-to-audit clause, evidence of their internal audits, independent assessments and supply chain analysis. Trust evidence, not promises.' }),
     table(
       ['Method', 'What it gives you'],
@@ -29,6 +50,16 @@ export const THIRD_PARTY_RISK: LessonBody = {
         ['**Evidence of internal audits**', 'The vendor\'s own audit reports and the fixes they made'],
         ['**Independent assessments**', 'Reports by an outside auditor, such as a certification against a security standard'],
         ['**Supply chain analysis**', 'Checking the vendor\'s own suppliers and where its hardware and software come from, looking for weak or untrusted links'],
+      ],
+    ),
+    table(
+      ['Evidence', 'Who produced it', 'How much to trust it'],
+      [
+        ['Questionnaire answers', 'The vendor', 'Least: claims with nothing behind them'],
+        ['Internal audit report', 'The vendor\'s own auditors', 'Some: real findings, but not independent'],
+        ['Penetration test summary', 'Testers the vendor hired', 'Good, if recent and the scope covers what you will use'],
+        ['Independent assessment or certification', 'An outside auditor', 'Most: someone with nothing to gain checked the controls'],
+        ['Your own audit (right to audit)', 'You', 'Most, but costly, so kept for critical vendors'],
       ],
     ),
     exam('If the question asks how to make sure the company **can inspect** a vendor\'s controls later, the answer is a **right-to-audit clause** in the contract. It must be agreed before signing.'),
@@ -51,12 +82,53 @@ export const THIRD_PARTY_RISK: LessonBody = {
         ['**BPA (business partners agreement)**', 'Sets how partners share a business: who owns what, how profits and losses are split, who makes decisions'],
       ],
     ),
+    p('An SLA is only useful if its numbers are measurable. **99.9% uptime** allows about 43 minutes of downtime in a 30-day month; **99.99%** allows about 4. Missing the target usually earns **service credits** (money off the bill), which is why an SLA transfers some, but never all, of the cost of an outage.'),
     trap('**MSA** is the umbrella; each **SOW** is one job under it. And an **MOU** is the weakest of the agreements: it shows intent, but usually cannot be enforced in court.'),
     tryIt(['vendors', 'Write the contract']),
 
     h('Monitoring and testing vendors', { objective: '5.3', keep: 'Keep monitoring vendors after signing: security questionnaires, reviews of their reports, and news of breaches. Any test of a vendor\'s systems needs written rules of engagement first.' }),
     p('A vendor that was secure when the contract was signed may not be a year later. **Vendor monitoring** continues through the relationship: reviewing their audit reports each year, tracking their SLA performance, and watching for news of breaches. **Questionnaires** ask vendors standard questions about their controls, such as how they encrypt data and how fast they patch, and are often sent before signing and repeated every year.'),
     p('**Rules of engagement** set the limits before anyone tests a vendor\'s or partner\'s systems: what is in scope, the dates and times allowed, which techniques are permitted, how sensitive data is handled, and whom to call if something breaks. Testing without them can break the law and the contract.'),
+
+    h('Which agreement, which step?', { objective: '5.3', keep: 'Uptime and response times: SLA. General terms: MSA. One job: SOW. Secrets: NDA. Intent only: MOU. Duties: MOA. Sharing a business: BPA. Testing a vendor: written rules of engagement first.' }),
+    decide('Fernco\'s vendor desk', [
+      {
+        situation: 'Ledgerline answered "yes" to every question on the security questionnaire but has sent no reports.',
+        question: 'What should Fernco ask for before signing?',
+        options: [
+          { text: 'An independent assessment by an outside auditor', best: true, feedback: 'Right. Questionnaire answers are claims; an outside auditor\'s report is evidence from someone with nothing to gain.' },
+          { text: 'A second questionnaire with more questions', feedback: 'More claims from the same source add little. The gap is evidence, not more questions.' },
+          { text: 'A memorandum of understanding', feedback: 'An MOU states shared intent and is usually not binding. It checks nothing about security.' },
+        ],
+      },
+      {
+        situation: 'Before the migration starts, Ledgerline staff need Fernco\'s full employee list with bank details.',
+        question: 'Which agreement must be signed first?',
+        options: [
+          { text: 'A business partners agreement', feedback: 'A BPA sets how partners share a business, not how one keeps the other\'s data secret.' },
+          { text: 'A non-disclosure agreement', best: true, feedback: 'Right. An NDA binds Ledgerline to keep the shared information confidential, before anything is handed over.' },
+          { text: 'A service-level agreement', feedback: 'An SLA sets uptime and response times; it says nothing about keeping data confidential.' },
+        ],
+      },
+      {
+        situation: 'Fernco\'s security team wants to run its own penetration test against Ledgerline\'s payroll portal.',
+        question: 'What must be in place before the first scan?',
+        options: [
+          { text: 'Nothing: Fernco is a paying customer', feedback: 'Testing systems you do not own without permission can break the law and the contract.' },
+          { text: 'An updated statement of work', feedback: 'A SOW describes a job the vendor does for you. The test needs agreed limits and permission.' },
+          { text: 'Written rules of engagement agreed with Ledgerline', best: true, feedback: 'Right. They set scope, dates, allowed techniques and whom to call, and record the vendor\'s permission to test.' },
+        ],
+      },
+      {
+        situation: 'Fernco and a logistics firm plan to launch a joint delivery service, splitting costs and profits.',
+        question: 'Which agreement fits?',
+        options: [
+          { text: 'A business partners agreement', best: true, feedback: 'Right. A BPA sets ownership, the split of profits and losses, and who decides what in a shared business.' },
+          { text: 'A master service agreement', feedback: 'An MSA sets terms for a customer buying services, not partners running a business together.' },
+          { text: 'A non-disclosure agreement', feedback: 'They may sign an NDA too, but it only covers secrecy, not how the business is shared.' },
+        ],
+      },
+    ], 'Pick the best move at each desk visit.'),
   ],
   check: [
     mcq('A company wants the contractual right to inspect a cloud provider\'s security controls during the contract. What should it include?',

@@ -240,7 +240,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 19,
   },
   {
-    slug: 'third-party-risk', minutes: 9, icon: 'handshake',
+    slug: 'third-party-risk', minutes: 21, icon: 'handshake',
     objectives: ['5.3'],
     title: 'Explain the processes associated with third-party risk assessment and management',
     summary: 'Assessing vendors with penetration tests, right-to-audit clauses and supply chain analysis, choosing them with due diligence, the agreements from SLA to BPA, and monitoring vendors with questionnaires.',
