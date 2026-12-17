@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const SECURE_INFRASTRUCTURE: LessonBody = {
   goals: [
@@ -28,6 +28,17 @@ export const SECURE_INFRASTRUCTURE: LessonBody = {
         ['**Security zones**', 'Groups of devices with the same trust, such as internet, screened subnet, office and server zones, with rules between them'],
         ['**Attack surface**', 'Every exposed device, port and service. Fewer and better-filtered exposures mean less to attack'],
         ['**Connectivity**', 'How sites, clouds and users connect, and what happens if a link fails. Redundant links keep business running'],
+      ],
+    ),
+    p('Fernco\'s zones, and what may cross between them:'),
+    table(
+      ['From', 'To', 'Allowed', 'Through'],
+      [
+        ['Internet', 'Screened subnet (web shop)', 'HTTPS 443 only', 'Edge firewall, then the WAF'],
+        ['Screened subnet', 'Server zone (orders database)', 'The database port, from the web servers only', 'Internal firewall'],
+        ['Office', 'Server zone', 'HTTPS 443 to the intranet and file shares', 'Internal firewall'],
+        ['Admin network', 'Server zone', 'SSH 22 and RDP 3389', 'Only via the jump server'],
+        ['Server zone', 'Internet', 'Updates from approved sites', 'Proxy server'],
       ],
     ),
     tryIt(['build-network', 'Try it: build the network']),
@@ -77,6 +88,23 @@ export const SECURE_INFRASTRUCTURE: LessonBody = {
       ],
     ),
     p('**EAP (Extensible Authentication Protocol)** is the framework that carries the sign-in, whether a password, a certificate or a token. Different EAP types use different credentials; EAP-TLS, with a certificate on each device, is the strongest.'),
+    {
+      type: 'sequence', title: 'A laptop plugs into a meeting room socket',
+      steps: [
+        { from: 'Laptop', to: 'Switch', label: 'Link up',
+          note: 'The port is **closed** to everything except 802.1X sign-in traffic. No DHCP, no network yet.' },
+        { from: 'Switch', to: 'Laptop', label: 'EAP: who are you?',
+          note: 'The **authenticator** asks the **supplicant** to identify itself.' },
+        { from: 'Laptop', to: 'Switch', label: 'EAP-TLS: here is my certificate',
+          note: 'The laptop answers with the device certificate issued by Fernco\'s CA.' },
+        { from: 'Switch', to: 'RADIUS', label: 'Relays the sign-in',
+          note: 'The switch does not judge the certificate itself; it passes the EAP messages to the **authentication server**.' },
+        { from: 'RADIUS', to: 'Switch', label: 'Accept, put it in the office VLAN',
+          note: 'The certificate is valid and not revoked. A visitor\'s laptop with no certificate would get a reject, or the guest VLAN.' },
+        { from: 'Switch', to: 'Laptop', label: 'Port opens',
+          note: 'Now DHCP and normal traffic flow. Unplugging the laptop closes the port again.' },
+      ],
+    },
     tryIt(['devices', 'How to secure it: switches and routers']),
 
     h('Secure communication and access', { objective: '3.2', keep: 'VPNs tunnel traffic across untrusted networks: TLS VPNs for remote users through a browser or app, IPsec for whole sites. SD-WAN steers traffic between sites over several links. SASE delivers networking and security together from the cloud.' }),
@@ -95,6 +123,46 @@ export const SECURE_INFRASTRUCTURE: LessonBody = {
 
     h('Selecting effective controls', { objective: '3.2', keep: 'Pick controls from the requirement: what must be protected, from what, and what the business can live with. Layer several controls so one failure is not a breach, and use compensating controls where the ideal one is impossible.' }),
     p('A 3.2 scenario usually ends with "which is the **best** control?". Work it out in order: what asset must be protected, from which threat, and what constraint applies (cost, uptime, a system that cannot be changed). Then prefer the control that stops the threat closest to the asset, add a second layer that detects what the first misses (defense in depth), and use a **compensating control** when the ideal one cannot be used.'),
+
+    h('Placement calls', { objective: '3.2', keep: 'Block in the path: inline and active. Keep traffic flowing whatever happens: monitor from a tap. Web app attacks: WAF in front of the servers. Admin access: through a jump server. Must stay safe if it breaks: inline, failing closed.' }),
+    decide('Fernco\'s network design review', [
+      {
+        situation: 'The team wants to watch traffic on the factory network for attacks, but the line must never stop because a security device failed.',
+        question: 'How should the sensor be connected?',
+        options: [
+          { text: 'Inline, failing closed', feedback: 'If it fails closed inline, the factory network stops, which is exactly what must not happen.' },
+          { text: 'Passive, on a tap or mirror port', best: true, feedback: 'Right. A passive sensor on a tap sees a copy of the traffic, and its failure cannot stop the line.' },
+          { text: 'Inline, failing open', feedback: 'That avoids stopping traffic, but an inline device still adds a point of failure the line does not need.' },
+        ],
+      },
+      {
+        situation: 'Attackers keep sending SQL injection attempts to the web shop. The edge firewall allows 443, as it must.',
+        question: 'What should be added, and where?',
+        options: [
+          { text: 'A WAF in front of the web servers', best: true, feedback: 'Right. A WAF inspects HTTP requests for attacks such as SQL injection; a port-based firewall cannot see inside them.' },
+          { text: 'Another layer 4 firewall rule', feedback: 'Layer 4 sees only addresses and ports, and port 443 must stay open for customers.' },
+          { text: 'A load balancer', feedback: 'A load balancer spreads requests; it does not inspect them for attacks.' },
+        ],
+      },
+      {
+        situation: 'Admins connect straight from their laptops to every server with RDP. An audit flags it.',
+        question: 'What design fixes this?',
+        options: [
+          { text: 'A VPN for the admins', feedback: 'A VPN encrypts the connection but still lets every laptop reach every server directly.' },
+          { text: 'An IDS on the server network', feedback: 'An IDS can watch the connections but changes nothing about how admins reach the servers.' },
+          { text: 'A hardened jump server as the only allowed path', best: true, feedback: 'Right. One hardened, monitored entry point replaces dozens of direct paths into the servers.' },
+        ],
+      },
+      {
+        situation: 'An IPS guards the link to the payment network. If it breaks, the business would rather stop payments than let unchecked traffic through.',
+        question: 'How should it be set up?',
+        options: [
+          { text: 'Inline, failing closed', best: true, feedback: 'Right. Inline lets it block, and failing closed means nothing unchecked passes while it is down.' },
+          { text: 'Inline, failing open', feedback: 'Failing open lets traffic through unchecked during a fault, which the business said it will not accept.' },
+          { text: 'Passive, on a tap', feedback: 'A passive device can only alert; it cannot block attacks on the payment link at all.' },
+        ],
+      },
+    ], 'Review each design question.'),
   ],
   check: [
     mcq('A retailer must block SQL injection and cross-site scripting aimed at its web store. Which device fits best?',

@@ -115,7 +115,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 20,
   },
   {
-    slug: 'secure-infrastructure', minutes: 11, icon: 'lan',
+    slug: 'secure-infrastructure', minutes: 22, icon: 'lan',
     objectives: ['3.2'],
     title: 'Given a scenario, apply security principles to secure enterprise infrastructure',
     summary: 'Placing devices in security zones, failure modes, inline versus tap, network appliances, WAF, UTM and NGFW, 802.1X and EAP, VPNs, IPsec, SD-WAN and SASE, and choosing the right controls.',
