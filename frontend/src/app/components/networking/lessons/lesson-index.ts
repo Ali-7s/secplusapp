@@ -79,7 +79,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'vulnerability-types', minutes: 10, icon: 'bug_report',
+    slug: 'vulnerability-types', minutes: 21, icon: 'bug_report',
     objectives: ['2.3'],
     title: 'Explain various types of vulnerabilities',
     summary: 'Application flaws from buffer overflows to malicious updates, SQL injection and XSS, firmware and end-of-life hardware, VM escape, cloud, supply chain and cryptographic weaknesses, misconfiguration, jailbreaking and zero-days.',
