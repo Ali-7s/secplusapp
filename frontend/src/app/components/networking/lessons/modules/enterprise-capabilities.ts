@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, h, list, mcq, p, recap, steps, table, trap, tryIt, words } from '../dsl';
+import { analogy, decide, exam, h, list, mcq, p, recap, steps, table, trap, tryIt, words } from '../dsl';
 
 export const ENTERPRISE_CAPABILITIES: LessonBody = {
   goals: [
@@ -219,6 +219,46 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       ],
     ),
     tryIt(['endpoints', 'Switch on the security tools']),
+
+    h('Capability calls', { objective: '4.5', keep: 'Laptops off site: agent-based filtering. Devices that cannot run an agent: DNS filtering. A changed system file: FIM. An unpatched laptop joining: NAC. One user acting unlike themselves: user behavior analytics.' }),
+    decide('Fernco\'s tooling requests', [
+      {
+        situation: 'Sales laptops spend most of the week on hotel and customer Wi-Fi, outside the office proxy.',
+        question: 'How should their web traffic be filtered?',
+        options: [
+          { text: 'An agent-based filter on each laptop', best: true, feedback: 'Right. Software on the device filters wherever it is, which a centralized office proxy cannot do.' },
+          { text: 'A stricter rule set on the office proxy', feedback: 'The laptops are not behind the office proxy most of the week, so its rules never apply to them.' },
+          { text: 'Group Policy disabling USB storage', feedback: 'That controls USB devices, not which websites the laptops can reach.' },
+        ],
+      },
+      {
+        situation: 'An attacker replaced the web shop\'s payment page with a copy that also sends card numbers to them. Nobody noticed for a week.',
+        question: 'Which tool would have raised the alarm the same day?',
+        options: [
+          { text: 'NAC', feedback: 'NAC checks devices as they join the network; it does not watch files on the web server.' },
+          { text: 'DNS filtering', feedback: 'DNS filtering stops users reaching bad domains; the change happened on Fernco\'s own server.' },
+          { text: 'File integrity monitoring on the web server', best: true, feedback: 'Right. FIM alerts when an important file such as a payment page changes unexpectedly.' },
+        ],
+      },
+      {
+        situation: 'A visitor plugs an unpatched laptop with no antivirus into a meeting room socket.',
+        question: 'What should keep it off the office network?',
+        options: [
+          { text: 'DLP', feedback: 'DLP watches for sensitive data leaving; it does not decide which devices may join.' },
+          { text: 'NAC, sending it to a quarantine network', best: true, feedback: 'Right. NAC checks identity and health before granting access, and puts failing devices in quarantine.' },
+          { text: 'SELinux', feedback: 'SELinux confines programs on a Linux system; it does not control who joins the network.' },
+        ],
+      },
+      {
+        situation: 'A payroll clerk who normally opens 20 records a day exported all 4,000 employee records at 23:00.',
+        question: 'Which capability is built to flag this?',
+        options: [
+          { text: 'User behavior analytics', best: true, feedback: 'Right. It learns each person\'s normal activity and flags a sharp change like this one.' },
+          { text: 'A layer 4 firewall rule', feedback: 'The clerk used an allowed connection; addresses and ports look perfectly normal.' },
+          { text: 'Protocol selection', feedback: 'Choosing secure protocols protects data in transit, not against a user misusing their own access.' },
+        ],
+      },
+    ], 'Pick the tool for each request.'),
   ],
   check: [
     mcq('Spoofed emails claim to come from the company\'s domain. Which record tells receiving servers to reject messages that fail authentication?',
