@@ -106,7 +106,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 6,
   },
   {
-    slug: 'architecture-models', minutes: 9, icon: 'cloud',
+    slug: 'architecture-models', minutes: 23, icon: 'cloud',
     objectives: ['3.1'],
     title: 'Compare and contrast security implications of different architecture models',
     summary: 'The cloud responsibility matrix; on-premises, VMs, containers, serverless, microservices and IaC; air gaps, segmentation and SDN; IoT, ICS, RTOS and embedded systems; and the trade-offs every design makes.',

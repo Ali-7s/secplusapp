@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const ARCHITECTURE_MODELS: LessonBody = {
   goals: [
@@ -30,6 +30,17 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         ['**SaaS**', 'Everything up to and including the application', 'Its data, user accounts, access settings'],
       ],
     ),
+    p('Test the split on real problems. Whose job was it?'),
+    table(
+      ['What went wrong', 'Model', 'Whose job'],
+      [
+        ['A flood damages the data center\'s servers', 'Any', 'Provider: the physical site is always theirs'],
+        ['A VM runs an operating system missing a year of patches', 'IaaS', 'Customer: the OS is theirs in IaaS'],
+        ['A bug in the hosted email app leaks messages', 'SaaS', 'Provider: the application is theirs in SaaS'],
+        ['An admin account on the platform uses a weak password and no MFA', 'PaaS', 'Customer: accounts and access are always theirs'],
+        ['Files in the hosted file share are shared with "anyone with the link"', 'SaaS', 'Customer: data and its access settings are always theirs'],
+      ],
+    ),
     trap('Whatever the model, the **customer** is responsible for its own data and who can access it. A storage bucket left public is the customer\'s mistake, not the provider\'s.'),
     p('**Hybrid cloud** mixes on-premises and cloud systems, so the connection between them, consistent policies on both sides, and identities that work across both must all be secured. **Third-party vendors** in the cloud, such as a provider\'s own suppliers or add-on services, extend the trust chain and need assessing like any vendor.'),
     tryIt(['architecture', 'Where should it run?']),
@@ -46,6 +57,30 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         ['**Infrastructure as code (IaC)**', 'Systems are built from files, so they are consistent and reviewable, but a mistake or a leaked secret in the code is copied everywhere'],
       ],
     ),
+    table(
+      ['', 'Virtual machine', 'Container'],
+      [
+        ['Includes', 'A whole operating system', 'Only the app and its libraries'],
+        ['Shares with neighbors', 'The hypervisor only', 'The host\'s operating system kernel'],
+        ['Isolation', 'Stronger', 'Weaker: a kernel flaw can reach every container'],
+        ['Size and start time', 'Gigabytes, a minute or more', 'Megabytes, seconds'],
+        ['Main risk', 'VM escape, VM sprawl', 'Untrusted images, container escape through the shared kernel'],
+      ],
+    ),
+    p('Infrastructure as code turns settings into a file that can be reviewed before anything is built. That is also where mistakes can be caught:'),
+    {
+      type: 'spot',
+      title: 'Review this infrastructure file',
+      intro: 'Tap every line that is a **security problem**, then check. Some lines are fine on purpose.',
+      lines: [
+        { text: 'server "web" { image = "approved-web-2026-11", size = "medium" }', fine: 'Built from an approved, recent image, so every web server starts hardened and identical.' },
+        { text: 'allow inbound 443 from 0.0.0.0/0 to "web"', fine: 'A public website must accept HTTPS from anywhere. This is exactly what it is for.' },
+        { text: 'allow inbound 22 from 0.0.0.0/0 to "web"', issue: { why: 'SSH open to the whole internet invites password guessing and exploits against every server built from this file.', fix: 'Allow 22 only from the admin network or a jump server.' } },
+        { text: 'database "orders" { admin_password = "Fernco2026!" }', issue: { why: 'A password written in the code is copied to every repository, backup and laptop that holds the file.', fix: 'Pull the secret from a secrets manager at build time.' } },
+        { text: 'storage "exports" { public_read = true }', issue: { why: 'Anyone on the internet could list and download the exported files. In the cloud this is the customer\'s mistake.', fix: 'Set public_read = false and grant access only to the accounts that need it.' } },
+        { text: 'storage "exports" { encryption = "aes-256", logging = true }', fine: 'Encryption at rest and access logging are both right for stored exports.' },
+      ],
+    },
     tryIt(['architecture', 'Services that check each other']),
 
     h('Network infrastructure', { objective: '3.1', keep: 'An air gap physically separates a network from all others. Logical segmentation, such as VLANs, separates traffic on shared hardware. SDN controls the network from software, which is flexible but makes the controller a prime target.' }),
@@ -87,6 +122,46 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         ['**Power and compute**', 'Does it have the electricity and processing it needs, especially at the edge or in small devices?'],
       ],
     ),
+
+    h('Choose the architecture', { objective: '3.1', keep: 'Cannot patch: segment it. Want no servers to run: SaaS. Need full control of the operating system in the cloud: IaaS. Untrusted code beside sensitive code: separate VMs, not just containers.' }),
+    decide('Fernco\'s architecture board', [
+      {
+        situation: 'A small office wants email and calendars but has no one to patch or back up mail servers.',
+        question: 'Which model fits best?',
+        options: [
+          { text: 'SaaS email', best: true, feedback: 'Right. The provider runs the application and everything under it; Fernco keeps only accounts, data and settings.' },
+          { text: 'IaaS virtual machines running a mail server', feedback: 'Fernco would still patch the operating system and the mail software, which is the work they cannot do.' },
+          { text: 'An on-premises mail server', feedback: 'That puts every layer, including power and hardware, on a team that has no time for it.' },
+        ],
+      },
+      {
+        situation: 'An old reporting app needs a specific operating system version and custom drivers, and must move to the cloud.',
+        question: 'Which model fits?',
+        options: [
+          { text: 'SaaS', feedback: 'SaaS is a finished application; you cannot install your own app or drivers on it.' },
+          { text: 'IaaS', best: true, feedback: 'Right. IaaS gives full control of the operating system, so the custom version and drivers can be installed. Fernco patches it.' },
+          { text: 'Serverless functions', feedback: 'Serverless runs small pieces of code on the provider\'s platform; you cannot choose the OS or drivers.' },
+        ],
+      },
+      {
+        situation: 'A customer-facing service will run untrusted code uploaded by users, on the same hardware as the payroll service.',
+        question: 'What isolation is most appropriate?',
+        options: [
+          { text: 'Separate containers on one host', feedback: 'Containers share the host kernel, so one kernel flaw could let untrusted code reach payroll.' },
+          { text: 'Separate folders on one server', feedback: 'Folders give almost no isolation between programs running on the same operating system.' },
+          { text: 'Separate virtual machines, or separate hosts', best: true, feedback: 'Right. VMs share only the hypervisor, giving stronger isolation than containers for untrusted code.' },
+        ],
+      },
+      {
+        situation: 'A packaging line controller runs an embedded OS that the maker stopped updating. It must keep running for five years.',
+        question: 'What is the best design?',
+        options: [
+          { text: 'Leave it on the office network with antivirus', feedback: 'Embedded controllers usually cannot run antivirus, and the office network exposes it to everything.' },
+          { text: 'Its own segment, allowing only the traffic it needs, and monitoring', best: true, feedback: 'Right. When a system cannot be patched, segmentation and compensating controls limit who can reach it.' },
+          { text: 'Replace its OS with a newer one yourself', feedback: 'Changing an embedded system\'s software can void support and break the line it controls.' },
+        ],
+      },
+    ], 'Pick the design for each request.'),
   ],
   check: [
     mcq('A company uses a SaaS email service, and a user\'s mailbox is read after their weak password is guessed. Whose responsibility was the account security?',
