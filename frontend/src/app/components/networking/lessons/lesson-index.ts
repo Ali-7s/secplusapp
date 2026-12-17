@@ -186,7 +186,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'identity-access', minutes: 13, icon: 'badge',
+    slug: 'identity-access', minutes: 23, icon: 'badge',
     objectives: ['4.6'],
     title: 'Given a scenario, implement and maintain identity and access management',
     summary: 'The account life cycle, SSO and federation with LDAP, SAML and OAuth, the five access control models, MFA factors and tokens, password rules and passwordless sign-in, and privileged access tools.',

@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const IDENTITY_ACCESS: LessonBody = {
   goals: [
@@ -33,6 +33,19 @@ export const IDENTITY_ACCESS: LessonBody = {
         ['**Deprovisioning**', 'Disabling the account and removing access when someone leaves, on their last day'],
       ],
     ),
+    {
+      type: 'sequence', title: 'One employee\'s accounts, joiner to leaver',
+      steps: [
+        { from: 'HR', to: 'Identity system', label: 'Joiner: R Diaz is hired',
+          note: '**Identity proofing**: HR checks ID documents before anything is created. The HR record then triggers **provisioning** of the Sales role: email, CRM, the sales share.' },
+        { from: 'Manager', to: 'Identity system', label: 'Mover: transfers to Finance',
+          note: 'Finance access is added. The Sales access must be **removed** in the same change, or R Diaz slowly collects both: **privilege creep**.' },
+        { from: 'Identity system', to: 'Manager', label: 'Quarterly access review',
+          note: '**Attestation**: the Finance manager confirms each person\'s access is still needed. The review finds the old CRM access the mover step missed, and removes it.' },
+        { from: 'HR', to: 'Identity system', label: 'Leaver: last day 17:00',
+          note: '**Deprovisioning**: at 17:00 the account is disabled, sessions are revoked and MFA devices removed. Mail is kept for the retention period, then deleted.' },
+      ],
+    },
     trap('An account left enabled after its owner leaves is one of the most common ways in for a disgruntled ex-employee or an attacker. Deprovisioning must be immediate, not "when IT gets around to it".'),
 
     h('Single sign-on and federation', { objective: '4.6', keep: 'SSO: sign in once, reach many apps. LDAP: the directory of users and groups. SAML: an identity provider sends a signed XML assertion to a web app. OAuth: lets an app act on your behalf with a token, without your password. Federation: trust across organizations.' }),
@@ -61,6 +74,17 @@ export const IDENTITY_ACCESS: LessonBody = {
       ],
     ),
     p('**Time-of-day restrictions** allow access only at certain times, such as during a shift. **Least privilege** applies to every model: start with no access and add only what is needed.'),
+    p('The same file, under each model:'),
+    table(
+      ['Model', 'Who may open payroll-q3.xlsx'],
+      [
+        ['**Mandatory**', 'The system labels it Confidential; only users with Confidential clearance or higher, and nobody can change that'],
+        ['**Discretionary**', 'The file\'s owner, the payroll manager, shared it with three named people'],
+        ['**Role-based**', 'Anyone in the Payroll Clerk role'],
+        ['**Rule-based**', 'Anyone allowed, but only between 08:00 and 18:00 on weekdays, a rule that applies to everyone'],
+        ['**Attribute-based**', 'Department = Finance AND device = managed AND location = office network'],
+      ],
+    ),
     trap('Role-based and rule-based share the same initials in some books. **Role**-based is about the job; **rule**-based is about rules that apply to everyone, whatever their job.'),
     tryIt(['access-control', 'Try it: a cloud storage policy'], ['access-control', 'Practice: name the model'], ['accounts', 'File permissions on Linux']),
 
@@ -107,6 +131,46 @@ export const IDENTITY_ACCESS: LessonBody = {
       ],
     ),
     tryIt(['accounts', 'Passwords that hold up'], ['accounts', 'Lock down the admin accounts']),
+
+    h('Identity calls', { objective: '4.6', keep: 'A move removes old access as well as adding new. Two of the same factor is not MFA. Partner staff with their own accounts: federation. Stop people cycling back to an old password: minimum age plus history.' }),
+    decide('Fernco\'s identity desk', [
+      {
+        situation: 'An access review shows a Finance analyst can still open the Sales CRM, from a job they left eight months ago.',
+        question: 'What went wrong, and what is the fix?',
+        options: [
+          { text: 'Privilege creep: remove the old access and fix the mover process', best: true, feedback: 'Right. The move added Finance access without removing Sales access. Remove it, and make moves do both.' },
+          { text: 'Nothing: more access helps them work', feedback: 'Access the job does not need breaks least privilege and makes a stolen account more dangerous.' },
+          { text: 'Disable the whole account', feedback: 'They still work here and need their Finance access; only the leftover access must go.' },
+        ],
+      },
+      {
+        situation: 'A vendor proposes "two-factor" sign-in: a password followed by the answer to a security question.',
+        question: 'Is this multifactor authentication?',
+        options: [
+          { text: 'Yes, because there are two steps', feedback: 'MFA needs two different kinds of factor, not two steps of the same kind.' },
+          { text: 'No: both are something you know, so add something you have', best: true, feedback: 'Right. A password and a security answer are both knowledge; add a security key or an authenticator app.' },
+          { text: 'Yes, if the security answer is long', feedback: 'Length does not change the kind of factor; it is still something you know.' },
+        ],
+      },
+      {
+        situation: 'Staff at a partner company must use Fernco\'s ordering portal, signing in with their own company accounts.',
+        question: 'What makes this possible?',
+        options: [
+          { text: 'Creating Fernco accounts for every partner employee', feedback: 'That works, but Fernco must then manage their joiners and leavers, which is what federation avoids.' },
+          { text: 'Sharing one partner login', feedback: 'A shared login gives no accountability and is never removed when someone leaves.' },
+          { text: 'Federation between the two organizations', best: true, feedback: 'Right. Fernco trusts the partner\'s identity provider, so partner staff sign in with their own accounts.' },
+        ],
+      },
+      {
+        situation: 'Users forced to change passwords every 90 days change it five times in a row, then back to the old one.',
+        question: 'Which setting stops this?',
+        options: [
+          { text: 'A minimum password age, with password history', best: true, feedback: 'Right. History blocks recent passwords, and a minimum age stops people cycling through history in minutes.' },
+          { text: 'A shorter maximum age', feedback: 'Forcing changes more often makes people cycle faster, not stop.' },
+          { text: 'Longer minimum length', feedback: 'Length makes passwords stronger but does nothing to stop someone going back to an old one.' },
+        ],
+      },
+    ], 'Handle each request at the identity desk.'),
   ],
   check: [
     mcq('A photo printing website wants to read a customer\'s photos from their cloud storage without ever learning the customer\'s password. What should it use?',
