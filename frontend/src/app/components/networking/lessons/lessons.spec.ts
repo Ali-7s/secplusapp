@@ -117,6 +117,14 @@ describe('lesson list', () => {
     expect(first('term', 'Compensating control')).toBe('control-types');
     expect(first('term', 'Policy Engine')).toBe('security-concepts');
     expect(first('term', 'Data custodian')).toBe('security-governance');
+    expect(first('term', 'Data sovereignty')).toBe('protecting-data');
+    expect(first('acr', 'RPO')).toBe('resilience');
+    expect(first('term', 'Data sanitization')).toBe('asset-management');
+    expect(first('acr', 'CVSS')).toBe('vulnerability-management');
+    expect(first('acr', 'SIEM')).toBe('monitoring');
+    expect(first('acr', 'SAML')).toBe('identity-access');
+    expect(first('acr', 'SOAR')).toBe('security-automation');
+    expect(first('term', 'Chain of custody')).toBe('responding-to-incidents');
   });
 
   it('still shows the topic a card is about beside it, among the two lessons a card lists', () => {

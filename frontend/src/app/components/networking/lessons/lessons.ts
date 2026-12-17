@@ -19,6 +19,14 @@ import { MANAGING_CHANGE } from './modules/managing-change';
 import { CRYPTOGRAPHY } from './modules/cryptography';
 import { THREAT_ACTORS } from './modules/threat-actors';
 import { VULNERABILITY_TYPES } from './modules/vulnerability-types';
+import { PROTECTING_DATA } from './modules/protecting-data';
+import { RESILIENCE } from './modules/resilience';
+import { ASSET_MANAGEMENT } from './modules/asset-management';
+import { VULNERABILITY_MANAGEMENT } from './modules/vulnerability-management';
+import { MONITORING } from './modules/monitoring';
+import { IDENTITY_ACCESS } from './modules/identity-access';
+import { SECURITY_AUTOMATION } from './modules/security-automation';
+import { RESPONDING_TO_INCIDENTS } from './modules/responding-to-incidents';
 import { SECURITY_GOVERNANCE } from './modules/security-governance';
 import { CIA } from './topics/cia';
 import { ATTACKS } from './topics/attacks';
@@ -70,6 +78,14 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   cryptography: CRYPTOGRAPHY,
   'threat-actors': THREAT_ACTORS,
   'vulnerability-types': VULNERABILITY_TYPES,
+  'protecting-data': PROTECTING_DATA,
+  resilience: RESILIENCE,
+  'asset-management': ASSET_MANAGEMENT,
+  'vulnerability-management': VULNERABILITY_MANAGEMENT,
+  monitoring: MONITORING,
+  'identity-access': IDENTITY_ACCESS,
+  'security-automation': SECURITY_AUTOMATION,
+  'responding-to-incidents': RESPONDING_TO_INCIDENTS,
   'security-governance': SECURITY_GOVERNANCE,
   cia: CIA,
   malware: MALWARE,
