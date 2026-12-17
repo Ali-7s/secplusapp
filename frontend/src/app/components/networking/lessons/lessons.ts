@@ -28,6 +28,13 @@ import { IDENTITY_ACCESS } from './modules/identity-access';
 import { SECURITY_AUTOMATION } from './modules/security-automation';
 import { RESPONDING_TO_INCIDENTS } from './modules/responding-to-incidents';
 import { SECURITY_GOVERNANCE } from './modules/security-governance';
+import { THREAT_VECTORS } from './modules/threat-vectors';
+import { ARCHITECTURE_MODELS } from './modules/architecture-models';
+import { RISK_MANAGEMENT } from './modules/risk-management';
+import { THIRD_PARTY_RISK } from './modules/third-party-risk';
+import { COMPLIANCE } from './modules/compliance';
+import { AUDITS_ASSESSMENTS } from './modules/audits-assessments';
+import { AWARENESS_PROGRAM } from './modules/awareness-program';
 import { CIA } from './topics/cia';
 import { ATTACKS } from './topics/attacks';
 import { MALWARE } from './topics/malware';
@@ -87,6 +94,13 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   'security-automation': SECURITY_AUTOMATION,
   'responding-to-incidents': RESPONDING_TO_INCIDENTS,
   'security-governance': SECURITY_GOVERNANCE,
+  'threat-vectors': THREAT_VECTORS,
+  'architecture-models': ARCHITECTURE_MODELS,
+  'risk-management': RISK_MANAGEMENT,
+  'third-party-risk': THIRD_PARTY_RISK,
+  compliance: COMPLIANCE,
+  'audits-assessments': AUDITS_ASSESSMENTS,
+  'awareness-program': AWARENESS_PROGRAM,
   cia: CIA,
   malware: MALWARE,
   attacks: ATTACKS,

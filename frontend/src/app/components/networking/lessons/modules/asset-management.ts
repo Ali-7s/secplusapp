@@ -9,7 +9,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
     'Choose between sanitization and destruction, and know what certification and data retention add',
   ],
   blocks: [
-    recap('Module 7 covered **classification** labels, which the **data owner** sets. Asset management follows every device, program and data set from the day it is bought to the day it is destroyed, because you cannot protect what you do not know you have.'),
+    recap('Module 9 covered **classification** labels, which the **data owner** sets. Asset management follows every device, program and data set from the day it is bought to the day it is destroyed, because you cannot protect what you do not know you have.'),
     words(
       ['Asset', 'Anything of value to the organization: hardware, software, data, even a cloud account'],
       ['Procurement', 'The process of choosing and buying something'],

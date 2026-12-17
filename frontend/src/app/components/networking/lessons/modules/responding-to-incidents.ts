@@ -9,7 +9,7 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
     'Handle evidence: legal hold, chain of custody, order of volatility, preservation, reporting and e-discovery',
   ],
   blocks: [
-    recap('The **incident response policy** says who responds, and a **playbook** gives the steps for one kind of incident. Module 11 covered the monitoring that raises the alarm. This module follows an incident from preparation to lessons learned, and covers handling evidence so it holds up later.'),
+    recap('The **incident response policy** says who responds, and a **playbook** gives the steps for one kind of incident. Module 13 covered the monitoring that raises the alarm. This module follows an incident from preparation to lessons learned, and covers handling evidence so it holds up later.'),
     words(
       ['Incident', 'An event that harms, or threatens, the confidentiality, integrity or availability of systems or data'],
       ['Containment', 'Stopping an incident from spreading, such as isolating an infected computer'],

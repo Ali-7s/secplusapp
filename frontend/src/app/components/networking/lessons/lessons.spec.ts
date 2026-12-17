@@ -125,6 +125,13 @@ describe('lesson list', () => {
     expect(first('acr', 'SAML')).toBe('identity-access');
     expect(first('acr', 'SOAR')).toBe('security-automation');
     expect(first('term', 'Chain of custody')).toBe('responding-to-incidents');
+    expect(first('term', 'Typosquatting')).toBe('threat-vectors');
+    expect(first('term', 'Responsibility matrix')).toBe('architecture-models');
+    expect(first('acr', 'ALE')).toBe('risk-management');
+    expect(first('acr', 'MOU')).toBe('third-party-risk');
+    expect(first('term', 'Right to be forgotten')).toBe('compliance');
+    expect(first('term', 'Purple team')).toBe('audits-assessments');
+    expect(first('term', 'Phishing simulation')).toBe('awareness-program');
   });
 
   it('still shows the topic a card is about beside it, among the two lessons a card lists', () => {

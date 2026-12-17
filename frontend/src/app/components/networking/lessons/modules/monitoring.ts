@@ -9,7 +9,7 @@ export const MONITORING: LessonBody = {
     'Explain SCAP, benchmarks, and agent-based versus agentless monitoring',
   ],
   blocks: [
-    recap('Networking lesson 8 showed what attacks look like in firewall and server logs, and module 10 covered vulnerability scanning. This module is about the system around those logs: collecting them, turning them into alerts, and the tools that feed them.'),
+    recap('Networking lesson 8 showed what attacks look like in firewall and server logs, and module 12 covered vulnerability scanning. This module is about the system around those logs: collecting them, turning them into alerts, and the tools that feed them.'),
     words(
       ['Log', 'A timestamped record of an event, such as a sign-in, a blocked connection or an error'],
       ['Log aggregation', 'Collecting logs from many sources into one place, in a common format'],

@@ -8,7 +8,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
     'Weigh the costs: complexity, cost, single points of failure, technical debt and ongoing support',
   ],
   blocks: [
-    recap('Module 12 covered **provisioning** accounts, and networking lesson 10 covered **secure baselines**. Doing those by hand is slow and error-prone. This module is about having scripts and tools do them, and joining tools together so they act as one (orchestration).'),
+    recap('Module 14 covered **provisioning** accounts, and networking lesson 10 covered **secure baselines**. Doing those by hand is slow and error-prone. This module is about having scripts and tools do them, and joining tools together so they act as one (orchestration).'),
     words(
       ['Automation', 'Having a script or tool do a task without a person doing each step'],
       ['Orchestration', 'Coordinating many automated tasks across different tools into one workflow'],
