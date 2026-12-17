@@ -258,7 +258,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'audits-assessments', minutes: 7, icon: 'fact_check',
+    slug: 'audits-assessments', minutes: 22, icon: 'fact_check',
     objectives: ['5.5'],
     title: 'Explain types and purposes of audits and assessments',
     summary: 'Attestation, internal audits and self-assessments, external regulatory audits, examinations and independent third-party audits, red, blue and purple teams, known, partially known and unknown environment tests, and passive and active reconnaissance.',

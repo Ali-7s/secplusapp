@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const AUDITS_ASSESSMENTS: LessonBody = {
   goals: [
@@ -34,6 +34,37 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
     exam('If others outside the company must **trust** the result, such as customers or a regulator, the answer is an **independent third-party** or **external** audit. If the aim is to prepare or improve, an **internal** audit or **self-assessment** fits.'),
     tryIt(['audits', 'Plan the year\'s checks']),
 
+    h('An audit, step by step', { objective: '5.5', keep: 'Agree the scope and standard, collect evidence, test a sample, write findings (condition, criteria, cause, effect, recommendation), get management\'s plan, track it at the audit committee, then attest.' }),
+    p('An outside auditor checks Fernco\'s access controls for the annual payment card review. Auditors do not take anyone\'s word for it: they **sample** and **test**.'),
+    {
+      type: 'sequence', title: 'Fernco\'s access control audit',
+      steps: [
+        { from: 'Auditor', to: 'Fernco', label: 'Agree scope and criteria',
+          note: 'Which systems (payroll and payments), which period (the last 12 months) and which **criteria**: the standard or policy the controls are measured against.' },
+        { from: 'Fernco', to: 'Auditor', label: 'Evidence: lists, tickets, logs',
+          note: 'The list of everyone who left this year, the access tickets, and the account logs. Evidence must come from the system, not from a spreadsheet someone typed.' },
+        { from: 'Auditor', to: 'Fernco', label: 'Test a sample of 25 leavers',
+          note: 'For each leaver, was the account disabled within one day? 22 were. 3 kept access for two to five weeks, and one signed in after leaving.' },
+        { from: 'Auditor', to: 'Audit committee', label: 'Report the finding',
+          note: 'The finding states the condition, the criteria, the cause (HR emails IT by hand), the effect (ex-staff could reach payroll) and a recommendation (automate disabling from the HR system).' },
+        { from: 'Fernco', to: 'Audit committee', label: 'Management response and plan',
+          note: 'Management accepts, names an owner and a date. The **audit committee** tracks it until the auditor confirms the fix at the next audit.' },
+        { from: 'Auditor', to: 'Customers', label: 'Attestation',
+          note: 'The signed **attestation** says which controls work, and lists exceptions. Customers rely on it instead of auditing Fernco themselves.' },
+      ],
+    },
+    table(
+      ['Part of a finding', 'In the leaver example'],
+      [
+        ['**Condition** (what was found)', '3 of 25 leavers kept access for 2 to 5 weeks'],
+        ['**Criteria** (what should be)', 'Policy: disable accounts within one business day of leaving'],
+        ['**Cause** (why)', 'HR tells IT by email, and emails get missed'],
+        ['**Effect** (so what)', 'Former staff could reach payroll data; one did sign in'],
+        ['**Recommendation**', 'Disable accounts automatically when HR records the leaving date'],
+      ],
+    ),
+    exam('Auditors **test a sample** against **criteria** and need **evidence**. "Interviewing the admin" alone is not evidence; system records are.'),
+
     h('Penetration testing teams', { objective: '5.5', keep: 'Red team: attackers (offensive). Blue team: defenders (defensive). Purple team: both working together and sharing what they learn (integrated). Physical testing tries doors, badges and people.' }),
     table(
       ['Kind', 'What it does'],
@@ -64,6 +95,63 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
     ),
     trap('A port scan is **active**, even though it does not break anything: it sends packets to the target, which can see and log them. Passive means the target never receives anything from you.'),
     tryIt(['audits', 'Reconnaissance on the first night']),
+
+    h('A penetration test, step by step', { objective: '5.5', keep: 'Rules of engagement and scope first, then passive reconnaissance, active reconnaissance, exploitation, moving deeper, cleanup, and a report that ranks the findings and how to fix them.' }),
+    {
+      type: 'sequence', title: 'An unknown environment test of Fernco',
+      steps: [
+        { from: 'Fernco', to: 'Testers', label: 'Rules of engagement signed',
+          note: '**Scope** (the 203.0.113.0/24 range and the main office), dates, banned techniques (no denial of service), how to handle data found, and an emergency contact.' },
+        { from: 'Testers', to: 'Internet', label: 'Passive reconnaissance',
+          note: 'Job ads mention the firewall brand and the VPN, staff profiles give the email format, public DNS lists vpn.fernco.example. Fernco\'s systems receive nothing.' },
+        { from: 'Testers', to: 'Fernco', label: 'Active reconnaissance',
+          note: 'A port scan of the range finds the VPN on 443 and an old mail server. Fernco\'s logs can now see the testers.' },
+        { from: 'Testers', to: 'Fernco', label: 'Exploit and move deeper',
+          note: 'A password spray against the VPN finds one weak password. From inside, the testers reach a file share, proving the impact. They stop at the goal set in scope.' },
+        { from: 'Testers', to: 'Fernco', label: 'Clean up and report',
+          note: 'Remove test accounts and tools, then report each finding with how it was found, its risk and the fix. The blue team also learns which steps it missed.' },
+      ],
+    },
+
+    h('Pick the check', { objective: '5.5', keep: 'Outsiders must trust it: external or independent audit. Improve before an audit: self-assessment. See if defenders catch a real attack: red team. Learn fast together: purple team. Doors and badges: physical test. Act like an outsider: unknown environment.' }),
+    decide('Fernco\'s assurance calendar', [
+      {
+        situation: 'The payment card audit is in three months, and the compliance team wants to find gaps before the auditor does.',
+        question: 'What fits best?',
+        options: [
+          { text: 'A self-assessment against the same standard', best: true, feedback: 'Right. An internal self-assessment is cheap and early, so gaps can be fixed before the real audit.' },
+          { text: 'An independent third-party audit', feedback: 'That is what the auditor will do. Running one now costs the same and finds the gaps no sooner.' },
+          { text: 'A red team exercise', feedback: 'A red team tests detection of an attack, not whether controls meet the audit standard.' },
+        ],
+      },
+      {
+        situation: 'The SOC was rebuilt this year. The CISO wants to know whether it would notice a real intruder.',
+        question: 'Which exercise answers that?',
+        options: [
+          { text: 'A purple team exercise announced to the SOC', feedback: 'Purple teams teach fast, but the SOC knows each move. The question is whether they notice unaided.' },
+          { text: 'A red team exercise the SOC is not told about', best: true, feedback: 'Right. Only an unannounced offensive test shows whether the defenders detect and respond on their own.' },
+          { text: 'A vulnerability scan', feedback: 'A scan lists weaknesses; it does not show whether anyone notices an attacker using them.' },
+        ],
+      },
+      {
+        situation: 'The board worries that someone could walk into the server room behind an employee.',
+        question: 'Which test should be in scope?',
+        options: [
+          { text: 'A passive reconnaissance review', feedback: 'Passive reconnaissance gathers public information; it never tries a door.' },
+          { text: 'A known environment network test', feedback: 'A network test checks systems, not doors, badges and people at reception.' },
+          { text: 'A physical penetration test', best: true, feedback: 'Right. Physical testing tries tailgating, badge cloning and talking past reception, with written permission.' },
+        ],
+      },
+      {
+        situation: 'A regulator requires a bank partner of Fernco to prove its controls each year.',
+        question: 'What will the regulator accept?',
+        options: [
+          { text: 'An external audit or regulatory examination', best: true, feedback: 'Right. A regulator trusts its own examiners or an independent outside auditor, not the bank\'s own review.' },
+          { text: 'An internal compliance check', feedback: 'Useful for the bank, but not independent, so a regulator will not rely on it alone.' },
+          { text: 'A purple team report', feedback: 'That shows detection skills, not whether controls meet the regulator\'s requirements.' },
+        ],
+      },
+    ], 'Match each need to the right kind of check.'),
   ],
   check: [
     mcq('Testers are given network diagrams, source code and an admin account before a penetration test. Which kind of test is this?',
