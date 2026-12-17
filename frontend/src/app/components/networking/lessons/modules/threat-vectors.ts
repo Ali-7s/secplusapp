@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const THREAT_VECTORS: LessonBody = {
   goals: [
@@ -76,9 +76,76 @@ export const THREAT_VECTORS: LessonBody = {
         ['**Misinformation and disinformation**', 'False information spread by mistake (misinformation) or on purpose to deceive (disinformation)'],
       ],
     ),
+    p('Read domains from the right. Only one of these is Fernco\'s:'),
+    table(
+      ['Domain', 'Real?', 'Trick'],
+      [
+        ['fernco.example', 'Yes', 'The real domain'],
+        ['fernc0.example', 'No', '**Typosquatting**: a zero for the letter o'],
+        ['ferncoo.example', 'No', '**Typosquatting**: one extra letter, caught when people mistype'],
+        ['fernco-payroll.example', 'No', 'A look-alike name with an added word; fernco.example never registered it'],
+        ['fernco.example.pay-portal.example', 'No', 'The real domain is pay-portal.example; "fernco.example" is just a label at the front'],
+      ],
+      { mono: [0] },
+    ),
+    {
+      type: 'sequence', title: 'A business email compromise against Fernco',
+      steps: [
+        { from: 'Attacker', to: 'Supplier', label: 'Phish the supplier\'s accounts clerk',
+          note: 'A fake sign-in page captures the password of a clerk at Fernco\'s packaging supplier. The supplier has no MFA.' },
+        { from: 'Attacker', to: 'Supplier mailbox', label: 'Read quietly for three weeks',
+          note: 'The attacker learns who at Fernco pays invoices, how they write, and that a large invoice is due on the 28th.' },
+        { from: 'Supplier mailbox', to: 'Fernco accounts', label: '"Our bank has changed"',
+          note: 'From the supplier\'s **real** mailbox, in a real thread: "Please use our new account for this and future invoices." The **pretext** fits perfectly.' },
+        { from: 'Attacker', to: 'Fernco accounts', label: 'A confirming phone call',
+          note: '**Vishing**: a caller "from the supplier" confirms the change. The number came from the email signature, which the attacker edited.' },
+        { from: 'Fernco accounts', to: 'Attacker', label: 'Payment of 84,000 sent',
+          note: 'What stops it: a rule to confirm bank changes by calling a number already on file, never one given in the message.' },
+      ],
+    },
     trap('**Impersonation** is pretending to be someone; **pretexting** is the story that makes the request believable. Most attacks use both: "Hi, this is Sam from IT (impersonation), we are moving your mailbox tonight and need your code (pretext)".'),
     exam('A message from a supplier\'s **real** mailbox asking to change bank details is **business email compromise**. An attacker who infects a site the victims already visit is a **watering hole**.'),
     tryIt(['phishing', 'Try it: which emails are phishing?']),
+
+    h('Name the vector', { objective: '2.2', keep: 'Supplier\'s real mailbox: BEC. Site the victims already visit: watering hole. A trusted provider\'s tools turned on its clients: supply chain through an MSP. Code in a picture: image-based. Found USB: removable device.' }),
+    decide('Fernco\'s threat reports', [
+      {
+        situation: 'Engineers at several firms in the same industry were infected after visiting a trade association\'s website, which had been altered.',
+        question: 'Which vector is this?',
+        options: [
+          { text: 'Typosquatting', feedback: 'Victims went to the real site, not a misspelled copy. The real site itself was infected.' },
+          { text: 'A watering hole', best: true, feedback: 'Right. The attacker infected a site the target group already visits and waited for them to come.' },
+          { text: 'Brand impersonation', feedback: 'Nothing was copied; the genuine site was altered to infect its visitors.' },
+        ],
+      },
+      {
+        situation: 'Fernco\'s IT provider was breached, and its remote management tool was used to install ransomware at forty of its clients.',
+        question: 'Which vector fits best?',
+        options: [
+          { text: 'Supply chain, through a managed service provider', best: true, feedback: 'Right. Breaching one MSP gave the attacker the trusted access it already had into all its clients.' },
+          { text: 'Vulnerable software on Fernco\'s servers', feedback: 'No flaw at Fernco was used; the access came through the provider\'s legitimate tool.' },
+          { text: 'Default credentials', feedback: 'The attacker used the MSP\'s real access, not a factory password.' },
+        ],
+      },
+      {
+        situation: 'Stickers with a QR code appear on the office car park\'s pay machines, leading to a fake payment page.',
+        question: 'Which vector is this?',
+        options: [
+          { text: 'Smishing', feedback: 'Nothing was sent by text message; the lure is a printed code on the machine.' },
+          { text: 'A removable device', feedback: 'Nothing is plugged in. The phone camera reads a printed image.' },
+          { text: 'Image-based: a QR code leading to a fake site', best: true, feedback: 'Right. The QR code is an image that hides a link, sending victims to the attacker\'s page.' },
+        ],
+      },
+      {
+        situation: 'A caller claiming to be from the bank\'s fraud team asks an accounts clerk to read out the code just sent to their phone.',
+        question: 'Which two techniques are combined here?',
+        options: [
+          { text: 'Phishing and typosquatting', feedback: 'No email or look-alike domain is involved; this is a phone call.' },
+          { text: 'Vishing with impersonation and a pretext', best: true, feedback: 'Right. A voice call (vishing) from a fake bank officer (impersonation) with a fraud story (pretext).' },
+          { text: 'Business email compromise', feedback: 'BEC uses a business mailbox. This attack happens entirely by voice.' },
+        ],
+      },
+    ], 'Name the vector in each report.'),
   ],
   check: [
     mcq('Attackers compromise an industry association\'s website, knowing engineers from the target company visit it daily. What is this?',

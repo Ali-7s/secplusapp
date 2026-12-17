@@ -70,7 +70,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'threat-vectors', minutes: 9, icon: 'call_split',
+    slug: 'threat-vectors', minutes: 20, icon: 'call_split',
     objectives: ['2.2'],
     title: 'Explain common threat vectors and attack surfaces',
     summary: 'How attackers get in: messages, files, calls and removable devices; vulnerable and unsupported software; unsecure networks, open ports and default passwords; the supply chain; and social engineering from phishing to typosquatting.',
