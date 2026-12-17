@@ -13,7 +13,13 @@ import { WEB_REQUEST } from './09-web-request';
 import { HARDENING } from './10-hardening';
 import { BUILD_NETWORK } from './11-build-network';
 import { CAPTURES_LESSON } from './12-captures';
-import { SECURITY_GOVERNANCE } from './management/security-governance';
+import { CONTROL_TYPES } from './modules/control-types';
+import { SECURITY_CONCEPTS } from './modules/security-concepts';
+import { MANAGING_CHANGE } from './modules/managing-change';
+import { CRYPTOGRAPHY } from './modules/cryptography';
+import { THREAT_ACTORS } from './modules/threat-actors';
+import { VULNERABILITY_TYPES } from './modules/vulnerability-types';
+import { SECURITY_GOVERNANCE } from './modules/security-governance';
 import { CIA } from './topics/cia';
 import { ATTACKS } from './topics/attacks';
 import { MALWARE } from './topics/malware';
@@ -58,6 +64,12 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   hardening: HARDENING,
   'build-network': BUILD_NETWORK,
   captures: CAPTURES_LESSON,
+  'control-types': CONTROL_TYPES,
+  'security-concepts': SECURITY_CONCEPTS,
+  'managing-change': MANAGING_CHANGE,
+  cryptography: CRYPTOGRAPHY,
+  'threat-actors': THREAT_ACTORS,
+  'vulnerability-types': VULNERABILITY_TYPES,
   'security-governance': SECURITY_GOVERNANCE,
   cia: CIA,
   malware: MALWARE,

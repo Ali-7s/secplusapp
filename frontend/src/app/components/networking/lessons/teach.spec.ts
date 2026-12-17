@@ -30,7 +30,7 @@ describe('lesson links for weak points', () => {
   it('picks the part built for a question when there is one', () => {
     const at = (id: string) => teachQuestion(pool.find(q => q.id === id)!)!.partTitle;
     expect(at('d1b-key-escrow')).toBe('Where do the keys live?');
-    expect(at('d1-static-salt')).toBe('Storing passwords: salting and key stretching');
+    expect(at('d1-static-salt')).toBe('Hashing, salting and digital signatures');
     expect(at('d4-jit')).toBe('Lock down the admin accounts');
     expect(at('d3-sase')).toBe('Connect the shops');
     expect(at('pbq-risk-math')).toBe('Putting a price on risk: SLE, ARO and ALE');

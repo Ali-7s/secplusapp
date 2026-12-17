@@ -6,14 +6,88 @@ const term = (...names: string[]): CardRef[] => names.map(name => ({ kind: 'term
 /** The three sets of lessons. Each is numbered from 1 and read in its own order. */
 export const TRACKS: Record<TrackId, { title: string; unit: string; icon: string }> = {
   networking: { title: 'Networking Basics', unit: 'Lesson', icon: 'lan' },
-  management: { title: 'Security Management', unit: 'Module', icon: 'policy' },
+  modules: { title: 'Security+ Modules', unit: 'Module', icon: 'auto_stories' },
   topics: { title: 'Hands-on topics', unit: 'Topic', icon: 'touch_app' },
 };
 
 /** The tracks in the order the Lessons page shows them. */
-export const TRACK_ORDER: readonly TrackId[] = ['networking', 'management', 'topics'];
+export const TRACK_ORDER: readonly TrackId[] = ['networking', 'modules', 'topics'];
 
 const inTrack = (track: TrackId, lessons: Omit<LessonMeta, 'track'>[]): LessonMeta[] => lessons.map(l => ({ ...l, track }));
+
+/** Numbers a track's lessons 1..n in list order, so a module can be added anywhere without renumbering by hand. */
+const numbered = (lessons: Omit<LessonMeta, 'track' | 'number'>[]): Omit<LessonMeta, 'track'>[] => lessons.map((l, i) => ({ ...l, number: i + 1 }));
+
+/**
+ * Security+ Modules: one reading lesson for each objective that Networking Basics does not teach, in objective order.
+ * Each one teaches; the hands-on topic for the same objective is its practice.
+ */
+const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
+  {
+    slug: 'control-types', minutes: 9, icon: 'tune',
+    objectives: ['1.1'],
+    title: 'Security controls: categories and types',
+    summary: 'The four categories of control (technical, managerial, operational, physical), the six types (preventive, deterrent, detective, corrective, compensating, directive), and how one control can be several types.',
+    related: [...term('Technical control', 'Managerial control', 'Operational control', 'Physical control', 'Preventive control', 'Deterrent control', 'Detective control', 'Corrective control', 'Compensating control', 'Directive control'),
+      ...term('Security guard', 'Video surveillance'), ...acr('AUP', 'IPS')],
+    focus: 10,
+  },
+  {
+    slug: 'security-concepts', minutes: 12, icon: 'lightbulb',
+    objectives: ['1.2'],
+    title: 'Security concepts: CIA, AAA, zero trust and physical security',
+    summary: 'Confidentiality, integrity, availability and non-repudiation; authentication, authorization and accounting; gap analysis; the planes and parts of zero trust; physical controls and sensors; and decoys from honeypots to honeytokens.',
+    related: [...term('CIA triad', 'Non-repudiation', 'Authentication', 'Authorization', 'Gap analysis', 'Zero trust', 'Control plane', 'Data plane', 'Policy Engine', 'Policy Administrator', 'Policy Enforcement Point', 'Adaptive identity', 'Threat scope reduction', 'Implicit trust zone',
+      'Bollard', 'Access control vestibule', 'Fencing', 'Video surveillance', 'Security guard', 'Access badge', 'Lighting', 'Physical security sensors', 'Honeypot', 'Honeynet', 'Honeyfile', 'Honeytoken'), ...acr('AAA'),
+      ...term('Confidentiality', 'Integrity', 'Availability', 'Multifactor authentication', 'Biometrics', 'Role-based access control', 'Attribute-based access control', '802.1X')],
+    focus: 27,
+  },
+  {
+    slug: 'managing-change', minutes: 10, icon: 'published_with_changes',
+    objectives: ['1.3'],
+    title: 'Change management: approvals, impact and records',
+    summary: 'How a change goes from request to close: owner, stakeholders, impact analysis, test results, approval by the change board, backout plan and maintenance window; what a change can break; and keeping diagrams and documents current with version control.',
+    related: [...term('Change management', 'Backout plan', 'Maintenance window', 'Standard operating procedure', 'Version control', 'Allow list and deny list'), ...acr('CAB')],
+    focus: 7,
+  },
+  {
+    slug: 'cryptography', minutes: 17, icon: 'key',
+    objectives: ['1.4'],
+    title: 'Cryptography: encryption, keys, hashing and certificates',
+    summary: 'Symmetric and asymmetric encryption and key exchange, the levels of encryption from disk to field, where keys are kept, hashing, salting and signatures, tokenization and masking, blockchain, and how certificates are issued, trusted and revoked.',
+    related: [...term('Symmetric encryption', 'Asymmetric encryption', 'Key exchange', 'Key length', 'Encryption levels', 'Key escrow', 'Secure enclave', 'Hashing', 'Salting', 'Key stretching', 'Digital signature', 'Obfuscation', 'Tokenization', 'Data masking', 'Steganography', 'Blockchain', 'Open public ledger',
+      'Certificate authority', 'Root of trust', 'Self-signed certificate', 'Wildcard certificate'), ...acr('PKI', 'TPM', 'HSM', 'CSR', 'CRL', 'OCSP', 'FDE', 'EFS'),
+      ...acr('AES', 'RSA', 'ECC', 'DH', 'TLS', 'IPSec'), ...term('Public key', 'Private key', 'Certificate', 'Encryption', 'Collision attack')],
+    focus: 29,
+  },
+  {
+    slug: 'threat-actors', minutes: 9, icon: 'groups',
+    objectives: ['2.1'],
+    title: 'Threat actors and their motivations',
+    summary: 'Nation-states, organized crime, hacktivists, insiders, unskilled attackers and shadow IT; how they differ in access, resources and skill; and the motivations that point to each.',
+    related: [...term('Threat actor', 'Nation-state actor', 'Organized crime', 'Hacktivist', 'Insider threat', 'Unskilled attacker', 'Shadow IT', 'Advanced persistent threat', 'Exfiltration'), ...acr('APT'),
+      ...term('Bug bounty program', 'Responsible disclosure', 'Ransomware'), ...acr('DDoS')],
+    focus: 10,
+  },
+  {
+    slug: 'vulnerability-types', minutes: 11, icon: 'bug_report',
+    objectives: ['2.3'],
+    title: 'Vulnerability types: where weaknesses hide',
+    summary: 'Application flaws (buffer overflow, memory injection, race conditions, malicious updates), SQL injection and XSS, firmware and end-of-life hardware, VM escape and resource reuse, cloud and supply chain weaknesses, misconfiguration, side loading, jailbreaking and zero-days.',
+    related: [...term('Vulnerability', 'Buffer overflow', 'Memory injection', 'Race condition', 'Malicious update', 'VM escape', 'Resource reuse', 'Misconfiguration', 'Side loading', 'Jailbreaking', 'Zero-day', 'Supply chain attack'), ...acr('SQLi', 'XSS', 'EOL', 'UEFI'),
+      ...term('Exploit', 'Responsibility matrix', 'Downgrade attack'), ...acr('MSP', 'TOC', 'TOU')],
+    focus: 16,
+  },
+  {
+    slug: 'security-governance', minutes: 17, icon: 'account_balance',
+    objectives: ['5.1'],
+    title: 'Security governance: policies, standards and roles',
+    summary: 'The layers of security documents and how to tell them apart, the policies and standards the exam names, the outside rules they must meet, who governs, and who owns, runs and processes data.',
+    related: [...term('Governance', 'Security policy', 'Security standard', 'Security procedure', 'Security guideline', 'Playbook', 'Centralized and decentralized', 'Data owner', 'Data custodian', 'Data steward', 'Data controller', 'Data processor'),
+      ...acr('AUP', 'SDLC'), ...term('Onboarding and offboarding', 'Change management', 'Password policy', 'Compliance', 'Data subject'), ...acr('BCP', 'DRP', 'PCI DSS', 'GDPR', 'HIPAA', 'SOAR')],
+    focus: 14,
+  },
+];
 
 /**
  * The lesson list, in teaching order. Kept apart from the lesson text so the glossary pages can ask
@@ -124,17 +198,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     // Another capstone: it revisits cards that belong to earlier lessons.
     focus: 0,
   },
-]), ...inTrack('management', [
-  {
-    slug: 'security-governance', number: 1, minutes: 17, icon: 'account_balance',
-    objectives: ['5.1'],
-    title: 'Security governance: policies, standards and roles',
-    summary: 'The layers of security documents and how to tell them apart, the policies and standards the exam names, the outside rules they must meet, who governs, and who owns, runs and processes data.',
-    related: [...term('Governance', 'Security policy', 'Security standard', 'Security procedure', 'Security guideline', 'Playbook', 'Centralized and decentralized', 'Data owner', 'Data custodian', 'Data steward', 'Data controller', 'Data processor'),
-      ...acr('AUP', 'SDLC'), ...term('Onboarding and offboarding', 'Change management', 'Password policy', 'Compliance', 'Data subject'), ...acr('BCP', 'DRP', 'PCI DSS', 'GDPR', 'HIPAA', 'SOAR')],
-    focus: 14,
-  },
-]), ...inTrack('topics', [
+]), ...inTrack('modules', numbered(MODULES)), ...inTrack('topics', [
   {
     slug: 'cia', number: 1, minutes: 28, icon: 'change_history',
     objectives: ['1.2'],
@@ -448,7 +512,7 @@ export const lessonLabel = (l: LessonMeta) => `${TRACKS[l.track].unit} ${l.numbe
 /** The line a flashcard shows above the title of a lesson that explains it. */
 export const lessonHint = (l: LessonMeta) =>
   l.track === 'networking' ? `New to this? Start with lesson ${l.number}`
-    : l.track === 'management' ? `New to this? Read module ${l.number}` : `Try it hands-on: topic ${l.number}`;
+    : l.track === 'modules' ? `New to this? Read module ${l.number}` : `Try it hands-on: topic ${l.number}`;
 
 export function lessonBySlug(slug: string | null | undefined): LessonMeta | undefined {
   return LESSON_META.find(l => l.slug === slug);
@@ -456,7 +520,7 @@ export function lessonBySlug(slug: string | null | undefined): LessonMeta | unde
 
 /**
  * Lessons that cover a flashcard, so a card can say "New to this? Start with lesson N".
- * The lesson a card is mainly about comes first, then the others in list order (networking, then management, then topics).
+ * The lesson a card is mainly about comes first, then the others in list order (networking, then modules, then topics).
  */
 export function lessonsForCard(kind: CardRef['kind'], name: string): LessonMeta[] {
   return LESSON_META

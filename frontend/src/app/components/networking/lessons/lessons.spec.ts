@@ -111,8 +111,20 @@ describe('lesson list', () => {
     expect(lessonsForCard('acr', 'TLS').map(l => l.slug)).toContain('web-request');
   });
 
-  it('points cards a topic is about at that topic', () => {
+  it('points cards a module teaches at that module first', () => {
     const first = (kind: 'acr' | 'term', name: string) => lessonsForCard(kind, name)[0]?.slug;
+    expect(first('term', 'Hashing')).toBe('cryptography');
+    expect(first('term', 'Compensating control')).toBe('control-types');
+    expect(first('term', 'Policy Engine')).toBe('security-concepts');
+    expect(first('term', 'Data custodian')).toBe('security-governance');
+  });
+
+  it('still shows the topic a card is about beside it, among the two lessons a card lists', () => {
+    // A card lists two lessons: the module that teaches it, if there is one, then the topic that practices it.
+    const first = (kind: 'acr' | 'term', name: string) => {
+      const shown = lessonsForCard(kind, name).slice(0, 2).map(l => l.slug);
+      return shown.find(slug => lessonBySlug(slug)?.track === 'topics') ?? shown[0];
+    };
     expect(first('term', 'Hashing')).toBe('crypto');
     expect(first('acr', 'OCSP')).toBe('pki');
     expect(first('acr', 'SAML')).toBe('sign-in');
