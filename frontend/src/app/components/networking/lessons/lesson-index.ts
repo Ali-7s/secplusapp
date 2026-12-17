@@ -61,7 +61,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 29,
   },
   {
-    slug: 'threat-actors', minutes: 9, icon: 'groups',
+    slug: 'threat-actors', minutes: 22, icon: 'groups',
     objectives: ['2.1'],
     title: 'Compare and contrast common threat actors and motivations',
     summary: 'Nation-states, organized crime, hacktivists, insiders, unskilled attackers and shadow IT; how they differ in access, resources and skill; and the motivations that point to each.',

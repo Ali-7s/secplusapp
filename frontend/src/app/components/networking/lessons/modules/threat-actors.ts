@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const THREAT_ACTORS: LessonBody = {
   goals: [
@@ -44,6 +44,18 @@ export const THREAT_ACTORS: LessonBody = {
         ['**Sophistication**: how skilled are they?', 'Runs downloaded scripts', 'Finds new flaws and writes custom malware'],
       ],
     ),
+    table(
+      ['Clue in the evidence', 'Points to', 'Why'],
+      [
+        ['Malware no one has seen before, built for this target', 'High sophistication: nation-state or top crime group', 'Writing new tools costs skill and money'],
+        ['A public exploit pasted from a forum, run against everything', 'Unskilled attacker', 'No targeting, no new tools'],
+        ['A ransom note or extortion threat', 'Organized crime', 'The goal is payment'],
+        ['A defaced home page with a political message', 'Hacktivist', 'The goal is publicity for a cause'],
+        ['Data taken slowly for months, no demand', 'Nation-state (espionage)', 'Secrets are worth most when the victim never knows'],
+        ['A sysadmin on notice downloading the customer list at 2 a.m.', 'Malicious insider (revenge or money)', 'Legitimate access, used at an odd time'],
+        ['Company files on a personal cloud drive, shared with a client', 'Shadow IT', 'No harm meant, but nobody secures it'],
+      ],
+    ),
     exam('Clues in a question: "well funded, stayed undetected for months, stole designs" points to a **nation-state** or **APT**. "Encrypted files and demanded payment" points to **organized crime**. "Defaced the website with a political message" points to a **hacktivist**. "Used a publicly available tool, caused little damage" points to an **unskilled attacker**.'),
 
     h('Motivations', { objective: '2.1', keep: 'Money: organized crime. Espionage and war: nation-states. Beliefs: hacktivists. Revenge: insiders. Chaos: unskilled attackers. Ethical hackers report flaws through bug bounties and responsible disclosure.' }),
@@ -64,6 +76,86 @@ export const THREAT_ACTORS: LessonBody = {
     ),
     p('**Shadow IT** has none of these motives, which is why it is easy to miss. A team that signs up for a free file sharing service to swap files with a client has created a store of company data that IT does not know exists, cannot protect and will not include in backups or audits.'),
     tryIt(['threats', 'Who is behind it? Read the evidence']),
+
+    h('Two attacks, two kinds of actor', { objective: '2.1', keep: 'A nation-state stays quiet for months and takes secrets a little at a time. Organized crime moves in days and wants to be noticed, because the ransom note is how it gets paid. Tempo and noise are clues.' }),
+    p('Watch how differently two actors go after the same company. First, a nation-state group interested in Fernco\'s new product designs:'),
+    {
+      type: 'sequence', title: 'An APT inside Fernco for seven months',
+      steps: [
+        { from: 'APT group', to: 'Engineer', label: 'Spear phish in March',
+          note: 'A tailored email about a trade show the engineer really attends, from a look-alike domain registered months earlier. **Resources and patience**: they researched one person.' },
+        { from: 'APT group', to: 'Laptop', label: 'Custom malware, never seen before',
+          note: 'No antivirus signature matches, because the tool was written for this campaign. **Sophistication**: high.' },
+        { from: 'Laptop', to: 'Design server', label: 'Quiet lateral movement',
+          note: 'Using the engineer\'s own account during working hours, so the sign-ins look normal. No alarms for months.' },
+        { from: 'Design server', to: 'APT group', label: 'Small transfers, every week',
+          note: '**Exfiltration** a few megabytes at a time over HTTPS, blending in with normal traffic. **Motivation**: espionage.' },
+        { from: 'Threat intel', to: 'Fernco', label: 'Discovered in October',
+          note: 'A government advisory lists the look-alike domain. The hunt finds seven months of access. The attackers never asked for anything.' },
+      ],
+    },
+    p('Now organized crime, the same year:'),
+    table(
+      ['Hour', 'What the ransomware crew does'],
+      [
+        ['0', 'Buys access to a Fernco VPN account from an initial access broker (stolen password, no MFA)'],
+        ['2 to 20', 'Runs well-known tools to find the domain admins and the backup server'],
+        ['30', 'Deletes the backups it can reach and copies 200 GB of files out'],
+        ['40', 'Encrypts 300 servers at 2 a.m. on a Saturday'],
+        ['41', 'Leaves a note: pay, or the copied files are published (**blackmail** for **financial gain**)'],
+      ],
+    ),
+
+    h('Defend against the actor you face', { objective: '2.1', keep: 'Insiders: least privilege, monitoring and prompt offboarding. Organized crime: MFA, patching and offline backups. Nation-states: threat intelligence, EDR, segmentation and hunting. Hacktivists: DDoS protection and web hardening. Unskilled attackers: patch known flaws. Shadow IT: discover it and offer approved tools.' }),
+    table(
+      ['Actor', 'Controls that matter most'],
+      [
+        ['**Insider**', 'Least privilege, separation of duties, logging what admins do, and removing access the day someone leaves'],
+        ['**Organized crime**', 'MFA on remote access, fast patching, offline or immutable backups, and an incident response plan'],
+        ['**Nation-state**', 'Threat intelligence, EDR, network segmentation and threat hunting, because some attacks will get past prevention'],
+        ['**Hacktivist**', 'DDoS protection, hardened public websites and monitoring for leaked data'],
+        ['**Unskilled attacker**', 'Patching known flaws and basic hardening stop the public tools they rely on'],
+        ['**Shadow IT**', 'Discovering unapproved services, offering approved ones that are just as easy, and a clear policy'],
+      ],
+    ),
+    decide('Who did this?', [
+      {
+        situation: 'Fernco\'s site shows a banner protesting its new factory. Customer emails appear on a public paste site the same day. No payment is demanded.',
+        question: 'Which actor is most likely?',
+        options: [
+          { text: 'Organized crime', feedback: 'Criminal groups want payment. Nobody asked for money here, and the leak was free to anyone.' },
+          { text: 'A hacktivist', best: true, feedback: 'Right. A cause-driven message and a public leak for publicity are the hacktivist pattern.' },
+          { text: 'A nation-state', feedback: 'Nation-states usually stay hidden; a public banner announcing the attack is the opposite.' },
+        ],
+      },
+      {
+        situation: 'A database administrator who was told on Monday that their job is being cut copies the payroll table to a USB drive on Wednesday night.',
+        question: 'Which actor and motivation fit?',
+        options: [
+          { text: 'An insider, driven by revenge or money', best: true, feedback: 'Right. Legitimate access, used at an odd hour right after bad news, is the classic malicious insider.' },
+          { text: 'An unskilled attacker seeking chaos', feedback: 'They already had access and took something specific; there is no sign of borrowed tools or chaos.' },
+          { text: 'Shadow IT', feedback: 'Shadow IT means unapproved tools used to get work done, not deliberately taking data.' },
+        ],
+      },
+      {
+        situation: 'Hundreds of servers across many companies were hit in one night by the same old, public exploit. Most attacks failed on patched systems.',
+        question: 'What does this suggest about the attacker?',
+        options: [
+          { text: 'High sophistication, because so many were hit', feedback: 'Scale is easy with automated tools. Using an old public exploit shows little skill.' },
+          { text: 'A targeted nation-state campaign', feedback: 'Nation-states pick their targets carefully. This attack hit everything that answered.' },
+          { text: 'Low sophistication: an unskilled attacker using public tools', best: true, feedback: 'Right. Untargeted use of a known exploit is what unskilled attackers do, and patching stops it.' },
+        ],
+      },
+      {
+        situation: 'Marketing shares campaign files with an agency through a free file sharing account a manager opened with a personal email.',
+        question: 'What is this, and what is the fix?',
+        options: [
+          { text: 'An insider threat; fire the manager', feedback: 'There is no intent to harm. Punishing people for getting work done drives shadow IT deeper.' },
+          { text: 'Shadow IT; move the work to an approved, managed service', best: true, feedback: 'Right. Give the team an approved tool that is just as easy, then close the personal account.' },
+          { text: 'Hacktivism; report it to the police', feedback: 'Nobody is attacking anyone. The risk is unmanaged data, not a cause-driven attack.' },
+        ],
+      },
+    ], 'Read the evidence and name the actor.'),
   ],
   check: [
     mcq('Attackers stayed hidden in an aerospace company\'s network for 14 months and copied engine designs, using malware no tool had seen before. Who is the most likely actor?',
