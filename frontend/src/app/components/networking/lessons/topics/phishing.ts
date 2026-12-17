@@ -55,7 +55,7 @@ export const PHISHING: LessonBody = {
     'Decide whether an email gateway should deliver, quarantine or reject a message',
   ],
   blocks: [
-    recap('From Networking lesson 7: DNS turns names into addresses and can hold text (TXT) records. From topic 3: a **digital signature** proves who signed and that nothing changed. Email authentication puts both together: rules and public keys in DNS, signatures on each message.'),
+    recap('From Networking lesson 7: DNS turns names into addresses and can hold text (TXT) records. From topic 3: a **digital signature** proves who signed and that nothing changed. Email authentication puts both together: rules and public keys in DNS, signatures on each message. The 4.5 module, *Given a scenario, modify enterprise capabilities to enhance security*, walks through reading each record.'),
     words(
       ['Social engineering', 'Tricking people, rather than computers, into giving access or information'],
       ['Phishing', 'A fake message, usually email, that gets you to click, sign in, pay or open something'],

@@ -1,12 +1,12 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { analogy, exam, h, list, mcq, p, recap, steps, table, trap, tryIt, words } from '../dsl';
 
 export const ENTERPRISE_CAPABILITIES: LessonBody = {
   goals: [
     'Change firewall rules, access lists, ports and screened subnets to meet a requirement',
     'Tell signature from trend-based detection, and configure web and DNS filtering',
     'Explain Group Policy, SELinux and choosing secure protocols, ports and transport',
-    'Explain SPF, DKIM, DMARC and email gateways',
+    'Read SPF, DKIM and DMARC records, explain alignment, and say what an email gateway adds',
     'Say what FIM, DLP, NAC, EDR, XDR and user behavior analytics each add',
   ],
   blocks: [
@@ -61,18 +61,150 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
     ),
     tryIt(['ports-to-know', 'Memory hooks']),
 
-    h('Email security', { objective: '4.5', keep: 'SPF lists the servers allowed to send for a domain. DKIM signs each message. DMARC tells receivers what to do when SPF or DKIM fails, and sends reports. An email gateway filters mail coming in and going out.' }),
+    h('How email proves where it came from', { objective: '4.5', keep: 'Anyone can type any From address, so receivers check three DNS records. SPF: may this server send for the domain? DKIM: does the message signature verify? DMARC: did one of them pass for the From domain, and what to do if not.' }),
+    p('Mail servers hand messages to each other with **SMTP** on port 25 (networking lesson 4). SMTP never checks who the sender is. The **From** line a reader sees is just text the sending server writes, so an attacker can put `ceo@fernco.example` there from any server in the world. That is **email spoofing**.'),
+    p('A message really carries **two** sender addresses. The **envelope sender** (also called the return path) is handed to the receiving server before the message itself and is where bounced mail goes; readers never see it. The **header From** is the address the mail app shows. They can be different, and that gap matters below.'),
+    p('To stop spoofing, a domain\'s owner publishes three settings as **TXT records** in its DNS (networking lesson 7), and every receiving server looks them up.'),
+    analogy('**SPF** is a guest list: which mail servers may send for the domain. **DKIM** is a wax seal on each letter: it shows which domain sealed it and that nobody opened and changed it. **DMARC** is the owner\'s note to the doorman: the seal or the guest list must match the name on the letter, and here is what to do with letters that fail.'),
+    {
+      type: 'sequence',
+      title: 'A partner\'s mail server checks a message from Fernco',
+      steps: [
+        {
+          from: 'Fernco mail server', to: 'Partner mail server', label: 'Delivers a message (SMTP)',
+          note: 'Before deciding anything, the partner\'s server notes the **IP address** that connected, the **envelope sender** and the **header From**. Fernco\'s server also added a **DKIM-Signature** header to the message.',
+          snapshots: [{ label: 'What the receiver knows', fields: [
+            { name: 'Connecting IP', value: '198.51.100.10' },
+            { name: 'Envelope sender', value: 'bounces@fernco.example' },
+            { name: 'Header From', value: 'billing@fernco.example' },
+            { name: 'DKIM-Signature', value: 'd=fernco.example; s=s1' },
+          ] }],
+        },
+        {
+          from: 'Partner mail server', to: 'DNS', label: 'SPF record for fernco.example',
+          note: 'It takes the **envelope sender\'s** domain and looks up its SPF record: `v=spf1 ip4:198.51.100.10 include:_spf.mailer.example -all`. The connecting IP is on the list, so **SPF passes** for fernco.example.',
+          snapshots: [{ label: 'Results so far', fields: [
+            { name: 'SPF', value: 'pass, for fernco.example', changed: true },
+            { name: 'DKIM', value: 'not checked yet' },
+            { name: 'DMARC', value: 'not checked yet' },
+          ] }],
+        },
+        {
+          from: 'Partner mail server', to: 'DNS', label: 'DKIM key at s1._domainkey.fernco.example',
+          note: 'The signature names the **signing domain** (`d=fernco.example`) and a **selector** (`s=s1`), the label of the key that signed it. Together they give the DNS name where Fernco publishes its **public key**. The server hashes the message and checks the signature with that key. It matches, so the signed parts were not changed on the way: **DKIM passes** for fernco.example.',
+          snapshots: [{ label: 'Results so far', fields: [
+            { name: 'SPF', value: 'pass, for fernco.example' },
+            { name: 'DKIM', value: 'pass, for fernco.example', changed: true },
+            { name: 'DMARC', value: 'not checked yet' },
+          ] }],
+        },
+        {
+          from: 'Partner mail server', to: 'DNS', label: 'DMARC record at _dmarc.fernco.example',
+          note: 'The record is `v=DMARC1; p=reject; rua=mailto:dmarc@fernco.example`. DMARC passes only if SPF or DKIM passed **for the same domain as the header From**. That match is called **alignment**. Both passes are for fernco.example, the From domain, so **DMARC passes**.',
+          snapshots: [{ label: 'Results so far', fields: [
+            { name: 'SPF', value: 'pass, for fernco.example' },
+            { name: 'DKIM', value: 'pass, for fernco.example' },
+            { name: 'DMARC', value: 'pass: aligned with the From domain', changed: true },
+          ] }],
+        },
+        {
+          from: 'Partner mail server', to: 'Recipient\'s inbox', label: 'Delivers',
+          note: 'The message is delivered. Once a day the partner also sends Fernco a **report** at the `rua` address, counting the messages that claimed to be from fernco.example and which of them passed. Had DMARC failed, `p=reject` would have told the partner to refuse the message.',
+        },
+      ],
+    },
+    exam('**SPF** checks the **sending server**. **DKIM** checks the **message**: who signed it, and that it was not changed. **DMARC** checks that one of them passed for the **From** domain, and sets the **policy**: none, quarantine or reject.'),
+
+    h('Reading SPF, DKIM and DMARC records', { objective: '4.5', keep: 'SPF: ip4 and include list who may send; -all fails everyone else, ~all soft fails, +all lets anyone send. DKIM: d= is the signing domain, s= the selector that finds the public key. DMARC: p=none, quarantine or reject; rua= gets reports.' }),
+    p('Fernco\'s **SPF** record: `v=spf1 ip4:198.51.100.10 include:_spf.mailer.example -all`'),
     table(
-      ['Control', 'What it does'],
+      ['Part', 'What it means'],
       [
-        ['**SPF (Sender Policy Framework)**', 'A DNS record listing the mail servers allowed to send for the domain'],
-        ['**DKIM (DomainKeys Identified Mail)**', 'The sending server signs each message; the receiver checks it with a public key in DNS, proving it was not altered'],
-        ['**DMARC**', 'A DNS policy telling receivers what to do when SPF and DKIM fail: nothing, quarantine or reject, plus reports to the domain owner'],
-        ['**Email gateway**', 'Filters inbound and outbound mail for spam, malware, phishing and data loss'],
+        ['`v=spf1`', 'This TXT record is an SPF record'],
+        ['`ip4:` and `ip6:`', 'These addresses may send for the domain, such as the company\'s own mail gateway'],
+        ['`a` and `mx`', 'The servers in the domain\'s own A or MX records may send'],
+        ['`include:`', 'Also allow every server in another domain\'s SPF record, such as a newsletter or CRM service that sends for you'],
+        ['`-all`', 'Every other server **fails** (a hard fail). The strict ending'],
+        ['`~all`', 'Every other server **soft fails**: usually accepted but marked suspicious. Used while testing'],
+        ['`+all`', 'Any server may send. Never use it: it makes SPF pointless'],
       ],
     ),
-    trap('SPF and DKIM alone do not tell a receiver what to do with a failing message. **DMARC** is the policy that says quarantine or reject.'),
-    tryIt(['phishing', 'Try it: deliver, quarantine or reject'], ['phishing', 'Practice: email records at exam level']),
+    trap('SPF checks only the **envelope sender**, which readers never see. An attacker can pass SPF for their own domain while showing yours in the From line. Only **DMARC** ties the result to the From address.'),
+    p('**DKIM** has two halves. The sending server adds a signature header to every message, and the domain publishes the matching public key in DNS:'),
+    p('`DKIM-Signature: v=1; a=rsa-sha256; d=fernco.example; s=s1; h=from:to:subject:date; bh=...; b=...`'),
+    p('`s1._domainkey.fernco.example TXT "v=DKIM1; k=rsa; p=MIIBIjANBg..."`'),
+    table(
+      ['Part', 'What it means'],
+      [
+        ['`d=`', 'The **signing domain**: the domain vouching for this message'],
+        ['`s=`', 'The **selector**: which of the domain\'s keys signed it. Each sending service can have its own key, and keys can be replaced'],
+        ['`h=`', 'The headers the signature covers. The body is always covered, through its hash'],
+        ['`bh=` and `b=`', 'The hash of the body, and the signature itself, made with the private key'],
+        ['`_domainkey`', 'Where the public key is found in DNS: the selector, then `_domainkey`, then the domain'],
+        ['`p=` (key record)', 'The **public key**. The private key never leaves the sending server'],
+      ],
+    ),
+    p('This is the digital signature from the 1.4 module: made with the private key, checked with the public key. If anyone changes the body or a signed header on the way, the hash no longer matches and DKIM fails. DKIM does not encrypt anything; the message is still readable.'),
+    p('**DMARC**: `_dmarc.fernco.example TXT "v=DMARC1; p=reject; rua=mailto:dmarc@fernco.example"`'),
+    table(
+      ['Part', 'What it means'],
+      [
+        ['`p=none`', 'Monitor only: deliver failing mail as normal, but send reports'],
+        ['`p=quarantine`', 'Put failing mail in the spam or junk folder'],
+        ['`p=reject`', 'Refuse failing mail, so it is never delivered'],
+        ['`rua=`', 'Where receivers send daily **aggregate reports**: which servers sent mail as your domain, and whether it passed'],
+      ],
+    ),
+
+    h('DMARC alignment and rollout', { objective: '4.5', keep: 'DMARC needs SPF or DKIM to pass for the From domain; one aligned pass is enough. Forwarding breaks SPF but not DKIM. Roll out p=none and read the reports, then quarantine, then reject. Never fix a failing sender by weakening the records.' }),
+    {
+      type: 'flow', direction: 'down', caption: 'How a receiver decides DMARC',
+      nodes: [
+        { label: 'SPF', sub: 'Is the connecting server in the envelope sender domain\'s record?', tone: 'neutral' },
+        { label: 'DKIM', sub: 'Does a signature verify, and for which d= domain?', tone: 'neutral' },
+        { label: 'Alignment', sub: 'Did at least one of them pass for the header From domain?', tone: 'accent' },
+        { label: 'Policy', sub: 'Aligned: deliver. Not aligned: p=none delivers, p=quarantine sends to spam, p=reject refuses', tone: 'warn' },
+      ],
+    },
+    list(
+      '**One aligned pass is enough.** DMARC needs SPF **or** DKIM to pass for the From domain, not both.',
+      '**Forwarding breaks SPF, not DKIM.** When a mailing list or another company\'s server forwards a message, the connecting IP is the forwarder\'s, which is not in your SPF record. An unchanged message keeps its valid DKIM signature, so DMARC still passes. That is why you sign everything with DKIM.',
+      '**A pass for another domain does not count.** An attacker can set up SPF and DKIM for `attacker.example` and pass both. If the From line says `fernco.example`, neither pass is aligned, so DMARC fails.',
+    ),
+    p('**Rolling out DMARC** goes in stages, because a strict policy on day one blocks your own mail from any service you forgot about:'),
+    steps(
+      'Publish SPF and sign with DKIM for **every** service that sends as your domain: the mail servers, plus the newsletter, CRM, payroll and help desk services.',
+      'Publish DMARC with `p=none` and read the `rua` reports for a few weeks. They show every server sending as you, including ones you missed and any spoofers.',
+      'Add the missing senders, then move to `p=quarantine`.',
+      'Move to `p=reject` once the reports show only legitimate mail.',
+    ),
+    trap('When a legitimate service fails, do not weaken the records with `+all` or a return to `p=none`. Add the service to SPF with `include:`, or have it sign with DKIM for your domain.'),
+
+    h('What the checks miss, and the email gateway', { objective: '4.5', keep: 'Lookalike domains, hacked real mailboxes, display name tricks and malicious attachments still pass SPF, DKIM and DMARC. STARTTLS and S/MIME add encryption. An email gateway filters spam, phishing, attachments and links, tags external mail and stops data leaving.' }),
+    table(
+      ['Still gets through', 'Why the checks pass'],
+      [
+        ['**Lookalike domains**', 'Mail from `fernco-billing.example` passes all three checks for its own domain. Only people and filters notice the name is wrong'],
+        ['**A hacked real mailbox**', 'The message really comes from Fernco\'s servers and is properly signed'],
+        ['**Display name tricks**', '"Fernco Payroll" at `payroll@freemail.example` passes for freemail.example. DMARC checks the domain, not the name shown'],
+        ['**Malicious content**', 'The checks prove who sent a message, not whether its link or attachment is safe'],
+      ],
+    ),
+    p('The checks do not hide what a message says, either. Servers encrypt the hop between them with **STARTTLS** (networking lesson 4), and **S/MIME** signs and encrypts a message from sender to recipient with their certificates.'),
+    p('An **email gateway** sits in front of the mail servers and handles the rest:'),
+    table(
+      ['Gateway feature', 'What it does'],
+      [
+        ['**Authentication checks**', 'Runs SPF, DKIM and DMARC on incoming mail, and signs outgoing mail with DKIM'],
+        ['**Spam and phishing filters**', 'Scores messages by sender reputation, content and lookalike domains'],
+        ['**Attachment sandboxing**', 'Opens attachments in an isolated system and blocks the ones that act maliciously'],
+        ['**Link checks**', 'Rewrites links so each one is checked again when it is clicked, not only when it arrived'],
+        ['**External sender tags**', 'Adds a banner such as "External sender", so a fake internal message stands out'],
+        ['**Outbound DLP**', 'Stops sensitive data, such as card numbers, leaving by email'],
+      ],
+    ),
+    exam('An exact **spoof of your own domain** is stopped by **DMARC with p=reject**. A **lookalike domain** or a **display name trick** passes DMARC: the answer is the **email gateway** or **user training**.'),
+    tryIt(['phishing', 'Try it: deliver, quarantine or reject'], ['phishing', 'Practice: email records at exam level'], ['phishing', 'Try it: which emails are phishing?']),
 
     h('Monitoring and response tools', { objective: '4.5', keep: 'FIM spots changed files. DLP stops sensitive data leaving. NAC checks devices before they join. EDR watches and responds on endpoints; XDR links endpoint, network, email and cloud. User behavior analytics flags accounts acting unusually.' }),
     table(
@@ -92,6 +224,9 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
     mcq('Spoofed emails claim to come from the company\'s domain. Which record tells receiving servers to reject messages that fail authentication?',
       'DMARC', ['SPF', 'DKIM', 'An MX record'],
       'SPF and DKIM let receivers check a message; DMARC is the policy saying what to do when the checks fail.'),
+    mcq('Fernco publishes `p=reject`. A message with From: billing@fernco.example passed SPF and DKIM, both for attacker.example. What does the receiver do?',
+      'Rejects it, because neither pass matches the From domain', ['Delivers it, because both SPF and DKIM passed', 'Quarantines it, because DKIM signs only the body', 'Delivers it, because DMARC reads only the display name'],
+      'DMARC needs a pass that aligns with the From domain. Passes for attacker.example do not count, so the reject policy applies.'),
     mcq('Sales laptops are often used at home and in hotels. Which web filter keeps protecting them there?',
       'An agent-based web filter', ['A centralized proxy at head office', 'A screened subnet', 'A layer 4 firewall rule'],
       'An agent on the laptop filters wherever it goes; a centralized proxy only covers traffic passing through it.'),

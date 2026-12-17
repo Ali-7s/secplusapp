@@ -177,7 +177,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'enterprise-capabilities', minutes: 9, icon: 'tune',
+    slug: 'enterprise-capabilities', minutes: 25, icon: 'tune',
     objectives: ['4.5'],
     title: 'Given a scenario, modify enterprise capabilities to enhance security',
     summary: 'Firewall rules and screened subnets, IDS signatures, web and DNS filtering, Group Policy and SELinux, secure protocols, SPF, DKIM and DMARC, and FIM, DLP, NAC, EDR, XDR and behavior analytics.',
