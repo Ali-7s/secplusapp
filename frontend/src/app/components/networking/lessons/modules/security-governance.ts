@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { analogy, decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const SECURITY_GOVERNANCE: LessonBody = {
   goals: [
@@ -93,6 +93,16 @@ export const SECURITY_GOVERNANCE: LessonBody = {
       ],
       { caption: 'Telling them apart by their wording.' },
     ),
+    p('One requirement, followed down every level. Fernco\'s card processor contract requires PCI DSS, which requires MFA for access to card systems:'),
+    table(
+      ['Level', 'What Fernco wrote'],
+      [
+        ['**Policy**', '"All access to systems that store or process card data requires multifactor authentication." Approved by the board'],
+        ['**Standard**', 'MFA by security key or authenticator app; SMS codes not permitted; sessions time out after 15 minutes idle'],
+        ['**Procedure**', '1. Request the role in the access portal. 2. Manager approves. 3. IT checks photo ID and issues a security key in person. 4. User registers it and signs in once while IT watches'],
+        ['**Guideline**', 'Keep your backup security key somewhere safe at home, separate from your laptop bag'],
+      ],
+    ),
     trap('Change management appears twice on purpose. The **change management policy** says every change must be approved. The **change management procedure** gives the steps to get one approved.'),
     tryIt(['governance', 'Policies, standards, procedures and guidelines']),
 
@@ -150,8 +160,61 @@ export const SECURITY_GOVERNANCE: LessonBody = {
         ['**Processor**', 'Handles the personal data only on the controller\'s instructions', 'The delivery firm or cloud service the shop hands the addresses to'],
       ],
     ),
+    {
+      type: 'sequence', title: 'Who does what for the customer database',
+      steps: [
+        { from: 'Head of Sales', to: 'Customer database', label: 'Owner: classifies and approves',
+          note: 'The **owner** labels it Confidential and approves every request for access. Accountable if it goes wrong.' },
+        { from: 'Database admin', to: 'Customer database', label: 'Custodian: runs it',
+          note: 'The **custodian** applies the owner\'s decisions: grants the approved access, patches, backs up and encrypts.' },
+        { from: 'Sales operations analyst', to: 'Customer database', label: 'Steward: keeps it right',
+          note: 'The **data steward** keeps the data accurate and used as intended: merges duplicates, checks fields, flags misuse.' },
+        { from: 'Fernco', to: 'Email service', label: 'Controller and processor',
+          note: 'Fernco, as **controller**, decides why customer data is used. The email service, as **processor**, sends newsletters only as Fernco instructs.' },
+      ],
+    },
     trap('The owner **decides**; the custodian **carries it out**. And a controller stays accountable even when its processor causes the breach, so it must choose and check its processors carefully.'),
     tryIt(['governance', 'Who is who']),
+
+    h('Governance calls', { objective: '5.1', keep: '"Should" is a guideline. Exact values are a standard. Numbered steps are a procedure. Short, mandatory and approved by leadership is a policy. The owner decides; the custodian carries it out.' }),
+    decide('Fernco\'s document review', [
+      {
+        situation: 'A document says: "Passwords must be at least 14 characters, and the last 24 may not be reused."',
+        question: 'What kind of document is this?',
+        options: [
+          { text: 'A policy', feedback: 'A policy says what must happen and why; it does not set exact values like 14 and 24.' },
+          { text: 'A standard', best: true, feedback: 'Right. Exact, measurable, mandatory values that an auditor can check yes or no are a standard.' },
+          { text: 'A guideline', feedback: 'Guidelines are advice, worded as "should". These are mandatory values.' },
+        ],
+      },
+      {
+        situation: 'A page on the intranet says: "When travelling, you should use a privacy screen on your laptop."',
+        question: 'What kind of document is this?',
+        options: [
+          { text: 'A procedure', feedback: 'A procedure gives mandatory numbered steps; this is a single piece of advice.' },
+          { text: 'A standard', feedback: 'Standards are mandatory, but the word "should" makes this optional advice.' },
+          { text: 'A guideline', best: true, feedback: 'Right. Recommended, not required, worded as "should": that is a guideline.' },
+        ],
+      },
+      {
+        situation: 'The database admin wants to give a new analyst access to the customer database.',
+        question: 'Who must approve it?',
+        options: [
+          { text: 'The data owner', best: true, feedback: 'Right. The owner decides who gets access; the admin, as custodian, carries out the decision.' },
+          { text: 'The database admin, as custodian', feedback: 'The custodian runs the system but does not decide who may see the data.' },
+          { text: 'The data steward', feedback: 'The steward keeps the data accurate and properly used, but approval belongs to the owner.' },
+        ],
+      },
+      {
+        situation: 'Each regional office writes its own security rules to fit its local laws, with no common baseline.',
+        question: 'Which governance structure is this, and its main risk?',
+        options: [
+          { text: 'Centralized; one rule set may not fit every country', feedback: 'Centralized means one place sets the rules for all. Here each region decides for itself.' },
+          { text: 'Decentralized; rules and protection become inconsistent', best: true, feedback: 'Right. Regions decide for themselves, which adapts well to local law but makes oversight and consistency hard.' },
+          { text: 'Decentralized; it is slow to react to local law', feedback: 'Reacting to local law is the strength of decentralized governance, not its weakness.' },
+        ],
+      },
+    ], 'Review each document and decision.'),
   ],
   check: [
     mcq('A document says: "Staff should consider using a privacy screen when working in public places." What kind of document is this?',

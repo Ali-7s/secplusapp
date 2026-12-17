@@ -222,7 +222,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 1,
   },
   {
-    slug: 'security-governance', minutes: 17, icon: 'account_balance',
+    slug: 'security-governance', minutes: 28, icon: 'account_balance',
     objectives: ['5.1'],
     title: 'Summarize elements of effective security governance',
     summary: 'The layers of security documents and how to tell them apart, the policies and standards the exam names, the outside rules they must meet, who governs, and the data roles.',
