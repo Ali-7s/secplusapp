@@ -249,7 +249,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'compliance', minutes: 8, icon: 'gavel',
+    slug: 'compliance', minutes: 22, icon: 'gavel',
     objectives: ['5.4'],
     title: 'Summarize elements of effective security compliance',
     summary: 'Compliance reporting and the consequences of failing, monitoring with due diligence, due care and attestation, and privacy: laws at each level, data subjects, controllers and processors, and the right to be forgotten.',

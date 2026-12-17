@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const COMPLIANCE: LessonBody = {
   goals: [
@@ -51,6 +51,30 @@ export const COMPLIANCE: LessonBody = {
         ['**Automation**', 'Tools check settings against the rules all the time, such as scans with SCAP content, and flag drift'],
       ],
     ),
+    p('Paired examples make the difference stick:'),
+    table(
+      ['Due diligence (knowing)', 'Due care (doing)'],
+      [
+        ['Reading the card industry standard to learn what it requires', 'Configuring the payment servers to meet it, and checking each quarter'],
+        ['Assessing a cloud provider before signing', 'Reviewing its reports every year and acting on problems'],
+        ['A risk assessment finds unencrypted laptops', 'Encrypting them and confirming it in monitoring'],
+      ],
+    ),
+    {
+      type: 'sequence', title: 'From drift to report',
+      steps: [
+        { from: 'Scanner', to: 'Servers', label: 'Nightly automated check',
+          note: '**Automation**: a scan with SCAP content compares 120 servers against the secure baseline. 14 still allow TLS 1.0, which the baseline forbids.' },
+        { from: 'Scanner', to: 'Compliance team', label: 'Drift flagged',
+          note: 'A ticket opens for each server, with the owner and a deadline from policy: 30 days for this severity.' },
+        { from: 'Server owners', to: 'Compliance team', label: 'Fixed and rescanned',
+          note: '12 are fixed. 2 run an old app that needs TLS 1.0, so they get a documented **exception** with a compensating control and an end date.' },
+        { from: 'Compliance team', to: 'Board', label: 'Internal report',
+          note: '**Internal reporting**: the quarter\'s drift, fixes and open exceptions, so leaders see risk before an auditor does.' },
+        { from: 'CISO', to: 'Auditor', label: 'Attestation and external report',
+          note: 'The CISO **attests** that the controls are in place, and the external auditor tests a sample to confirm it.' },
+      ],
+    },
     exam('"Research the requirements" is **due diligence**. "Put the controls in place and keep them working" is **due care**. Diligence is knowing; care is doing.'),
 
     h('Privacy', { objective: '5.4', keep: 'Privacy laws apply locally, nationally and globally. The data subject is the person; the controller decides how data is used and stays accountable; the processor works for it. Inventory personal data, keep it only as needed, and honor erasure requests.' }),
@@ -72,7 +96,62 @@ export const COMPLIANCE: LessonBody = {
     ),
     trap('The **controller** stays accountable even when a processor does the work. If the email service leaks the shop\'s customer list, the shop must still answer to the regulator.'),
     p('Two more ideas complete the picture. **Ownership** means each data set has a named data owner who decides its classification and access. A **data inventory** lists what personal data is held, where and why, and **retention** rules make sure it is deleted when no longer needed. The **right to be forgotten**, part of GDPR, lets a data subject ask for their data to be erased, which is only possible if the organization knows where all of it is.'),
+    {
+      type: 'sequence', title: 'A customer asks Fernco to erase their data',
+      steps: [
+        { from: 'Data subject', to: 'Fernco', label: 'Erase everything about me',
+          note: 'A customer invokes the **right to be forgotten**. Fernco is the **controller**, so the request is Fernco\'s to answer, within one month under GDPR.' },
+        { from: 'Fernco', to: 'Data subject', label: 'Verify identity',
+          note: 'Erasing the wrong person\'s data, or erasing on an attacker\'s request, would be a breach of its own. Fernco confirms it is really them.' },
+        { from: 'Fernco', to: 'Data inventory', label: 'Where is their data?',
+          note: 'The **data inventory** shows the CRM, the newsletter list at an email **processor**, support tickets, invoices and backups.' },
+        { from: 'Fernco', to: 'Email processor', label: 'Delete from the newsletter list',
+          note: 'The processor acts on the controller\'s instruction and confirms in writing. Fernco stays accountable if it does not.' },
+        { from: 'Fernco', to: 'Data subject', label: 'Done, with one exception',
+          note: 'CRM, tickets and the newsletter entry are erased. Invoices stay, because tax law requires keeping them for years: **retention** law outranks the request. Backups age out on schedule.' },
+      ],
+    },
     tryIt(['governance', 'A right-to-be-forgotten request']),
+
+    h('Compliance calls', { objective: '5.4', keep: 'The controller answers for its processors. Staff acknowledge policies; managers attest to controls. Retention laws can override an erasure request. Knowing is due diligence; doing is due care.' }),
+    decide('Fernco\'s compliance inbox', [
+      {
+        situation: 'The email service Fernco uses for newsletters leaked 40,000 Fernco customer addresses.',
+        question: 'Who must answer to the privacy regulator?',
+        options: [
+          { text: 'Only the email service, since it leaked the data', feedback: 'The processor has duties too, but the controller stays accountable for the data it chose to share.' },
+          { text: 'Fernco, as the controller, working with the processor', best: true, feedback: 'Right. The controller decided to collect the data and use that processor, so it notifies and answers to the regulator.' },
+          { text: 'Nobody, because email addresses are not personal data', feedback: 'An email address identifies a person, so it is personal data under privacy law.' },
+        ],
+      },
+      {
+        situation: 'A new acceptable use policy goes live. HR needs a record that every employee has read it.',
+        question: 'What should each employee do?',
+        options: [
+          { text: 'Sign an acknowledgement of the policy', best: true, feedback: 'Right. An acknowledgement records that each person read the policy and agrees to follow it.' },
+          { text: 'Sign an attestation that controls work', feedback: 'Attestation is a manager or auditor confirming controls are in place, not staff confirming they read a policy.' },
+          { text: 'Pass an external audit', feedback: 'Auditors check controls; they do not record that each person read a policy.' },
+        ],
+      },
+      {
+        situation: 'Before entering a new country, Fernco researches its privacy and breach notification laws.',
+        question: 'What is this research called?',
+        options: [
+          { text: 'Due care', feedback: 'Due care is acting on what you learned. Researching the requirements comes first.' },
+          { text: 'Attestation', feedback: 'Attestation confirms controls already exist; nothing has been built yet.' },
+          { text: 'Due diligence', best: true, feedback: 'Right. Due diligence is investigating the requirements and risks before acting on them.' },
+        ],
+      },
+      {
+        situation: 'A customer asks to be forgotten. Their invoices from last year are in the finance system.',
+        question: 'What happens to the invoices?',
+        options: [
+          { text: 'Erase them with everything else', feedback: 'Tax and accounting laws require keeping invoices; erasing them would break those laws.' },
+          { text: 'Keep them as the retention law requires, and erase what no law requires', best: true, feedback: 'Right. The right to erasure gives way to legal retention duties, so only data with no such duty goes.' },
+          { text: 'Refuse the whole request', feedback: 'One legal exception does not cancel the request; everything else must still be erased.' },
+        ],
+      },
+    ], 'Answer each message in the compliance inbox.'),
   ],
   check: [
     mcq('A shop uses an outside email service to send its newsletter. The email service leaks the customer list. Who is accountable to the regulator?',
