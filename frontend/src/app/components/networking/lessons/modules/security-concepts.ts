@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { analogy, decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const SECURITY_CONCEPTS: LessonBody = {
   goals: [
@@ -54,6 +54,16 @@ export const SECURITY_CONCEPTS: LessonBody = {
     h('Gap analysis', { objective: '1.2', keep: 'A gap analysis compares the current state with a target, often a framework or standard, and lists the gaps to close, in priority order.' }),
     p('A **gap analysis** compares where an organization\'s security is today with where it wants to be, usually measured against a published framework or standard. The result is a list of the gaps, each with what it would take to close it, which becomes the plan and the budget request. It is often the first step before a compliance audit.'),
 
+    table(
+      ['Framework control', 'Today', 'Target', 'Gap', 'Priority'],
+      [
+        ['MFA for all remote access', 'VPN only; webmail has none', 'Every remote sign-in', 'Add MFA to webmail and the admin portal', 'High'],
+        ['Asset inventory', 'Spreadsheet, updated yearly', 'Automatic, updated daily', 'Deploy discovery scanning feeding the CMDB', 'Medium'],
+        ['Security awareness', 'One video at hiring', 'Monthly training and phishing campaigns', 'Build the program', 'Medium'],
+        ['Encrypted laptops', 'All laptops encrypted', 'All laptops encrypted', 'None', '(met)'],
+      ],
+    ),
+
     h('Zero trust', { objective: '1.2', keep: 'Zero trust checks every request. The control plane decides: the policy engine makes the decision and the policy administrator carries it out. The data plane enforces: the policy enforcement point lets the subject reach the resource, or not.' }),
     p('Older networks trusted anything inside the firewall. **Zero trust** removes that: being on the company network earns nothing, and every request is checked every time, using who is asking, from what device, from where, and for what. The model has two halves:'),
     table(
@@ -67,6 +77,23 @@ export const SECURITY_CONCEPTS: LessonBody = {
       ],
     ),
     p('The **control plane** decides and the **data plane** carries the traffic. The control plane uses three ideas the exam names: **adaptive identity** (the checks change with the risk, so a sign-in from a new country must pass extra proof), **threat scope reduction** (give only the access needed, so a stolen account reaches little), and **policy-driven access control** (decisions come from written policy, not from where you happen to be connected).'),
+    {
+      type: 'sequence', title: 'A contractor opens the payroll app under zero trust',
+      steps: [
+        { from: 'Contractor laptop', to: 'Enforcement point', label: 'Request: open payroll',
+          note: 'The **subject** asks for the resource. Being on the office Wi-Fi earns nothing.' },
+        { from: 'Enforcement point', to: 'Policy engine', label: 'Should this be allowed?',
+          note: 'The **policy enforcement point** holds the request and asks the control plane.' },
+        { from: 'Policy engine', to: 'Identity and device data', label: 'Weigh the signals',
+          note: 'Identity: valid contractor account. Device: managed, but the OS is two patches behind. Time: normal hours. Policy: contractors need MFA for HR systems.' },
+        { from: 'Policy engine', to: 'Contractor laptop', label: 'Ask for more proof',
+          note: '**Adaptive identity**: because the device is behind on patches, the engine demands a fresh MFA prompt.' },
+        { from: 'Policy administrator', to: 'Enforcement point', label: 'Open a narrow session',
+          note: '**Threat scope reduction**: read-only access to the contractor\'s own timesheets, for 8 hours, nothing else in payroll.' },
+        { from: 'Enforcement point', to: 'Payroll app', label: 'Traffic allowed',
+          note: 'The **data plane** carries the session. Every new request is checked again.' },
+      ],
+    },
     exam('Remember the order: the **engine decides**, the **administrator tells**, the **enforcement point does**.'),
     tryIt(['controls', 'Zero trust: check every request'], ['controls', 'Control plane or data plane?'], ['controls', 'Practice: zero trust components']),
 
@@ -97,6 +124,46 @@ export const SECURITY_CONCEPTS: LessonBody = {
       ],
     ),
     tryIt(['physical', 'Secure the site']),
+
+    h('Concept calls', { objective: '1.2', keep: 'Changed data: integrity. Proof a person cannot deny: a digital signature. Following someone through a door: a vestibule. Fake data that alerts when used: a honeytoken. Signed in but refused: authorization failed.' }),
+    decide('Fernco\'s security questions', [
+      {
+        situation: 'An attacker on the network edits supplier invoices so payments go to a different account. Nobody\'s data was read or deleted.',
+        question: 'Which goal of the CIA triad was attacked?',
+        options: [
+          { text: 'Confidentiality', feedback: 'Nothing secret was read or exposed; the problem is that the data is now wrong.' },
+          { text: 'Integrity', best: true, feedback: 'Right. The invoices were changed without permission, so they can no longer be trusted as correct.' },
+          { text: 'Availability', feedback: 'The invoices were still there and usable; they were altered, not made unavailable.' },
+        ],
+      },
+      {
+        situation: 'A manager approved a large payment, and later claims someone else used the shared finance login to do it.',
+        question: 'What would have prevented that denial?',
+        options: [
+          { text: 'A longer shared password', feedback: 'Anyone who knows a shared password could have used it, so it proves nothing about who acted.' },
+          { text: 'An audit log of the shared login', feedback: 'The log records the shared account, not which of the people who know it acted.' },
+          { text: 'Individual accounts with approvals digitally signed', best: true, feedback: 'Right. Only the manager holds their private key, so a signed approval provides non-repudiation.' },
+        ],
+      },
+      {
+        situation: 'Staff badge into the server room, but visitors keep walking in behind them before the door closes.',
+        question: 'Which physical control fixes this best?',
+        options: [
+          { text: 'An access control vestibule', best: true, feedback: 'Right. Only one door opens at a time, so nobody can follow someone through on the same badge.' },
+          { text: 'More lighting', feedback: 'Lighting deters and helps cameras see, but it does not stop someone walking in behind a colleague.' },
+          { text: 'A pressure sensor on the floor', feedback: 'A sensor can detect someone, but it does not stop the tailgating that is the actual problem.' },
+        ],
+      },
+      {
+        situation: 'Security plants a fake admin account that no person or system ever uses, and alerts on any sign-in attempt with it.',
+        question: 'What is this decoy called?',
+        options: [
+          { text: 'A honeypot', feedback: 'A honeypot is a whole decoy system. This is a single piece of fake data.' },
+          { text: 'A honeytoken', best: true, feedback: 'Right. Fake data, such as an unused account, that raises an alert whenever it is used is a honeytoken.' },
+          { text: 'A honeyfile', feedback: 'A honeyfile is a decoy document. This is a decoy account.' },
+        ],
+      },
+    ], 'Answer each question.'),
   ],
   check: [
     mcq('A user signs in successfully but gets "access denied" when opening the finance share. Which part of AAA refused them?',

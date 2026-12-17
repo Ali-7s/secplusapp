@@ -33,7 +33,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'security-concepts', minutes: 12, icon: 'lightbulb',
+    slug: 'security-concepts', minutes: 22, icon: 'lightbulb',
     objectives: ['1.2'],
     title: 'Summarize fundamental security concepts',
     summary: 'Confidentiality, integrity, availability and non-repudiation; authentication, authorization and accounting; gap analysis; the planes and parts of zero trust; physical controls and sensors; and decoys from honeypots to honeytokens.',
