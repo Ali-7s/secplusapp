@@ -24,7 +24,7 @@ const numbered = (lessons: Omit<LessonMeta, 'track' | 'number'>[]): Omit<LessonM
  */
 const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
   {
-    slug: 'control-types', minutes: 9, icon: 'tune',
+    slug: 'control-types', minutes: 19, icon: 'tune',
     objectives: ['1.1'],
     title: 'Compare and contrast various types of security controls',
     summary: 'The four categories of control (technical, managerial, operational, physical), the six types (preventive, deterrent, detective, corrective, compensating, directive), and how one control can be several types.',

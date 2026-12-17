@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const CONTROL_TYPES: LessonBody = {
   goals: [
@@ -68,6 +68,24 @@ export const CONTROL_TYPES: LessonBody = {
     trap('A sign can be **deterrent** ("Trespassers will be prosecuted") or **directive** ("Visitors must sign in at reception"). A sign that warns of consequences deters; a sign that gives an instruction directs.'),
     tryIt(['controls', 'The pairs that trip people up']),
 
+    h('Controls in time: one night at the data center', { objective: '1.1', keep: 'Directive and deterrent controls act before an attempt, preventive controls at the moment of it, detective controls during and after, and corrective controls once damage is done.' }),
+    p('Someone tries to break into Fernco\'s data center at 1 a.m. Each control acts at a different moment:'),
+    {
+      type: 'sequence', title: 'A break-in attempt, control by control',
+      steps: [
+        { from: 'Intruder', to: 'Fence', label: 'Reads the signs',
+          note: '"Authorized staff only" is **directive**. "Area under 24-hour video surveillance" is **deterrent**. Both are physical. The intruder carries on anyway.' },
+        { from: 'Intruder', to: 'Gate', label: 'Tries the gate',
+          note: 'The fence and the locked gate are physical and **preventive**. The intruder climbs the fence at the darkest corner.' },
+        { from: 'Motion sensor', to: 'Guard desk', label: 'Movement detected',
+          note: 'The sensor and the cameras are physical and **detective**: they do not stop anyone, they make sure someone knows.' },
+        { from: 'Guard', to: 'Intruder', label: 'Guard responds',
+          note: 'The guard is operational, and acts as **preventive** (blocks the door) and **deterrent** (the intruder runs). A window was broken on the way out.' },
+        { from: 'Facilities', to: 'Window', label: 'Repair and review',
+          note: 'Fixing the window and the light in the dark corner are **corrective**. The incident report updates the risk assessment, a **managerial** control.' },
+      ],
+    },
+
     h('Compensating controls', { objective: '1.1', keep: 'Use a compensating control when the required control cannot be used, for cost, technical or business reasons. It must meet the same goal another way, such as segmenting a machine that cannot be patched.' }),
     p('Sometimes the control a standard requires cannot be used: an old machine cannot run the security agent, a small team cannot separate duties, or the fix is far too expensive for now. A **compensating control** meets the same goal another way, and is recorded so it can be reviewed.'),
     table(
@@ -78,6 +96,46 @@ export const CONTROL_TYPES: LessonBody = {
         ['Multifactor sign-in on an old app that cannot support it', 'Reach the app only through a VPN that requires multifactor sign-in'],
       ],
     ),
+
+    h('Label the control', { objective: '1.1', keep: 'Name the category by who or what carries it out, then the type by what it does. Read for the verb: stop, discourage, spot, fix, instead of, or instruct.' }),
+    decide('Two labels for each control', [
+      {
+        situation: 'Before signing in, every user sees: "This system is monitored. Unauthorized use will be prosecuted."',
+        question: 'Which category and type fit this banner?',
+        options: [
+          { text: 'Technical and deterrent', best: true, feedback: 'Right. The system displays it (technical), and warning of consequences discourages misuse (deterrent).' },
+          { text: 'Managerial and directive', feedback: 'It warns of consequences rather than giving an instruction, and a system shows it, not a document.' },
+          { text: 'Technical and preventive', feedback: 'A banner stops nobody; anyone can click past it. It only discourages.' },
+        ],
+      },
+      {
+        situation: 'Each month a manager reads the list of admin accounts and flags any that should not exist.',
+        question: 'Which category and type fit?',
+        options: [
+          { text: 'Managerial and preventive', feedback: 'A person does the review as routine work, and it finds problems that already exist.' },
+          { text: 'Technical and detective', feedback: 'It finds problems, so detective is right, but a person does the work, not a system.' },
+          { text: 'Operational and detective', best: true, feedback: 'Right. People carry it out as daily work (operational), and it spots accounts that should not be there (detective).' },
+        ],
+      },
+      {
+        situation: 'A legacy payroll server cannot run the required endpoint agent, so it is placed alone on a VLAN that only the payroll app can reach.',
+        question: 'Which type is the VLAN here?',
+        options: [
+          { text: 'Corrective', feedback: 'Nothing has gone wrong yet; it is not repairing damage.' },
+          { text: 'Compensating', best: true, feedback: 'Right. It stands in for the required agent that cannot be used, meeting a similar goal another way.' },
+          { text: 'Directive', feedback: 'A VLAN enforces separation; it does not tell people what to do.' },
+        ],
+      },
+      {
+        situation: 'The information security policy requires all laptops to be encrypted.',
+        question: 'Which category and type fit the policy itself?',
+        options: [
+          { text: 'Managerial and directive', best: true, feedback: 'Right. The policy is a management document (managerial) that tells people what must be done (directive).' },
+          { text: 'Technical and preventive', feedback: 'That describes the encryption software. The question asks about the policy that requires it.' },
+          { text: 'Operational and preventive', feedback: 'Nobody carries a policy out as daily work, and paper stops nothing by itself.' },
+        ],
+      },
+    ], 'Give each control its category and type.'),
   ],
   check: [
     mcq('A company puts a sign at its parking lot entrance: "This area is monitored. Trespassers will be prosecuted." Which control type is the sign?',
