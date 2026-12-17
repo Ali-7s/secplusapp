@@ -3,11 +3,15 @@ import { CardRef, LessonMeta, TrackId } from '../networking.model';
 const acr = (...names: string[]): CardRef[] => names.map(name => ({ kind: 'acr', name }));
 const term = (...names: string[]): CardRef[] => names.map(name => ({ kind: 'term', name }));
 
-/** The two sets of lessons. Each is numbered from 1 and read in its own order. */
+/** The three sets of lessons. Each is numbered from 1 and read in its own order. */
 export const TRACKS: Record<TrackId, { title: string; unit: string; icon: string }> = {
   networking: { title: 'Networking Basics', unit: 'Lesson', icon: 'lan' },
+  management: { title: 'Security Management', unit: 'Module', icon: 'policy' },
   topics: { title: 'Hands-on topics', unit: 'Topic', icon: 'touch_app' },
 };
+
+/** The tracks in the order the Lessons page shows them. */
+export const TRACK_ORDER: readonly TrackId[] = ['networking', 'management', 'topics'];
 
 const inTrack = (track: TrackId, lessons: Omit<LessonMeta, 'track'>[]): LessonMeta[] => lessons.map(l => ({ ...l, track }));
 
@@ -119,6 +123,16 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
       ...term('Three-way handshake', 'Port mirroring', 'Network tap', 'ARP poisoning', 'Plaintext and ciphertext', 'Secure protocol selection')],
     // Another capstone: it revisits cards that belong to earlier lessons.
     focus: 0,
+  },
+]), ...inTrack('management', [
+  {
+    slug: 'security-governance', number: 1, minutes: 17, icon: 'account_balance',
+    objectives: ['5.1'],
+    title: 'Security governance: policies, standards and roles',
+    summary: 'The layers of security documents and how to tell them apart, the policies and standards the exam names, the outside rules they must meet, who governs, and who owns, runs and processes data.',
+    related: [...term('Governance', 'Security policy', 'Security standard', 'Security procedure', 'Security guideline', 'Playbook', 'Centralized and decentralized', 'Data owner', 'Data custodian', 'Data steward', 'Data controller', 'Data processor'),
+      ...acr('AUP', 'SDLC'), ...term('Onboarding and offboarding', 'Change management', 'Password policy', 'Compliance', 'Data subject'), ...acr('BCP', 'DRP', 'PCI DSS', 'GDPR', 'HIPAA', 'SOAR')],
+    focus: 14,
   },
 ]), ...inTrack('topics', [
   {
@@ -433,7 +447,8 @@ export const lessonLabel = (l: LessonMeta) => `${TRACKS[l.track].unit} ${l.numbe
 
 /** The line a flashcard shows above the title of a lesson that explains it. */
 export const lessonHint = (l: LessonMeta) =>
-  l.track === 'networking' ? `New to this? Start with lesson ${l.number}` : `Try it hands-on: topic ${l.number}`;
+  l.track === 'networking' ? `New to this? Start with lesson ${l.number}`
+    : l.track === 'management' ? `New to this? Read module ${l.number}` : `Try it hands-on: topic ${l.number}`;
 
 export function lessonBySlug(slug: string | null | undefined): LessonMeta | undefined {
   return LESSON_META.find(l => l.slug === slug);
@@ -441,7 +456,7 @@ export function lessonBySlug(slug: string | null | undefined): LessonMeta | unde
 
 /**
  * Lessons that cover a flashcard, so a card can say "New to this? Start with lesson N".
- * The lesson a card is mainly about comes first, then the others in list order (networking before topics).
+ * The lesson a card is mainly about comes first, then the others in list order (networking, then management, then topics).
  */
 export function lessonsForCard(kind: CardRef['kind'], name: string): LessonMeta[] {
   return LESSON_META

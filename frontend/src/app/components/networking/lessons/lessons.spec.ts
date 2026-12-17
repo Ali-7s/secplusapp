@@ -28,7 +28,7 @@ import { BIRTHDAY_MISSIONS, FAIR, UNFAIR, birthdayMissions, fingerprint, pairSea
 import { ATTACK, Defence, FIXED, OVERFLOW_MISSIONS, overflowMissions, randomLayout, run as runOverflow, write as writeOverflow } from '../blocks/overflow';
 import { Block, CIA_GOALS } from '../networking.model';
 import { mcq } from './dsl';
-import { LESSON_META, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
+import { LESSON_META, TRACK_ORDER, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
 import { LESSON_BODIES, getLesson, lessonsByObjective } from './lessons';
 import { isHandsOn, lessonMinutes, lessonParts, partObjectives } from './parts';
 import { OBJECTIVE_OUTLINES } from '../../../content/objectives';
@@ -60,7 +60,7 @@ describe('mcq', () => {
 
 describe('lesson list', () => {
   it('numbers each section\'s lessons 1..n in order, with slugs unique across both', () => {
-    for (const track of ['networking', 'topics'] as const) {
+    for (const track of TRACK_ORDER) {
       const list = trackLessons(track);
       expect(list.length).withContext(track).toBeGreaterThan(0);
       expect(list.map(l => l.number)).withContext(track).toEqual(list.map((_, i) => i + 1));

@@ -3,22 +3,16 @@
     <mat-icon aria-hidden="true">school</mat-icon>
     <div>
       <h1>Lessons</h1>
-      <p>Networking from zero, then the Security+ topics that are easiest to learn by doing.</p>
+      <p>Networking from zero, the policy and people side of security, then the topics that are easiest to learn by doing.</p>
     </div>
   </div>
 
   <nav class="jump" aria-label="Sections">
-    <a href="#networking" (click)="jump($event, 'networking')"><mat-icon aria-hidden="true">{{ tracks.networking.icon }}</mat-icon> {{ tracks.networking.title }}
-      <span>{{ doneCount(networking) }} of {{ networking.length }} done</span></a>
-    <a href="#topics" (click)="jump($event, 'topics')"><mat-icon aria-hidden="true">{{ tracks.topics.icon }}</mat-icon> {{ tracks.topics.title }}
-      <span>{{ doneCount(topics) }} of {{ topics.length }} done</span></a>
+    @for (sec of sections; track sec.id) {
+      <a [href]="'#' + sec.id" (click)="jump($event, sec.id)"><mat-icon aria-hidden="true">{{ sec.icon }}</mat-icon> {{ sec.title }}
+        <span>{{ doneCount(sec.lessons) }} of {{ sec.lessons.length }} done</span></a>
+    }
   </nav>
-
-  <div class="track-head" id="networking">
-    <h2><mat-icon aria-hidden="true">{{ tracks.networking.icon }}</mat-icon> {{ tracks.networking.title }}</h2>
-    <div class="count-badge">{{ doneCount(networking) }} of {{ networking.length }} done · about {{ minutes(networking) }}</div>
-  </div>
-
 
   <ng-template #grid let-list>
   <ol class="lesson-grid">
@@ -47,13 +41,13 @@
     }
   </ol>
   </ng-template>
-  <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: networking }" />
-
-  <div class="track-head" id="topics">
-    <h2><mat-icon aria-hidden="true">{{ tracks.topics.icon }}</mat-icon> {{ tracks.topics.title }}</h2>
-    <div class="count-badge">{{ doneCount(topics) }} of {{ topics.length }} done · about {{ minutes(topics) }}</div>
-  </div>
-  <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: topics }" />
+  @for (sec of sections; track sec.id) {
+    <div class="track-head" [id]="sec.id">
+      <h2><mat-icon aria-hidden="true">{{ sec.icon }}</mat-icon> {{ sec.title }}</h2>
+      <div class="count-badge">{{ doneCount(sec.lessons) }} of {{ sec.lessons.length }} done · about {{ minutes(sec.lessons) }}</div>
+    </div>
+    <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: sec.lessons }" />
+  }
 
   <section class="after">
     <h2>Then practice</h2>

@@ -18,7 +18,7 @@ import { MINUTE_CHOICES, cardTime, formatMinutes, minutesPerDay } from '../../ut
 import { examStart, isDueCard, isLearning, isMature } from '../../utils/srs';
 import { DeckState, Plan, averageScore, buildPlan, localDate } from '../../utils/plan';
 import { SY0_701_RETIRES } from '../../content/objectives';
-import { LESSON_META, TRACKS, lessonLabel, trackLessons } from '../networking/lessons/lesson-index';
+import { LESSON_META, TRACKS, TRACK_ORDER, lessonLabel, trackLessons } from '../networking/lessons/lesson-index';
 import type { TeachLink } from '../networking/lessons/teach';
 import { referenceCards } from '../reference/reference-cards';
 import { MAX_LEVEL, transportCard } from '../ports/ports-trainer';
@@ -55,7 +55,7 @@ export class ProgressComponent implements OnInit {
   readonly domainNames = DOMAIN_NAMES;
   readonly lessons = LESSON_META;
   /** The lesson sections, each listed with its own progress. */
-  readonly tracks = (['networking', 'topics'] as const).map(id => ({ id, ...TRACKS[id], lessons: trackLessons(id) }));
+  readonly tracks = TRACK_ORDER.map(id => ({ id, ...TRACKS[id], lessons: trackLessons(id) }));
   private readonly soc = inject(SocStore);
   readonly shiftCount = SHIFT_INDEX.length;
   /** SOC Lab shifts finished at least once, and the next one to work. */

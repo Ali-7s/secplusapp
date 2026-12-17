@@ -13,6 +13,7 @@ import { WEB_REQUEST } from './09-web-request';
 import { HARDENING } from './10-hardening';
 import { BUILD_NETWORK } from './11-build-network';
 import { CAPTURES_LESSON } from './12-captures';
+import { SECURITY_GOVERNANCE } from './management/security-governance';
 import { CIA } from './topics/cia';
 import { ATTACKS } from './topics/attacks';
 import { MALWARE } from './topics/malware';
@@ -57,6 +58,7 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   hardening: HARDENING,
   'build-network': BUILD_NETWORK,
   captures: CAPTURES_LESSON,
+  'security-governance': SECURITY_GOVERNANCE,
   cia: CIA,
   malware: MALWARE,
   attacks: ATTACKS,

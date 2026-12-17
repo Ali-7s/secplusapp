@@ -274,8 +274,8 @@ export type Block =
 /** The PBQ kinds a lesson can embed (the practice exam's own types). */
 export type PbqQuestion = FirewallQuestion | MatchQuestion | OrderQuestion;
 
-/** Networking Basics, the guided path from zero, or the hands-on topics that follow it. */
-export type TrackId = 'networking' | 'topics';
+/** Networking Basics, the guided path from zero; Security Management, reading lessons on the policy and people side; or the hands-on topics. */
+export type TrackId = 'networking' | 'management' | 'topics';
 
 /** What the lesson list and the glossary cards need, without the lesson text itself. */
 export interface LessonMeta {

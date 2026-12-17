@@ -2,14 +2,15 @@ import { Component, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { TRACKS, trackLessons } from './lessons/lesson-index';
+import { TRACKS, TRACK_ORDER, trackLessons } from './lessons/lesson-index';
 import { CIA_GOALS, CIA_NAME, CiaGoal, LessonMeta } from './networking.model';
 import { ProgressService } from '../../services/progress.service';
 import { formatMinutes } from '../../utils/budget';
 
 /**
- * The lesson list: Networking Basics, a guided path through the networking Security+ takes for granted, then the
- * hands-on topics, where the hard-to-picture parts of the exam are taught by doing.
+ * The lesson list: Networking Basics, a guided path through the networking Security+ takes for granted; Security
+ * Management, reading lessons on the policy and people side; then the hands-on topics, where the hard-to-picture
+ * parts of the exam are taught by doing.
  */
 @Component({
   selector: 'app-networking',
@@ -19,9 +20,8 @@ import { formatMinutes } from '../../utils/budget';
   styleUrl: './networking.component.scss',
 })
 export class NetworkingComponent {
-  readonly networking = trackLessons('networking');
-  readonly topics = trackLessons('topics');
-  readonly tracks = TRACKS;
+  /** Each section with its lessons, in page order. */
+  readonly sections = TRACK_ORDER.map(id => ({ id, ...TRACKS[id], lessons: trackLessons(id) }));
   readonly ciaGoals = CIA_GOALS;
   ciaLabel(goals: CiaGoal[]) { return goals.map(g => CIA_NAME[g].toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1'); }
   private progress = inject(ProgressService);
