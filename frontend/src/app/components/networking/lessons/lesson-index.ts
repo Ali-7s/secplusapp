@@ -168,7 +168,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'monitoring', minutes: 9, icon: 'monitor_heart',
+    slug: 'monitoring', minutes: 21, icon: 'monitor_heart',
     objectives: ['4.4'],
     title: 'Explain security alerting and monitoring concepts and tools',
     summary: 'What to monitor on systems, applications and infrastructure; aggregating logs, alerting, reporting, archiving, quarantine and alert tuning; and the tools: SIEM, antivirus, DLP, SNMP traps, NetFlow, scanners, SCAP and benchmarks.',

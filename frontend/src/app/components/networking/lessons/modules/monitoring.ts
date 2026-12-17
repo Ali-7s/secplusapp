@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const MONITORING: LessonBody = {
   goals: [
@@ -59,6 +59,32 @@ export const MONITORING: LessonBody = {
     trap('Too many alerts is a security problem, not just an annoyance: analysts start ignoring them (alert fatigue) and miss the real one. Tuning is part of monitoring, not an optional extra.'),
     tryIt(['logs', 'Alerts: right and wrong'], ['logs', 'Tune the SIEM']),
 
+    h('Correlation and tuning, worked through', { objective: '4.4', keep: 'Correlation joins events from different sources into one story worth an alert. Tuning fixes the cause of noisy alerts, narrows rules and adds context, but never just switches a rule off.' }),
+    p('No single log below is alarming. The SIEM\'s correlation rule joins them because they share one user within 20 minutes:'),
+    {
+      type: 'sequence', title: 'Three quiet events, one alert',
+      steps: [
+        { from: 'VPN', to: 'SIEM', label: '01:52 sign-in for j.novak from abroad',
+          note: 'J Novak has never connected from this country. On its own: unusual, low priority.' },
+        { from: 'Domain controller', to: 'SIEM', label: '01:58 j.novak added to Backup Operators',
+          note: 'Group changes happen every day. On its own: routine.' },
+        { from: 'NetFlow', to: 'SIEM', label: '02:09 18 GB out from FS-01 to 198.51.100.77',
+          note: 'Large uploads happen during backups. On its own: possibly normal.' },
+        { from: 'SIEM', to: 'Analyst', label: 'Correlated alert: critical',
+          note: 'Rule: "new country sign-in, then privilege change, then large upload, same user, within 30 minutes". One alert with all three events attached.' },
+      ],
+    },
+    p('Tuning, worked through. The rule "5 failed sign-ins in 10 minutes" fired 412 times last week, and analysts stopped reading it:'),
+    table(
+      ['Finding', 'Tuning change', 'Alerts per week'],
+      [
+        ['390 came from one backup service account with an old saved password', 'Fix the account\'s saved password (fix the cause, not the rule)', '22'],
+        ['15 were staff mistyping after a password change', 'Ignore failures followed by a success within 2 minutes from the same device', '7'],
+        ['7 were real: one password spray across 40 accounts', 'Keep, and add a rule for many accounts failing from one source', '7 real'],
+      ],
+    ),
+    trap('Turning a noisy rule **off** swaps false positives for false negatives. Tune it: fix the cause, narrow the rule, add context.'),
+
     h('The tools', { objective: '4.4', keep: 'SIEM: aggregates and correlates logs and alerts. Antivirus: finds malware on a host. DLP: stops sensitive data leaving. SNMP traps: devices push alerts. NetFlow: who talked to whom and how much. SCAP and benchmarks: check settings automatically.' }),
     table(
       ['Tool', 'What it does'],
@@ -74,8 +100,56 @@ export const MONITORING: LessonBody = {
       ],
     ),
     p('Monitoring can be **agent-based** (software installed on each device, which sees in detail and works off the network) or **agentless** (the device is checked remotely, such as by a scan or by reading its logs, with nothing to install). Agents see more; agentless is easier to roll out and works where agents cannot be installed.'),
+    table(
+      ['', 'Agent-based', 'Agentless'],
+      [
+        ['How', 'Software on each device reports to the server', 'The server checks the device remotely, or reads logs it sends'],
+        ['Sees', 'Processes, files and activity in detail, even off the network', 'What can be reached remotely'],
+        ['Best for', 'Laptops and servers you manage', 'Printers, appliances, OT devices that cannot run an agent'],
+      ],
+    ),
     exam('Match the need to the tool: "correlate events from many sources" is a **SIEM**; "stop customer data leaving by email" is **DLP**; "see which internal host sent 40 GB out last night, without capturing packets" is **NetFlow**; "the switch should tell the monitoring server the moment a port fails" is an **SNMP trap**.'),
     tryIt(['endpoints', 'Switch on the security tools']),
+
+    h('Monitoring calls', { objective: '4.4', keep: 'Clocks off: fix NTP. Logs needed for years: archive them. Device cannot run an agent: monitor agentless. Noisy rule: fix the cause and tune. Data leaving: DLP. Who talked to whom: NetFlow.' }),
+    decide('Fernco\'s SOC backlog', [
+      {
+        situation: 'Firewall events show up seven minutes after the matching server events, so the SIEM\'s rules miss the link.',
+        question: 'What is the best fix?',
+        options: [
+          { text: 'Widen every correlation window by ten minutes', feedback: 'That hides the problem and makes every rule less precise. Fix the clocks instead.' },
+          { text: 'Synchronize all device clocks with NTP', best: true, feedback: 'Right. Aggregated logs only line up when every source uses the same time, which is what NTP provides.' },
+          { text: 'Send firewall logs to a separate system', feedback: 'Splitting the logs makes correlation impossible rather than fixing it.' },
+        ],
+      },
+      {
+        situation: 'Policy says firewall logs must be kept for a year, but the SIEM only has room for 30 days.',
+        question: 'What fits?',
+        options: [
+          { text: 'Delete logs older than 30 days', feedback: 'That breaks the retention policy, and old logs are often what an investigation needs.' },
+          { text: 'Keep only the alerts, not the logs', feedback: 'Investigations need the raw events behind alerts, and the policy says logs.' },
+          { text: 'Archive older logs to cheaper, tamper-proof storage', best: true, feedback: 'Right. Archiving keeps logs for the retention period without filling the SIEM, protected from changes.' },
+        ],
+      },
+      {
+        situation: 'The building\'s door controllers and HVAC units cannot have software installed, but must be monitored.',
+        question: 'Which approach works?',
+        options: [
+          { text: 'Agentless monitoring: collect their logs and check them remotely', best: true, feedback: 'Right. When an agent cannot be installed, agentless monitoring reads logs, SNMP traps or scans from outside.' },
+          { text: 'Install antivirus on them', feedback: 'Antivirus is an agent, and these devices cannot run installed software.' },
+          { text: 'Leave them unmonitored', feedback: 'Devices that cannot run agents are often the least protected, so they need watching most.' },
+        ],
+      },
+      {
+        situation: 'Management asks how to find which internal host sent unusually large amounts of data out last month. Packet captures were not kept.',
+        question: 'Which data source answers that?',
+        options: [
+          { text: 'SNMP traps', feedback: 'Traps report device events such as a port failing, not who sent how much data.' },
+          { text: 'NetFlow records', best: true, feedback: 'Right. NetFlow keeps who talked to whom, when and how much, without contents, so it suits long-term traffic questions.' },
+          { text: 'Antivirus logs', feedback: 'Antivirus reports malware on a host, not the volume of data it sent.' },
+        ],
+      },
+    ], 'Clear the backlog.'),
   ],
   check: [
     mcq('A security team needs one place that collects logs from firewalls, servers and cloud apps and links related events into a single alert. What do they need?',
