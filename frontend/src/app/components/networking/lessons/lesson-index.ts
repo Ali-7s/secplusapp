@@ -159,7 +159,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 6,
   },
   {
-    slug: 'vulnerability-management', minutes: 10, icon: 'healing',
+    slug: 'vulnerability-management', minutes: 22, icon: 'healing',
     objectives: ['4.3'],
     title: 'Explain various activities associated with vulnerability management',
     summary: 'Finding flaws with scans, code analysis, threat feeds, penetration tests and bug bounties; confirming and prioritizing them with CVE and CVSS; then patching, segmenting, insuring or granting exceptions, and checking the fix.',
