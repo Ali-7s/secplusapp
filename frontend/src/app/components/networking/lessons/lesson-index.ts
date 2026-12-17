@@ -231,7 +231,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 14,
   },
   {
-    slug: 'risk-management', minutes: 11, icon: 'calculate',
+    slug: 'risk-management', minutes: 23, icon: 'calculate',
     objectives: ['5.2'],
     title: 'Explain elements of the risk management process',
     summary: 'Identifying and assessing risk, qualitative and quantitative analysis with SLE, ARO and ALE, the risk register, appetite and tolerance, the four strategies, and business impact analysis with RTO and RPO.',

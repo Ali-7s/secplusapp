@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const RISK_MANAGEMENT: LessonBody = {
   goals: [
@@ -44,6 +44,15 @@ export const RISK_MANAGEMENT: LessonBody = {
         ['**Good for**', 'Fast ranking of many risks, including hard-to-price ones such as reputation', 'Deciding whether a control is worth its cost'],
       ],
     ),
+    p('A qualitative heat map of five Fernco risks. The top-right corner is treated first:'),
+    table(
+      ['Likelihood \\ Impact', 'Low', 'Medium', 'High'],
+      [
+        ['**High**', 'Spam reaching inboxes', 'Phishing steals a staff password', '**Ransomware on file servers**'],
+        ['**Medium**', '', 'A laptop is lost', 'Payroll vendor breach'],
+        ['**Low**', 'Lobby kiosk defaced', '', 'Flood in the server room'],
+      ],
+    ),
     p('Both kinds rate two things: **likelihood**, the **probability** that the risk happens, and **impact**, the harm if it does. Quantitative analysis uses four values:'),
     table(
       ['Value', 'Meaning'],
@@ -80,6 +89,34 @@ export const RISK_MANAGEMENT: LessonBody = {
         ['**Conservative**', 'Accepts as little risk as possible', 'A bank or hospital'],
       ],
     ),
+    p('One line of Fernco\'s register:'),
+    table(
+      ['Field', 'R-07'],
+      [
+        ['Risk', 'Ransomware encrypts the file servers through a phished account'],
+        ['Rating before controls', 'Likelihood high, impact high'],
+        ['Owner', 'Head of IT operations'],
+        ['Treatment', 'Mitigate: MFA on remote access, EDR, offline backups; transfer part of the cost with cyber insurance'],
+        ['KRI', 'Number of critical patches older than 14 days on internet-facing systems'],
+        ['Threshold', 'More than 5 for a week: report to the risk committee'],
+        ['Residual risk', 'Likelihood medium, impact medium; accepted by the COO in writing, reviewed every quarter'],
+      ],
+    ),
+    {
+      type: 'sequence', title: 'R-07 over one year',
+      steps: [
+        { from: 'Risk workshop', to: 'Register', label: 'January: identified and rated',
+          note: '**Identification** and a **qualitative** assessment put it in the top-right corner of the heat map.' },
+        { from: 'Owner', to: 'IT', label: 'February: treat it',
+          note: '**Mitigate** with MFA, EDR and offline backups, and **transfer** part of the cost with insurance.' },
+        { from: 'COO', to: 'Register', label: 'April: accept what is left',
+          note: 'The **residual risk** sits within the board\'s **tolerance**, so the COO signs a formal acceptance.' },
+        { from: 'KRI dashboard', to: 'Risk committee', label: 'September: threshold crossed',
+          note: 'Nine critical patches stay unapplied for a week during a migration. The **KRI** breaches its **threshold**, which triggers a report.' },
+        { from: 'Risk committee', to: 'Owner', label: 'October: reassess',
+          note: 'An **ad hoc** assessment raises the likelihood again until the patches are applied. The register shows the change, with dates.' },
+      ],
+    },
     p('**Risk tolerance** is narrower: how much variation from that appetite is acceptable for one risk before it must be treated. **Risk reporting** sends the register\'s status, KRIs and trends to management and the board.'),
 
     h('Risk strategies', { objective: '5.2', keep: 'Transfer: shift the cost, such as with insurance. Accept: live with it, formally, including exceptions and exemptions. Avoid: stop the risky activity. Mitigate: add controls to reduce it. Residual risk is what is left.' }),
@@ -108,6 +145,46 @@ export const RISK_MANAGEMENT: LessonBody = {
     ),
     trap('RTO is about **time to recover**; RPO is about **data lost**. If the MTTR is longer than the RTO, the recovery plan cannot meet its target.'),
     tryIt(['risk', 'Business impact: RTO, RPO, MTBF and MTTR']),
+
+    h('Risk calls', { objective: '5.2', keep: 'Insurance is transfer. Stopping the activity is avoidance. Adding controls is mitigation. A signed decision to live with it is acceptance. A KRI past its threshold triggers action.' }),
+    decide('Fernco\'s risk committee', [
+      {
+        situation: 'Marketing wants to store customers\' card numbers for one-click checkout. Instead, the committee drops the feature.',
+        question: 'Which strategy is this?',
+        options: [
+          { text: 'Mitigation', feedback: 'Mitigation adds controls but keeps the activity. Here the activity itself was dropped.' },
+          { text: 'Avoidance', best: true, feedback: 'Right. Stopping the risky activity removes the risk entirely, which is avoidance.' },
+          { text: 'Acceptance', feedback: 'Acceptance means going ahead and living with the risk; the feature was not built.' },
+        ],
+      },
+      {
+        situation: 'A kiosk in the lobby runs an old system. Replacing it costs far more than any harm it could cause, and it holds no data.',
+        question: 'What is the right handling?',
+        options: [
+          { text: 'Formal acceptance, recorded in the register with an owner', best: true, feedback: 'Right. When fixing costs more than the risk, accept it formally, with a named owner and a review date.' },
+          { text: 'Ignore it; it is low risk', feedback: 'Ignoring a risk without a recorded decision is not acceptance, and nobody will review it later.' },
+          { text: 'Transfer it with insurance', feedback: 'Insuring a near-worthless kiosk costs more than the risk it covers.' },
+        ],
+      },
+      {
+        situation: 'The KRI "admin accounts without MFA" has a threshold of 0. This morning it reads 3.',
+        question: 'What should happen?',
+        options: [
+          { text: 'Wait for the yearly assessment', feedback: 'The threshold exists so action does not wait for the next scheduled review.' },
+          { text: 'Raise the threshold to 3', feedback: 'Moving the line to match the problem hides it rather than treating it.' },
+          { text: 'Report it to the risk owner and fix the three accounts', best: true, feedback: 'Right. A KRI past its threshold triggers action and reporting, which is what the threshold is for.' },
+        ],
+      },
+      {
+        situation: 'After MFA, EDR and backups, the ransomware risk is now medium. The CEO asks whether it is gone.',
+        question: 'What is the accurate answer?',
+        options: [
+          { text: 'Yes, the controls removed it', feedback: 'Controls reduce a risk, but they almost never remove all of it.' },
+          { text: 'No: residual risk remains and must be accepted or treated further', best: true, feedback: 'Right. What is left after controls is residual risk, which is compared with the tolerance and owned.' },
+          { text: 'No: the controls added new risk instead', feedback: 'Controls can add small risks, but the main point is that some of the original risk remains.' },
+        ],
+      },
+    ], 'Rule on each risk.'),
   ],
   check: [
     mcq('A company buys a cyber insurance policy to cover ransomware losses. Which strategy is this?',
