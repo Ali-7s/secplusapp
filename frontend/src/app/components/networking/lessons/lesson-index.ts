@@ -151,7 +151,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'asset-management', minutes: 8, icon: 'inventory_2',
+    slug: 'asset-management', minutes: 21, icon: 'inventory_2',
     objectives: ['4.2'],
     title: 'Explain the security implications of proper hardware, software, and data asset management',
     summary: 'Security in procurement, owners and classification for every asset, inventories versus enumeration, and retiring assets safely with sanitization, destruction, certification and data retention.',
