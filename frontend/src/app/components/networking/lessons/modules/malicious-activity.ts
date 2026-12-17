@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const MALICIOUS_ACTIVITY: LessonBody = {
   goals: [
@@ -88,6 +88,19 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ['**Brute force**', 'Many passwords tried against one account, every combination or a list of likely words (a dictionary attack)'],
       ],
     ),
+    p('The same SIEM, two different attacks. Read the account column first:'),
+    table(
+      ['Brute force: one account, many tries', 'Password spraying: many accounts, one try each'],
+      [
+        ['02:11:04 FAIL j.novak from 203.0.113.50', '02:11:04 FAIL a.patel from 198.51.100.23'],
+        ['02:11:05 FAIL j.novak from 203.0.113.50', '02:11:19 FAIL j.novak from 198.51.100.23'],
+        ['02:11:05 FAIL j.novak from 203.0.113.50', '02:11:33 FAIL r.diaz from 198.51.100.23'],
+        ['... 40 more in one minute ...', '... 37 more accounts, 15 seconds apart ...'],
+        ['02:12:01 LOCKOUT j.novak', '02:21:48 SUCCESS m.okafor from 198.51.100.23'],
+      ],
+      { mono: [0, 1] },
+    ),
+    p('Brute force sets off a lockout almost at once. Spraying stays under the lockout limit on every account, so the only clue is one source trying many accounts, and the one success at the end.'),
     exam('Many failed sign-ins on **one** account is brute force and usually triggers lockouts. A few failures on **many** accounts from one source, with no lockouts, is spraying.'),
     tryIt(['attacks', 'Birthday attack: two contracts, one fingerprint'], ['accounts', 'Passwords that hold up']),
 
@@ -106,8 +119,59 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ['**Published or documented**', 'Your data, flaw or breach described online or in a threat report', 'A breach you have not found yet'],
       ],
     ),
+    table(
+      ['Indicator', 'What it looks like in a log', 'What it may mean'],
+      [
+        ['**Impossible travel**', '09:02 a.patel sign-in, office; 09:20 a.patel sign-in, 203.0.113.9, another continent', 'A stolen password or session in use'],
+        ['**Concurrent session usage**', 'j.novak has active sessions from two countries at once', 'Someone else is using the account'],
+        ['**Out-of-cycle logging**', 'Event 1102: the security log was cleared, at 03:14 on a Sunday', 'An intruder hiding their tracks'],
+        ['**Resource consumption**', 'app01 CPU at 100% for 6 hours; outbound traffic to 203.0.113.77:3333', 'A cryptominer'],
+        ['**Account lockout**', '40 accounts locked within 5 minutes', 'A brute force or spraying attack'],
+      ],
+      { mono: [1] },
+    ),
     trap('**Missing logs** are an indicator in themselves. Attackers delete logs to hide; a gap is a reason to look harder, not a sign that nothing happened.'),
     tryIt(['app-attacks', 'Indicators of malicious activity: a day of logs'], ['logs', 'Hunt through a night of events']),
+
+    h('Name the attack', { objective: '2.4', keep: 'Spread with no clicks: worm. One try on many accounts: spraying. Spoofed requests with replies far bigger than the requests: amplified DDoS. Waits for a date or event: logic bomb. Log cleared at an odd hour: an indicator.' }),
+    decide('Fernco\'s SOC: what is it?', [
+      {
+        situation: 'Overnight, malware reached 60 servers through an unpatched file sharing service. Nobody opened anything or clicked any link.',
+        question: 'What kind of malware is this?',
+        options: [
+          { text: 'A virus', feedback: 'A virus needs a person to run it. Here nobody opened or clicked anything.' },
+          { text: 'A Trojan', feedback: 'A Trojan poses as legitimate software that someone chooses to install; nobody installed anything.' },
+          { text: 'A worm', best: true, feedback: 'Right. It spread on its own from machine to machine through a vulnerable service, which is what a worm does.' },
+        ],
+      },
+      {
+        situation: 'One address tried a single common password against 300 accounts, ten seconds apart. No account locked.',
+        question: 'Which attack is this?',
+        options: [
+          { text: 'Password spraying', best: true, feedback: 'Right. One or two guesses per account, spread out to stay under the lockout limit, is spraying.' },
+          { text: 'Brute force', feedback: 'Brute force hammers one account with many guesses and usually triggers a lockout quickly.' },
+          { text: 'Credential replay', feedback: 'Replay reuses a captured valid credential or token; this is guessing passwords.' },
+        ],
+      },
+      {
+        situation: 'The web shop is flooded with large DNS replies. Small DNS queries were sent to open resolvers with the shop\'s address as the source.',
+        question: 'What makes this an amplified attack?',
+        options: [
+          { text: 'The shop\'s address was spoofed as the source', feedback: 'Spoofing the source is what makes it reflected. The question asks what makes it amplified.' },
+          { text: 'Each small query produced a much larger reply', best: true, feedback: 'Right. Amplification means a small request triggers a far larger response aimed at the victim.' },
+          { text: 'Many machines took part', feedback: 'Many sources make it distributed. Amplification is about the size of the replies.' },
+        ],
+      },
+      {
+        situation: 'Code planted by a former developer deleted the customer database on the first day of the quarter, months after they left.',
+        question: 'What was planted?',
+        options: [
+          { text: 'A rootkit', feedback: 'A rootkit hides an attacker\'s presence deep in the system; this code waited for a date and then acted.' },
+          { text: 'Ransomware', feedback: 'Ransomware encrypts data and demands payment; nothing was demanded here.' },
+          { text: 'A logic bomb', best: true, feedback: 'Right. Code that stays quiet until a date or event, then does damage, is a logic bomb.' },
+        ],
+      },
+    ], 'Name the attack in each alert.'),
   ],
   check: [
     mcq('Hundreds of workstations were infected overnight, though nobody opened an attachment or clicked a link. Which malware is most likely?',

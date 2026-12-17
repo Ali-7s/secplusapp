@@ -88,7 +88,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'malicious-activity', minutes: 15, icon: 'coronavirus',
+    slug: 'malicious-activity', minutes: 24, icon: 'coronavirus',
     objectives: ['2.4'],
     title: 'Given a scenario, analyze indicators of malicious activity',
     summary: 'The nine kinds of malware and their clues; physical, network, application, cryptographic and password attacks; and the indicators that something is wrong, from impossible travel to missing logs.',
