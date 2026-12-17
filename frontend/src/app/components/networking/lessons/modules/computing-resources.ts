@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const COMPUTING_RESOURCES: LessonBody = {
   goals: [
@@ -38,6 +38,21 @@ export const COMPUTING_RESOURCES: LessonBody = {
         ['**ICS/SCADA, embedded, RTOS, IoT**', 'Segment them, change default passwords, update firmware where possible, compensating controls where not'],
       ],
     ),
+    {
+      type: 'sequence', title: 'A web server baseline at Fernco',
+      steps: [
+        { from: 'Security', to: 'Benchmark', label: 'Establish: start from a benchmark',
+          note: 'The team starts from a published benchmark for the server\'s operating system: about 250 settings, such as no root login over SSH, password hashing, audit logging and unused services off.' },
+        { from: 'Security', to: 'Lab server', label: 'Test it',
+          note: 'One setting blocks the payroll app\'s old connector. It is recorded as a documented exception with a compensating control, not silently dropped.' },
+        { from: 'Pipeline', to: '60 servers', label: 'Deploy with infrastructure as code',
+          note: 'Every new and existing server is built from the same code, so all 60 match. Nobody configures one by hand.' },
+        { from: 'Scanner', to: '60 servers', label: 'Maintain: nightly drift scan',
+          note: 'Server web-14 has SSH password login turned back on after a late-night fix. The scan flags it and the setting is put back automatically.' },
+        { from: 'Security', to: 'Baseline', label: 'Update it',
+          note: 'A new OS version ships with new settings. The baseline gets a new version, is tested again and rolled out the same way.' },
+      ],
+    },
     tryIt(['hardening', 'Keeping devices hardened over time']),
 
     h('Wireless: planning and settings', { objective: '4.1', keep: 'Survey the site and use heat maps to place access points so coverage stays inside the building. Use WPA3; in the enterprise, authenticate each user through 802.1X and RADIUS with EAP.' }),
@@ -49,6 +64,15 @@ export const COMPUTING_RESOURCES: LessonBody = {
         ['**Cryptographic protocols**', 'What encrypts the traffic: AES-based CCMP for WPA2, and stronger GCMP options in WPA3'],
         ['**Authentication protocols**', 'How users prove who they are in enterprise mode: 802.1X with an EAP type such as EAP-TLS (certificates) or PEAP (password inside a TLS tunnel)'],
         ['**AAA / RADIUS**', 'A central RADIUS server authenticates each user, authorizes them and records their sessions, so access is per person, not one shared password'],
+      ],
+    ),
+    table(
+      ['', 'WPA3-Personal', 'WPA3-Enterprise'],
+      [
+        ['How users join', 'One shared passphrase, protected by SAE', 'Each user signs in through 802.1X to a RADIUS server'],
+        ['When someone leaves', 'Change the passphrase on every device', 'Disable that one account'],
+        ['Who did what', 'Unknown: everyone looks the same', 'RADIUS records each user\'s sessions (accounting)'],
+        ['Fits', 'Homes and small offices', 'Businesses with staff accounts'],
       ],
     ),
     tryIt(['security-devices', 'Wi-Fi basics'], ['wireless', 'Survey the office']),
@@ -63,6 +87,16 @@ export const COMPUTING_RESOURCES: LessonBody = {
       ],
     ),
     p('**MDM** enforces passcodes and encryption, pushes apps and updates, separates work data from personal data, and can lock or wipe a lost device. Connections need care too: **cellular** data is separate from company Wi-Fi monitoring, **Wi-Fi** should be WPA3 and avoid open hotspots without a VPN, and **Bluetooth** should be off or non-discoverable when not in use.'),
+    table(
+      ['MDM feature', 'What it does'],
+      [
+        ['Containerization', 'Keeps work apps and data in a separate, encrypted space that can be wiped alone'],
+        ['Remote wipe and lock', 'Erases or locks a lost device: the whole phone, or only the work container on BYOD'],
+        ['Enforced passcode and encryption', 'The phone cannot reach work data unless both are on'],
+        ['App control', 'Pushes approved apps and blocks banned ones on company phones'],
+        ['Compliance checks', 'Blocks a jailbroken or out-of-date phone from email until it is fixed'],
+      ],
+    ),
     trap('With **BYOD**, wiping the whole phone deletes the owner\'s personal photos too. MDM on personal phones usually wipes only the work container.'),
     tryIt(['endpoints', 'Mobile device management'], ['wireless', 'Phones for the field']),
 
@@ -78,8 +112,59 @@ export const COMPUTING_RESOURCES: LessonBody = {
         ['**Monitoring**', 'Logs and alerts from applications and devices, sent to a SIEM, catch what the other controls miss'],
       ],
     ),
+    p('A secure session cookie, as the server sends it:'),
+    table(
+      ['Part of the header', 'Stops'],
+      [
+        ['Set-Cookie: session=8f3a91c2', 'The session ID itself, random and long so it cannot be guessed'],
+        ['Secure', 'Sending the cookie over plain HTTP, where anyone on the network could read it'],
+        ['HttpOnly', 'Scripts reading the cookie, so a cross-site scripting flaw cannot steal it'],
+        ['SameSite=Strict', 'Other sites making the browser send it, which blocks cross-site request forgery'],
+      ],
+      { mono: [0] },
+    ),
     exam('"Make sure the update really came from the vendor and was not altered" is **code signing**. "Open the suspicious attachment safely to see what it does" is a **sandbox**.'),
     tryIt(['app-attacks', 'Harden the order form']),
+
+    h('Hardening calls', { objective: '4.1', keep: 'Lost BYOD phone: wipe the work container. Signal in the parking lot: survey and adjust the access points. Shared Wi-Fi password: move to 802.1X with RADIUS. Untrusted attachment: sandbox. Altered update: code signing.' }),
+    decide('Fernco\'s endpoint desk', [
+      {
+        situation: 'An employee lost their own phone on a train. It holds their family photos and the company email app, managed by MDM.',
+        question: 'What should IT do?',
+        options: [
+          { text: 'Wipe only the work container', best: true, feedback: 'Right. On BYOD, MDM removes company data and leaves the owner\'s personal data alone.' },
+          { text: 'Wipe the whole phone', feedback: 'That deletes the owner\'s personal photos, which BYOD policies usually forbid. Only work data is the company\'s.' },
+          { text: 'Do nothing; the phone has a passcode', feedback: 'A passcode slows an attacker down, but company data on a lost device should still be removed.' },
+        ],
+      },
+      {
+        situation: 'A walk around the building shows a strong office Wi-Fi signal across the visitor parking lot.',
+        question: 'What is the best next step?',
+        options: [
+          { text: 'Hide the network name', feedback: 'Hidden names are easy to find with any scanner; the signal still reaches attackers outside.' },
+          { text: 'Use the site survey heat map to move access points and lower their power', best: true, feedback: 'Right. Placement and power keep coverage inside the building, so attackers outside get a weaker signal.' },
+          { text: 'Switch from WPA3 to WPA2', feedback: 'That weakens security. The issue is where the signal goes, not the encryption.' },
+        ],
+      },
+      {
+        situation: 'All 300 staff join Wi-Fi with one shared password. A contractor who knows it was let go yesterday.',
+        question: 'What fixes this for good?',
+        options: [
+          { text: 'Change the shared password every month', feedback: 'Better than nothing, but every departure still forces a change on 300 devices.' },
+          { text: 'WPA3-Personal with a new, longer passphrase', feedback: 'Still one shared secret: the next person who leaves forces the same change on every device.' },
+          { text: 'WPA3-Enterprise with 802.1X and RADIUS', best: true, feedback: 'Right. Each person signs in with their own account, so removing one person means disabling one account.' },
+        ],
+      },
+      {
+        situation: 'A vendor emails a link to a firmware update for the door controllers.',
+        question: 'How should IT confirm the file is genuine before installing it?',
+        options: [
+          { text: 'Check the code signature against the vendor\'s certificate', best: true, feedback: 'Right. Code signing proves who published the file and that nobody changed it after signing.' },
+          { text: 'Open it in a sandbox first', feedback: 'A sandbox shows what a file does, but cannot prove who made it or whether it was altered.' },
+          { text: 'Trust it because it came by email', feedback: 'Email is easy to fake; anyone can send a link that looks like it came from the vendor.' },
+        ],
+      },
+    ], 'Decide each case at the endpoint desk.'),
   ],
   check: [
     mcq('Employees will use their own phones for work email, and the company wants to wipe only work data if a phone is lost. Which combination fits?',

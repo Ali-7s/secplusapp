@@ -142,7 +142,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 20,
   },
   {
-    slug: 'computing-resources', minutes: 8, icon: 'devices',
+    slug: 'computing-resources', minutes: 22, icon: 'devices',
     objectives: ['4.1'],
     title: 'Given a scenario, apply common security techniques to computing resources',
     summary: 'Secure baselines and hardening each target; site surveys, heat maps, WPA3 and RADIUS; BYOD, COPE, CYOD and MDM; and input validation, secure cookies, code signing and sandboxing.',
