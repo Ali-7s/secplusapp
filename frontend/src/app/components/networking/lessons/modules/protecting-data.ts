@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const PROTECTING_DATA: LessonBody = {
   goals: [
@@ -79,6 +79,75 @@ export const PROTECTING_DATA: LessonBody = {
     ),
     exam('Pick by the requirement. "Support staff must confirm a card without seeing it" is **masking**. "The shop must never store card numbers" is **tokenization**. "Prove a file has not changed" is **hashing**. "Unreadable if the laptop is stolen" is **encryption** at rest.'),
     tryIt(['data-protection', 'Protect the customer table']),
+
+    h('One card number through Fernco', { objective: '3.3', keep: 'The same data needs different protection in each state and place: TLS in transit, tokenization so the shop never stores it, encryption at rest, masking on screens, and storage in the right region.' }),
+    {
+      type: 'sequence', title: 'A customer pays at Fernco\'s web shop',
+      steps: [
+        { from: 'Customer', to: 'Browser', label: 'Types the card number',
+          note: '**In use**: the number sits in the browser\'s memory while the payment form is filled in.' },
+        { from: 'Browser', to: 'Payment provider', label: 'Sent over TLS',
+          note: '**In transit**: TLS encrypts it on the way. The payment form belongs to the provider, so the number never passes through Fernco\'s servers.' },
+        { from: 'Payment provider', to: 'Fernco shop', label: 'Returns a token',
+          note: '**Tokenization**: Fernco receives tok_8f2c91a7, which means nothing outside the provider\'s vault. A stolen database of tokens is useless.' },
+        { from: 'Fernco shop', to: 'Database', label: 'Stores the order',
+          note: '**At rest**: the order table, with the token and the customer\'s address, is on an encrypted database in the EU region, because the customer lives in the EU (**data sovereignty**).' },
+        { from: 'Database', to: 'Support screen', label: 'A customer calls about the order',
+          note: '**Masking**: the agent sees XXXX XXXX XXXX 1111, enough to confirm the card with the customer, never the full number.' },
+      ],
+    },
+    p('The same value, under each method:'),
+    table(
+      ['Method', 'What is stored or shown', 'Can the real value come back?'],
+      [
+        ['Original', '4111 1111 1111 1111', '(it is the real value)'],
+        ['Masking', 'XXXX XXXX XXXX 1111', 'Not from what is shown; the full value is kept elsewhere'],
+        ['Tokenization', 'tok_8f2c91a7', 'Only by asking the vault that issued it'],
+        ['Encryption', 'U2FsdGVkX1+9kq0wPq3e...', 'Yes, with the key'],
+        ['Hashing', 'e3b98a4da31a127d4bde6e43033f66ba...', 'No: one way only'],
+      ],
+      { mono: [1] },
+    ),
+
+    h('Data protection calls', { objective: '3.3', keep: 'Label by the harm a leak would cause. Store data where its law requires. Mask what people see, tokenize what systems must not keep, encrypt what is stored or sent, and hash what must only be checked.' }),
+    decide('Fernco\'s data desk', [
+      {
+        situation: 'A planned merger is known only to the board and four lawyers. A leak would move the share price.',
+        question: 'Which label fits best?',
+        options: [
+          { text: 'Confidential', feedback: 'Confidential suits data whose access is approved more widely; this is limited to a named handful.' },
+          { text: 'Restricted', best: true, feedback: 'Right. Only a named group may see it and access is tightly logged, which is what restricted means.' },
+          { text: 'Private', feedback: 'Private is internal data with little harm if leaked; this would cause serious harm.' },
+        ],
+      },
+      {
+        situation: 'Developers need a copy of the customer database to test a new feature, with realistic but not real names and emails.',
+        question: 'Which method fits?',
+        options: [
+          { text: 'Masking the personal fields in the test copy', best: true, feedback: 'Right. Masking replaces or hides real values so test data looks realistic but exposes no real customer.' },
+          { text: 'Hashing the whole database', feedback: 'Hashed values are unusable for testing; names and emails turn into strings no feature could display.' },
+          { text: 'Encrypting the test copy', feedback: 'Developers would need the key to use it, and then they would see the real data.' },
+        ],
+      },
+      {
+        situation: 'Fernco is opening an office in a country whose law says its citizens\' data must stay inside the country.',
+        question: 'What must the cloud setup include?',
+        options: [
+          { text: 'Encryption with keys held at headquarters', feedback: 'Encryption protects the data, but the law is about where it is stored, not whether it is readable.' },
+          { text: 'A VPN from the new office', feedback: 'A VPN protects data in transit; it does not decide where the data is stored.' },
+          { text: 'Storage in a cloud region inside that country', best: true, feedback: 'Right. Data sovereignty is about the physical location, so the data must be stored in a region within the country.' },
+        ],
+      },
+      {
+        situation: 'Sales laptops hold customer price lists. One was stolen from a car last month.',
+        question: 'Which protection keeps the data safe in that case?',
+        options: [
+          { text: 'TLS on every connection', feedback: 'TLS protects data moving across a network, not files stored on a stolen laptop.' },
+          { text: 'Full-disk encryption', best: true, feedback: 'Right. Data at rest on a stolen device stays unreadable without the key.' },
+          { text: 'A geofence around the office', feedback: 'A geofence limits where access works, but a thief can read an unencrypted disk directly.' },
+        ],
+      },
+    ], 'Decide how to protect each data set.'),
   ],
   check: [
     mcq('A call center agent must confirm a customer\'s card by its last four digits but should never see the full number. Which method fits best?',

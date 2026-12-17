@@ -124,7 +124,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'protecting-data', minutes: 9, icon: 'shield_lock',
+    slug: 'protecting-data', minutes: 20, icon: 'shield_lock',
     objectives: ['3.3'],
     title: 'Compare and contrast concepts and strategies to protect data',
     summary: 'Regulated data, trade secrets and intellectual property; the six classification labels; data at rest, in transit and in use; data sovereignty; and when to encrypt, hash, mask or tokenize.',
