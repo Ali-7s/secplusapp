@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const RESILIENCE: LessonBody = {
   goals: [
@@ -84,12 +84,78 @@ export const RESILIENCE: LessonBody = {
       ],
     ),
     p('Backups come in three kinds. A **full** backup copies everything. An **incremental** copies what changed since the last backup of any kind: fastest to make, slowest to restore (the full plus every incremental). A **differential** copies what changed since the last full: bigger each day, but a restore needs only the full plus the latest differential.'),
+    p('One week, side by side. The full backup runs on Sunday; the server fails on Friday afternoon:'),
+    table(
+      ['Night', 'Incremental copies', 'Differential copies'],
+      [
+        ['Sunday', 'Everything (full)', 'Everything (full)'],
+        ['Monday', 'Monday\'s changes', 'Monday\'s changes'],
+        ['Tuesday', 'Tuesday\'s changes only', 'Monday and Tuesday'],
+        ['Wednesday', 'Wednesday\'s changes only', 'Monday to Wednesday'],
+        ['Thursday', 'Thursday\'s changes only', 'Monday to Thursday'],
+        ['**Friday restore needs**', '**Sunday full + Mon + Tue + Wed + Thu** (5 sets, in order)', '**Sunday full + Thursday** (2 sets)'],
+      ],
+    ),
+    p('RPO and RTO on a real failure. The order database has an RPO of 4 hours and an RTO of 4 hours, with backups every 2 hours:'),
+    {
+      type: 'sequence', title: 'The order database fails',
+      steps: [
+        { from: 'Backup job', to: 'Backup store', label: '12:00 Last good backup',
+          note: 'The 2-hour schedule is what makes the 4-hour RPO achievable: at worst, 2 hours of orders are lost.' },
+        { from: 'Database', to: 'SOC', label: '14:00 The disk array fails',
+          note: 'Orders taken between 12:00 and 14:00 are lost: 2 hours of data, inside the RPO.' },
+        { from: 'IT', to: 'Standby server', label: '14:20 Restore starts',
+          note: 'The restore is the step that was practiced: the runbook and the backup key are where the test left them.' },
+        { from: 'Standby server', to: 'Web shop', label: '17:30 Orders open again',
+          note: 'Down for 3.5 hours, inside the 4-hour RTO. The 2 lost hours of orders are rebuilt from payment provider records.' },
+      ],
+    },
     tryIt(['backups', 'Try it: a week of backups'], ['backups', 'Practice: pick the protection']),
 
     h('Power', { objective: '3.4', keep: 'A UPS bridges a power cut for minutes and smooths the supply. A generator runs for hours or days on fuel. Together: the UPS holds the load until the generator starts.' }),
     p('A **UPS** is a battery unit that keeps equipment running the moment the power fails, and smooths out spikes and dips. It lasts minutes: long enough to shut down cleanly or for a generator to start. A **generator** runs on fuel and can power a site for hours or days. Data centers use both together.'),
     trap('A UPS alone does not keep a site running through a long outage. If the question says the power will be out for hours, the answer needs a **generator**.'),
     tryIt(['backups', 'A year of disasters']),
+
+    h('Resilience calls', { objective: '3.4', keep: 'Back within an hour: hot site. Ransomware: an offline copy, because replication copies the damage. Out for hours: generator behind the UPS. Real work without disruption: parallel processing.' }),
+    decide('Fernco\'s resilience review', [
+      {
+        situation: 'The order system must be running again within one hour of losing the main data center.',
+        question: 'Which recovery site fits?',
+        options: [
+          { text: 'A cold site', feedback: 'A cold site has only space and power; setting it up takes days to weeks.' },
+          { text: 'A warm site', feedback: 'Data must still be restored at a warm site, which takes hours to days, not under one hour.' },
+          { text: 'A hot site', best: true, feedback: 'Right. A hot site has live or near-live data and equipment, so it can take over within minutes.' },
+        ],
+      },
+      {
+        situation: 'All servers replicate every five minutes to a second site. The board asks if that protects against ransomware.',
+        question: 'What is the honest answer?',
+        options: [
+          { text: 'No: replication copies the encrypted files too; keep offline backups', best: true, feedback: 'Right. Replication faithfully copies damage within minutes. An offline backup is out of ransomware\'s reach.' },
+          { text: 'Yes: the second site is far away', feedback: 'Distance protects against floods and fires, not against damage that is copied across the link.' },
+          { text: 'Yes, if the replication link is encrypted', feedback: 'Encrypting the link protects data in transit, not from being overwritten with encrypted files.' },
+        ],
+      },
+      {
+        situation: 'The electricity company warns of an 8-hour planned outage. The server room has a UPS rated for 20 minutes.',
+        question: 'What keeps the servers running?',
+        options: [
+          { text: 'A second UPS of the same size', feedback: 'Two UPS units still last well under an hour; an 8-hour outage needs fuel.' },
+          { text: 'A generator, with the UPS holding the load until it starts', best: true, feedback: 'Right. The UPS bridges the first seconds or minutes, and the generator runs for as long as it has fuel.' },
+          { text: 'Shutting down at the start of the outage', feedback: 'That keeps the hardware safe but the servers are not running, which is what was asked.' },
+        ],
+      },
+      {
+        situation: 'The new payroll system must be proven with real data before go-live, without any risk to this month\'s pay run.',
+        question: 'Which test fits?',
+        options: [
+          { text: 'A failover test', feedback: 'Failover switches production to the new system, which is exactly the risk payroll must avoid.' },
+          { text: 'A tabletop exercise', feedback: 'Talking it through uses no real data, so it cannot prove the system gets the numbers right.' },
+          { text: 'Parallel processing', best: true, feedback: 'Right. The new system processes the same real work alongside the old one, and results are compared with no disruption.' },
+        ],
+      },
+    ], 'Answer the resilience review.'),
   ],
   check: [
     mcq('A company wants a recovery site it can switch to within an hour, and cost is not a concern. Which should it choose?',

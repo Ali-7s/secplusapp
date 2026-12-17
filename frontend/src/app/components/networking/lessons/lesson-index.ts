@@ -133,7 +133,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'resilience', minutes: 11, icon: 'restart_alt',
+    slug: 'resilience', minutes: 22, icon: 'restart_alt',
     objectives: ['3.4'],
     title: 'Explain the importance of resilience and recovery in security architecture',
     summary: 'Load balancing and clustering, hot, warm and cold sites, geographic dispersion, platform diversity and multi-cloud, capacity planning, resilience tests, backup choices from snapshots to journaling, and UPSs and generators.',
