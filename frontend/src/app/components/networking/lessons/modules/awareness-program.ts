@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const AWARENESS_PROGRAM: LessonBody = {
   goals: [
@@ -28,6 +28,35 @@ export const AWARENESS_PROGRAM: LessonBody = {
         ['**Responding to reported messages**', 'A one-click report button, a quick reply to the reporter, and the security team checking and removing the same message from every inbox'],
       ],
     ),
+    p('This email reached 212 Fernco inboxes. Fernco\'s real domain is fernco.example.'),
+    {
+      type: 'spot',
+      title: 'Spot the phishing signs',
+      intro: 'Tap every line that is a **warning sign**, then check. Some lines are fine on purpose.',
+      lines: [
+        { text: 'From: "Fernco IT Service Desk" <helpdesk@fernco-it-support.example>', issue: { why: 'The display name says Fernco, but the address is a look-alike domain, not fernco.example.', fix: 'Check the real address, not the display name, and report it.' } },
+        { text: 'Date: Tue 3 Mar, 09:12', fine: 'An ordinary send time during working hours. Nothing about it is suspicious.' },
+        { text: 'Subject: URGENT: your mailbox will be deleted in 2 hours', issue: { why: 'A threat with a short deadline is designed to make you act before you think.', fix: 'Slow down. Real IT notices do not threaten deletion within hours.' } },
+        { text: 'Your mailbox has reached its storage limit.', fine: 'IT really does send storage warnings. The topic alone is not the clue; how it asks you to act is.' },
+        { text: 'Sign in to keep your messages: https://fernco.example.mail-check.example/login', issue: { why: 'Read the host name from the right, ending just before the first single slash: the real domain is mail-check.example. "fernco.example" is only a decoy at the front.', fix: 'Do not click. Go to the mail portal from your own bookmark.' } },
+        { text: 'Attachment: Mailbox_Restore.html', issue: { why: 'An HTML attachment can open a fake sign-in page that sends your password to the attacker.', fix: 'Do not open it. Report the email with the report button.' } },
+      ],
+    },
+    {
+      type: 'sequence', title: 'From one report to 212 inboxes cleaned',
+      steps: [
+        { from: 'A Patel', to: 'SOC', label: '09:14 Report button',
+          note: 'Two minutes after the email arrives, A Patel clicks Report. The SOC gets the message with its full headers.' },
+        { from: 'SOC', to: 'Mail server', label: '09:20 Confirm and search',
+          note: 'The look-alike domain was registered last week. A search finds the same email in 212 inboxes.' },
+        { from: 'SOC', to: 'Mail server', label: '09:24 Remove every copy',
+          note: 'All 212 copies are pulled from inboxes and the sender domain is blocked. Most people never see it.' },
+        { from: 'SOC', to: 'Proxy logs', label: '09:30 Who clicked?',
+          note: 'Three people visited the link; one typed a password. That account\'s password is reset and its sessions revoked.' },
+        { from: 'SOC', to: 'A Patel', label: '09:40 Thank the reporter',
+          note: 'A short reply: "It was phishing, you stopped it reaching 211 colleagues." Thanks make people report again.' },
+      ],
+    },
     trap('Shaming people who click makes them hide mistakes. The goal is fast **reporting**: a user who clicks and reports at once is far more useful than one who clicks and stays silent.'),
     tryIt(['phishing', 'Try it: which emails are phishing?']),
 
@@ -70,7 +99,56 @@ export const AWARENESS_PROGRAM: LessonBody = {
       ],
     },
     p('The numbers that matter are the **click rate** (how many fall for a simulated phish) going down and the **report rate** (how many report it) going up. Recurring reports show management whether the program is working.'),
+    table(
+      ['Measure', 'Baseline (January)', 'June', 'December'],
+      [
+        ['Click rate on simulated phishing', '18%', '9%', '4%'],
+        ['Report rate', '7%', '31%', '58%'],
+        ['Median time to first report', '47 minutes', '12 minutes', '3 minutes'],
+      ],
+    ),
+    p('Read it this way: falling clicks show people **recognize** phishing; rising reports and faster first reports show they **act**, which is what lets the SOC pull a real phish before most people see it.'),
     tryIt(['awareness', 'Run the program for a year']),
+
+    h('Program calls', { objective: '5.6', keep: 'Thank people who click and report. Train each role on its own risks. Measure reports as well as clicks. Report anomalous behavior rather than confronting it.' }),
+    decide('Fernco\'s awareness desk', [
+      {
+        situation: 'An employee clicked a real phishing link, then reported it within a minute and admitted the click.',
+        question: 'How should security respond?',
+        options: [
+          { text: 'Report them to HR for discipline', feedback: 'Punishing honest reporting teaches people to hide clicks, which is far more dangerous.' },
+          { text: 'Thank them, reset their password and check their device', best: true, feedback: 'Right. Fast reporting is the goal; act on the click quickly and thank them so others report too.' },
+          { text: 'Send them through the full course again before they can work', feedback: 'They did the most important thing right. Short training on the spot is enough.' },
+        ],
+      },
+      {
+        situation: 'Finance staff keep receiving emails that impersonate executives and ask for urgent payments.',
+        question: 'What should the program add for them?',
+        options: [
+          { text: 'Role-based training on payment fraud and verifying requests by phone', best: true, feedback: 'Right. Development starts from each role\'s real risks; finance needs to recognize payment fraud and verify it out of band.' },
+          { text: 'The same yearly video everyone watches', feedback: 'Generic content misses the specific attack finance faces. Tailor training to the role.' },
+          { text: 'Removable media training', feedback: 'Useful in general, but it does not address payment requests sent by email.' },
+        ],
+      },
+      {
+        situation: 'Leadership asks whether the program is working. The click rate fell from 18% to 4%.',
+        question: 'Which extra measure best shows people now act on phishing?',
+        options: [
+          { text: 'The number of training videos watched', feedback: 'Watching a video shows that people attended, not that their behavior changed.' },
+          { text: 'The number of emails blocked by the gateway', feedback: 'That measures the filter, not the people the program trains.' },
+          { text: 'The report rate and time to first report', best: true, feedback: 'Right. Reporting is the action that lets the SOC respond, so a rising rate shows the program working.' },
+        ],
+      },
+      {
+        situation: 'A coworker from marketing asks you to send them the full payroll export "for a project".',
+        question: 'What kind of behavior is this, and what should you do?',
+        options: [
+          { text: 'Unintentional; send it but remind them it is confidential', feedback: 'Sending it would leak payroll data. The request itself is the warning sign.' },
+          { text: 'Unexpected; decline and report it through the proper channel', best: true, feedback: 'Right. A request outside someone\'s job is unexpected behavior; decline and report it, without confronting them.' },
+          { text: 'Risky; disable their account yourself', feedback: 'Staff should report, not act alone. Security decides what happens to the account.' },
+        ],
+      },
+    ], 'Decide each case at the awareness desk.'),
   ],
   check: [
     mcq('An employee realizes they clicked a link in a suspicious email. What should training tell them to do first?',

@@ -267,7 +267,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'awareness-program', minutes: 9, icon: 'school',
+    slug: 'awareness-program', minutes: 24, icon: 'school',
     objectives: ['5.6'],
     title: 'Given a scenario, implement security awareness practices',
     summary: 'Phishing campaigns and handling reported messages, recognizing risky, unexpected and unintentional behavior, the training topics from policies to remote work, and developing, running and measuring the program.',
