@@ -36,7 +36,7 @@ function words(value: unknown): number {
 
 /** Minutes to work through some blocks: reading time plus time for the hands-on ones. */
 export function estimateMinutes(blocks: Block[]): number {
-  const reading = blocks.reduce((n, b) => n + (b.type === 'pbq' || b.type === 'pbqs' ? 0 : words(b)), 0) / WORDS_PER_MINUTE;
+  const reading = blocks.reduce((n, b) => n + (b.type === 'pbq' || b.type === 'pbqs' || b.type === 'try' ? 0 : words(b)), 0) / WORDS_PER_MINUTE;
   const doing = blocks.reduce((n, b) => n + (HANDS_ON[b.type] ?? 0), 0);
   return Math.max(1, Math.round(reading + doing));
 }

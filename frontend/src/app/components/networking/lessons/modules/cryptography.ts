@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { analogy, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const CRYPTOGRAPHY: LessonBody = {
   goals: [
@@ -11,7 +11,7 @@ export const CRYPTOGRAPHY: LessonBody = {
     'Follow a certificate from CSR to CA signature to revocation by CRL or OCSP',
   ],
   blocks: [
-    recap('Module 2 named the goals: **confidentiality** (only allowed people can read it), **integrity** (it has not been changed) and **non-repudiation** (the sender cannot deny sending it). Cryptography is the toolbox for all three. Networking lesson 9 showed TLS protecting a web request; this module explains the pieces underneath.'),
+    recap('The 1.2 module named the goals: **confidentiality** (only allowed people can read it), **integrity** (it has not been changed) and **non-repudiation** (the sender cannot deny sending it). Cryptography is the toolbox for all three. Networking lesson 9 showed TLS protecting a web request; this module explains the pieces underneath.'),
     words(
       ['Encryption', 'Scrambling data with a key so only someone with the right key can read it'],
       ['Plaintext and ciphertext', 'The readable data before encryption, and the scrambled data after it'],
@@ -37,6 +37,7 @@ export const CRYPTOGRAPHY: LessonBody = {
     p('**Key exchange** solves the symmetric problem. With **Diffie-Hellman** (DH, or the elliptic curve version ECDHE), two sides each mix a secret of their own with public values and end up with the same shared key, without that key ever crossing the network. TLS does exactly this: asymmetric cryptography agrees a fresh symmetric **session key**, then fast symmetric AES protects the actual data.'),
     analogy('A padlock you hand out open. Anyone can snap it shut on a box (encrypt with your public key), but only you have the key to open it (your private key). That is asymmetric. Symmetric is a door where everyone who needs in has a copy of the same key.'),
     p('**Key length** is the number of bits in the key. Each extra bit doubles the number of possible keys, so longer keys resist brute force for longer. Compare lengths only within one kind of algorithm: a 256-bit ECC key is far stronger than a 256-bit RSA key would be, which is why RSA needs 2048 bits or more.'),
+    tryIt(['crypto', 'Asymmetric encryption: a key pair']),
 
     h('Where to encrypt: levels and transport', { objective: '1.4', keep: 'Full-disk protects a lost device. Partition and volume protect part of a disk. File protects single files. Database and record protect stored data down to one field. Transport encryption (TLS, IPsec) protects data moving across a network.' }),
     table(
@@ -51,6 +52,7 @@ export const CRYPTOGRAPHY: LessonBody = {
       ],
     ),
     p('**Transport** (or communication) encryption protects data while it moves: **TLS** for web traffic and many other protocols, **IPsec** for VPN tunnels between networks, and **SSH** for remote administration. Stored data and moving data need separate protection: an encrypted disk does nothing for a file sent in plaintext over the network.'),
+    tryIt(['crypto', 'Putting it together: hybrid encryption in TLS']),
 
     h('Keeping keys safe', { objective: '1.4', keep: 'TPM: a key chip in one device. HSM: a tamper-resistant device that keeps and uses keys for many systems. Key management system: runs each key\'s life. Secure enclave: an isolated part of a processor. Key escrow: a held copy for recovery.' }),
     p('In **public key infrastructure** (PKI), each owner keeps a **private key** secret and shares the matching **public key** freely, usually inside a certificate. Whoever holds a private key can read what was encrypted to it and sign in its owner\'s name, so private keys need strong protection:'),
@@ -65,6 +67,7 @@ export const CRYPTOGRAPHY: LessonBody = {
     ),
     p('**Key escrow** means a copy of a key is held by a trusted party, inside the company or outside it, so encrypted data can be recovered if the key is lost or an employee leaves.'),
     trap('A **TPM** belongs to one device. An **HSM** serves many systems and is built for high volume and tamper resistance. A question about protecting a CA\'s private key or thousands of signing operations points to an HSM.'),
+    tryIt(['crypto', 'Where do the keys live?']),
 
     h('Hashing, salting and digital signatures', { objective: '1.4', keep: 'A hash is a one-way fingerprint that proves integrity. Salting adds a random value to each password before hashing; key stretching hashes many times to slow guessing. A signature is a hash encrypted with the sender\'s private key: integrity, authentication and non-repudiation.' }),
     p('A **hash** turns any data into a short, fixed-length fingerprint. The same data always gives the same hash, the smallest change gives a completely different one, and the hash cannot be turned back into the data. Hashes prove **integrity**: if the hash of a download matches the published one, the file was not changed. Use **SHA-256** or stronger. MD5 and SHA-1 are broken, because attackers can make two different files with the same hash (a collision).'),
@@ -78,6 +81,7 @@ export const CRYPTOGRAPHY: LessonBody = {
     ),
     p('A **digital signature** combines hashing and asymmetric keys. The sender hashes the message and encrypts the hash with their **private key**. The receiver decrypts it with the sender\'s **public key** and compares it with their own hash of the message. A match proves the message was not changed (**integrity**), who sent it (**authentication**) and that the sender cannot deny it (**non-repudiation**). A signature does not hide the message: that needs encryption too.'),
     exam('Which key? **Encrypt to someone** with **their public** key; they decrypt with their private key. **Sign** with **your private** key; anyone verifies with your public key.'),
+    tryIt(['crypto', 'Hashing: a fingerprint of data'], ['crypto', 'Storing passwords: salting and key stretching'], ['crypto', 'Digital signatures: proving who sent it']),
 
     h('Obfuscation and blockchain', { objective: '1.4', keep: 'Tokenization swaps a value for a random token kept in a vault. Masking hides part of a value. Steganography hides data inside another file. Blockchain chains records by hash on an open public ledger, so tampering shows.' }),
     table(
@@ -89,6 +93,7 @@ export const CRYPTOGRAPHY: LessonBody = {
       ],
     ),
     p('A **blockchain** is a chain of records (blocks), each holding the hash of the block before it, so changing an old record breaks every link after it. Copies are kept by many participants, and in an **open public ledger** anyone can read and verify every record. Nobody can quietly rewrite history.'),
+    tryIt(['crypto', 'Practice: which tool for the job?']),
 
     h('Certificates and how they are trusted', { objective: '1.4', keep: 'A CA signs certificates after checking identity; trust runs up the chain to a root CA. A CSR carries the public key; the private key stays put. Wildcards cover one level. A CRL lists revoked certificates; OCSP checks one in real time.' }),
     p('A **certificate** ties a public key to a name, such as `www.example.com`. A **certificate authority** checks that the requester really controls that name, then signs the certificate with its own private key. Browsers and operating systems ship with a store of trusted **root CA** certificates, the **root of trust**. A website\'s certificate is usually signed by an **intermediate CA**, which is signed by the root, and the browser follows that chain up to a root it trusts.'),
@@ -111,16 +116,7 @@ export const CRYPTOGRAPHY: LessonBody = {
       ],
     ),
     p('A certificate whose private key is stolen must be **revoked** before it expires. A **certificate revocation list (CRL)** is a list of revoked certificates that the CA publishes and clients download now and then, so it can be out of date and grow large. The **Online Certificate Status Protocol (OCSP)** asks the CA about one certificate in real time. With **OCSP stapling**, the web server attaches a recent, signed OCSP answer itself, which saves every visitor a lookup.'),
-    {
-      type: 'cta', to: '/lessons/crypto', icon: 'touch_app',
-      label: 'Practice it hands-on: encryption, hashing and signatures',
-      note: 'Hash, salt and sign for real in the browser, and pick the right key for each task.',
-    },
-    {
-      type: 'cta', to: '/lessons/pki', icon: 'touch_app',
-      label: 'Practice it hands-on: certificates and PKI',
-      note: 'Decide whether a browser should trust each certificate chain, and why.',
-    },
+    tryIt(['pki', 'Getting a certificate: the CSR'], ['pki', 'Try it: check the certificates'], ['pki', 'Exam-level PBQs']),
   ],
   check: [
     mcq('Two servers must agree on a shared encryption key over the internet without ever sending the key. What do they use?',

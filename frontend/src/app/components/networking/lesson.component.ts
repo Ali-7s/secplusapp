@@ -10,7 +10,7 @@ import { OBJECTIVE_NAMES } from '../../models/exam.model';
 import { ScrollSpot, readSpot, sameSpot, scrollToSpot } from '../../utils/scroll-spot';
 import { Block, CIA_GOALS, CIA_NAME, CalloutKind, CardRef, Lesson } from './networking.model';
 import { TRACKS, trackLessons } from './lessons/lesson-index';
-import { getLesson } from './lessons/lessons';
+import { TryLink, getLesson, tryLinks } from './lessons/lessons';
 import { LessonPart, checkMinutes, lessonParts } from './lessons/parts';
 import { MdPipe } from './blocks/md.pipe';
 import { LessonWork } from './lesson-work.service';
@@ -276,6 +276,15 @@ export class LessonComponent {
   /** Template outlets pass untyped context; these restore the types for the shared templates. */
   blocksOf(list: unknown): Block[] { return list as Block[]; }
   partOf(part: unknown): LessonPart { return part as LessonPart; }
+
+  private readonly tryCache = new WeakMap<Block, TryLink[]>();
+  /** The hands-on parts a try-it block links to, worked out once per block. */
+  tries(b: Block): TryLink[] {
+    if (b.type !== 'try') return [];
+    let links = this.tryCache.get(b);
+    if (!links) this.tryCache.set(b, links = tryLinks(b.items));
+    return links;
+  }
 
   /** Switches view and keeps your place: the part you were reading opens in either. */
   setView(view: LessonView) {

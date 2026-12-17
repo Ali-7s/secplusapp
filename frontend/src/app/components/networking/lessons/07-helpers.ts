@@ -1,5 +1,5 @@
 import { LessonBody } from '../networking.model';
-import { analogy, exam, examPbqs, h, hSecure, list, mcq, p, pbq, recap, secure, table, trap, words } from './dsl';
+import { analogy, exam, examPbqs, h, hSecure, list, mcq, p, pbq, recap, secure, table, trap, tryIt, words } from './dsl';
 import { DNS_ORDER, HELPERS_SYMPTOMS } from './practice';
 
 export const HELPERS: LessonBody = {
@@ -134,6 +134,7 @@ export const HELPERS: LessonBody = {
       '**Lookalike domains.** **Typosquatting** registers misspellings of real names (`exmaple.com`) to catch typing mistakes, and **pharming** redirects users from the real site to a fake one.',
     ),
     secure('**DNSSEC** adds digital signatures to DNS records, so a resolver can tell a forged answer from a real one. **DoH and DoT** (DNS over HTTPS on port 443, and DNS over TLS on port 853) encrypt lookups so others cannot see or change them. Also: allow zone transfers only to your own named servers, do not answer lookups for strangers on the internet (no "open recursion"), patch DNS servers, limit how many answers one source can get, block known malicious domains (**DNS filtering**, or a **sinkhole** that sends them nowhere), and log lookups to spot tunneling.', 'Securing DNS'),
+    tryIt(['attacks', 'DNS attacks: find where the lie comes from']),
 
     h('Zone transfers: when DNS switches to TCP', { objective: '2.4', keep: 'A zone transfer copies every record from the primary DNS server to a secondary, over TCP 53; ordinary lookups use UDP 53. Allow transfers only to your own secondaries, because an open one hands an attacker a map of your network.' }),
     p('A **zone** is all the DNS records one organization is in charge of, such as every name under `example.com`. No company trusts one server with it, because if that server fails, every name in the zone stops working. So it runs a **primary** DNS server, which holds the master copy and is where changes are made, and one or more **secondary** servers that keep copies and answer lookups too. A **zone transfer** is how a secondary gets its copy: it asks the primary for the whole zone.'),
@@ -204,6 +205,7 @@ export const HELPERS: LessonBody = {
       ],
     },
     secure('**Dynamic ARP Inspection (DAI)** makes the switch check every ARP reply against the list of genuine address assignments that DHCP snooping recorded, and drop fakes. Also: fixed (static) ARP entries for critical devices such as the gateway, port security and 802.1X, segmentation (lesson 6), and encryption (HTTPS and VPNs) so that even intercepted traffic is unreadable. IPv6 uses a different protocol, **NDP**, for the same job and has similar attacks; a switch feature called **RA Guard** helps block them.', 'Stopping ARP poisoning'),
+    tryIt(['attacks', 'On-path: ARP poisoning on the office LAN']),
 
     h('ICMP: the network\'s messenger', { objective: '2.4', keep: 'ICMP carries the network\'s status messages, and ping and traceroute use it. Attackers abuse it for floods and for sneaking data out.' }),
     p('**ICMP** (Internet Control Message Protocol) carries the network\'s status messages: "that address cannot be reached", "this packet expired on the way", "are you there?" "yes I am". It has no ports. Instead each message has a **type** that says what it is.'),

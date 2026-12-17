@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const THREAT_VECTORS: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const THREAT_VECTORS: LessonBody = {
     'Tell the human vectors apart, from phishing and pretexting to watering holes and typosquatting',
   ],
   blocks: [
-    recap('Module 5 covered **who** attacks and why. This module covers **how they get in**. Each route in is a **threat vector**, and all the routes into one organization together make up its **attack surface**: the more there are, the more there is to defend.'),
+    recap('The 2.1 module covered **who** attacks and why. This module covers **how they get in**. Each route in is a **threat vector**, and all the routes into one organization together make up its **attack surface**: the more there are, the more there is to defend.'),
     words(
       ['Threat vector', 'A route an attacker uses to reach a target, such as email or an open port'],
       ['Attack surface', 'All the points where an attacker could try to get in'],
@@ -33,6 +33,7 @@ export const THREAT_VECTORS: LessonBody = {
         ['**Removable device**', 'USB drives left where staff will find and plug them in, which run malware'],
       ],
     ),
+    tryIt(['phishing', 'Beyond email: a week of reports']),
 
     h('Weak software and networks', { objective: '2.2', keep: 'Unpatched and unsupported software has known holes; agentless and client-based tools differ in what they expose. Unsecure Wi-Fi, wired ports and Bluetooth, open service ports and default credentials all widen the attack surface.' }),
     table(
@@ -47,6 +48,7 @@ export const THREAT_VECTORS: LessonBody = {
         ['**Default credentials**', 'Devices left with their factory password, which is often published online'],
       ],
     ),
+    tryIt(['threats', 'Map the attack surface']),
 
     h('Supply chain', { objective: '2.2', keep: 'Managed service providers, vendors and suppliers all have access or deliver code and hardware. Attackers breach the weakest one to reach many customers at once.' }),
     table(
@@ -76,11 +78,7 @@ export const THREAT_VECTORS: LessonBody = {
     ),
     trap('**Impersonation** is pretending to be someone; **pretexting** is the story that makes the request believable. Most attacks use both: "Hi, this is Sam from IT (impersonation), we are moving your mailbox tonight and need your code (pretext)".'),
     exam('A message from a supplier\'s **real** mailbox asking to change bank details is **business email compromise**. An attacker who infects a site the victims already visit is a **watering hole**.'),
-    {
-      type: 'cta', to: '/lessons/phishing', icon: 'touch_app',
-      label: 'Practice it hands-on: phishing and email security',
-      note: 'Inspect an inbox for warning signs and sort a week of suspicious reports.',
-    },
+    tryIt(['phishing', 'Try it: which emails are phishing?']),
   ],
   check: [
     mcq('Attackers compromise an industry association\'s website, knowing engineers from the target company visit it daily. What is this?',

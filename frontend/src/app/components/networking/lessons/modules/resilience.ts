@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const RESILIENCE: LessonBody = {
   goals: [
@@ -10,7 +10,7 @@ export const RESILIENCE: LessonBody = {
     'Explain what a UPS and a generator each do',
   ],
   blocks: [
-    recap('**Availability** (module 2) means systems are there when needed. The **disaster recovery** and **business continuity** plans say what must happen when they are not. This module covers the designs and habits that keep systems running and bring them back.'),
+    recap('**Availability** (the 1.2 module) means systems are there when needed. The **disaster recovery** and **business continuity** plans say what must happen when they are not. This module covers the designs and habits that keep systems running and bring them back.'),
     words(
       ['Resilience', 'The ability to keep working through a failure, and to recover quickly from one'],
       ['High availability', 'A design that keeps a service running even when parts of it fail'],
@@ -84,15 +84,12 @@ export const RESILIENCE: LessonBody = {
       ],
     ),
     p('Backups come in three kinds. A **full** backup copies everything. An **incremental** copies what changed since the last backup of any kind: fastest to make, slowest to restore (the full plus every incremental). A **differential** copies what changed since the last full: bigger each day, but a restore needs only the full plus the latest differential.'),
+    tryIt(['backups', 'Try it: a week of backups'], ['backups', 'Practice: pick the protection']),
 
     h('Power', { objective: '3.4', keep: 'A UPS bridges a power cut for minutes and smooths the supply. A generator runs for hours or days on fuel. Together: the UPS holds the load until the generator starts.' }),
     p('A **UPS** is a battery unit that keeps equipment running the moment the power fails, and smooths out spikes and dips. It lasts minutes: long enough to shut down cleanly or for a generator to start. A **generator** runs on fuel and can power a site for hours or days. Data centers use both together.'),
     trap('A UPS alone does not keep a site running through a long outage. If the question says the power will be out for hours, the answer needs a **generator**.'),
-    {
-      type: 'cta', to: '/lessons/backups', icon: 'touch_app',
-      label: 'Practice it hands-on: backups, recovery sites and high availability',
-      note: 'Run a week of backup schedules, then plan a recovery on a budget and test it.',
-    },
+    tryIt(['backups', 'A year of disasters']),
   ],
   check: [
     mcq('A company wants a recovery site it can switch to within an hour, and cost is not a concern. Which should it choose?',

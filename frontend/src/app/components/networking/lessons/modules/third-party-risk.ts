@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const THIRD_PARTY_RISK: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const THIRD_PARTY_RISK: LessonBody = {
     'Keep watching vendors with monitoring and questionnaires, and set rules of engagement',
   ],
   blocks: [
-    recap('Module 18 covered **risk** and **transferring** it. Every vendor, cloud provider and partner with access to your data or systems brings its own risk: attackers often break into the weakest supplier to reach the real target (a supply chain attack). This module is how organizations check and control that.'),
+    recap('The 5.2 module covered **risk** and **transferring** it. Every vendor, cloud provider and partner with access to your data or systems brings its own risk: attackers often break into the weakest supplier to reach the real target (a supply chain attack). This module is how organizations check and control that.'),
     words(
       ['Third party', 'An outside organization the company works with: a vendor, supplier, service provider or partner'],
       ['Vendor assessment', 'Checking a vendor\'s security before and during the relationship'],
@@ -32,6 +32,7 @@ export const THIRD_PARTY_RISK: LessonBody = {
       ],
     ),
     exam('If the question asks how to make sure the company **can inspect** a vendor\'s controls later, the answer is a **right-to-audit clause** in the contract. It must be agreed before signing.'),
+    tryIt(['vendors', 'Read the bid']),
 
     h('Selecting vendors', { objective: '5.3', keep: 'Due diligence researches a vendor before signing: finances, security record, breaches, certifications and references. Anyone choosing a vendor must declare any conflict of interest.' }),
     p('**Due diligence** is the research done before choosing a vendor: is it financially stable, what is its security record, has it been breached, what certifications does it hold, and what do other customers say? Skipping it means the risks are only discovered after the contract is signed.'),
@@ -51,15 +52,11 @@ export const THIRD_PARTY_RISK: LessonBody = {
       ],
     ),
     trap('**MSA** is the umbrella; each **SOW** is one job under it. And an **MOU** is the weakest of the agreements: it shows intent, but usually cannot be enforced in court.'),
+    tryIt(['vendors', 'Write the contract']),
 
     h('Monitoring and testing vendors', { objective: '5.3', keep: 'Keep monitoring vendors after signing: security questionnaires, reviews of their reports, and news of breaches. Any test of a vendor\'s systems needs written rules of engagement first.' }),
     p('A vendor that was secure when the contract was signed may not be a year later. **Vendor monitoring** continues through the relationship: reviewing their audit reports each year, tracking their SLA performance, and watching for news of breaches. **Questionnaires** ask vendors standard questions about their controls, such as how they encrypt data and how fast they patch, and are often sent before signing and repeated every year.'),
     p('**Rules of engagement** set the limits before anyone tests a vendor\'s or partner\'s systems: what is in scope, the dates and times allowed, which techniques are permitted, how sensitive data is handled, and whom to call if something breaks. Testing without them can break the law and the contract.'),
-    {
-      type: 'cta', to: '/lessons/vendors', icon: 'touch_app',
-      label: 'Practice it hands-on: vendor risk',
-      note: 'Review a vendor\'s answers and contract, and decide what to demand before signing.',
-    },
   ],
   check: [
     mcq('A company wants the contractual right to inspect a cloud provider\'s security controls during the contract. What should it include?',

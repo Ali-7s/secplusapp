@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const ARCHITECTURE_MODELS: LessonBody = {
   goals: [
@@ -32,6 +32,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
     ),
     trap('Whatever the model, the **customer** is responsible for its own data and who can access it. A storage bucket left public is the customer\'s mistake, not the provider\'s.'),
     p('**Hybrid cloud** mixes on-premises and cloud systems, so the connection between them, consistent policies on both sides, and identities that work across both must all be secured. **Third-party vendors** in the cloud, such as a provider\'s own suppliers or add-on services, extend the trust chain and need assessing like any vendor.'),
+    tryIt(['architecture', 'Where should it run?']),
 
     h('How systems are built and run', { objective: '3.1', keep: 'On-premises gives full control and full responsibility. VMs isolate whole systems; containers are lighter but share one kernel. Serverless leaves only code to secure; microservices split apps into small services. IaC builds it all consistently from code.' }),
     table(
@@ -45,6 +46,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         ['**Infrastructure as code (IaC)**', 'Systems are built from files, so they are consistent and reviewable, but a mistake or a leaked secret in the code is copied everywhere'],
       ],
     ),
+    tryIt(['architecture', 'Services that check each other']),
 
     h('Network infrastructure', { objective: '3.1', keep: 'An air gap physically separates a network from all others. Logical segmentation, such as VLANs, separates traffic on shared hardware. SDN controls the network from software, which is flexible but makes the controller a prime target.' }),
     table(
@@ -57,6 +59,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         ['**Decentralized**', 'No single point of failure, but harder to keep every part consistent and monitored'],
       ],
     ),
+    tryIt(['build-network', 'Try it: build the network']),
 
     h('Special-purpose systems', { objective: '3.1', keep: 'IoT devices are cheap and rarely patched. ICS and SCADA run physical processes where availability comes first. RTOS must respond instantly. Embedded systems often cannot be patched. Segment them all and add compensating controls.' }),
     table(
@@ -84,11 +87,6 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         ['**Power and compute**', 'Does it have the electricity and processing it needs, especially at the edge or in small devices?'],
       ],
     ),
-    {
-      type: 'cta', to: '/lessons/architecture', icon: 'touch_app',
-      label: 'Practice it hands-on: architecture models',
-      note: 'Place six workloads on-premises or in the cloud and run a year of incidents.',
-    },
   ],
   check: [
     mcq('A company uses a SaaS email service, and a user\'s mailbox is read after their weak password is guessed. Whose responsibility was the account security?',

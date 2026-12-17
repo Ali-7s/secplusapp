@@ -1,5 +1,5 @@
 import { Lesson, LessonBody } from '../networking.model';
-import { LESSON_META, TRACKS, lessonBySlug } from './lesson-index';
+import { LESSON_META, TRACKS, lessonBySlug, lessonLabel } from './lesson-index';
 import { isHandsOn, lessonParts } from './parts';
 import { START } from './01-start';
 import { LAYERS } from './03-layers';
@@ -35,6 +35,12 @@ import { THIRD_PARTY_RISK } from './modules/third-party-risk';
 import { COMPLIANCE } from './modules/compliance';
 import { AUDITS_ASSESSMENTS } from './modules/audits-assessments';
 import { AWARENESS_PROGRAM } from './modules/awareness-program';
+import { MALICIOUS_ACTIVITY } from './modules/malicious-activity';
+import { MITIGATION_TECHNIQUES } from './modules/mitigation-techniques';
+import { SECURE_INFRASTRUCTURE } from './modules/secure-infrastructure';
+import { COMPUTING_RESOURCES } from './modules/computing-resources';
+import { ENTERPRISE_CAPABILITIES } from './modules/enterprise-capabilities';
+import { INVESTIGATION_DATA } from './modules/investigation-data';
 import { CIA } from './topics/cia';
 import { ATTACKS } from './topics/attacks';
 import { MALWARE } from './topics/malware';
@@ -101,6 +107,12 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   compliance: COMPLIANCE,
   'audits-assessments': AUDITS_ASSESSMENTS,
   'awareness-program': AWARENESS_PROGRAM,
+  'malicious-activity': MALICIOUS_ACTIVITY,
+  'mitigation-techniques': MITIGATION_TECHNIQUES,
+  'secure-infrastructure': SECURE_INFRASTRUCTURE,
+  'computing-resources': COMPUTING_RESOURCES,
+  'enterprise-capabilities': ENTERPRISE_CAPABILITIES,
+  'investigation-data': INVESTIGATION_DATA,
   cia: CIA,
   malware: MALWARE,
   attacks: ATTACKS,
@@ -131,6 +143,28 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   'data-protection': DATA_PROTECTION,
   wireless: WIRELESS,
 };
+
+/** A "Try it now" link resolved to the part it opens. `part` is the index for `?part=`. */
+export interface TryLink {
+  slug: string;
+  part: number;
+  title: string;
+  /** "Topic 19" or "Lesson 8". */
+  label: string;
+  minutes: number;
+}
+
+/** Resolves try-it links by part title, so they survive parts being added or reordered. Unknown ones are dropped (the spec catches them). */
+export function tryLinks(items: { slug: string; part: string }[]): TryLink[] {
+  return items.flatMap(({ slug, part }) => {
+    const meta = lessonBySlug(slug);
+    const body = meta ? LESSON_BODIES[meta.slug] : undefined;
+    if (!meta || !body) return [];
+    const parts = lessonParts(body);
+    const index = parts.findIndex(p => !p.intro && p.title === part);
+    return index < 0 ? [] : [{ slug: meta.slug, part: index, title: part, label: lessonLabel(meta), minutes: parts[index].minutes }];
+  });
+}
 
 export function getLesson(slug: string | null | undefined): Lesson | undefined {
   const meta = lessonBySlug(slug);

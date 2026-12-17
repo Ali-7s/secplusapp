@@ -216,6 +216,8 @@ export type Block =
   | { type: 'cidr' }
   | { type: 'bytes' }
   | { type: 'cta'; to: string; query?: Record<string, string>; label: string; icon: string; note?: string }
+  /** Links to the hands-on parts that practice what was just read, named by lesson slug and part title. */
+  | { type: 'try'; items: { slug: string; part: string }[] }
   | { type: 'harden'; title: string; intro?: string; items: HardenItem[] }
   /** Attack patterns as they show up in logs, each with an example excerpt. */
   | { type: 'logs'; items: LogPattern[] }

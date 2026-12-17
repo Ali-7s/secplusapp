@@ -36,7 +36,7 @@ export const AWARENESS: LessonBody = {
       ['Report rate', 'The share of staff who report a phishing email, real or simulated'],
     ),
 
-    h('Spot the anomalous behaviour', { objective: '5.6', keep: 'Risky behaviour: knowingly weakening security (disabling antivirus, writing passwords down). Unexpected: out of the person\'s normal pattern (03:00 sign-ins, new systems). Unintentional: honest mistakes (wrong recipient, over-sharing). A leaver taking data in bulk is an insider threat warning sign.' }),
+    h('Spot the anomalous behavior', { objective: '5.6', keep: 'Risky behaviour: knowingly weakening security (disabling antivirus, writing passwords down). Unexpected: out of the person\'s normal pattern (03:00 sign-ins, new systems). Unintentional: honest mistakes (wrong recipient, over-sharing). A leaver taking data in bulk is an insider threat warning sign.' }),
     p('The security team reviews a week of flagged activity.'),
     hunt('Flagged activity this week', 'records', ['#', 'User', 'Activity'], WEEK, [
       { ask: 'Pin **risky** behaviour: someone knowingly weakening security.', answer: ['2', '6'],

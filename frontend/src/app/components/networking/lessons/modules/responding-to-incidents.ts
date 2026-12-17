@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const RESPONDING_TO_INCIDENTS: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
     'Handle evidence: legal hold, chain of custody, order of volatility, preservation, reporting and e-discovery',
   ],
   blocks: [
-    recap('The **incident response policy** says who responds, and a **playbook** gives the steps for one kind of incident. Module 13 covered the monitoring that raises the alarm. This module follows an incident from preparation to lessons learned, and covers handling evidence so it holds up later.'),
+    recap('The **incident response policy** says who responds, and a **playbook** gives the steps for one kind of incident. The 4.4 module covered the monitoring that raises the alarm. This module follows an incident from preparation to lessons learned, and covers handling evidence so it holds up later.'),
     words(
       ['Incident', 'An event that harms, or threatens, the confidentiality, integrity or availability of systems or data'],
       ['Containment', 'Stopping an incident from spreading, such as isolating an infected computer'],
@@ -37,6 +37,7 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
     },
     trap('Containment comes **before** eradication. Wiping one infected machine while the attacker still has access elsewhere just alerts them. Stop the spread first, then clean up.'),
     p('**Lessons learned** is a meeting soon after the incident: what happened, what worked, what did not, and what to change. Its output feeds back into **preparation**, which is why the process is drawn as a cycle in many books.'),
+    tryIt(['incident-response', 'Work through an incident']),
 
     h('Training and testing', { objective: '4.8', keep: 'Train the team on its roles and playbooks. Test with tabletop exercises (talking through a scenario) and simulations (acting one out with real tools), then fix the gaps they reveal.' }),
     table(
@@ -58,6 +59,7 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
       ],
     ),
     p('Fixing only the symptom brings the incident back. If ransomware is removed but the unpatched server that let it in is not fixed, the attacker can walk straight back in.'),
+    tryIt(['incident-response', 'Hunt from an intel report']),
 
     h('Digital forensics', { objective: '4.8', keep: 'Put a legal hold on relevant data. Acquire evidence in order of volatility, hash it, and keep a chain of custody. Preserve originals and work on copies. Report findings; e-discovery is finding and handing over electronic evidence for a legal case.' }),
     table(
@@ -72,11 +74,7 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
       ],
     ),
     exam('If a question asks what to collect **first**, pick the most volatile: **memory** (RAM) before the hard disk, and never switch the machine off first, because that loses the memory.'),
-    {
-      type: 'cta', to: '/lessons/incident-response', icon: 'touch_app',
-      label: 'Practice it hands-on: incident response and forensics',
-      note: 'Run an incident step by step and collect evidence in the right order.',
-    },
+    tryIt(['incident-response', 'Review the forensic report'], ['incident-response', 'Practice: forensics and the response order']),
   ],
   check: [
     mcq('A worm is spreading between workstations. The team has identified it. What should they do next?',

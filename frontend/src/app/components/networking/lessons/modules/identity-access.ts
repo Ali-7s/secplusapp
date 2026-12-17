@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const IDENTITY_ACCESS: LessonBody = {
   goals: [
@@ -10,7 +10,7 @@ export const IDENTITY_ACCESS: LessonBody = {
     'Explain privileged access tools: just-in-time permissions, password vaulting and ephemeral credentials',
   ],
   blocks: [
-    recap('Module 2 split access into **authentication** (who are you?), **authorization** (what may you do?) and **accounting** (what did you do?). This module is how organizations run that every day for thousands of people and systems: identity and access management (IAM).'),
+    recap('The 1.2 module split access into **authentication** (who are you?), **authorization** (what may you do?) and **accounting** (what did you do?). This module is how organizations run that every day for thousands of people and systems: identity and access management (IAM).'),
     words(
       ['Identity', 'The digital record of a person or system, such as a user account'],
       ['Provisioning / deprovisioning', 'Creating an account with the right access when someone joins, and removing it when they leave'],
@@ -47,6 +47,7 @@ export const IDENTITY_ACCESS: LessonBody = {
     ),
     p('**Federation** extends that trust between organizations. A consultant signs in to a client\'s portal with their own company\'s account, because the client trusts the consultant\'s identity provider. Shared standards such as SAML give the **interoperability** that makes this work across different vendors\' systems.'),
     exam('"Let a printing app read my photos without giving it my password" is **OAuth**. "Staff sign in once to reach the company\'s web apps" is **SSO**, usually with **SAML**. "Partner company users sign in with their own accounts" is **federation**.'),
+    tryIt(['sign-in', 'SAML: sign in once, reach web apps'], ['sign-in', 'OAuth 2.0: letting an app act for you'], ['sign-in', 'Practice: which protocol is it?']),
 
     h('Access control models', { objective: '4.6', keep: 'Mandatory: labels and clearances set by the system. Discretionary: the owner decides. Role-based: access by job role. Rule-based: rules that apply to everyone, such as time of day. Attribute-based: decisions from many attributes. All should follow least privilege.' }),
     table(
@@ -61,6 +62,7 @@ export const IDENTITY_ACCESS: LessonBody = {
     ),
     p('**Time-of-day restrictions** allow access only at certain times, such as during a shift. **Least privilege** applies to every model: start with no access and add only what is needed.'),
     trap('Role-based and rule-based share the same initials in some books. **Role**-based is about the job; **rule**-based is about rules that apply to everyone, whatever their job.'),
+    tryIt(['access-control', 'Try it: a cloud storage policy'], ['access-control', 'Practice: name the model'], ['accounts', 'File permissions on Linux']),
 
     h('Multifactor authentication', { objective: '4.6', keep: 'Factors: something you know, have or are, and somewhere you are. MFA needs two different kinds; two passwords is still one factor. Security keys resist phishing best; one-time codes from tokens or apps beat SMS.' }),
     table(
@@ -81,6 +83,7 @@ export const IDENTITY_ACCESS: LessonBody = {
       ],
     ),
     exam('Two things from the **same** factor are not MFA: a password plus a security question is still only "something you know".'),
+    tryIt(['accounts', 'Multifactor authentication']),
 
     h('Passwords and privileged access', { objective: '4.6', keep: 'Long passwords beat complex ones; block reuse and breached passwords. Maximum age forces changes; minimum age stops instant cycling back. Password managers and passwordless sign-in help. For admins: just-in-time access, password vaulting and ephemeral credentials.' }),
     table(
@@ -103,16 +106,7 @@ export const IDENTITY_ACCESS: LessonBody = {
         ['**Ephemeral credentials**', 'Temporary credentials created for one task or session that expire on their own'],
       ],
     ),
-    {
-      type: 'cta', to: '/lessons/accounts', icon: 'touch_app',
-      label: 'Practice it hands-on: accounts, passwords and admin access',
-      note: 'Build a password and lockout policy and lock down admin accounts.',
-    },
-    {
-      type: 'cta', to: '/lessons/sign-in', icon: 'touch_app',
-      label: 'Practice it hands-on: sign-in protocols',
-      note: 'Follow Kerberos, SAML and OAuth step by step.',
-    },
+    tryIt(['accounts', 'Passwords that hold up'], ['accounts', 'Lock down the admin accounts']),
   ],
   check: [
     mcq('A photo printing website wants to read a customer\'s photos from their cloud storage without ever learning the customer\'s password. What should it use?',

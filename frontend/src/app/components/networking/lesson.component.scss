@@ -99,6 +99,8 @@ td.mono { font-family: 'Courier New', monospace; font-size: 13px; }
   .cta-text { flex: 1; min-width: 0; strong { display: block; font-size: 15px; } small { display: block; margin-top: 2px; font-size: 13px; color: var(--c-text-2); line-height: 1.45; } }
   &:hover { box-shadow: var(--shadow-md); }
 }
+// Several try-it links in a row read as one group.
+.cta.try + .cta.try { margin-top: -8px; }
 
 // ── Related cards ──────────────────────────────────────────
 .related {

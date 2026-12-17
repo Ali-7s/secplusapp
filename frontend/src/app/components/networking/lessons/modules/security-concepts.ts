@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { analogy, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const SECURITY_CONCEPTS: LessonBody = {
   goals: [
@@ -10,7 +10,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
     'Name the physical controls and sensors, and the four kinds of deception technology',
   ],
   blocks: [
-    recap('Module 1 sorted **controls** into four categories (technical, managerial, operational, physical) and six types (preventive, deterrent, detective, corrective, compensating, directive). This module covers the ideas those controls protect, and the main families of control the exam expects you to know by name.'),
+    recap('The 1.1 module sorted **controls** into four categories (technical, managerial, operational, physical) and six types (preventive, deterrent, detective, corrective, compensating, directive). This module covers the ideas those controls protect, and the main families of control the exam expects you to know by name.'),
     words(
       ['Confidentiality', 'Only the people allowed to read information can read it'],
       ['Integrity', 'Information is correct and has not been changed without permission'],
@@ -34,7 +34,8 @@ export const SECURITY_CONCEPTS: LessonBody = {
         ['**Availability**: it is there when needed', 'Denial of service, ransomware, power cuts', 'Redundancy, backups, patching, load balancing'],
       ],
     ),
-    p('**Non-repudiation** means someone cannot deny an action they took. A **digital signature** provides it: only the sender holds the private key that made the signature, so the signature proves they sent the message (module 4 shows how). A shared password cannot, because anyone who knows it could have used it.'),
+    p('**Non-repudiation** means someone cannot deny an action they took. A **digital signature** provides it: only the sender holds the private key that made the signature, so the signature proves they sent the message (the 1.4 module shows how). A shared password cannot, because anyone who knows it could have used it.'),
+    tryIt(['cia', 'Try it: attacks and the three goals'], ['cia', 'Try it: controls and the three goals'], ['cia', 'Balancing the three']),
 
     h('AAA: authentication, authorization and accounting', { objective: '1.2', keep: 'Authentication proves identity; authorization decides what that identity may do; accounting records what it did. People authenticate with passwords, MFA and biometrics; systems with certificates and 802.1X.' }),
     p('**AAA** is the order every access request follows. First you prove who you are (**authentication**), then the system decides what you may do (**authorization**), and everything you do is recorded (**accounting**).'),
@@ -46,7 +47,9 @@ export const SECURITY_CONCEPTS: LessonBody = {
         ['**How they are authorized**', 'Usually by **role** (role-based access control: what your job needs) or by **attributes** (attribute-based access control: rules on department, location, time and more)', 'The same models, applied to service accounts and devices'],
       ],
     ),
+    p('The outline calls the two columns **authenticating people** and **authenticating systems**. Role-based and attribute-based access control are two of the **authorization models**; the 4.6 module covers them all.'),
     trap('Authentication answers "who are you?". Authorization answers "what may you do?". A user who signs in successfully but is refused a file passed authentication and failed authorization.'),
+    tryIt(['cia', 'Non-repudiation and AAA']),
 
     h('Gap analysis', { objective: '1.2', keep: 'A gap analysis compares the current state with a target, often a framework or standard, and lists the gaps to close, in priority order.' }),
     p('A **gap analysis** compares where an organization\'s security is today with where it wants to be, usually measured against a published framework or standard. The result is a list of the gaps, each with what it would take to close it, which becomes the plan and the budget request. It is often the first step before a compliance audit.'),
@@ -65,6 +68,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
     ),
     p('The **control plane** decides and the **data plane** carries the traffic. The control plane uses three ideas the exam names: **adaptive identity** (the checks change with the risk, so a sign-in from a new country must pass extra proof), **threat scope reduction** (give only the access needed, so a stolen account reaches little), and **policy-driven access control** (decisions come from written policy, not from where you happen to be connected).'),
     exam('Remember the order: the **engine decides**, the **administrator tells**, the **enforcement point does**.'),
+    tryIt(['controls', 'Zero trust: check every request'], ['controls', 'Control plane or data plane?'], ['controls', 'Practice: zero trust components']),
 
     h('Physical security', { objective: '1.2', keep: 'Bollards stop vehicles; fences mark and slow; lighting and cameras deter and detect; guards and badges control entry; a vestibule stops tailgating. Sensors: infrared (heat), pressure (weight), microwave and ultrasonic (movement).' }),
     table(
@@ -92,16 +96,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
         ['**Honeytoken**', 'A piece of fake data, such as a fake account, API key or customer record, that alerts when used or appears where it should not'],
       ],
     ),
-    {
-      type: 'cta', to: '/lessons/cia', icon: 'touch_app',
-      label: 'Practice it hands-on: the CIA triad',
-      note: 'Sort attacks and controls by the goal they hit or protect.',
-    },
-    {
-      type: 'cta', to: '/lessons/physical', icon: 'touch_app',
-      label: 'Practice it hands-on: physical security and deception',
-      note: 'Secure a small office on a budget and see which attempts each control stops or catches.',
-    },
+    tryIt(['physical', 'Secure the site']),
   ],
   check: [
     mcq('A user signs in successfully but gets "access denied" when opening the finance share. Which part of AAA refused them?',

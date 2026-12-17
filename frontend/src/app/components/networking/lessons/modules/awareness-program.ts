@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const AWARENESS_PROGRAM: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
     'Develop, run, report on and monitor an awareness program',
   ],
   blocks: [
-    recap('Module 6 covered **social engineering** and module 5 the **insider threat**: attacks aimed at people rather than systems. A security awareness program is the defense: training staff to recognize those attacks, report them and work safely.'),
+    recap('The 2.2 module covered **social engineering** and the 2.1 module the **insider threat**: attacks aimed at people rather than systems. A security awareness program is the defense: training staff to recognize those attacks, report them and work safely.'),
     words(
       ['Security awareness training', 'Regular teaching that helps staff recognize threats and follow security practices'],
       ['Phishing campaign', 'A planned set of fake phishing emails sent to staff to test and train them'],
@@ -29,6 +29,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
       ],
     ),
     trap('Shaming people who click makes them hide mistakes. The goal is fast **reporting**: a user who clicks and reports at once is far more useful than one who clicks and stays silent.'),
+    tryIt(['phishing', 'Try it: which emails are phishing?']),
 
     h('Recognizing anomalous behavior', { objective: '5.6', keep: 'Train staff to notice risky behavior (deliberately unsafe), unexpected behavior (out of the ordinary) and unintentional behavior (honest mistakes), and to report it.' }),
     table(
@@ -39,6 +40,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
         ['**Unintentional**', 'Sending a spreadsheet of customer data to the wrong person, or leaving a laptop unlocked'],
       ],
     ),
+    tryIt(['awareness', 'Spot the anomalous behavior']),
 
     h('What to train people on', { objective: '5.6', keep: 'Cover policies and handbooks, situational awareness, insider threats, password management, removable media and cables, social engineering, operational security, and safe hybrid and remote work.' }),
     table(
@@ -68,11 +70,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
       ],
     },
     p('The numbers that matter are the **click rate** (how many fall for a simulated phish) going down and the **report rate** (how many report it) going up. Recurring reports show management whether the program is working.'),
-    {
-      type: 'cta', to: '/lessons/awareness', icon: 'touch_app',
-      label: 'Practice it hands-on: security awareness',
-      note: 'Spot the phish, judge suspicious behavior and plan a training campaign.',
-    },
+    tryIt(['awareness', 'Run the program for a year']),
   ],
   check: [
     mcq('An employee realizes they clicked a link in a suspicious email. What should training tell them to do first?',

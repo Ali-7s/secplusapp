@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const MONITORING: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const MONITORING: LessonBody = {
     'Explain SCAP, benchmarks, and agent-based versus agentless monitoring',
   ],
   blocks: [
-    recap('Networking lesson 8 showed what attacks look like in firewall and server logs, and module 12 covered vulnerability scanning. This module is about the system around those logs: collecting them, turning them into alerts, and the tools that feed them.'),
+    recap('Networking lesson 8 showed what attacks look like in firewall and server logs, and the 4.3 module covered vulnerability scanning. This module is about the system around those logs: collecting them, turning them into alerts, and the tools that feed them.'),
     words(
       ['Log', 'A timestamped record of an event, such as a sign-in, a blocked connection or an error'],
       ['Log aggregation', 'Collecting logs from many sources into one place, in a common format'],
@@ -30,6 +30,7 @@ export const MONITORING: LessonBody = {
         ['**Infrastructure**', 'Firewalls, routers, switches, access points and cloud services: blocked traffic, configuration changes, device health'],
       ],
     ),
+    tryIt(['logs', 'Hunt through a night of events']),
 
     h('The monitoring cycle', { objective: '4.4', keep: 'Aggregate logs, alert on what matters, scan for weaknesses, report trends and archive for the retention period. Answer alerts by quarantining and fixing, validate the fix, and tune rules to cut false positives.' }),
     {
@@ -56,6 +57,7 @@ export const MONITORING: LessonBody = {
       ],
     ),
     trap('Too many alerts is a security problem, not just an annoyance: analysts start ignoring them (alert fatigue) and miss the real one. Tuning is part of monitoring, not an optional extra.'),
+    tryIt(['logs', 'Alerts: right and wrong'], ['logs', 'Tune the SIEM']),
 
     h('The tools', { objective: '4.4', keep: 'SIEM: aggregates and correlates logs and alerts. Antivirus: finds malware on a host. DLP: stops sensitive data leaving. SNMP traps: devices push alerts. NetFlow: who talked to whom and how much. SCAP and benchmarks: check settings automatically.' }),
     table(
@@ -73,11 +75,7 @@ export const MONITORING: LessonBody = {
     ),
     p('Monitoring can be **agent-based** (software installed on each device, which sees in detail and works off the network) or **agentless** (the device is checked remotely, such as by a scan or by reading its logs, with nothing to install). Agents see more; agentless is easier to roll out and works where agents cannot be installed.'),
     exam('Match the need to the tool: "correlate events from many sources" is a **SIEM**; "stop customer data leaving by email" is **DLP**; "see which internal host sent 40 GB out last night, without capturing packets" is **NetFlow**; "the switch should tell the monitoring server the moment a port fails" is an **SNMP trap**.'),
-    {
-      type: 'cta', to: '/lessons/logs', icon: 'touch_app',
-      label: 'Practice it hands-on: logs, alerts and packet captures',
-      note: 'Hunt through SIEM events and tune noisy rules without missing the attack.',
-    },
+    tryIt(['endpoints', 'Switch on the security tools']),
   ],
   check: [
     mcq('A security team needs one place that collects logs from firewalls, servers and cloud apps and links related events into a single alert. What do they need?',

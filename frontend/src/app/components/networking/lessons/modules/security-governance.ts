@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { analogy, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const SECURITY_GOVERNANCE: LessonBody = {
   goals: [
@@ -94,6 +94,7 @@ export const SECURITY_GOVERNANCE: LessonBody = {
       { caption: 'Telling them apart by their wording.' },
     ),
     trap('Change management appears twice on purpose. The **change management policy** says every change must be approved. The **change management procedure** gives the steps to get one approved.'),
+    tryIt(['governance', 'Policies, standards, procedures and guidelines']),
 
     h('Rules from outside the company', { objective: '5.1', keep: 'Policies must satisfy outside rules: regulatory, legal, industry (such as PCI DSS, enforced by contract), local or regional, national and global (such as GDPR, which follows EU residents\' data anywhere). Policies are monitored and revised yearly and after big changes.' }),
     p('A company cannot write its rules from nothing. Its policies must satisfy rules set from outside, which the exam calls **external considerations**:'),
@@ -109,6 +110,7 @@ export const SECURITY_GOVERNANCE: LessonBody = {
       ],
     ),
     p('**Monitoring and revision** keep the rules alive. Monitoring checks that people really follow them, through audits, compliance reports and automated checks. Revision means reviewing each policy on a schedule, usually every year, and also whenever something big changes: a new law, a lesson from an incident, an audit finding, new technology or a merger.'),
+    tryIt(['governance', 'Which rules apply?']),
 
     h('Who governs: boards, committees and government', { objective: '5.1', keep: 'The board is accountable and sets direction; committees oversee one area; government entities make and enforce laws. Centralized governance is consistent but slow; decentralized fits local needs but risks gaps.' }),
     table(
@@ -149,11 +151,7 @@ export const SECURITY_GOVERNANCE: LessonBody = {
       ],
     ),
     trap('The owner **decides**; the custodian **carries it out**. And a controller stays accountable even when its processor causes the breach, so it must choose and check its processors carefully.'),
-    {
-      type: 'cta', to: '/lessons/governance', icon: 'touch_app',
-      label: 'Practice it hands-on: governance, privacy and compliance',
-      note: 'Sort a policy library, handle a request to erase a customer\'s data, and name the data roles in a real case.',
-    },
+    tryIt(['governance', 'Who is who']),
   ],
   check: [
     mcq('A document says: "Staff should consider using a privacy screen when working in public places." What kind of document is this?',

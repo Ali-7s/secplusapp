@@ -298,6 +298,15 @@
           <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
         </a>
       }
+      @case ('try') {
+        @for (t of tries(b); track t.slug + t.part) {
+          <a class="cta try" [routerLink]="['/lessons', t.slug]" [queryParams]="{ part: t.part }">
+            <mat-icon aria-hidden="true">touch_app</mat-icon>
+            <span class="cta-text"><strong>{{ t.title }}</strong><small>Try it now · {{ t.label }} · about {{ t.minutes }} min</small></span>
+            <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+        }
+      }
       @case ('harden') {
         <app-harden-list [title]="b.title" [intro]="b.intro ?? ''" [items]="b.items" />
       }

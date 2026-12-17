@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const CONTROL_TYPES: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const CONTROL_TYPES: LessonBody = {
     'Pick a compensating control when the normal control cannot be used',
   ],
   blocks: [
-    recap('Security protects three things about information: that only the right people can read it (**confidentiality**), that it stays correct (**integrity**) and that it is there when needed (**availability**). Module 2 covers these in full. Anything put in place to protect them is a **control**.'),
+    recap('Security protects three things about information: that only the right people can read it (**confidentiality**), that it stays correct (**integrity**) and that it is there when needed (**availability**). The 1.2 module covers these in full. Anything put in place to protect them is a **control**.'),
     words(
       ['Control', 'Anything that reduces a risk: a device, a setting, a rule, a process or a person'],
       ['Category', 'How a control is put in place: by technology, by management, by people, or physically'],
@@ -48,6 +48,7 @@ export const CONTROL_TYPES: LessonBody = {
       ],
     ),
     exam('Questions usually give one control and ask for **both** labels, or ask which type fits a description. Read the verbs: "stop" or "block" is preventive, "discourage" is deterrent, "identify" or "alert" is detective, "restore" or "recover" is corrective, "instead of" or "cannot be applied" is compensating, "instructs" or "requires" is directive.'),
+    tryIt(['controls', 'Try it: sort twelve controls']),
 
     h('One control, several labels', { objective: '1.1', keep: 'A control has one category but can be more than one type, depending on what it does: a camera is physical, and both deterrent and detective. Pick the type the question is asking about.' }),
     p('Every control has a category and at least one type, and many have more than one type. Some common ones:'),
@@ -65,6 +66,7 @@ export const CONTROL_TYPES: LessonBody = {
       ],
     ),
     trap('A sign can be **deterrent** ("Trespassers will be prosecuted") or **directive** ("Visitors must sign in at reception"). A sign that warns of consequences deters; a sign that gives an instruction directs.'),
+    tryIt(['controls', 'The pairs that trip people up']),
 
     h('Compensating controls', { objective: '1.1', keep: 'Use a compensating control when the required control cannot be used, for cost, technical or business reasons. It must meet the same goal another way, such as segmenting a machine that cannot be patched.' }),
     p('Sometimes the control a standard requires cannot be used: an old machine cannot run the security agent, a small team cannot separate duties, or the fix is far too expensive for now. A **compensating control** meets the same goal another way, and is recorded so it can be reviewed.'),
@@ -76,11 +78,6 @@ export const CONTROL_TYPES: LessonBody = {
         ['Multifactor sign-in on an old app that cannot support it', 'Reach the app only through a VPN that requires multifactor sign-in'],
       ],
     ),
-    {
-      type: 'cta', to: '/lessons/controls', icon: 'touch_app',
-      label: 'Practice it hands-on: sort controls by category and type',
-      note: 'Label real controls, including the tricky ones that are more than one type.',
-    },
   ],
   check: [
     mcq('A company puts a sign at its parking lot entrance: "This area is monitored. Trespassers will be prosecuted." Which control type is the sign?',

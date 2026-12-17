@@ -35,6 +35,9 @@ export const examPbqs = (lesson: string, intro?: string): Block =>
 /** A short reminder of what this lesson builds on. */
 export const recap = (md: string): Block => tip(md, 'From earlier lessons');
 
+/** "Try it now" links to hands-on parts, each given as [lesson slug, part title]. The page adds the number and minutes. */
+export const tryIt = (...items: [slug: string, part: string][]): Block => ({ type: 'try', items: items.map(([slug, part]) => ({ slug, part })) });
+
 export const table = (columns: string[], rows: string[][], opts: { caption?: string; mono?: number[] } = {}): Block =>
   ({ type: 'table', columns, rows, caption: opts.caption, mono: opts.mono });
 

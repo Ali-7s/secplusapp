@@ -1,0 +1,129 @@
+import { LessonBody } from '../../networking.model';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+
+export const MALICIOUS_ACTIVITY: LessonBody = {
+  goals: [
+    'Name the nine kinds of malware from what they do and the clues they leave',
+    'Recognize physical, network, application, cryptographic and password attacks',
+    'Read the indicators of malicious activity, from impossible travel to missing logs',
+  ],
+  blocks: [
+    recap('Networking lesson 7 showed **DNS** and **ARP poisoning**, and lesson 8 showed how scans, floods, brute force, password spraying and impossible travel look in logs. The 2.2 and 2.3 modules covered how attackers get in and the weaknesses they use. This module names the attacks themselves and the signs they leave.'),
+    words(
+      ['Malware', 'Malicious software: any program written to harm, spy or take control'],
+      ['Payload', 'What malware does once it runs, such as encrypting files'],
+      ['Indicator', 'A sign in logs or behavior that something malicious may be happening'],
+      ['Spoofing', 'Faking where something comes from, such as a false source IP address'],
+      ['Session token', 'The value a website gives you after sign-in, so it knows each request is yours'],
+      ['Hash collision', 'Two different inputs that produce the same hash'],
+    ),
+
+    h('Malware', { objective: '2.4', keep: 'Virus: needs a person to run it. Worm: spreads by itself. Trojan: looks legitimate. Ransomware: encrypts and demands payment. Spyware and keyloggers: watch and steal. Rootkit: hides deep in the system. Logic bomb: waits for a trigger. Bloatware: unwanted preinstalled software.' }),
+    table(
+      ['Malware', 'What it does', 'Clue'],
+      [
+        ['**Ransomware**', 'Encrypts files and demands payment for the key', 'Files renamed with a new extension, a ransom note, mass file changes'],
+        ['**Trojan**', 'Pretends to be useful software while doing harm. A remote access Trojan (RAT) gives the attacker control', 'A "free" tool, then outbound connections to an unknown server'],
+        ['**Worm**', 'Spreads across the network by itself, with no one opening anything', 'Many hosts infected fast, scanning traffic between them'],
+        ['**Virus**', 'Attaches to a file or program and spreads when a person runs it', 'Infection follows someone opening a file'],
+        ['**Spyware**', 'Secretly watches activity and sends it to the attacker', 'Unexplained outbound data, browser changes'],
+        ['**Keylogger**', 'Records every key pressed, capturing passwords', 'Accounts taken over after typing passwords on one machine'],
+        ['**Logic bomb**', 'Waits for a trigger, such as a date or an account being deleted, then strikes', 'Damage at a set moment, often planted by an insider'],
+        ['**Rootkit**', 'Hides deep in the operating system or firmware, with full control, and hides other malware', 'Security tools see nothing wrong, yet the system misbehaves'],
+        ['**Bloatware**', 'Unneeded software preinstalled by the maker. Not malicious itself, but extra code to attack', 'Unknown apps on a new device'],
+      ],
+    ),
+    trap('A **virus** needs a person to run it; a **worm** does not. If the question says it spread overnight with nobody clicking anything, it is a worm.'),
+    tryIt(['malware', 'Investigate: six infected machines'], ['malware', 'Investigate: the ones that hide'], ['malware', 'Outbreak: what stops each one?']),
+
+    h('Physical attacks', { objective: '2.4', keep: 'Brute force breaks in by force. RFID cloning copies a badge from a short distance. Environmental attacks target power, cooling or fire systems to cause an outage.' }),
+    table(
+      ['Attack', 'What happens'],
+      [
+        ['**Brute force**', 'Forcing a way in physically: breaking a lock, a door or a window'],
+        ['**RFID cloning**', 'Reading a badge\'s radio signal from close by, often from a pocket, and copying it onto a blank card'],
+        ['**Environmental**', 'Attacking the building\'s systems, such as cooling (HVAC), power or fire suppression, so equipment overheats or shuts down'],
+      ],
+    ),
+    tryIt(['physical', 'Secure the site']),
+
+    h('Network attacks', { objective: '2.4', keep: 'Reflected DDoS spoofs the victim\'s address so replies hit the victim; amplified DDoS sends small requests that get huge replies. On-path attackers sit between two parties. Credential replay reuses captured credentials or hashes. Wireless attacks fake or jam access points.' }),
+    table(
+      ['Attack', 'What happens'],
+      [
+        ['**DDoS (distributed denial of service)**', 'Many machines, usually a botnet, flood a target until it cannot serve real users'],
+        ['**Reflected**', 'The attacker sends requests with the **victim\'s** address as the source, so servers send their replies to the victim'],
+        ['**Amplified**', 'Each small request triggers a much larger reply, such as a DNS query returning a huge answer, multiplying the flood. Usually combined with reflection'],
+        ['**DNS attacks**', 'Poisoning a DNS cache with false answers, hijacking a domain\'s registration, or abusing DNS for amplification or tunneling data out'],
+        ['**Wireless**', 'An **evil twin** copies a real network\'s name; a **rogue access point** is plugged in without approval; **deauthentication** knocks users off so they reconnect to the attacker; **jamming** drowns the signal'],
+        ['**On-path**', 'The attacker sits between two parties, reading or changing traffic, for example after ARP poisoning'],
+        ['**Credential replay**', 'Reusing captured credentials, a session token or a password hash (pass-the-hash) to sign in as the victim, without knowing the password'],
+        ['**Malicious code**', 'Harmful scripts and macros, including fileless malware that runs only in memory using built-in tools'],
+      ],
+    ),
+    tryIt(['attacks', 'DDoS: take it down, then keep it up'], ['attacks', 'DNS attacks: find where the lie comes from'], ['attacks', 'On-path: ARP poisoning on the office LAN'], ['attacks', 'Credential replay: reuse what you captured']),
+
+    h('Application attacks', { objective: '2.4', keep: 'Injection makes input run as a command. Buffer overflow writes past memory limits. Replay reuses a valid request or token. Privilege escalation gains higher rights. Forgery tricks a browser (CSRF) or server (SSRF) into sending a request. Directory traversal uses ../ to escape a folder.' }),
+    table(
+      ['Attack', 'What happens', 'Clue'],
+      [
+        ['**Injection**', 'Input is run as a command: SQL injection against a database, command injection against the operating system, memory injection into a running program', '\' OR 1=1 or ; rm in a form field or log'],
+        ['**Buffer overflow**', 'Input longer than the program expects overwrites nearby memory, to crash it or run code', 'Very long strings of the same character, crashes'],
+        ['**Replay**', 'A captured valid request or session token is sent again to repeat an action or take over a session', 'The same request or token used twice, from a new place'],
+        ['**Privilege escalation**', 'Gaining higher rights than granted: **vertical** (user to admin) or **horizontal** (into another user\'s account)', 'A normal account suddenly running admin commands'],
+        ['**Forgery**', '**Cross-site request forgery (CSRF)** makes the victim\'s browser send a request to a site they are signed in to; **server-side request forgery (SSRF)** makes a server fetch an address the attacker chooses', 'Requests the user never meant to make; a server fetching internal addresses'],
+        ['**Directory traversal**', 'Using ../ in a file path to climb out of the allowed folder and read other files', '../../etc/passwd in a web log'],
+      ],
+    ),
+    tryIt(['app-attacks', 'Privilege escalation: from jo to root'], ['app-attacks', 'CSRF: the victim\'s browser sends it'], ['app-attacks', 'SSRF: the server fetches it'], ['app-attacks', 'Directory traversal: climb out of the folder'], ['app-attacks', 'Buffer overflow: overfill the name box']),
+
+    h('Cryptographic and password attacks', { objective: '2.4', keep: 'Downgrade forces a weaker protocol. Collision finds two inputs with the same hash; the birthday attack makes that far easier than expected. Spraying tries one password on many accounts; brute force tries many passwords on one.' }),
+    table(
+      ['Attack', 'What happens'],
+      [
+        ['**Downgrade**', 'Forcing a connection to use an older, weaker protocol or cipher it can still fall back to, then breaking that'],
+        ['**Collision**', 'Finding two different inputs with the same hash, so a forged document can carry a genuine signature'],
+        ['**Birthday**', 'Uses the math of the birthday problem: finding any matching pair takes far fewer tries than matching one given hash, so short hashes are unsafe'],
+        ['**Password spraying**', 'One or two common passwords tried against many accounts, slowly, to stay under lockout limits'],
+        ['**Brute force**', 'Many passwords tried against one account, every combination or a list of likely words (a dictionary attack)'],
+      ],
+    ),
+    exam('Many failed sign-ins on **one** account is brute force and usually triggers lockouts. A few failures on **many** accounts from one source, with no lockouts, is spraying.'),
+    tryIt(['attacks', 'Birthday attack: two contracts, one fingerprint'], ['accounts', 'Passwords that hold up']),
+
+    h('Indicators of malicious activity', { objective: '2.4', keep: 'Watch for lockouts, one account signed in twice at once, blocked content, impossible travel, sudden resource use, services going down, logs written at odd times, logs missing, and your organization named in published reports.' }),
+    table(
+      ['Indicator', 'What you see', 'What it may mean'],
+      [
+        ['**Account lockout**', 'Accounts locked after too many failed sign-ins', 'Brute force against those accounts'],
+        ['**Concurrent session usage**', 'One account signed in from two places at once', 'Stolen credentials or token in use'],
+        ['**Blocked content**', 'Filters stopping downloads or sites for a user', 'Malware trying to fetch more tools, or a phishing click'],
+        ['**Impossible travel**', 'Sign-ins from two countries minutes apart', 'Someone else using the account'],
+        ['**Resource consumption**', 'CPU, memory, disk or bandwidth suddenly maxed out', 'Cryptomining, data theft or a DDoS'],
+        ['**Resource inaccessibility**', 'Files or services that suddenly cannot be reached', 'Ransomware encrypting them, or a DDoS'],
+        ['**Out-of-cycle logging**', 'Log entries at times nothing should run, such as 3 a.m. admin activity', 'An attacker working while staff sleep'],
+        ['**Missing logs**', 'Gaps in logs, or logs cleared', 'An attacker covering their tracks'],
+        ['**Published or documented**', 'Your data, flaw or breach described online or in a threat report', 'A breach you have not found yet'],
+      ],
+    ),
+    trap('**Missing logs** are an indicator in themselves. Attackers delete logs to hide; a gap is a reason to look harder, not a sign that nothing happened.'),
+    tryIt(['app-attacks', 'Indicators of malicious activity: a day of logs'], ['logs', 'Hunt through a night of events']),
+  ],
+  check: [
+    mcq('Hundreds of workstations were infected overnight, though nobody opened an attachment or clicked a link. Which malware is most likely?',
+      'A worm', ['A virus', 'A Trojan', 'A logic bomb'],
+      'A worm spreads by itself across the network. A virus needs a person to run it.'),
+    mcq('A web server log shows requests for /download?file=../../../etc/passwd. Which attack is this?',
+      'Directory traversal', ['SQL injection', 'Cross-site request forgery', 'A buffer overflow'],
+      'The ../ sequences climb out of the allowed folder to reach a system file.'),
+    mcq('One password, "Spring2024!", was tried once against 500 accounts from one address, with no lockouts. What attack is this?',
+      'Password spraying', ['Brute force', 'Credential replay', 'A birthday attack'],
+      'Spraying tries one common password across many accounts, staying under lockout limits.'),
+    mcq('An attacker sends small DNS queries with the victim\'s address as the source, and the servers send large answers to the victim. What kind of DDoS is this?',
+      'Reflected and amplified', ['On-path', 'Deauthentication', 'Downgrade'],
+      'Spoofing the source reflects the replies to the victim, and large answers to small queries amplify the flood.'),
+    mcq('A former administrator left code that deletes the payroll database if their account is ever removed. What is it?',
+      'A logic bomb', ['A rootkit', 'Spyware', 'Bloatware'],
+      'A logic bomb waits for a trigger, here the account being removed, before doing harm.'),
+  ],
+};

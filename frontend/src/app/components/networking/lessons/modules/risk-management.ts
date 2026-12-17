@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const RISK_MANAGEMENT: LessonBody = {
   goals: [
@@ -10,10 +10,10 @@ export const RISK_MANAGEMENT: LessonBody = {
     'Explain business impact analysis with RTO, RPO, MTTR and MTBF',
   ],
   blocks: [
-    recap('Module 12 used **exposure factor** and **risk tolerance** to rank vulnerabilities, and module 17 covered the policies that set the rules. Risk management is the wider process: finding everything that could hurt the organization, measuring it, deciding what to do and tracking it over time.'),
+    recap('The 4.3 module used **exposure factor** and **risk tolerance** to rank vulnerabilities, and the 5.1 module covered the policies that set the rules. Risk management is the wider process: finding everything that could hurt the organization, measuring it, deciding what to do and tracking it over time.'),
     words(
       ['Risk', 'The chance that a threat uses a vulnerability, combined with how much harm it would do'],
-      ['Likelihood', 'How probable it is that the risk happens'],
+      ['Likelihood (probability)', 'How probable it is that the risk happens. Qualitative analysis rates it in words; quantitative analysis gives it as a number, such as the ARO'],
       ['Impact', 'How much harm it would do if it did'],
       ['Risk register', 'A list of the organization\'s risks, each with its rating, owner and treatment'],
       ['Risk owner', 'The person accountable for one risk and for deciding how it is handled'],
@@ -33,6 +33,7 @@ export const RISK_MANAGEMENT: LessonBody = {
         ['**Continuous**', 'All the time, usually by automated tools that watch for changes'],
       ],
     ),
+    tryIt(['risk', 'Plan the year\'s risk assessments']),
 
     h('Qualitative and quantitative analysis', { objective: '5.2', keep: 'Qualitative rates likelihood and impact as low, medium or high. Quantitative uses money: SLE = asset value x exposure factor; ALE = SLE x ARO. Spend less on a control each year than the ALE it removes.' }),
     table(
@@ -43,7 +44,7 @@ export const RISK_MANAGEMENT: LessonBody = {
         ['**Good for**', 'Fast ranking of many risks, including hard-to-price ones such as reputation', 'Deciding whether a control is worth its cost'],
       ],
     ),
-    p('Quantitative analysis uses four values:'),
+    p('Both kinds rate two things: **likelihood**, the **probability** that the risk happens, and **impact**, the harm if it does. Quantitative analysis uses four values:'),
     table(
       ['Value', 'Meaning'],
       [
@@ -55,6 +56,7 @@ export const RISK_MANAGEMENT: LessonBody = {
     ),
     p('Example: a $200,000 server room would lose 25% of its value in a flood, so the SLE is $50,000. Floods are expected once every ten years, an ARO of 0.1, so the ALE is $5,000 a year. A flood barrier costing $2,000 a year that prevents the loss is worth buying; one costing $9,000 a year is not.'),
     trap('ARO is a rate, not a count of years. "Once every four years" is an ARO of **0.25**, not 4.'),
+    tryIt(['risk', 'Putting a price on risk: SLE, ARO and ALE'], ['risk', 'Practice: price two risks']),
     {
       type: 'cta', to: '/exam/drills/risk', icon: 'calculate',
       label: 'Practice the calculations: risk maths drill',
@@ -91,9 +93,10 @@ export const RISK_MANAGEMENT: LessonBody = {
       ],
     ),
     exam('Insurance is always **transfer**. If the question says the company **stopped** the activity, it is **avoidance**. Ignoring a risk without a decision is not acceptance; acceptance is formal and documented.'),
+    tryIt(['risk', 'Run the risk register']),
 
     h('Business impact analysis', { objective: '5.2', keep: 'A BIA finds the critical functions and how long they can be down. RTO: how fast it must be back. RPO: how much data may be lost. MTTR: average repair time. MTBF: average time between failures.' }),
-    p('A **business impact analysis (BIA)** identifies the most important business functions, the systems they depend on, and what an outage would cost. It sets the recovery targets that backups and recovery sites (module 10) must meet.'),
+    p('A **business impact analysis (BIA)** identifies the most important business functions, the systems they depend on, and what an outage would cost. It sets the recovery targets that backups and recovery sites (the 3.4 module) must meet.'),
     table(
       ['Metric', 'Meaning'],
       [
@@ -104,11 +107,7 @@ export const RISK_MANAGEMENT: LessonBody = {
       ],
     ),
     trap('RTO is about **time to recover**; RPO is about **data lost**. If the MTTR is longer than the RTO, the recovery plan cannot meet its target.'),
-    {
-      type: 'cta', to: '/lessons/risk', icon: 'touch_app',
-      label: 'Practice it hands-on: risk management',
-      note: 'Fill in a risk register, rate risks and choose a strategy for each.',
-    },
+    tryIt(['risk', 'Business impact: RTO, RPO, MTBF and MTTR']),
   ],
   check: [
     mcq('A company buys a cyber insurance policy to cover ransomware losses. Which strategy is this?',

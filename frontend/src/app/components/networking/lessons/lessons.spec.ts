@@ -29,9 +29,10 @@ import { ATTACK, Defence, FIXED, OVERFLOW_MISSIONS, overflowMissions, randomLayo
 import { Block, CIA_GOALS } from '../networking.model';
 import { mcq } from './dsl';
 import { LESSON_META, TRACK_ORDER, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
-import { LESSON_BODIES, getLesson, lessonsByObjective } from './lessons';
+import { LESSON_BODIES, getLesson, lessonsByObjective, tryLinks } from './lessons';
 import { isHandsOn, lessonMinutes, lessonParts, partObjectives } from './parts';
 import { OBJECTIVE_OUTLINES } from '../../../content/objectives';
+import { ObjectiveTopic, abbreviations, buildObjectives, collectText, mentions, normalize as normalizeText, topicNames } from '../../../utils/coverage';
 import { decidePolicy } from '../blocks/policy-playground.component';
 import { CVSS_TASKS, cvssScore, severity, vectorString } from '../blocks/cvss-calc.component';
 import { CATEGORIES, CONTROLS, TRICKY_CONTROLS, TYPES } from '../blocks/control-sorter.component';
@@ -132,6 +133,12 @@ describe('lesson list', () => {
     expect(first('term', 'Right to be forgotten')).toBe('compliance');
     expect(first('term', 'Purple team')).toBe('audits-assessments');
     expect(first('term', 'Phishing simulation')).toBe('awareness-program');
+    expect(first('term', 'Rootkit')).toBe('malicious-activity');
+    expect(first('acr', 'HIPS')).toBe('mitigation-techniques');
+    expect(first('acr', 'SASE')).toBe('secure-infrastructure');
+    expect(first('acr', 'BYOD')).toBe('computing-resources');
+    expect(first('acr', 'DMARC')).toBe('enterprise-capabilities');
+    expect(first('term', 'Metadata')).toBe('investigation-data');
   });
 
   it('still shows the topic a card is about beside it, among the two lessons a card lists', () => {
@@ -415,6 +422,28 @@ describe('lesson parts', () => {
       .map(r => `${r.slug}: listed ${r.listed.join('+')}, content ${r.actual.core}+${r.actual.optional}`);
     expect(wrong).toEqual([]);
   });
+
+  it('points every "Try it now" link at a hands-on part of another lesson, and gives every module some', () => {
+    const bad: string[] = [];
+    for (const [slug, body] of Object.entries(LESSON_BODIES)) {
+      for (const b of body.blocks) {
+        if (b.type !== 'try') continue;
+        for (const item of b.items) {
+          const target = LESSON_BODIES[item.slug];
+          const part = target && lessonParts(target).find(p => !p.intro && p.title === item.part);
+          if (!part) bad.push(`${slug}: no part "${item.part}" in ${item.slug}`);
+          else if (item.slug === slug) bad.push(`${slug}: links to itself`);
+          else if (!isHandsOn(part)) bad.push(`${slug}: "${item.part}" in ${item.slug} has nothing to do`);
+        }
+        const links = tryLinks(b.items);
+        if (links.length !== b.items.length) bad.push(`${slug}: a link did not resolve`);
+      }
+    }
+    for (const m of trackLessons('modules')) {
+      if (!LESSON_BODIES[m.slug].blocks.some(b => b.type === 'try')) bad.push(`${m.slug}: no hands-on links`);
+    }
+    expect(bad).toEqual([]);
+  });
 });
 
 describe('lesson objectives', () => {
@@ -437,6 +466,52 @@ describe('lesson objectives', () => {
       expect(m.objectives).withContext(m.slug).toEqual(partObjectives(LESSON_BODIES[m.slug]));
       if (m.track === 'topics') expect(m.objectives.length).withContext(m.slug).toBeGreaterThan(0);
     }
+  });
+
+  it('teaches every item of the exam outline in a reading part tagged with its objective', () => {
+    // Where a lesson words an outline item differently, the phrase it uses instead.
+    const SAID_AS: Record<string, string> = {
+      'Service restart': 'service and application restarts',
+      'Updating diagrams': 'update the network diagrams',
+      'Hybrid considerations': 'hybrid cloud',
+      'Ease of recovery': 'ease of deployment and of recovery',
+      'Selection of effective controls': 'selecting effective controls',
+      'Human- and non-human-readable': 'non-human-readable',
+      'Multi-cloud systems': 'multi-cloud',
+      'Fail over': 'failover',
+      'Onsite/offsite': 'off site',
+      'Vulnerability classification': 'classified by kind of weakness',
+      'Rescanning': 'rescan',
+      'Verification': 'verify',
+      'Permission assignments and implications': 'permission assignments',
+      'Data inventory and retention': 'data inventory',
+      'Responding to reported suspicious messages': 'responding to reported messages',
+      'Level of sophistication/capability': 'sophistication',
+      'Data in transit': 'in transit',
+      'Data in use': 'in use',
+      'Embedded systems': 'embedded',
+      'IoT devices': 'IoT',
+      'Prioritize': 'prioritizing',
+    };
+    const text: Record<string, string> = {};
+    for (const m of LESSON_META.filter(l => l.track !== 'topics')) {
+      for (const p of lessonParts(LESSON_BODIES[m.slug])) {
+        if (p.objective) text[p.objective] = `${text[p.objective] ?? ''} ${normalizeText(`${p.title} ${p.keep ?? ''} ${collectText(p.blocks)}`)}`;
+      }
+    }
+    const missing: string[] = [];
+    for (const o of buildObjectives(OBJECTIVE_OUTLINES)) {
+      const walk = (topics: ObjectiveTopic[], parent?: string) => {
+        for (const t of topics) {
+          if (t.sub?.length) { walk(t.sub, t.name); continue; }
+          const needles = [...topicNames(t.name, parent), ...abbreviations(t.name).map(normalizeText)];
+          if (SAID_AS[t.name]) needles.push(normalizeText(SAID_AS[t.name]));
+          if (!needles.some(n => mentions(text[o.id] ?? '', n))) missing.push(`${o.id}: ${t.name}`);
+        }
+      };
+      walk(o.topics);
+    }
+    expect(missing).toEqual([]);
   });
 
   it('links each objective to the parts that teach it', () => {

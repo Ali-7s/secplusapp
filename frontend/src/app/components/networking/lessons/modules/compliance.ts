@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const COMPLIANCE: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const COMPLIANCE: LessonBody = {
     'Explain privacy law at each level, data subjects, controllers and processors, and the right to be forgotten',
   ],
   blocks: [
-    recap('Module 17 covered the **regulations** and the **data roles** (owner, controller, processor, custodian) that governance must follow. Compliance is proving that the organization really does follow them, and facing the consequences when it does not.'),
+    recap('The 5.1 module covered the **regulations** and the **data roles** (owner, controller, processor, custodian) that governance must follow. Compliance is proving that the organization really does follow them, and facing the consequences when it does not.'),
     words(
       ['Compliance', 'Meeting the requirements of laws, regulations, standards and contracts'],
       ['Due diligence', 'Investigating and understanding the risks and requirements before acting'],
@@ -39,6 +39,7 @@ export const COMPLIANCE: LessonBody = {
         ['**Contractual impacts**', 'A customer ends the contract or claims damages because security terms were broken'],
       ],
     ),
+    tryIt(['governance', 'A compliance failure']),
 
     h('Monitoring compliance', { objective: '5.4', keep: 'Due diligence is knowing what is required; due care is doing it. Attestation and acknowledgement record that people and managers confirm the rules. Audits check internally and externally, and automation checks settings continuously.' }),
     table(
@@ -71,11 +72,7 @@ export const COMPLIANCE: LessonBody = {
     ),
     trap('The **controller** stays accountable even when a processor does the work. If the email service leaks the shop\'s customer list, the shop must still answer to the regulator.'),
     p('Two more ideas complete the picture. **Ownership** means each data set has a named data owner who decides its classification and access. A **data inventory** lists what personal data is held, where and why, and **retention** rules make sure it is deleted when no longer needed. The **right to be forgotten**, part of GDPR, lets a data subject ask for their data to be erased, which is only possible if the organization knows where all of it is.'),
-    {
-      type: 'cta', to: '/lessons/governance', icon: 'touch_app',
-      label: 'Practice it hands-on: governance and compliance',
-      note: 'Match requirements to the right regulation, role and policy.',
-    },
+    tryIt(['governance', 'A right-to-be-forgotten request']),
   ],
   check: [
     mcq('A shop uses an outside email service to send its newsletter. The email service leaks the customer list. Who is accountable to the regulator?',

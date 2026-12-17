@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const MANAGING_CHANGE: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const MANAGING_CHANGE: LessonBody = {
     'Keep diagrams, policies and procedures up to date, and use version control',
   ],
   blocks: [
-    recap('Module 1 called a written rule a **directive** control. **Availability** (module 2) is the goal most changes put at risk, because many outages are caused by a change nobody checked. **Change management** is the process that makes every change safe, approved and recorded.'),
+    recap('The 1.1 module called a written rule a **directive** control. **Availability** (the 1.2 module) is the goal most changes put at risk, because many outages are caused by a change nobody checked. **Change management** is the process that makes every change safe, approved and recorded.'),
     words(
       ['Change management', 'The process that every change to systems goes through: request, review, approval, testing, scheduling and recording'],
       ['Change advisory board (CAB)', 'The group that reviews and approves change requests'],
@@ -65,15 +65,11 @@ export const MANAGING_CHANGE: LessonBody = {
       ],
     ),
     trap('A change that "only" restarts a shared service is still a change with downtime. The dependencies decide how big the impact really is.'),
+    tryIt(['change-management', 'Chair the change board']),
 
     h('Documentation and version control', { objective: '1.3', keep: 'After every change, update the network diagrams and any policies and procedures it affects. Version control keeps every version of configs and documents, with who changed what, so you can compare and roll back.' }),
     p('A change is not finished until the records match reality. **Network diagrams** must show the new server or rule, or the next person troubleshoots from a wrong picture. **Policies and procedures** must change when the way work is done changes. Out-of-date documents are a security problem: responders trust them during an incident.'),
     p('**Version control** keeps every version of a file, such as a firewall configuration, a script or a procedure, with who changed it, when and why. It lets the team compare versions to see exactly what changed, and roll back to the last good one, which makes it a natural part of a backout plan.'),
-    {
-      type: 'cta', to: '/lessons/change-management', icon: 'touch_app',
-      label: 'Practice it hands-on: chair the change board',
-      note: 'Approve, schedule, send back or reject a week of change requests and see what your decisions cause.',
-    },
   ],
   check: [
     mcq('A firewall upgrade fails during the maintenance window. What lets the team return to the working setup quickly?',

@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const SECURITY_AUTOMATION: LessonBody = {
   goals: [
@@ -8,7 +8,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
     'Weigh the costs: complexity, cost, single points of failure, technical debt and ongoing support',
   ],
   blocks: [
-    recap('Module 14 covered **provisioning** accounts, and networking lesson 10 covered **secure baselines**. Doing those by hand is slow and error-prone. This module is about having scripts and tools do them, and joining tools together so they act as one (orchestration).'),
+    recap('The 4.6 module covered **provisioning** accounts, and networking lesson 10 covered **secure baselines**. Doing those by hand is slow and error-prone. This module is about having scripts and tools do them, and joining tools together so they act as one (orchestration).'),
     words(
       ['Automation', 'Having a script or tool do a task without a person doing each step'],
       ['Orchestration', 'Coordinating many automated tasks across different tools into one workflow'],
@@ -36,6 +36,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
         ['**Integrations and APIs**', 'Tools talk to each other: the SIEM asks the firewall, through its API, to block an address'],
       ],
     ),
+    tryIt(['automation', 'Build a phishing playbook']),
 
     h('Why automate', { objective: '4.7', keep: 'Automation saves time, enforces baselines and standard configurations, scales safely, reacts in seconds, multiplies a small team and keeps staff by removing dull work.' }),
     table(
@@ -51,6 +52,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
       ],
     ),
     exam('If a question asks how to make sure every new server is configured identically and securely, the answer is **automation** with **infrastructure as code** and a **secure baseline**, not a longer checklist.'),
+    tryIt(['automation', 'What else to automate']),
 
     h('What it costs', { objective: '4.7', keep: 'Automation adds complexity and cost, can become a single point of failure, builds technical debt when rushed, and needs ongoing support as the tools around it change.' }),
     table(
@@ -64,11 +66,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
       ],
     ),
     trap('Automation spreads mistakes as fast as it spreads fixes. A wrong rule pushed by automation reaches every system in seconds, so automated changes still need testing, change management and a way to roll back.'),
-    {
-      type: 'cta', to: '/lessons/automation', icon: 'touch_app',
-      label: 'Practice it hands-on: SOAR playbooks',
-      note: 'Build a phishing playbook, run it against a test day and decide what else is worth automating.',
-    },
+    tryIt(['automation', 'Benefits and considerations']),
   ],
   check: [
     mcq('A cloud team wants to make it impossible for anyone to create a storage bucket open to the public, even by mistake. What should they set up?',

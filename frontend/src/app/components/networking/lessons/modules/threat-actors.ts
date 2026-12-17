@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const THREAT_ACTORS: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const THREAT_ACTORS: LessonBody = {
     'Explain why shadow IT counts as a threat even though nobody means harm',
   ],
   blocks: [
-    recap('Module 2 covered what security protects: confidentiality, integrity and availability. This module is about **who** attacks them and **why**, because the attacker\'s goal and resources decide which controls matter most.'),
+    recap('The 1.2 module covered what security protects: confidentiality, integrity and availability. This module is about **who** attacks them and **why**, because the attacker\'s goal and resources decide which controls matter most.'),
     words(
       ['Threat actor', 'A person or group that poses a threat to an organization, on purpose or by accident'],
       ['Internal / external', 'Whether the actor is inside the organization (staff, contractors) or outside it'],
@@ -63,11 +63,7 @@ export const THREAT_ACTORS: LessonBody = {
       ],
     ),
     p('**Shadow IT** has none of these motives, which is why it is easy to miss. A team that signs up for a free file sharing service to swap files with a client has created a store of company data that IT does not know exists, cannot protect and will not include in backups or audits.'),
-    {
-      type: 'cta', to: '/lessons/threats', icon: 'touch_app',
-      label: 'Practice it hands-on: threat actors, attack surfaces and vulnerability types',
-      note: 'Work out who is behind real incidents from the clues they leave.',
-    },
+    tryIt(['threats', 'Who is behind it? Read the evidence']),
   ],
   check: [
     mcq('Attackers stayed hidden in an aerospace company\'s network for 14 months and copied engine designs, using malware no tool had seen before. Who is the most likely actor?',

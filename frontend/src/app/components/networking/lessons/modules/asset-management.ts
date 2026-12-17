@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const ASSET_MANAGEMENT: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
     'Choose between sanitization and destruction, and know what certification and data retention add',
   ],
   blocks: [
-    recap('Module 9 covered **classification** labels, which the **data owner** sets. Asset management follows every device, program and data set from the day it is bought to the day it is destroyed, because you cannot protect what you do not know you have.'),
+    recap('The 3.3 module covered **classification** labels, which the **data owner** sets. Asset management follows every device, program and data set from the day it is bought to the day it is destroyed, because you cannot protect what you do not know you have.'),
     words(
       ['Asset', 'Anything of value to the organization: hardware, software, data, even a cloud account'],
       ['Procurement', 'The process of choosing and buying something'],
@@ -43,6 +43,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
     ),
     p('**Monitoring** and **asset tracking** keep the two in step. The differences are what matter: an unknown device on the network may be a rogue access point or shadow IT, and a listed laptop that never appears may be lost or stolen. Asset tags, barcodes and tracking software help keep the inventory accurate.'),
     exam('"The organization does not know what devices are on its network" points to **inventory** and **enumeration**. Most other controls, such as patching and monitoring, depend on having an accurate inventory first.'),
+    tryIt(['assets', 'Reconcile the inventory']),
 
     h('Disposal and decommissioning', { objective: '4.2', keep: 'Sanitize storage that will be reused; destroy storage that holds sensitive data or cannot be wiped. Get a certificate as proof. Data retention decides when data may go; a legal hold stops it going.' }),
     p('**Decommissioning** retires an asset safely: remove it from the network, the inventory and monitoring, revoke its certificates and accounts, then deal with its storage.'),
@@ -56,11 +57,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
     ),
     trap('**Degaussing** works only on magnetic media such as hard disks and tapes. It does nothing to SSDs and flash drives, which must be securely erased or physically destroyed. And deleting files or quick formatting a drive removes only the index: the data is still there.'),
     p('**Data retention** decides when data may be destroyed. Laws and policies set how long records must be kept (such as financial records for several years), and keeping data longer than needed only adds risk. A **legal hold** overrides the schedule: data relevant to a lawsuit or investigation must not be destroyed until the hold is lifted.'),
-    {
-      type: 'cta', to: '/lessons/assets', icon: 'touch_app',
-      label: 'Practice it hands-on: asset management and secure disposal',
-      note: 'Decide how each retired device and drive must be wiped or destroyed, and what proof to keep.',
-    },
+    tryIt(['assets', 'Dispose of it safely']),
   ],
   check: [
     mcq('A network scan finds 40 devices that are not in the asset inventory. Which activity found the gap?',

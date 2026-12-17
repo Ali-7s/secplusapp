@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 
 export const AUDITS_ASSESSMENTS: LessonBody = {
   goals: [
@@ -9,7 +9,7 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
     'Choose a known, partially known or unknown environment test, and passive or active reconnaissance',
   ],
   blocks: [
-    recap('Module 20 showed that compliance must be **proven**, and module 12 introduced **penetration testing** as a way to find vulnerabilities. This module covers who does the checking, for whom, and how penetration tests are set up.'),
+    recap('The 5.4 module showed that compliance must be **proven**, and the 4.3 module introduced **penetration testing** as a way to find vulnerabilities. This module covers who does the checking, for whom, and how penetration tests are set up.'),
     words(
       ['Audit', 'A formal, independent check of controls against a standard, law or policy'],
       ['Assessment', 'A less formal review of how well controls are working, often to find improvements'],
@@ -32,6 +32,7 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
     ),
     p('**Attestation** is the formal result: a signed statement that controls are in place and working. Customers often ask a vendor for an outside auditor\'s attestation report instead of auditing the vendor themselves.'),
     exam('If others outside the company must **trust** the result, such as customers or a regulator, the answer is an **independent third-party** or **external** audit. If the aim is to prepare or improve, an **internal** audit or **self-assessment** fits.'),
+    tryIt(['audits', 'Plan the year\'s checks']),
 
     h('Penetration testing teams', { objective: '5.5', keep: 'Red team: attackers (offensive). Blue team: defenders (defensive). Purple team: both working together and sharing what they learn (integrated). Physical testing tries doors, badges and people.' }),
     table(
@@ -62,11 +63,7 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
       ],
     ),
     trap('A port scan is **active**, even though it does not break anything: it sends packets to the target, which can see and log them. Passive means the target never receives anything from you.'),
-    {
-      type: 'cta', to: '/lessons/audits', icon: 'touch_app',
-      label: 'Practice it hands-on: audits and penetration tests',
-      note: 'Scope a penetration test and choose the right audit for each need.',
-    },
+    tryIt(['audits', 'Reconnaissance on the first night']),
   ],
   check: [
     mcq('Testers are given network diagrams, source code and an admin account before a penetration test. Which kind of test is this?',
