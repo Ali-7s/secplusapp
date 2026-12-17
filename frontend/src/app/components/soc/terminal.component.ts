@@ -8,6 +8,8 @@ import { EditorDraft, TermLine } from './soc-store';
 /** Scrollback kept, in lines. One command shows at most MAX_SHOW, so its own output is never trimmed away. */
 const MAX_LINES = 1500;
 const MAX_SHOW = 1000;
+/** Gives every terminal on a page its own command line id. */
+let nextTerminal = 0;
 
 /**
  * The workstation's terminal: a prompt, scrollback, history, Tab completion, tail -f that keeps following while the
@@ -25,6 +27,11 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
   /** The shift clock; a running tail -f picks up new lines when it moves. */
   @Input() now = 0;
   @Input() saved?: { lines: TermLine[]; history: string[]; cwd: string; editor?: EditorDraft | null };
+  /** The machine named in the prompt: the SOC workstation, or a PBQ's host. */
+  @Input() hostName = 'soc-ws';
+  /** The first line on an empty screen. */
+  @Input() welcome = 'Fernco SOC workstation. Type help for the commands, or try: ls /var/log';
+  readonly inputId = `term-input-${++nextTerminal}`;
   @Output() ran = new EventEmitter<{ line: string; out: string }>();
   @Output() changed = new EventEmitter<{ lines: TermLine[]; history: string[]; cwd: string; editor: EditorDraft | null }>();
   @Output() filesChanged = new EventEmitter<void>();
@@ -49,7 +56,7 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
     if (this.pending) return '> ';
     const cwd = this.shell?.cwd ?? HOME;
     const shown = cwd === HOME ? '~' : cwd.startsWith(HOME + '/') ? '~' + cwd.slice(HOME.length) : cwd;
-    return `analyst@soc-ws:${shown}$ `;
+    return `analyst@${this.hostName}:${shown}$ `;
   }
 
   ngOnChanges() {
@@ -73,7 +80,7 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
       if (this.saved.editor) this.editor = { ...this.saved.editor };
     }
     if (!this.lines.length) {
-      this.lines.push({ k: 'note', t: 'Fernco SOC workstation. Type help for the commands, or try: ls /var/log' });
+      this.lines.push({ k: 'note', t: this.welcome });
     }
   }
 
@@ -206,7 +213,7 @@ export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, O
     let options: string[];
     if (isCmd && !word.includes('/')) {
       const fromBin = this.shell.vfs.list(`${HOME}/bin`);
-      options = [...new Set([...Object.keys(COMMANDS), ...fromBin])].filter(c => c.startsWith(word) && /^[a-z]/.test(c)).sort();
+      options = [...new Set([...Object.keys(COMMANDS), ...Object.keys(this.shell.host.commands ?? {}), ...fromBin])].filter(c => c.startsWith(word) && /^[a-z]/.test(c)).sort();
     } else {
       const slash = word.lastIndexOf('/');
       const dirPart = slash >= 0 ? word.slice(0, slash + 1) : '';

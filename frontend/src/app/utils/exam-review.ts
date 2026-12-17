@@ -6,8 +6,9 @@ export const MAX_SAVED_REVIEWS = 20;
 
 /**
  * One answer in compact form. Choices, picked lines and orders are strings of index characters (see toChars);
- * a log answer is [lines, attack type]; a matching answer is the picks; a firewall answer is each rule's cells in
- * column order. 0 means unanswered.
+ * a log answer is [lines, attack type]; a matching or Linux command answer is the picks; an investigation is
+ * [flows, ...classes]; a firewall answer is each rule's cells in column order. 0 means unanswered. Terminal
+ * histories are not kept: a review shows answers.
  */
 type PackedAnswer = string | string[] | string[][] | 0;
 
@@ -50,7 +51,9 @@ function packAnswer(q: ExamQuestion, a: ExamAnswer | undefined): PackedAnswer {
     case 'multi': return toChars(a.choices);
     case 'order': return a.order ? toChars(a.order) : 0;
     case 'logs': return [toChars(a.lines), toChars(a.choices)];
-    case 'match': return Array.from(a.picks ?? [], p => p ?? '');
+    case 'match':
+    case 'cli': return Array.from(a.picks ?? [], p => p ?? '');
+    case 'investigate': return [toChars(a.lines), ...Array.from(a.picks ?? [], p => p ?? '')];
     case 'firewall': return Array.from(a.cells ?? [], row => q.columns.map(c => row?.[c] ?? ''));
   }
 }
@@ -62,7 +65,9 @@ function unpackAnswer(q: ExamQuestion, v: unknown): ExamAnswer | undefined {
     case 'multi': return typeof v === 'string' ? { choices: fromChars(v) } : undefined;
     case 'order': return typeof v === 'string' ? { order: fromChars(v) } : undefined;
     case 'logs': return isStrings(v) ? { lines: fromChars(v[0]), choices: fromChars(v[1]) } : undefined;
-    case 'match': return isStrings(v) ? { picks: v } : undefined;
+    case 'match':
+    case 'cli': return isStrings(v) ? { picks: v } : undefined;
+    case 'investigate': return isStrings(v) && v.length ? { lines: fromChars(v[0]), picks: v.slice(1) } : undefined;
     case 'firewall':
       if (!Array.isArray(v) || !v.every(isStrings)) return undefined;
       return { cells: v.map(row => Object.fromEntries(q.columns.flatMap((c, i) => (row[i] ? [[c, row[i]]] : [])))) };

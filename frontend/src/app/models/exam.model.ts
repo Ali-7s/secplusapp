@@ -174,7 +174,144 @@ export interface LogQuestion extends ExamQuestionBase {
   attacks: ExamOption[];
 }
 
-export type ExamQuestion = ChoiceQuestion | FirewallQuestion | MatchQuestion | OrderQuestion | LogQuestion;
+/** A file on a PBQ host: its text, and optionally its mode ("640"), owner and group (root by default). */
+export interface HostFile {
+  text: string;
+  mode?: string;
+  owner?: string;
+  group?: string;
+}
+
+export interface HostProc {
+  pid: number;
+  ppid?: number;
+  user: string;
+  /** The command line, as ps shows it. */
+  cmd: string;
+  cpu?: number;
+  mem?: number;
+  /** Start time, HH:MM. */
+  start?: string;
+}
+
+/** A socket, as ss and netstat show it. Addresses are "ip:port", with * for any port. */
+export interface HostSock {
+  proto: 'tcp' | 'udp';
+  state: 'LISTEN' | 'ESTAB' | 'UNCONN' | 'TIME-WAIT' | 'SYN-SENT' | 'CLOSE-WAIT';
+  local: string;
+  peer: string;
+  proc?: string;
+  pid?: number;
+}
+
+export interface HostService {
+  /** Unit name without .service. */
+  name: string;
+  desc: string;
+  active: boolean;
+  enabled: boolean;
+  /** The process that runs it, so stopping the service ends the process and its sockets. */
+  pid?: number;
+}
+
+export interface ScanPort {
+  port: number;
+  proto?: 'tcp' | 'udp';
+  state: 'open' | 'closed' | 'filtered';
+  service: string;
+  /** Shown with -sV. */
+  version?: string;
+}
+
+/**
+ * A Linux machine in a terminal PBQ, as data. The learner is "analyst" with sudo; files in ~ are theirs, the rest
+ * belong to root unless a file says otherwise. The terminal's commands read and change this machine only.
+ */
+export interface HostWorld {
+  /** The name in the prompt (analyst@web01). */
+  host: string;
+  ip?: string;
+  /** Folder the terminal starts in (default ~). */
+  cwd?: string;
+  /** Path to text or HostFile. ~ means /home/analyst. */
+  files: Record<string, string | HostFile>;
+  procs?: HostProc[];
+  socks?: HostSock[];
+  services?: HostService[];
+  /** The analyst's crontab (crontab -l). Root's scheduled jobs belong in /etc/crontab or /etc/cron.d. */
+  crontab?: string;
+  /** What nmap finds, by target address. */
+  scan?: Record<string, ScanPort[]>;
+  /** iptables rules already in place, as the words after "iptables" (-A INPUT -p tcp --dport 22 -j ACCEPT). */
+  rules?: string[];
+  /** Output of last (recent logins). */
+  last?: string;
+}
+
+/**
+ * One task of a Linux command PBQ. With `options` it is picked from a list; otherwise the learner types a command,
+ * which is run on a fresh copy of the host and marked against the model answer's output (or, for a command that
+ * changes something, against the machine it leaves behind).
+ */
+export interface CliTask {
+  prompt: string;
+  /** The model command for a typed task, or the right option of a picked one. */
+  answer: string;
+  options?: string[];
+  /** Typed tasks: marked by what the command prints (default), or by what it changes on the host. */
+  check?: 'output' | 'state';
+  /**
+   * How printed output is compared: the same lines in order (default), in any order, the first number, or the first
+   * word of each line (a hash or a count, whatever file name follows it).
+   */
+  compare?: 'exact' | 'set' | 'number' | 'first';
+  /** Other commands whose output also counts (netstat for ss, say). */
+  alt?: string[];
+  /** Commands a typed answer must use (default: the model's first command), so echoing the result does not count. */
+  uses?: string[];
+  why: string;
+}
+
+/** PBQ: a terminal on a Linux host and a list of tasks, each answered by typing a command or picking one. */
+export interface CliQuestion extends ExamQuestionBase {
+  kind: 'cli';
+  world: HostWorld;
+  tasks: CliTask[];
+}
+
+/** A machine in an investigation PBQ. Clicking it opens its panels; a host with a shell can open a terminal. */
+export interface InvHost {
+  id: string;
+  name: string;
+  ip: string;
+  /** The zone it is drawn in (one of the question's zones). */
+  zone: string;
+  icon?: TopoIcon;
+  role?: string;
+  /** What the host shows when opened: its logs, heuristic findings, installed software and file versions. */
+  panels: ExhibitBlock[];
+  shell?: HostWorld;
+  /** Its class, when the question asks to classify the hosts. */
+  answer?: string;
+  why?: string;
+}
+
+/**
+ * PBQ: a network to investigate. Click hosts to read their logs and details, open up to two terminals, then pick
+ * the malicious traffic flows, classify the hosts, or both.
+ */
+export interface InvestigateQuestion extends ExamQuestionBase {
+  kind: 'investigate';
+  /** Drawn in this order, outside first. */
+  zones: { name: string; subnet?: string }[];
+  hosts: InvHost[];
+  /** The classes offered for every host with an answer ("Clean", "Infected", "Source of infection"). */
+  classes?: string[];
+  /** Flows to judge: select the malicious ones. */
+  flows?: { source: string; lines: LogEntry[] };
+}
+
+export type ExamQuestion = ChoiceQuestion | FirewallQuestion | MatchQuestion | OrderQuestion | LogQuestion | CliQuestion | InvestigateQuestion;
 
 export const DOMAIN_NAMES: Record<ExamDomain, string> = {
   1: 'General Security Concepts',
@@ -185,7 +322,7 @@ export const DOMAIN_NAMES: Record<ExamDomain, string> = {
 };
 
 export function isPbq(q: ExamQuestion): boolean {
-  return q.kind === 'firewall' || q.kind === 'match' || q.kind === 'order' || q.kind === 'logs';
+  return q.kind === 'firewall' || q.kind === 'match' || q.kind === 'order' || q.kind === 'logs' || q.kind === 'cli' || q.kind === 'investigate';
 }
 
 /** Short names for the SY0-701 exam objectives, for progress and weak-spot lists. */

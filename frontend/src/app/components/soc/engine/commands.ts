@@ -13,7 +13,7 @@ import { DAY, hms } from './events';
 import { NET_COMMANDS, NET_MAN } from './net';
 
 export interface CmdCtx { sh: Shell; args: string[]; stdin: Stdin; name: string }
-type Cmd = (c: CmdCtx) => Result;
+export type Cmd = (c: CmdCtx) => Result;
 
 const ok = (out = ''): Result => ({ out, code: 0 });
 const fail = (c: CmdCtx, msg: string, code = 1): Result => { c.sh.err += `${c.name}: ${msg}\n`; return { out: '', code }; };
@@ -81,6 +81,7 @@ function inputs(c: CmdCtx, files: string[]): { name: string; text: string }[] | 
     if (f === '-') { out.push({ name: '(standard input)', text: readStdin(c) }); continue; }
     const p = c.sh.vfs.resolve(c.sh.cwd, f);
     if (c.sh.vfs.isDir(p)) { c.sh.err += `${c.name}: ${f}: Is a directory\n`; bad = true; continue; }
+    if (c.sh.vfs.denied(p)) { c.sh.err += `${c.name}: ${f}: Permission denied\n`; bad = true; continue; }
     const t = c.sh.vfs.read(p);
     if (t === undefined) { c.sh.err += `${c.name}: ${f}: No such file or directory\n`; bad = true; continue; }
     out.push({ name: f, text: t });
@@ -93,13 +94,20 @@ function inputs(c: CmdCtx, files: string[]): { name: string; text: string }[] | 
 function lsLong(vfs: Vfs, path: string, name: string, human: boolean): string {
   const dir = vfs.isDir(path);
   const mine = vfs.writable(path);
-  const f = vfs.file(path);
+  const f = dir ? vfs.dirMeta.get(Vfs.normalize(path)) : vfs.file(path);
   const size = dir ? 4096 : (vfs.read(path) ?? '').length;
-  const mode = dir ? 'drwxr-xr-x' : f?.exec ? '-rwxr-xr-x' : mine ? '-rw-r--r--' : '-rw-r-----';
-  const owner = mine ? 'analyst analyst' : path.startsWith('/var/log') ? 'syslog  adm    ' : 'root    root   ';
+  // A host in a PBQ gives its files an owner, a group and a mode; the workstation's files take theirs from the folder.
+  const mode = f?.mode ? modeString(f.mode, !!dir) : dir ? 'drwxr-xr-x' : vfs.file(path)?.exec ? '-rwxr-xr-x' : mine ? '-rw-r--r--' : '-rw-r-----';
+  const owner = f?.owner ? `${f.owner.padEnd(7)} ${(f.group ?? f.owner).padEnd(7)}` : mine ? 'analyst analyst' : path.startsWith('/var/log') ? 'syslog  adm    ' : 'root    root   ';
   const t = dir ? 0 : vfs.mtime(path);
   const sz = human ? humanSize(size) : String(size);
   return `${mode} 1 ${owner} ${sz.padStart(human ? 5 : 8)} Nov  5 ${hms(t).slice(0, 5)} ${name}`;
+}
+
+/** "640" as ls -l shows it: -rw-r-----. */
+export function modeString(octal: string, dir = false): string {
+  const digits = octal.padStart(3, '0').slice(-3);
+  return (dir ? 'd' : '-') + [...digits].map(d => { const n = parseInt(d, 8); return (n & 4 ? 'r' : '-') + (n & 2 ? 'w' : '-') + (n & 1 ? 'x' : '-'); }).join('');
 }
 
 function humanSize(n: number): string {
@@ -353,9 +361,10 @@ const grep: Cmd = c => {
     const p = vfs.resolve(c.sh.cwd, file);
     if (vfs.isDir(p)) {
       if (!recursive) { c.sh.err += `grep: ${file}: Is a directory\n`; continue; }
-      for (const q of vfs.walk(p)) if (vfs.isFile(q)) srcs.push({ name: (file.endsWith('/') ? file.slice(0, -1) : file) + q.slice(p === '/' ? 0 : p.length), text: vfs.read(q) ?? '' });
+      for (const q of vfs.walk(p)) if (vfs.isFile(q) && !vfs.denied(q)) srcs.push({ name: (file.endsWith('/') ? file.slice(0, -1) : file) + q.slice(p === '/' ? 0 : p.length), text: vfs.read(q) ?? '' });
       continue;
     }
+    if (file !== '-' && vfs.denied(p)) { if (!f.has('s')) c.sh.err += `grep: ${file}: Permission denied\n`; code = 2; continue; }
     const text = file === '-' ? readStdin(c) : vfs.read(p);
     if (text === undefined) { if (!f.has('s')) c.sh.err += `grep: ${file}: No such file or directory\n`; code = 2; continue; }
     srcs.push({ name: file, text });
@@ -1078,7 +1087,7 @@ const typeCmd: Cmd = c => {
   for (const n of c.args.filter(a => !a.startsWith('-'))) {
     if (c.sh.funcs.has(n)) out.push(c.name === 'which' ? n : `${n} is a function`);
     else if (BUILTINS.has(n)) out.push(c.name === 'which' ? `${n}: shell built-in command` : `${n} is a shell builtin`);
-    else if (COMMANDS[n]) out.push(c.name === 'which' ? `/usr/bin/${n}` : `${n} is /usr/bin/${n}`);
+    else if (COMMANDS[n] || c.sh.host.commands?.[n]) out.push(c.name === 'which' ? `/usr/bin/${n}` : `${n} is /usr/bin/${n}`);
     else {
       const p = `${HOME}/bin/${n}`;
       if (c.sh.vfs.isFile(p)) out.push(c.name === 'which' ? p : `${n} is ${p}`);

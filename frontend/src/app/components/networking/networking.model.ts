@@ -4,7 +4,7 @@
  * A lesson is a list of content blocks followed by a short self-check. Blocks are plain data so the
  * lesson text can be edited without touching any component code.
  */
-import { FirewallQuestion, MatchQuestion, OrderQuestion } from '../../models/exam.model';
+import { CliQuestion, FirewallQuestion, InvestigateQuestion, MatchQuestion, OrderQuestion } from '../../models/exam.model';
 
 /** A glossary card a lesson points to ("see the flashcard for this"). */
 export interface CardRef {
@@ -271,7 +271,9 @@ export type Block =
   /** Build a network from a scenario: place devices, set VLANs and addresses, write rules, then run traffic. */
   | { type: 'netlab' }
   /** Read packet captures: filter them, open each packet layer by layer, and answer what happened. */
-  | { type: 'capture' };
+  | { type: 'capture' }
+  /** A terminal lab: the practice exam's Linux command or investigation PBQ, checked part by part and saved. */
+  | { type: 'termlab'; title: string; question: CliQuestion | InvestigateQuestion };
 
 /** The PBQ kinds a lesson can embed (the practice exam's own types). */
 export type PbqQuestion = FirewallQuestion | MatchQuestion | OrderQuestion;

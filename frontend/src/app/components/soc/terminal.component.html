@@ -23,8 +23,8 @@
         </div>
       } @else {
         <div class="prompt-row">
-          <label class="prompt" for="term-input">{{ prompt }}</label>
-          <input #input id="term-input" class="cmd" type="text" [value]="value" (input)="value = $any($event.target).value" (keydown)="keydown($event)"
+          <label class="prompt" [for]="inputId">{{ prompt }}</label>
+          <input #input [id]="inputId" class="cmd" type="text" [value]="value" (input)="value = $any($event.target).value" (keydown)="keydown($event)"
             autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Command" />
         </div>
       }

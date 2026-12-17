@@ -688,6 +688,15 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
       ...acr('WAP', 'SSID', 'WIPS', 'SIM', 'SMS'), ...term('Rogue access point', 'Evil twin', 'Containerization')],
     focus: 8,
   },
+  {
+    slug: 'linux', number: 30, minutes: 52, icon: 'terminal',
+    objectives: ['4.9', '4.6', '2.5', '1.4', '4.5'],
+    cia: { goals: ['C', 'I', 'A'], how: 'Logs and processes show an attack, permissions keep files confidential, a hash proves a download was not changed, and closing services keeps a server doing only its job.' },
+    title: 'Linux command line and network investigation',
+    summary: 'Type the commands an analyst uses on five servers: search a log, fix permissions, close a service and end a miner, check downloads, scan and block. Then investigate a network.',
+    related: [...acr('EDR', 'C2', 'SSH', 'MD5', 'SHA', 'IoC', 'HIDS', 'FIM'), ...term('Persistence', 'Hashing', 'Least privilege', 'Brute force attack', 'Cryptojacking', 'Lateral movement', 'Command and control')],
+    focus: 6,
+  },
 ])];
 
 export function trackLessons(track: TrackId): LessonMeta[] {

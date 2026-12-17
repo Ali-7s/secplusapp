@@ -1,4 +1,5 @@
-import { ChoiceQuestion, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OrderQuestion, isPbq } from '../models/exam.model';
+import { ChoiceQuestion, CliQuestion, ExamQuestion, FirewallQuestion, InvestigateQuestion, LogQuestion, MatchQuestion, OrderQuestion, isPbq } from '../models/exam.model';
+import './cli-check';
 import {
   EXAM_SPECS, PASSING_SCALED, SeenCounts, buildExam, examSize, gradeExam, gradeQuestion, hasGuessParts, isAnswered, lowerLabel, luckyParts, matchSegments,
   normalizePort, paceAfterPbqs, scaledScore, withoutGuesses,
@@ -41,6 +42,27 @@ const logs: LogQuestion = {
   attacks: [{ text: 'Brute force', why }, { text: 'Password spraying', correct: true, why: 'spraying why' }, { text: 'Replay', why: 'replay why' }],
 };
 
+const cli: CliQuestion = {
+  id: 'cli', domain: 4, objective: '4.9', kind: 'cli', stem: 'Type the commands', takeaway: why,
+  world: { host: 'web01', files: { '/var/log/auth.log': 'Failed password for root\nAccepted password for mlee\nFailed password for admin\n', '/srv/a.conf': 'secret=1\n' } },
+  tasks: [
+    { prompt: 'Count the failures', answer: 'grep -c Failed /var/log/auth.log', compare: 'number', uses: ['grep', 'wc'], why },
+    { prompt: 'Owner only', answer: 'sudo chmod 600 /srv/a.conf', check: 'state', why },
+    { prompt: 'Follow the log', answer: 'tail -f /var/log/auth.log', options: ['tail -f /var/log/auth.log', 'head -n 1 /var/log/auth.log'], why },
+  ],
+};
+
+const investigate: InvestigateQuestion = {
+  id: 'inv', domain: 4, objective: '4.9', kind: 'investigate', stem: 'Classify and pick', takeaway: why,
+  zones: [{ name: 'Internet' }, { name: 'Office' }], classes: ['Clean', 'Infected'],
+  hosts: [
+    { id: 'net', name: '203.0.113.9', ip: '203.0.113.9', zone: 'Internet', panels: [] },
+    { id: 'a', name: 'pc-1', ip: '10.0.0.1', zone: 'Office', panels: [], answer: 'Infected', why },
+    { id: 'b', name: 'pc-2', ip: '10.0.0.2', zone: 'Office', panels: [], answer: 'Clean', why },
+  ],
+  flows: { source: 'Firewall', lines: [{ text: 'bad 1', malicious: true, why }, { text: 'ok 1', why }, { text: 'bad 2', malicious: true, why }, { text: 'ok 2', why }] },
+};
+
 function pool(): ExamQuestion[] {
   const out: ExamQuestion[] = [multi, firewall, match, order];
   for (let i = 0; i < 6; i++) out.push({ ...firewall, id: `fw${i}` });
@@ -72,6 +94,19 @@ describe('exam engine', () => {
     expect(new Set(drawn.flat()).size).toBe(15);
   });
 
+  it('rotates a PBQ pack through all six kinds, the least seen kinds first', () => {
+    const bank: ExamQuestion[] = [firewall, order, logs, match, cli, investigate].flatMap(q => [0, 1, 2].map(i => ({ ...q, id: `${q.id}${i}` }) as ExamQuestion));
+    const kindOf = new Map(bank.map(q => [q.id, q.kind]));
+    const seen: SeenCounts = {};
+    const kinds = new Set<string>();
+    for (let pack = 0; pack < 2; pack++) {
+      const ids = buildExam(bank, 'pbq', 7 + pack, seen).map(it => it.id);
+      expect(new Set(ids.map(id => kindOf.get(id))).size).toBe(5);
+      ids.forEach(id => { kinds.add(kindOf.get(id)!); seen[id] = (seen[id] ?? 0) + 1; });
+    }
+    expect(kinds.size).toBe(6);
+  });
+
   it('works out what a PBQ pace leaves for the rest of the real exam', () => {
     expect(paceAfterPbqs(25 * 60, 5)).toEqual({ minutesLeft: 65, others: 85, perQuestion: 45 });
     expect(paceAfterPbqs(100 * 60, 5)).toEqual({ minutesLeft: 0, others: 85, perQuestion: 0 });
@@ -95,7 +130,7 @@ describe('exam engine', () => {
 
   describe('guessing part of a question', () => {
     it('lets every question with several answers be guessed part by part, but not an ordering task or a single answer', () => {
-      expect([multi, firewall, match, logs].every(hasGuessParts)).toBeTrue();
+      expect([multi, firewall, match, logs, cli, investigate].every(hasGuessParts)).toBeTrue();
       expect(hasGuessParts(order)).toBeFalse();
       expect(hasGuessParts(single('s', 1))).toBeFalse();
     });
@@ -127,6 +162,13 @@ describe('exam engine', () => {
       // A guessed normal line still costs its point: leaving the guess out never scores higher than the answer.
       const falseAlarm = { lines: [0, 1, 3], choices: [1] };
       expect(gradeQuestion(logs, withoutGuesses(logs, falseAlarm, [0])).earned).toBe(gradeQuestion(logs, falseAlarm).earned);
+    });
+
+    it('takes a guessed host or flow out of an investigation, and a guessed command out of a terminal PBQ', () => {
+      // Part 1 is the second classified host (pc-2, index 2); part 2 is the first flow.
+      expect(withoutGuesses(investigate, { picks: ['', 'Infected', 'Clean'], lines: [0, 1, 2] }, [1, 2, 3]))
+        .toEqual({ picks: ['', 'Infected', ''], lines: [1, 2] });
+      expect(withoutGuesses(cli, { picks: ['a', 'b', 'c'] }, [1])).toEqual({ picks: ['a', '', 'c'] });
     });
 
     it('leaves an answer with nothing guessed as it was', () => {
@@ -304,6 +346,31 @@ describe('exam engine', () => {
     const wrongAttack = gradeQuestion(logs, { lines: [1, 3], choices: [2] }).parts[4];
     expect(wrongAttack).toEqual(jasmine.objectContaining({ given: 'Replay', expected: 'Password spraying', ok: false }));
     expect(wrongAttack.why).toBe('replay why spraying why');
+  });
+
+  it('grades a typed command by what it does, so any command that does the job counts and an echo does not', () => {
+    const model = gradeQuestion(cli, { picks: ['grep -c Failed /var/log/auth.log', 'sudo chmod 600 /srv/a.conf', 'tail -f /var/log/auth.log'] });
+    expect(model.correct).toBeTrue();
+    expect(model.parts.every(p => p.mono)).toBeTrue();
+
+    const other = gradeQuestion(cli, { picks: ['grep Failed /var/log/auth.log | wc -l', 'sudo chmod u=rw,go= /srv/a.conf', 'tail -f /var/log/auth.log'] });
+    expect(other.correct).toBeTrue();
+    expect(other.parts[0].expected).toBe('grep Failed /var/log/auth.log | wc -l');
+    expect(other.parts[0].why).toContain('The model answer was grep -c Failed /var/log/auth.log');
+
+    const wrong = gradeQuestion(cli, { picks: ['echo 2', 'chmod 600 /srv/a.conf', 'head -n 1 /var/log/auth.log'] });
+    expect(wrong.parts.map(p => p.ok)).toEqual([false, false, false]);
+    expect(isAnswered(cli, { picks: ['grep -c Failed /var/log/auth.log', '', 'tail -f /var/log/auth.log'] })).toBeFalse();
+  });
+
+  it('grades an investigation on its hosts and its flows equally, with no credit for picking every flow', () => {
+    // Host answers sit at the host's own index; the outside address is not classified.
+    expect(gradeQuestion(investigate, { picks: ['', 'Infected', 'Clean'], lines: [0, 2] }).correct).toBeTrue();
+    expect(gradeQuestion(investigate, { picks: ['', 'Infected', 'Infected'], lines: [0, 2] }).earned).toBe(2.25);
+    expect(gradeQuestion(investigate, { picks: ['', 'Infected', 'Clean'], lines: [0, 1, 2, 3] }).earned).toBe(1.5);
+    expect(isAnswered(investigate, { picks: ['', 'Infected', 'Clean'] })).toBeFalse();
+    expect(isAnswered(investigate, { picks: ['', 'Infected', ''], lines: [0] })).toBeFalse();
+    expect(isAnswered(investigate, { picks: ['', 'Infected', 'Clean'], lines: [0] })).toBeTrue();
   });
 
   it('counts a log PBQ as answered once a line and an attack are picked', () => {

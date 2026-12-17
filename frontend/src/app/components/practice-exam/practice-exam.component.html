@@ -53,7 +53,7 @@
             @if (l === 'weak' && !weakReady) {
               <span class="cc-sub">Unlocks once you have missed a few questions.</span>
             } @else if (usesStopwatch(l)) {
-              <span class="cc-sub">{{ pbqsFor(l) }} PBQs, every type. No clock: your time shows when you finish.</span>
+              <span class="cc-sub">{{ pbqsFor(l) }} PBQs, each a different type. No clock: your time shows when you finish.</span>
             } @else {
               @let pbqs = pbqsFor(l);
               <span class="cc-sub">{{ totalFor(l) }} questions{{ pbqs ? ', ' + pbqs + ' PBQ' + (pbqs === 1 ? '' : 's') : '' }}, {{ minutesFor(l) }} minutes</span>
@@ -231,6 +231,20 @@
           @case ('logs') {
             <app-log-pick [question]="asLogs(q)" [selected]="linesOf(q.id)" [attack]="attackOf(q.id)" [order]="item.optionOrder ?? []"
               [disabled]="locked(q.id)" (toggled)="toggleLine(q.id, $event)" (attackPicked)="setAttack(q.id, $event)"
+              [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
+          }
+          @case ('cli') {
+            <p class="hint"><mat-icon aria-hidden="true">terminal</mat-icon> Type each command and Run it, or pick one. Any command that does the job counts.</p>
+            <app-cli-pbq [question]="asCli(q)" [picks]="picksOf(q.id)" [runs]="runsOf(q.id)" [disabled]="locked(q.id)"
+              (picked)="setPick(q.id, $event.index, $event.value)" (ranChange)="setRuns(q.id, '', $event)"
+              [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
+          }
+          @case ('investigate') {
+            <p class="hint"><mat-icon aria-hidden="true">touch_app</mat-icon> Select a host for its details. Hosts marked with a terminal icon open a terminal, two at a time.</p>
+            <app-investigate [question]="asInvestigation(q)" [picks]="picksOf(q.id)" [lines]="linesOf(q.id)" [runs]="allRunsOf(q.id)"
+              [open]="openOf(q.id)" [view]="viewOf(q.id)" [disabled]="locked(q.id)"
+              (picked)="setPick(q.id, $event.index, $event.value)" (flowToggled)="toggleFlow(asInvestigation(q), $event)"
+              (ranChange)="setRuns(q.id, $event.host, $event.runs)" (openChange)="setOpen(q.id, $event)" (viewChange)="setView(q.id, $event)"
               [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
           }
           @case ('order') {
@@ -488,10 +502,10 @@
               @if (partGuessed(q.id, $index)) { <span class="tag guess">{{ p.ok ? 'Lucky guess' : 'Guessed' }}</span> }
             </div>
             @if (p.ok) {
-              <p class="part-ans">{{ p.expected }}</p>
+              <p class="part-ans" [class.code]="p.mono">{{ p.expected }}</p>
             } @else {
-              <p class="part-ans"><span class="lbl">You:</span> {{ p.given }}</p>
-              <p class="part-ans"><span class="lbl">Correct:</span> {{ p.expected }}</p>
+              <p class="part-ans"><span class="lbl">You:</span> <span [class.code]="p.mono">{{ p.given }}</span></p>
+              <p class="part-ans"><span class="lbl">Correct:</span> <span [class.code]="p.mono">{{ p.expected }}</span></p>
             }
             <p class="why">{{ p.why }}</p>
           </li>

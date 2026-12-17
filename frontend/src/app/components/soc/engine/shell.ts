@@ -7,7 +7,7 @@
 import type { Net } from './net';
 import { HOME, Vfs } from './vfs';
 import { globRegex, lines } from './text';
-import { COMMANDS, CmdCtx } from './commands';
+import { COMMANDS, Cmd, CmdCtx } from './commands';
 
 // ── Lexer ─────────────────────────────────────────────────────────────────
 
@@ -461,6 +461,8 @@ export interface ShellHost {
   lookup(kind: 'whois' | 'intel' | 'dns', q: string): string | undefined;
   /** The network the network commands see. */
   net?: Net;
+  /** Commands of this machine, used before the workstation's own (a PBQ host's ps, systemctl, iptables ...). */
+  commands?: Record<string, Cmd>;
 }
 
 /** break, continue, return and exit unwind the interpreter; `partial` carries the output made before them. */
@@ -740,6 +742,7 @@ export class Shell {
       const target = this.expandOne(r.target!);
       const path = this.vfs.resolve(this.cwd, target);
       if (r.op === '<') {
+        if (this.vfs.denied(path)) { this.err += `bash: ${target}: Permission denied\n`; return { out: '', code: 1 }; }
         const text = this.vfs.read(path);
         if (text === undefined) { this.err += `bash: ${target}: ${this.vfs.isDir(path) ? 'Is a directory' : 'No such file or directory'}\n`; return { out: '', code: 1 }; }
         input = { text, pos: 0 };
@@ -799,7 +802,7 @@ export class Shell {
     const fn = this.funcs.get(name);
     if (fn) return this.callWith(args, name, () => this.exec(fn, stdin));
     if (name.includes('/')) return this.runScript(name, args, stdin, true);
-    const cmd = COMMANDS[name];
+    const cmd = this.host.commands?.[name] ?? COMMANDS[name];
     if (cmd) {
       const ctx: CmdCtx = { sh: this, args, stdin, name };
       const r = cmd(ctx);

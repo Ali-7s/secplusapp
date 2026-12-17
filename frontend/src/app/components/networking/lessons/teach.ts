@@ -111,6 +111,8 @@ function answerText(q: ExamQuestion): string {
   if (q.kind === 'logs') return q.attacks.filter(o => o.correct).map(o => o.text).join(' ');
   if (q.kind === 'match') return q.prompts.map(p => p.answer).join(' ');
   if (q.kind === 'order') return q.items.map(i => i.text).join(' ');
+  if (q.kind === 'cli') return q.tasks.map(t => t.prompt).join(' ');
+  if (q.kind === 'investigate') return [...q.hosts.flatMap(h => (h.answer ? [h.answer, h.role ?? ''] : [])), ...(q.flows?.lines ?? []).filter(l => l.malicious).map(l => l.why)].join(' ');
   return '';
 }
 

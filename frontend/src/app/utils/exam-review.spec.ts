@@ -1,5 +1,6 @@
 import { ExamQuestion } from '../models/exam.model';
 import { ExamAnswer, ExamItem, buildExam, gradeQuestion } from './exam-engine';
+import './cli-check';
 import { MAX_SAVED_REVIEWS, openReview, packReview } from './exam-review';
 import { ExamRecord, capReviews } from './progress';
 
@@ -12,6 +13,8 @@ function answerFor(q: ExamQuestion, n: number): ExamAnswer | undefined {
     case 'order': return { order: q.items.map((_, i) => i).reverse() };
     case 'logs': return { lines: [0, q.lines.length - 1], choices: [n % q.attacks.length] };
     case 'match': return { picks: q.prompts.map((p, i) => (i === 1 ? '' : p.answer ?? '')) };
+    case 'cli': return { picks: q.tasks.map((t, i) => (i === 1 ? '' : i === 2 ? 'ls' : t.answer)) };
+    case 'investigate': return { picks: q.hosts.map((h, i) => (i === 1 ? '' : h.answer ?? '')), lines: [0] };
     case 'firewall': {
       const cells: Record<string, string>[] = [];
       q.rows.forEach((r, i) => { if (i !== 1) cells[i] = i === 2 ? { ...r.answer, [q.columns[0]]: 'Any' } : { ...r.answer }; });

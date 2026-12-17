@@ -1,0 +1,89 @@
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+// The network: one band per zone, the outside first.
+.map { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.zone {
+  border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface-2); padding: 8px 10px 10px;
+  &.outside { border-style: dashed; }
+  header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .zname { font-size: 12px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--c-text-2); }
+  .zsub { font-size: 12px; color: var(--c-muted); }
+}
+.hosts { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+
+.host {
+  position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; min-height: 58px; text-align: left; cursor: pointer;
+  border-radius: var(--r-sm); border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-text); font: inherit;
+  .hicon { flex: none; color: var(--c-text-2); margin-top: 2px; }
+  .htext { display: flex; flex-direction: column; min-width: 0; }
+  .hname { font-size: 13.5px; font-weight: 700; overflow-wrap: anywhere; }
+  .hip { font-size: 12px; color: var(--c-text-2); }
+  .hrole { font-size: 12px; color: var(--c-muted); line-height: 1.3; }
+  .hterm { position: absolute; top: 6px; right: 6px; font-size: 16px; width: 16px; height: 16px; color: var(--c-muted); }
+  .hclass {
+    position: absolute; right: 6px; bottom: 6px; max-width: 60%; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    color: var(--c-accent); background: var(--c-accent-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  &:hover { border-color: var(--c-border-dark); }
+  &.on { border-color: var(--c-accent); box-shadow: inset 0 0 0 1px var(--c-accent); background: var(--c-accent-light); }
+  &:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+}
+// The role takes a second line, so the chips sit clear of it.
+.host:has(.hclass) { padding-bottom: 24px; }
+
+.detail {
+  border: 1px solid var(--c-accent); border-radius: var(--r-sm); background: var(--c-surface); padding: 10px 12px; margin-bottom: 12px;
+  header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; color: var(--c-text); }
+  .dip { font-size: 13px; color: var(--c-text-2); }
+  .sp { flex: 1; }
+  .empty { margin: 0; color: var(--c-text-2); font-size: 14px; }
+}
+.dbtn {
+  display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px; border-radius: var(--r-sm); cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 700; color: var(--c-accent); background: var(--c-accent-light); border: 1px solid transparent;
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  &.icon { padding: 0 6px; color: var(--c-text-2); background: transparent; border-color: var(--c-border); }
+  &:disabled { opacity: .6; cursor: default; }
+  &:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+}
+
+// Two terminals side by side when there is room.
+.terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 12px; }
+@media (min-width: 900px) { .terms.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.twin { display: flex; flex-direction: column; min-width: 0; }
+.tbar {
+  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 10px 10px 0 0;
+  background: #161b22; color: #dbe3ea; font-size: 12.5px; border: 1px solid #30363d; border-bottom: 0;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+}
+.tclose {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; border: 0; background: transparent; color: #dbe3ea; cursor: pointer;
+  &:hover { background: #30363d; }
+  &:focus-visible { outline: 2px solid #79c0ff; }
+}
+.tterm { height: 280px; }
+/* Phones and tablets add a row of terminal keys under the output. */
+@media not ((hover: hover) and (pointer: fine)) { .tterm { height: 330px; } }
+.tterm ::ng-deep .term { border-radius: 0 0 10px 10px; }
+
+.flows { margin-top: 4px; }
+
+.classify { display: flex; flex-direction: column; gap: 6px; }
+.crow {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 220px) 40px; align-items: center; gap: 8px;
+  padding: 6px 10px; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-surface);
+  .clabel { min-width: 0; font-size: 14px; color: var(--c-text); overflow-wrap: anywhere; }
+  .cname { font-weight: 700; }
+  .cip { font-size: 12.5px; color: var(--c-text-2); }
+  select {
+    width: 100%; height: 36px; padding: 0 8px; border-radius: var(--r-sm); font: inherit; font-size: 13.5px;
+    background: var(--c-surface); color: var(--c-text); border: 1px solid var(--c-border-dark);
+    &:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+  }
+  .cguess { display: flex; justify-content: center; }
+  &.guess { border-color: var(--c-warning); background: var(--c-warning-light); select { border-color: var(--c-warning); } }
+}
+@media (max-width: 520px) {
+  .crow { grid-template-columns: minmax(0, 1fr) 40px; .clabel { grid-column: 1 / -1; } }
+}

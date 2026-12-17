@@ -12,7 +12,7 @@ export interface ExhibitSource {
   blocks?: ExhibitBlock[];
 }
 
-const ICONS: Record<TopoIcon, string> = {
+export const ICONS: Record<TopoIcon, string> = {
   cloud: 'cloud', firewall: 'local_fire_department', router: 'router', switch: 'lan', sensor: 'sensors',
   server: 'dns', pc: 'desktop_windows', laptop: 'laptop', wifi: 'wifi', threat: 'warning',
 };

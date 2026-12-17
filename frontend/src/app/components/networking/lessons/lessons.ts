@@ -70,6 +70,7 @@ import { CHANGE_MANAGEMENT } from './topics/change-management';
 import { ARCHITECTURE } from './topics/architecture';
 import { DATA_PROTECTION } from './topics/data-protection';
 import { WIRELESS } from './topics/wireless';
+import { LINUX } from './topics/linux';
 
 /** Lesson text, keyed by slug. The list, titles and related cards live in lesson-index.ts. */
 export const LESSON_BODIES: Record<string, LessonBody> = {
@@ -142,6 +143,7 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   architecture: ARCHITECTURE,
   'data-protection': DATA_PROTECTION,
   wireless: WIRELESS,
+  linux: LINUX,
 };
 
 /** A "Try it now" link resolved to the part it opens. `part` is the index for `?part=`. */

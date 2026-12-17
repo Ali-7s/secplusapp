@@ -183,6 +183,7 @@ select {
 .why { margin: 6px 0 0; font-size: 14px; line-height: 1.55; color: var(--c-text-2); }
 .part-head { display: flex; align-items: flex-start; gap: 6px; color: var(--c-text); overflow-wrap: anywhere;
   strong { min-width: 0; }
+  .part-ans .code, .part-ans.code { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13px; overflow-wrap: anywhere; }
   strong.code { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13px; font-weight: 600; }
   mat-icon { flex: none; margin-top: 1px; font-size: 18px; width: 18px; height: 18px; } }
 li.correct .part-head mat-icon { color: var(--c-success); }

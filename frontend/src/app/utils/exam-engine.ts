@@ -1,4 +1,4 @@
-import { ChoiceQuestion, ExamDomain, ExamQuestion, LogQuestion, MatchQuestion, isPbq } from '../models/exam.model';
+import { ChoiceQuestion, CliQuestion, ExamDomain, ExamQuestion, InvestigateQuestion, LogQuestion, MatchQuestion, isPbq } from '../models/exam.model';
 import { lessonBySlug } from '../components/networking/lessons/lesson-index';
 
 export interface ExamSpec {
@@ -11,7 +11,7 @@ export interface ExamSpec {
   choices?: number;
   /** Only questions linked to a Networking Basics lesson. */
   networking?: boolean;
-  /** One PBQ of each kind (firewall, ordering, log, matching) before any kind repeats. */
+  /** One PBQ of each kind (firewall, ordering, log, matching, Linux commands, investigation) before any kind repeats. */
   everyKind?: boolean;
   /** Timed by a stopwatch per question instead of a deadline, to gauge how long PBQs take (`minutes` is unused). */
   stopwatch?: boolean;
@@ -82,9 +82,21 @@ export interface ExamAnswer {
   picks?: string[];
   /** Ordering PBQ: item indexes in the learner's order. */
   order?: number[];
-  /** Log PBQ: the lines selected as malicious. The attack type picked is `choices[0]`. */
+  /** Log PBQ: the lines selected as malicious. The attack type picked is `choices[0]`. Investigation: the flows selected. */
   lines?: number[];
+  /**
+   * Terminal PBQs: the commands run in each terminal, by host id ("" for a Linux command PBQ's own terminal). They are
+   * replayed when the page comes back, so the terminal shows what it showed. Not part of the answer.
+   */
+  runs?: Record<string, string[]>;
+  /** Investigation PBQ: the hosts whose terminals are open, and the host whose details are showing. */
+  open?: string[];
+  view?: string;
 }
+
+/** Commands kept per terminal, and the longest command kept, so a saved attempt stays small. */
+export const MAX_RUNS = 60;
+export const MAX_RUN_LENGTH = 400;
 
 export interface GradedPart {
   label: string;
@@ -94,6 +106,8 @@ export interface GradedPart {
   why: string;
   /** The label is a log line, shown in code type. */
   code?: boolean;
+  /** The answers are commands, shown in code type. */
+  mono?: boolean;
 }
 
 export interface GradedQuestion {
@@ -166,7 +180,12 @@ export function buildExam(
   const ordering = !rank && spec.pbqs >= 3 ? allPbqs.find(q => q.kind === 'order') : undefined;
   // A PBQ pack takes the least-seen PBQ of every kind, so each pack mixes the kinds and rotates through the bank.
   const first: ExamQuestion[] = spec.everyKind
-    ? (['firewall', 'order', 'logs', 'match'] as const).flatMap(kind => allPbqs.find(q => q.kind === kind) ?? [])
+    // The kinds seen least in past attempts go first, so a pack of five rotates through all six kinds even while
+    // every kind still has unseen PBQs.
+    ? (['firewall', 'order', 'logs', 'match', 'cli', 'investigate'] as const).flatMap(kind => allPbqs.find(q => q.kind === kind) ?? [])
+      .map(q => ({ q, n: allPbqs.reduce((sum, o) => sum + (o.kind === q.kind ? (seen[o.id] ?? 0) : 0), 0) }))
+      .sort((a, b) => a.n - b.n || (seen[a.q.id] ?? 0) - (seen[b.q.id] ?? 0))
+      .map(k => k.q)
     : [...(firewall ? [firewall] : []), ...(ordering ? [ordering] : [])];
   const picked = [...first, ...allPbqs.filter(q => !first.includes(q))];
   const pbqs = shuffled(picked.slice(0, spec.pbqs), rand);
@@ -250,7 +269,35 @@ export function isAnswered(q: ExamQuestion, a: ExamAnswer | undefined): boolean 
       return (a.order?.length ?? 0) === q.items.length;
     case 'logs':
       return (a.lines?.length ?? 0) > 0 && (a.choices?.length ?? 0) > 0;
+    case 'cli':
+      return q.tasks.every((_, i) => !!a.picks?.[i]?.trim());
+    case 'investigate':
+      return classified(q).every(i => !!a.picks?.[i]) && (!q.flows || (a.lines?.length ?? 0) > 0);
   }
+}
+
+/** The hosts an investigation PBQ asks to classify, by index. */
+export const classified = (q: InvestigateQuestion) => q.hosts.flatMap((h, i) => (h.answer ? [i] : []));
+
+/**
+ * Marks a typed command for a task of a Linux command PBQ. The shell that runs it is large, so it is not part of this
+ * file: utils/cli-check.ts sets it, and every page that shows these PBQs imports that file.
+ */
+let commandCheck: ((q: CliQuestion, task: number, typed: string) => boolean) | null = null;
+const checked = new Map<string, boolean>();
+export function useCommandCheck(fn: (q: CliQuestion, task: number, typed: string) => boolean) { commandCheck = fn; }
+
+/** A typed command's mark, remembered: change detection asks for grades many times. */
+function typedOk(q: CliQuestion, task: number, typed: string): boolean {
+  const key = `${q.id}\u0000${task}\u0000${typed}`;
+  let ok = checked.get(key);
+  if (ok === undefined) {
+    if (!commandCheck) throw new Error('Linux command PBQs need utils/cli-check imported first');
+    ok = commandCheck(q, task, typed);
+    if (checked.size > 2000) checked.clear();
+    checked.set(key, ok);
+  }
+  return ok;
 }
 
 /** Has the learner touched the question at all (used for partially filled PBQs in the navigator). */
@@ -287,6 +334,8 @@ export function gradeQuestion(q: ExamQuestion, a: ExamAnswer | undefined, item?:
     return { id: q.id, earned: correct ? 1 : 0, max: 1, correct, answered, parts: [] };
   }
   if (q.kind === 'logs') return gradeLogs(q, a, answered);
+  if (q.kind === 'cli') return gradeCli(q, a, answered);
+  if (q.kind === 'investigate') return gradeInvestigation(q, a, answered);
   let parts: GradedPart[] = [];
   if (q.kind === 'firewall') {
     let okCells = 0;
@@ -351,12 +400,53 @@ function gradeLogs(q: LogQuestion, a: ExamAnswer | undefined, answered: boolean)
   return finish(q.id, (lineScore + (attackOk ? 1 : 0)) / 2, [...lines, attack], answered);
 }
 
+/** Each task is one part: a typed command marked by what it does, a picked one by the option. */
+function gradeCli(q: CliQuestion, a: ExamAnswer | undefined, answered: boolean): GradedQuestion {
+  const parts: GradedPart[] = q.tasks.map((t, i) => {
+    const given = a?.picks?.[i]?.trim() ?? '';
+    const ok = !!given && (t.options ? given === t.answer : typedOk(q, i, given));
+    // A different command that does the same job is right: show theirs, and the model answer with the reason.
+    const other = ok && !t.options && given !== t.answer;
+    return { label: t.prompt, given: given || '(blank)', expected: other ? given : t.answer, ok, mono: true, why: other ? `${t.why} The model answer was ${t.answer}` : t.why };
+  });
+  return finish(q.id, parts.filter(p => p.ok).length / parts.length, parts, answered);
+}
+
+/**
+ * An investigation is worth its classified hosts and its flows equally, when it has both. The flows score as a log
+ * PBQ's lines do: each malicious flow found earns its share and each normal one selected takes one away.
+ */
+function gradeInvestigation(q: InvestigateQuestion, a: ExamAnswer | undefined, answered: boolean): GradedQuestion {
+  const hosts = classified(q);
+  const hostParts: GradedPart[] = hosts.map(i => {
+    const h = q.hosts[i];
+    const given = a?.picks?.[i] ?? '';
+    return { label: `${h.name} (${h.ip})`, given: given || '(blank)', expected: h.answer!, ok: same(given, h.answer!), why: h.why ?? '' };
+  });
+  const picked = new Set(a?.lines ?? []);
+  const label = (bad: boolean) => (bad ? 'Malicious' : 'Normal');
+  const flows = q.flows?.lines ?? [];
+  const flowParts: GradedPart[] = flows.map((l, i) => ({
+    label: l.text, code: true, given: label(picked.has(i)), expected: label(!!l.malicious), ok: picked.has(i) === !!l.malicious, why: l.why,
+  }));
+  const sections: number[] = [];
+  if (hostParts.length) sections.push(hostParts.filter(p => p.ok).length / hostParts.length);
+  if (flows.length) {
+    const bad = flows.filter(l => l.malicious).length;
+    const found = flows.filter((l, i) => l.malicious && picked.has(i)).length;
+    const falseAlarms = flows.filter((l, i) => !l.malicious && picked.has(i)).length;
+    sections.push(bad ? Math.max(0, found - falseAlarms) / bad : 0);
+  }
+  const fraction = sections.length ? sections.reduce((x, y) => x + y, 0) / sections.length : 0;
+  return finish(q.id, fraction, [...hostParts, ...flowParts], answered);
+}
+
 /**
  * Parts of a question that can each be marked "I'm guessing": the options picked in a multiple choice question (by
  * option index), and otherwise the parts of its grade (GradedQuestion.parts): firewall rows, matching prompts, and log
  * lines with the attack type after them. An ordering PBQ has none: its order is one answer.
  */
-export const hasGuessParts = (q: ExamQuestion) => q.kind === 'multi' || q.kind === 'firewall' || q.kind === 'match' || q.kind === 'logs';
+export const hasGuessParts = (q: ExamQuestion) => q.kind !== 'single' && q.kind !== 'order';
 
 /**
  * An answer with the right guesses taken out, so they grade as blank. Wrong guesses stay: a wrong extra pick or a
@@ -371,6 +461,17 @@ export function withoutGuesses(q: ExamQuestion, a: ExamAnswer | undefined, parts
     case 'firewall': return { ...a, cells: (a.cells ?? []).map((row, r) => (g.has(r) ? {} : row)) };
     case 'match': return { ...a, picks: (a.picks ?? []).map((p, i) => (g.has(i) ? '' : p)) };
     case 'logs': return { ...a, lines: (a.lines ?? []).filter(i => !g.has(i) || !q.lines[i]?.malicious), choices: g.has(q.lines.length) ? [] : a.choices };
+    case 'cli': return { ...a, picks: (a.picks ?? []).map((p, i) => (g.has(i) ? '' : p)) };
+    case 'investigate': {
+      // Parts are the classified hosts, then the flows.
+      const hosts = classified(q);
+      const blankHosts = new Set(hosts.filter((_, k) => g.has(k)));
+      return {
+        ...a,
+        picks: (a.picks ?? []).map((p, i) => (blankHosts.has(i) ? '' : p)),
+        lines: (a.lines ?? []).filter(i => !g.has(hosts.length + i) || !q.flows?.lines[i]?.malicious),
+      };
+    }
     default: return a;
   }
 }

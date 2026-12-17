@@ -11,6 +11,7 @@ import { LESSON_BODIES } from '../components/networking/lessons/lessons';
 import { ChoiceQuestion, ExamDomain, ExamQuestion, OBJECTIVE_NAMES, isPbq } from '../models/exam.model';
 import { PORTS } from '../components/reference/reference-data';
 import { portNumbers } from '../components/ports/firewall-scenarios';
+import { checkCommand, runOnHost } from '../components/soc/engine/host-world';
 
 describe('practice exam pool', () => {
   let pool: ExamQuestion[];
@@ -46,6 +47,8 @@ describe('practice exam pool', () => {
     expect(pool.some(q => q.kind === 'firewall')).toBeTrue();
     expect(pool.some(q => q.kind === 'order')).toBeTrue();
     expect(pool.some(q => q.kind === 'match')).toBeTrue();
+    expect(pool.filter(q => q.kind === 'cli').length).toBeGreaterThanOrEqual(5);
+    expect(pool.filter(q => q.kind === 'investigate').length).toBeGreaterThanOrEqual(4);
   });
 
   it('asks every objective at least once in every full exam and quick set', () => {
@@ -168,6 +171,43 @@ describe('practice exam pool', () => {
         if (new Set(q.attacks.map(a => a.text)).size !== q.attacks.length) problems.push(`${q.id}: repeated attack`);
         q.attacks.forEach(a => { if (words(a.why) < 8) problems.push(`${q.id}: ${a.text} why`); });
         if (!q.source.trim()) problems.push(`${q.id}: no source`);
+      } else if (q.kind === 'cli') {
+        // Each typed model answer must pass its own check and do something: print output, or change the machine.
+        const untouched = runOnHost(q.world, 'true').signature;
+        q.tasks.forEach((t, i) => {
+          if (words(t.why) < 8) problems.push(`${q.id}: task ${i + 1} why`);
+          if (t.options) {
+            if (t.options.length !== 4 || new Set(t.options).size !== 4 || !t.options.includes(t.answer)) problems.push(`${q.id}: task ${i + 1} options`);
+            // An option that is another task's answer would give that task away.
+            if (t.options.some(o => q.tasks.some((u, j) => j !== i && (u.answer === o || u.alt?.includes(o))))) problems.push(`${q.id}: task ${i + 1} gives away another`);
+            return;
+          }
+          const run = runOnHost(q.world, t.answer);
+          if (!checkCommand(q.world, t, t.answer)) problems.push(`${q.id}: task ${i + 1} model answer fails`);
+          for (const alt of t.alt ?? []) if (!checkCommand(q.world, t, alt)) problems.push(`${q.id}: task ${i + 1} alt ${alt} fails`);
+          if (t.check === 'state' ? run.signature === untouched : !run.out.trim()) problems.push(`${q.id}: task ${i + 1} does nothing`);
+          if (checkCommand(q.world, t, `echo ${JSON.stringify(run.out.trim().split('\n')[0] ?? '')}`)) problems.push(`${q.id}: task ${i + 1} passes an echo`);
+        });
+        if (q.tasks.filter(t => !t.options).length < 3) problems.push(`${q.id}: needs 3+ typed tasks`);
+      } else if (q.kind === 'investigate') {
+        const zones = new Set(q.zones.map(z => z.name));
+        if (new Set(q.hosts.map(h => h.id)).size !== q.hosts.length) problems.push(`${q.id}: repeated host id`);
+        for (const h of q.hosts) {
+          if (!zones.has(h.zone)) problems.push(`${q.id}: ${h.name} zone`);
+          if (!h.panels.length && !h.shell) problems.push(`${q.id}: ${h.name} shows nothing`);
+          if (h.answer && (!q.classes?.includes(h.answer) || words(h.why ?? '') < 8)) problems.push(`${q.id}: ${h.name} class or why`);
+        }
+        const graded = q.hosts.filter(h => h.answer);
+        // Classifying needs every class in play, so "all clean" or "all infected" never pays.
+        if (q.classes && (graded.length < 6 || q.classes.some(c => !graded.some(h => h.answer === c)))) problems.push(`${q.id}: classes`);
+        if (!q.classes && !q.flows) problems.push(`${q.id}: nothing to answer`);
+        if (q.hosts.filter(h => h.shell).length > 2) problems.push(`${q.id}: more terminals than fit`);
+        if (q.flows) {
+          const lines = q.flows.lines, bad = lines.filter(l => l.malicious).length;
+          if (lines.length < 6 || bad < 2 || lines.length - bad < 2) problems.push(`${q.id}: needs 6+ flows, 2+ malicious, 2+ normal`);
+          if (new Set(lines.map(l => l.text)).size !== lines.length) problems.push(`${q.id}: repeated flow`);
+          lines.forEach((l, i) => { if (words(l.why) < 8) problems.push(`${q.id}: flow ${i + 1} why`); });
+        }
       }
     }
     expect(problems).toEqual([]);

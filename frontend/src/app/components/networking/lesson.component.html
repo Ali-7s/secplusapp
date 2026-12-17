@@ -394,6 +394,9 @@
       @case ('register') {
         <app-register />
       }
+      @case ('termlab') {
+        <app-term-lab [title]="b.title" [question]="b.question" />
+      }
       @case ('picklab') {
         <app-picklab [kind]="b.lab" />
       }

@@ -7,6 +7,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { MatchBoardComponent } from './match-board.component';
 import { LogPickComponent } from './log-pick.component';
+import { CliPbqComponent } from './cli-pbq.component';
+import { InvestigateComponent } from './investigate.component';
+import '../../utils/cli-check';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
 import { ExamRecord, isBenchmark, isBlankAttempt, studyPrefs, weakSpots } from '../../utils/progress';
@@ -19,12 +22,12 @@ import type { TeachLink } from '../networking/lessons/teach';
 import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
 import { ExhibitComponent } from './exhibit.component';
 import {
-  ChoiceQuestion, DOMAIN_NAMES, ExamDomain, ExamQuestion, FirewallQuestion, LogQuestion, MatchQuestion, OBJECTIVE_NAMES, OrderQuestion,
-  isPbq,
+  ChoiceQuestion, CliQuestion, DOMAIN_NAMES, ExamDomain, ExamQuestion, FirewallQuestion, InvestigateQuestion, LogQuestion, MatchQuestion,
+  OBJECTIVE_NAMES, OrderQuestion, isPbq,
 } from '../../models/exam.model';
 import {
   EXAM_SPECS, ExamAnswer, ExamGrade, ExamItem, ExamLength, ExamSpec, GradedQuestion, PASSING_SCALED, lowerLabel, paceAfterPbqs,
-  SeenCounts, buildExam, examSize, correctIndexes, gradeExam, gradeQuestion, hasGuessParts, isAnswered, isStarted, isTypedColumn, luckyParts,
+  SeenCounts, buildExam, classified, examSize, correctIndexes, gradeExam, gradeQuestion, hasGuessParts, isAnswered, isStarted, isTypedColumn, luckyParts,
   withoutGuesses,
 } from '../../utils/exam-engine';
 import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SLUG, DrillCounts, DrillFamily, drillCardKey, generatedRecordId, parseGeneratedId, savedDrillCounts } from '../../utils/drill-cards';
@@ -66,11 +69,12 @@ const SEEN_KEY = 'sp-exam-seen';
 /** One shared empty list, so a question with no answers yet does not look changed on every check. */
 const NO_PICKS: string[] = [];
 const NO_LINES: number[] = [];
+const NO_RUNS: Record<string, string[]> = {};
 
 @Component({
   selector: 'app-practice-exam',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, DragDropModule, MatchBoardComponent, LogPickComponent, GuessToggleComponent, ExhibitComponent],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, DragDropModule, MatchBoardComponent, LogPickComponent, CliPbqComponent, InvestigateComponent, GuessToggleComponent, ExhibitComponent],
   templateUrl: './practice-exam.component.html',
   styleUrl: './practice-exam.component.scss',
 })
@@ -564,6 +568,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   asMatch(q: ExamQuestion): MatchQuestion { return q as MatchQuestion; }
   asOrder(q: ExamQuestion): OrderQuestion { return q as OrderQuestion; }
   asLogs(q: ExamQuestion): LogQuestion { return q as LogQuestion; }
+  asCli(q: ExamQuestion): CliQuestion { return q as CliQuestion; }
+  asInvestigation(q: ExamQuestion): InvestigateQuestion { return q as InvestigateQuestion; }
 
   needed(q: ChoiceQuestion): number { return correctIndexes(q).length; }
 
@@ -610,6 +616,30 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     a.lines = [...lines].sort((x, y) => x - y);
     this.save();
   }
+  /** An investigation's flows: their guess parts come after the classified hosts. */
+  toggleFlow(q: InvestigateQuestion, i: number) {
+    if (this.locked(q.id)) return;
+    const a = this.answerFor(q.id);
+    const lines = new Set(a.lines ?? []);
+    if (lines.has(i)) { lines.delete(i); this.setPartGuess(q.id, classified(q).length + i, false); }
+    else lines.add(i);
+    a.lines = [...lines].sort((x, y) => x - y);
+    this.save();
+  }
+
+  /** Terminal commands are kept even once a question is checked: exploring does not change the answer. */
+  runsOf(id: string, host = ''): string[] { return this.answers[id]?.runs?.[host] ?? NO_PICKS; }
+  allRunsOf(id: string): Record<string, string[]> { return this.answers[id]?.runs ?? NO_RUNS; }
+  setRuns(id: string, host: string, runs: string[]) {
+    const a = this.answerFor(id);
+    a.runs = { ...(a.runs ?? {}), [host]: runs };
+    this.save();
+  }
+  openOf(id: string): string[] { return this.answers[id]?.open ?? NO_PICKS; }
+  setOpen(id: string, open: string[]) { this.answerFor(id).open = open; this.save(); }
+  viewOf(id: string): string { return this.answers[id]?.view ?? ''; }
+  setView(id: string, view: string) { this.answerFor(id).view = view; this.save(); }
+
   attackOf(id: string): number | undefined { return this.answers[id]?.choices?.[0]; }
   setAttack(id: string, option: number) {
     if (this.locked(id)) return;
@@ -892,6 +922,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       case 'match': return 'PBQ · Configure / match';
       case 'order': return 'PBQ · Sequence';
       case 'logs': return 'PBQ · Log analysis';
+      case 'cli': return 'PBQ · Linux commands';
+      case 'investigate': return 'PBQ · Investigation';
       case 'multi': return `Select ${this.needed(q)}`;
       default: return 'Multiple choice';
     }

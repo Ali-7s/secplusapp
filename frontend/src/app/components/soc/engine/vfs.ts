@@ -14,6 +14,10 @@ export interface VFile {
   mtime?: number | (() => number);
   /** The file appears at this moment of the shift (a capture saved by a sensor), and is absent before. */
   since?: number;
+  /** A PBQ host's files have their own owner, group and mode ("640"); ls -l shows them and chmod changes them. */
+  mode?: string;
+  owner?: string;
+  group?: string;
 }
 
 export class Vfs {
@@ -22,6 +26,9 @@ export class Vfs {
 
   /** The text each system-provided file started with, so only the analyst's own changes are saved. */
   private stock = new Map<string, string>();
+
+  /** True while a command runs with sudo on a PBQ host: every file can be changed. */
+  root = false;
 
   constructor(private clock: () => number = () => 0) {}
 
@@ -77,6 +84,21 @@ export class Vfs {
 
   file(path: string) { return this.live(Vfs.normalize(path)); }
 
+  /** Owner, group and mode of a folder on a PBQ host (chmod 700 ~/.ssh). Files keep theirs on the VFile. */
+  readonly dirMeta = new Map<string, { mode?: string; owner?: string; group?: string }>();
+
+  /**
+   * A PBQ host's file the analyst may not read: one with a mode that gives neither the analyst's groups (analyst,
+   * adm) nor everyone read access, such as /etc/shadow. sudo reads anything. Workstation files have no mode.
+   */
+  denied(path: string): boolean {
+    const f = this.live(Vfs.normalize(path));
+    if (this.root || !f?.mode || f.owner === 'analyst') return false;
+    const digits = f.mode.padStart(3, '0').slice(-3);
+    const group = ['analyst', 'adm'].includes(f.group ?? 'root') ? parseInt(digits[1], 8) : 0;
+    return !(group & 4) && !(parseInt(digits[2], 8) & 4);
+  }
+
   mtime(path: string): number {
     const f = this.live(Vfs.normalize(path));
     const m = f?.mtime;
@@ -85,6 +107,7 @@ export class Vfs {
 
   writable(path: string) {
     const p = Vfs.normalize(path);
+    if (this.root) return true;
     return p === '/dev/null' || p === HOME || p.startsWith(HOME + '/') || p === '/tmp' || p.startsWith('/tmp/');
   }
 
@@ -98,7 +121,7 @@ export class Vfs {
     if (!this.writable(p)) return `${path}: Permission denied`;
     const old = this.files.get(p);
     const now = this.clock();
-    this.files.set(p, { text: append ? (old?.text ?? '') + text : text, exec: old?.exec, mtime: now });
+    this.files.set(p, { text: append ? (old?.text ?? '') + text : text, exec: old?.exec, mtime: now, mode: old?.mode, owner: old?.owner, group: old?.group });
     return null;
   }
 
