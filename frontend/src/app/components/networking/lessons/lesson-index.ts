@@ -214,7 +214,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 7, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 20, icon: 'manage_search',
     objectives: ['4.9'],
     title: 'Given a scenario, use data sources to support an investigation',
     summary: 'What firewall, application, endpoint, OS security, IDS/IPS and network logs each record, what metadata reveals, and when to reach for vulnerability scans, automated reports, dashboards or packet captures.',
