@@ -188,6 +188,8 @@ describe('lesson list', () => {
   it('gives every lesson a summary, an icon, a duration and related cards without repeats', () => {
     for (const l of LESSON_META) {
       expect(l.summary.length).withContext(l.slug).toBeGreaterThan(30);
+      // Cards in a row stretch to the tallest, so one long summary leaves the rest of its row with empty space.
+      expect(l.summary.split(/\s+/).length).withContext(`${l.slug} summary words`).toBeLessThanOrEqual(32);
       expect(l.icon).withContext(l.slug).toBeTruthy();
       expect(l.minutes).withContext(l.slug).toBeGreaterThan(0);
       expect(l.related.length).withContext(l.slug).toBeGreaterThan(3);
