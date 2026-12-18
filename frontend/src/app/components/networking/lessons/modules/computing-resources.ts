@@ -5,12 +5,12 @@ import { handsOn, wordsFrom } from '../hands-on';
 export const COMPUTING_RESOURCES: LessonBody = {
   goals: [
     'Establish, deploy and maintain a secure baseline, and harden each kind of target',
-    'Plan wireless with site surveys and heat maps, and secure it with WPA3, RADIUS and the right protocols',
-    'Choose a mobile deployment model and manage devices with MDM',
+    'Plan wireless with site surveys and heat maps, and secure it with Wi-Fi Protected Access 3 (WPA3), Remote Authentication Dial-In User Service (RADIUS) and the right protocols',
+    'Choose a mobile deployment model and manage devices with mobile device management (MDM)',
     'Explain input validation, secure cookies, static code analysis, code signing, sandboxing and monitoring',
   ],
   blocks: [
-    recap('Networking lesson 10 covered hardening devices, lesson 8 covered Wi-Fi security, and the 3.1 module covered ICS, embedded and IoT systems. This module covers the rest of 4.1: baselines, mobile devices and application security.'),
+    recap('Networking lesson 10 covered hardening devices, lesson 8 covered Wi-Fi security, and the 3.1 module covered industrial control system (ICS), embedded and Internet of Things (IoT) systems. This module covers the rest of 4.1: baselines, mobile devices and application security.'),
     words(
       ['Secure baseline', 'The approved, hardened set of settings every system of one kind must match'],
       ['Site survey', 'Walking a building to measure wireless signal, interference and the best places for access points'],
@@ -27,7 +27,7 @@ export const COMPUTING_RESOURCES: LessonBody = {
     table(
       ['Step', 'What happens'],
       [
-        ['**Establish**', 'Write the baseline, usually starting from a published benchmark such as CIS, and test it'],
+        ['**Establish**', 'Write the **baseline configuration**, the approved secure settings, usually starting from a published benchmark such as Center for Internet Security (CIS), and test it'],
         ['**Deploy**', 'Apply it to every system automatically, with Group Policy, MDM or infrastructure as code'],
         ['**Maintain**', 'Scan regularly for drift, fix it, and update the baseline as threats and software change'],
       ],
@@ -37,9 +37,10 @@ export const COMPUTING_RESOURCES: LessonBody = {
       [
         ['**Mobile devices**', 'Passcode, encryption, MDM, updates, apps only from approved stores'],
         ['**Workstations and servers**', 'Patching, endpoint protection, host firewall, remove unneeded software and services'],
-        ['**Switches and routers**', 'Change defaults, manage over SSH only, disable unused ports, port security'],
-        ['**Cloud infrastructure**', 'Least privilege accounts, MFA, no public storage, logging on, follow the responsibility matrix'],
-        ['**ICS/SCADA, embedded, RTOS, IoT**', 'Segment them, change default passwords, update firmware where possible, compensating controls where not'],
+        ['**Switches and routers**', 'Change defaults, manage over Secure Shell (SSH) only, disable unused ports, port security'],
+        ['**Cloud infrastructure**', 'Least privilege accounts, multifactor authentication (MFA), no public storage, logging on, follow the responsibility matrix'],
+        ['**Printers**', 'A **multifunction printer (MFP)**, or **multifunction device (MFD)**, scans, copies, prints and emails, and stores copies on its own disk. Change its defaults, update its firmware, encrypt or wipe its disk'],
+        ['**Industrial control systems (ICS) and supervisory control and data acquisition (SCADA), embedded, real-time operating system (RTOS), Internet of Things (IoT)**', 'Segment them, change default passwords, update firmware where possible, compensating controls where not'],
       ],
     ),
     {
@@ -54,21 +55,21 @@ export const COMPUTING_RESOURCES: LessonBody = {
         { from: 'Scanner', to: '60 servers', label: 'Maintain: nightly drift scan',
           note: 'Server web-14 has SSH password login turned back on after a late-night fix. The scan flags it and the setting is put back automatically.' },
         { from: 'Security', to: 'Baseline', label: 'Update it',
-          note: 'A new OS version ships with new settings. The baseline gets a new version, is tested again and rolled out the same way.' },
+          note: 'A new operating system (OS) version ships with new settings. The baseline gets a new version, is tested again and rolled out the same way.' },
       ],
     },
     tryIt(['hardening', 'Keeping devices hardened over time']),
     ...handsOn('endpoints', 'Exercise: what is this server running?'),
 
     h('Wireless: planning and settings', { objective: '4.1', keep: 'Survey the site and use heat maps to place access points so coverage stays inside the building. Use WPA3; in the enterprise, authenticate each user through 802.1X and RADIUS with EAP.' }),
-    p('Before installing access points, a **site survey** measures signal strength and interference, and its **heat map** shows where coverage is strong, weak or leaking into the parking lot. Good placement gives staff a signal and gives attackers outside less of one.'),
+    p('Before installing access points, a **site survey** measures signal strength and interference, and its **heat map** shows where coverage is strong, weak or leaking into the parking lot. Good placement gives staff a signal and gives attackers outside less of one, including anyone **war driving**: touring an area with a laptop or phone to map the wireless networks it can hear.'),
     table(
       ['Setting', 'What it means'],
       [
-        ['**WPA3**', 'The current Wi-Fi security standard. Personal mode uses SAE, which resists password guessing; it replaces WPA2\'s weaker handshake'],
-        ['**Cryptographic protocols**', 'What encrypts the traffic: AES-based CCMP for WPA2, and stronger GCMP options in WPA3'],
-        ['**Authentication protocols**', 'How users prove who they are in enterprise mode: 802.1X with an EAP type such as EAP-TLS (certificates) or PEAP (password inside a TLS tunnel)'],
-        ['**AAA / RADIUS**', 'A central RADIUS server authenticates each user, authorizes them and records their sessions, so access is per person, not one shared password'],
+        ['**WPA3**', 'The current Wi-Fi security standard. Personal mode uses Simultaneous Authentication of Equals (SAE), which resists password guessing; it replaces Wi-Fi Protected Access 2 (WPA2)\'s weaker handshake'],
+        ['**Cryptographic protocols**', 'What encrypts the traffic: AES-based Counter Mode Cipher Block Chaining Message Authentication Code Protocol (CCMP) for WPA2, and stronger Galois/Counter Mode Protocol (GCMP) options in WPA3'],
+        ['**Authentication protocols**', 'How users prove who they are in enterprise mode: 802.1X with an Extensible Authentication Protocol (EAP) type such as EAP-TLS (certificates) or Protected Extensible Authentication Protocol (PEAP, password inside a Transport Layer Security (TLS) tunnel). An old vendor-specific method, the **Lightweight Extensible Authentication Protocol (LEAP)**, is broken'],
+        ['**Authentication, authorization and accounting (AAA) / RADIUS**', 'A central RADIUS server authenticates each user, authorizes them and records their sessions, so access is per person, not one shared password'],
       ],
     ),
     table(
@@ -87,12 +88,13 @@ export const COMPUTING_RESOURCES: LessonBody = {
     table(
       ['Model', 'Who owns it', 'Trade-off'],
       [
-        ['**BYOD (bring your own device)**', 'The employee', 'Cheap and popular, but least company control; usually only work apps are managed'],
+        ['**Bring your own device (BYOD)**', 'The employee', 'Cheap and popular, but least company control; usually only work apps are managed. Covers any **personal electronic device (PED)**, from a phone to a smartwatch'],
         ['**COPE (corporate-owned, personally enabled)**', 'The company', 'Full control, with personal use allowed'],
         ['**CYOD (choose your own device)**', 'The company', 'The user picks from an approved list, so support stays manageable'],
       ],
     ),
-    p('**MDM** enforces passcodes and encryption, pushes apps and updates, separates work data from personal data, and can lock or wipe a lost device. Connections need care too: **cellular** data is separate from company Wi-Fi monitoring, **Wi-Fi** should be WPA3 and avoid open hotspots without a VPN, and **Bluetooth** should be off or non-discoverable when not in use.'),
+    p('**MDM** enforces passcodes and encryption, pushes apps and updates, separates work data from personal data, and can lock or wipe a lost device. The **mobile connection methods** need care too: **cellular** data is separate from company Wi-Fi monitoring, **Wi-Fi** should be WPA3 and avoid open hotspots without a virtual private network (VPN), and **Bluetooth**, including the **Bluetooth Low Energy (BLE)** used by wearables and tags, should be off or non-discoverable when not in use. **Near Field Communication (NFC)** works only a few centimeters away, for tap-to-pay and door badges, so the threat is someone close enough to read it. All of them are **radio frequency (RF)** links that anyone nearby can try to listen to.'),
+    p('Phones also get **over-the-air (OTA)** updates from the carrier or maker, which MDM can require before a phone reaches work data. Each phone has a hardware identity, an **electronic serial number (ESN)** on older networks, that a carrier can block if it is stolen. **USB On-The-Go (USB OTG)** lets a phone act as a computer for Universal Serial Bus (USB) drives and keyboards, so MDM often disables it to stop data walking out on a stick. The wider tools for all of this are **enterprise mobility management (EMM)**, MDM plus control of apps and content. (Early phones encrypted web traffic with **Wireless TLS (WTLS)**; today\'s phones use ordinary TLS.)'),
     table(
       ['MDM feature', 'What it does'],
       [
@@ -111,12 +113,13 @@ export const COMPUTING_RESOURCES: LessonBody = {
     table(
       ['Technique', 'What it does'],
       [
-        ['**Input validation**', 'Checks every input on the server against what is allowed, stopping injection and overflow attacks'],
+        ['**Input validation**', 'Checks every input on the server against what is allowed, stopping injection and overflow attacks. That includes input to application programming interfaces (APIs), whether modern representational state transfer (REST) or the older XML-based **Simple Object Access Protocol (SOAP)**'],
         ['**Secure cookies**', 'Session cookies marked **Secure** (sent only over HTTPS), **HttpOnly** (hidden from scripts) and **SameSite** (not sent by other sites)'],
-        ['**Static code analysis**', 'Scans the source code for flaws before the program runs'],
+        ['**Secure development**', 'Developers follow the **Open Web Application Security Project (OWASP)** guides and its Top 10 list of web flaws, and check every **software development kit (SDK)** and library they build on, since its flaws become theirs'],
+        ['**Static code analysis**', 'Scans the source code for flaws before the program runs. Its partner, **dynamic code analysis**, tests the program while it runs, such as by fuzzing it with random input'],
         ['**Code signing**', 'A digital signature on software proves who published it and that it has not been changed'],
         ['**Sandboxing**', 'Runs untrusted code or files in an isolated space, so any harm stays inside'],
-        ['**Monitoring**', 'Logs and alerts from applications and devices, sent to a SIEM, catch what the other controls miss'],
+        ['**Monitoring**', 'Logs and alerts from applications and devices, sent to a security information and event management (SIEM), catch what the other controls miss'],
       ],
     ),
     p('A secure session cookie, as the server sends it:'),
@@ -124,7 +127,7 @@ export const COMPUTING_RESOURCES: LessonBody = {
       ['Part of the header', 'Stops'],
       [
         ['Set-Cookie: session=8f3a91c2', 'The session ID itself, random and long so it cannot be guessed'],
-        ['Secure', 'Sending the cookie over plain HTTP, where anyone on the network could read it'],
+        ['Secure', 'Sending the cookie over plain Hypertext Transfer Protocol (HTTP), where anyone on the network could read it'],
         ['HttpOnly', 'Scripts reading the cookie, so a cross-site scripting flaw cannot steal it'],
         ['SameSite=Strict', 'Other sites making the browser send it, which blocks cross-site request forgery'],
       ],

@@ -15,7 +15,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
       ['Asset', 'Anything of value to the organization: hardware, software, data, even a cloud account'],
       ['Procurement', 'The process of choosing and buying something'],
       ['Inventory', 'The list of every asset, with its owner, location and details'],
-      ['CMDB (configuration management database)', 'A database of assets and how they connect, used by IT to manage them'],
+      ['Configuration management database (CMDB)', 'A database of assets and how they connect, used by IT to manage them'],
       ['Enumeration', 'Actively discovering what is out there, such as scanning a network for devices'],
       ['Sanitization', 'Removing data from storage so it cannot be recovered, leaving the device usable'],
       ['Destruction', 'Physically destroying storage so nothing can ever be read from it'],
@@ -58,7 +58,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
     table(
       ['', 'Inventory', 'Enumeration'],
       [
-        ['**What it is**', 'The record of every asset: what it is, who owns it, where it is', 'Actively finding what is connected or installed, with scans and discovery tools'],
+        ['**What it is**', 'The record of every asset: what it is, who owns it, where it is. Running it is **IT asset management (ITAM)**, which also tracks software licenses and **end of service (EOS)** dates, after which the maker stops support', 'Actively finding what is connected or installed, with scans and discovery tools'],
         ['**Answers**', 'What do we believe we have?', 'What is really out there?'],
         ['**Example**', 'A CMDB entry for each laptop with its serial number and user', 'A network scan that finds 212 devices when the inventory lists 200'],
       ],
@@ -81,8 +81,8 @@ export const ASSET_MANAGEMENT: LessonBody = {
     table(
       ['Method', 'What it does', 'Use when'],
       [
-        ['**Sanitization**', 'Wipes the data so it cannot be recovered: overwriting, the drive\'s built-in secure erase, or erasing the encryption key of an encrypted drive', 'The device will be reused, sold or returned at the end of a lease'],
-        ['**Destruction**', 'Physically ruins the storage: shredding, drilling, pulverizing, burning, or degaussing (a strong magnet) for magnetic disks', 'The data is highly sensitive, or the storage cannot be wiped reliably'],
+        ['**Sanitization** (data sanitization)', 'Wipes the data so it cannot be recovered: overwriting, the drive\'s built-in secure erase, or erasing the encryption key of an encrypted drive', 'The device will be reused, sold or returned at the end of a lease'],
+        ['**Destruction** (data destruction)', 'Physically ruins the storage: shredding, drilling, pulverizing, burning, or degaussing (a strong magnet) for a spinning **hard disk drive (HDD)**', 'The data is highly sensitive, or the storage cannot be wiped reliably'],
         ['**Certification**', 'A written record that each item was sanitized or destroyed, often from a disposal company', 'You need proof for auditors, regulators or a client'],
       ],
     ),
@@ -90,7 +90,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
       ['Media', 'To reuse it', 'To destroy it'],
       [
         ['Hard disk (magnetic)', 'Overwrite it', 'Degauss, then shred or drill'],
-        ['SSD or USB flash drive', 'Secure erase, or erase the encryption key', 'Shred or pulverize (degaussing does nothing)'],
+        ['Solid state drive (SSD) or Universal Serial Bus (USB) flash drive', 'Secure erase, or erase the encryption key', 'Shred or pulverize (degaussing does nothing)'],
         ['Phone or tablet', 'Factory reset of an encrypted device', 'Shred'],
         ['Backup tape', 'Overwrite it', 'Degauss, then shred or burn'],
         ['Paper', 'Not reused', 'Cross-cut shred, pulp or burn'],

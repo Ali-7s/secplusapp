@@ -10,7 +10,7 @@ const PRIORITIZE: MatchQuestion = {
       ['F1', 'Remote code execution in the VPN gateway', '9.8', 'Yes', 'Yes'],
       ['F2', 'Script injection on the public customer portal', '6.1', 'Yes', 'Yes'],
       ['F3', 'Privilege escalation on the internal file server', '7.8', 'No', 'No'],
-      ['F4', 'Old SSH version reported from the banner of a web server; the package changelog shows the vendor backported the fix', '8.1', 'Yes', 'No'],
+      ['F4', 'Old Secure Shell (SSH) version reported from the banner of a web server; the package changelog shows the vendor backported the fix', '8.1', 'Yes', 'No'],
       ['F5', 'Remote code execution on an isolated lab machine with no data, being retired in two weeks', '9.1', 'No', 'No'],
     ] },
   ],
@@ -48,7 +48,7 @@ export const VULNERABILITIES: LessonBody = {
       ['Exploit', 'Code or a technique that takes advantage of a vulnerability'],
       ['CVE', 'Common Vulnerabilities and Exposures: the public ID for a known flaw, such as CVE-2021-44228'],
       ['CVSS', 'Common Vulnerability Scoring System: a 0 to 10 severity score'],
-      ['NVD', 'National Vulnerability Database: the US database of CVEs with their scores'],
+      ['National Vulnerability Database (NVD)', 'The US database of CVEs with their scores'],
       ['Credentialed scan', 'A scan that signs in to each system, so it can see installed software and settings'],
       ['False positive', 'The scanner reports a flaw that is not really there'],
       ['False negative', 'The scanner misses a flaw that is there'],
@@ -58,7 +58,7 @@ export const VULNERABILITIES: LessonBody = {
       ['Dynamic analysis', 'Testing a running application from outside, as an attacker would'],
       ['Package monitoring', 'Tracking the open-source packages an application includes, and new flaws found in them'],
       ['Threat feed', 'A stream of news about current threats: OSINT, paid feeds, sector groups and dark web monitoring'],
-      ['ISAC', 'Information Sharing and Analysis Center: organizations in one sector sharing what is attacking them'],
+      ['Information Sharing and Analysis Center (ISAC)', 'Organizations in one sector sharing what is attacking them'],
       ['Bug bounty', 'A program that pays outside researchers for reporting flaws responsibly'],
     ),
 
@@ -70,8 +70,8 @@ export const VULNERABILITIES: LessonBody = {
     h('Try it: a week of scan findings', { objective: '4.3', keep: 'Order findings by exposure and active exploitation first, then severity and asset value. Close false positives with evidence, and accept low-value risks only with a documented exception.' }),
     pbq('Try it: prioritize this week\'s findings', PRIORITIZE),
 
-    h('Find the flaws first', { objective: '4.3', keep: 'Static analysis reads the code; dynamic analysis tests the running app; package monitoring watches open-source parts; a supplier\'s SBOM lists what is in bought software; credentialed scans check servers; threat feeds bring outside news, peers first; people find logic flaws; a rescan proves the fix.' }),
-    p('Eight flaws turn up in the shop over one year. Each way of looking finds only some of them.'),
+    h('Find the flaws first', { objective: '4.3', keep: 'Static analysis reads code; dynamic analysis tests the running app; package monitoring watches open-source parts; a software bill of materials lists what bought software contains; credentialed scans check servers; threat feeds bring outside news, peers first; people find logic flaws; a rescan proves the fix.' }),
+    p('Eight flaws turn up in the shop over one year. Each way of looking finds only some of them. A supplier\'s **software bill of materials (SBOM)** is its list of what is inside the software it sells you.'),
     pick('flaws'),
     exam('A **penetration test** is a point-in-time attack under **rules of engagement**; a **bug bounty** runs all year and pays only for valid findings. Both are forms of **responsible disclosure**: a set way for flaws to reach you before attackers use them.'),
 

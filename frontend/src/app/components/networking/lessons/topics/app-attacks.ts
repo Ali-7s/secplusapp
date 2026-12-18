@@ -50,7 +50,7 @@ export const APP_ATTACKS: LessonBody = {
       ['Path traversal', 'Using ../ ("the folder above") in a file name to reach files outside the folder an app meant to serve'],
     ),
 
-    h('Privilege escalation: from jo to root', { objective: '2.4', keep: 'Escalation abuses something privileged that a user can influence: a writable script root runs, a sudo rule on a program that can start a shell, an unpatched kernel, or an API that does not check ownership. Least privilege, patching, server-side authorization.' }),
+    h('Privilege escalation: from jo to root', { objective: '2.4', keep: 'Escalation abuses something privileged that a user can influence: a writable script root runs, a sudo rule on a program that can start a shell, an unpatched kernel, or an application programming interface (API) that does not check ownership. Least privilege, patching, server-side authorization.' }),
     lab('privesc'),
 
     h('CSRF: the victim\'s browser sends it', { objective: '2.4', keep: 'CSRF makes a signed-in victim\'s browser send a request the attacker wrote; the cookie goes along automatically. SameSite=Lax stops cross-site POSTs but not clicked links. Anti-CSRF tokens or re-entering the password stop it all.' }),
@@ -62,10 +62,10 @@ export const APP_ATTACKS: LessonBody = {
     h('Directory traversal: climb out of the folder', { objective: '2.4', keep: 'Traversal adds ../ to a file name to leave the intended folder. Removing or rejecting ../ is beaten by nesting (....//) and encoding (%2e%2e%2f). Resolve the real path and check where it lands; run the server with least privilege.' }),
     lab('traversal'),
 
-    h('Buffer overflow: overfill the name box', { objective: '2.4', keep: 'A buffer overflow writes past a fixed-size buffer into nearby memory, changing data, crashing the program or running the attacker\'s code. DEP and ASLR stop the code running, not the overflow; bounds checking and memory-safe languages stop the overflow itself.' }),
+    h('Buffer overflow: overfill the name box', { objective: '2.4', keep: 'A buffer overflow writes past a fixed-size buffer into nearby memory, corrupting data, crashing or running attacker code. Data execution prevention (DEP) and address space layout randomization (ASLR) stop the code running, not the overflow; bounds checking and memory-safe languages stop the overflow itself.' }),
     lab('overflow'),
 
-    h('Harden the order form', { objective: '4.1', keep: 'Validate input on the server, against an allow list. Pass input to the database as parameters and encode output, so neither runs as code. Mark session cookies Secure, HttpOnly and SameSite; send HSTS, CSP and X-Frame-Options; open risky uploads in a sandbox.' }),
+    h('Harden the order form', { objective: '4.1', keep: 'Validate input server-side against an allow list. Pass input to the database as parameters and encode output, so neither runs as code. Mark session cookies Secure, HttpOnly and SameSite; send HTTP Strict Transport Security (HSTS), Content Security Policy (CSP) and X-Frame-Options; sandbox risky uploads.' }),
     pick('webapp'),
     trap('Checking input in the browser is for the user\'s convenience. An attacker sends requests without the page, so only **server-side** validation is a security control.'),
 
@@ -73,7 +73,7 @@ export const APP_ATTACKS: LessonBody = {
     hunt('SIEM: Tuesday at Fernco', 'siem', ['#', 'Time', 'Source', 'Host', 'Event'], TUESDAY, [
       { ask: 'Pin the **account lockout** that points at an attack.', answer: ['11'],
         hint: 'Filter on Directory. One mistyped password is normal; look for an account that was locked.',
-        why: 'Ten failures in 90 seconds over the VPN, on an account whose owner is on leave: someone else is guessing k.park\'s password. The lockout stopped it, and is the signal.' },
+        why: 'Ten failures in 90 seconds over the virtual private network (VPN), on an account whose owner is on leave: someone else is guessing k.park\'s password. The lockout stopped it, and is the signal.' },
       { ask: 'Pin the sign-in that shows **impossible travel**.', answer: ['9'],
         hint: 'Search for one user and compare where and when they signed in.',
         why: 'Lisbon at 08:02, Singapore at 08:31. Nobody covers 11,000 km in 29 minutes, so someone else has r.diaz\'s password, and got an MFA push approved too.' },
@@ -82,7 +82,7 @@ export const APP_ATTACKS: LessonBody = {
         why: 'r.diaz has two sessions open at once, one on their own laptop and one on an unknown device abroad. One person rarely needs two live sessions from different continents.' },
       { ask: 'Pin the **blocked content** that points at an attack, not just a policy breach.', answer: ['12'],
         hint: 'Filter on Proxy. Two things were blocked: which one is data leaving the company?',
-        why: 'DLP stopped 1,840 customer records being uploaded to a file-sharing site, from the same r.diaz account that just signed in from Singapore: attempted exfiltration. The gambling block is a policy matter.' },
+        why: 'Data loss prevention (DLP) stopped 1,840 customer records being uploaded to a file-sharing site, from the same r.diaz account that just signed in from Singapore: attempted exfiltration. The gambling block is a policy matter.' },
       { ask: 'Pin the **resource consumption** that points at malware.', answer: ['14'],
         hint: 'Filter on Monitoring. One CPU spike was a scheduled job; which one has no reason to happen?',
         why: 'db02 runs at 99% with an unknown process talking to a mining pool on port 3333: cryptojacking. The build server\'s spike is its scheduled nightly job.' },

@@ -71,7 +71,7 @@ export const PKI: LessonBody = {
       steps: [
         { from: 'Admin', to: 'Web server', label: 'Generate a key pair on the server', note: 'The administrator generates the key pair **on the server itself** (or in its HSM). The private key is never copied anywhere.' },
         { from: 'Web server', to: 'CA', label: 'CSR', note: 'A **certificate signing request** carries the public key and the names wanted (subject and SAN), and is signed with the private key to prove the requester holds it. It does **not** contain the private key.' },
-        { from: 'CA', to: 'Web server', label: 'Prove you control the domain', note: 'The CA, or a **registration authority (RA)** working for it, checks the request. For a website that means proving control of the domain, for example by publishing a DNS record or a file the CA asks for.' },
+        { from: 'CA', to: 'Web server', label: 'Prove you control the domain', note: 'The CA, or a **registration authority (RA)** working for it, checks the request. For a website that means proving control of the domain, for example by publishing a Domain Name System (DNS) record or a file the CA asks for.' },
         { from: 'CA', to: 'Web server', label: 'Signed certificate', note: 'The CA signs the certificate with its intermediate\'s private key and sends it back, along with the intermediate certificate.' },
         { from: 'Web server', to: 'Browser', label: 'Certificate + intermediate', note: 'The administrator installs both, tests the site from a browser, and sets up monitoring so the certificate is renewed **before** it expires. Public certificates now last months, not years, so renewal is usually automated.' },
       ],
@@ -80,9 +80,9 @@ export const PKI: LessonBody = {
     table(
       ['Level', 'What the CA checked', 'Typical use'],
       [
-        ['Domain (DV)', 'Only that you control the domain', 'Most websites. Fast and often free'],
-        ['Organization (OV)', 'The domain, plus that the organization legally exists', 'Business sites'],
-        ['Extended (EV)', 'A thorough check of the organization\'s identity', 'Banks and payment sites. Public names only, never internal ones'],
+        ['Domain validated (DV)', 'Only that you control the domain', 'Most websites. Fast and often free'],
+        ['Organization validated (OV)', 'The domain, plus that the organization legally exists', 'Business sites'],
+        ['Extended validation (EV)', 'A thorough check of the organization\'s identity', 'Banks and payment sites. Public names only, never internal ones'],
       ],
     ),
 
@@ -129,7 +129,7 @@ export const PKI: LessonBody = {
       },
     ], 'Look at the chain, then pick one verdict per case. The outlined field after checking is the one that decides it.'),
 
-    h('Exam-level PBQs', { objective: '1.4', keep: 'The certificate PBQs test three things: choosing the certificate type or feature for each need, the order of requesting a certificate, and the order of responding to a leaked key.' }),
+    h('Exam-level performance-based questions (PBQs)', { objective: '1.4', keep: 'The certificate PBQs test three things: choosing the certificate type or feature for each need, the order of requesting a certificate, and the order of responding to a leaked key.' }),
     examPbqs('pki'),
   ],
   check: [

@@ -53,7 +53,7 @@ export const ASSETS: LessonBody = {
         why: 'With no owner, nobody approves access, accepts its risks or decides when it is retired. Assigning an owner is the first step of asset accounting.' },
       { ask: 'Pin the recorded asset whose data has **no classification**.', answer: ['6'],
         hint: 'Look at the Data classification column of recorded assets.',
-        why: 'HR files are sensitive, but without a label nobody knows how to protect, share or dispose of them. Classification decides the controls.' },
+        why: 'Human resources (HR) files are sensitive, but without a label nobody knows how to protect, share or dispose of them. Classification decides the controls.' },
       { ask: 'Pin the asset **past its end of support**.', answer: ['5'],
         hint: 'Look at the Support ends column.',
         why: 'An edge firewall with no more updates is an unpatched door to the internet. Plan to replace it, and record the risk until then.' },

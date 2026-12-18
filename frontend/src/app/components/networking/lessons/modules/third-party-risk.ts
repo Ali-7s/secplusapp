@@ -6,7 +6,7 @@ export const THIRD_PARTY_RISK: LessonBody = {
   goals: [
     'Assess a vendor: penetration tests, right-to-audit clauses, audit evidence, independent assessments and supply chain analysis',
     'Select vendors with due diligence and watch for conflicts of interest',
-    'Tell the agreement types apart: SLA, MOA, MOU, MSA, SOW, NDA and BPA',
+    'Tell the agreement types apart: service-level agreement (SLA), memorandum of agreement (MOA), memorandum of understanding (MOU), master service agreement (MSA), statement of work (SOW), non-disclosure agreement (NDA) and business partners agreement (BPA)',
     'Keep watching vendors with monitoring and questionnaires, and set rules of engagement',
   ],
   blocks: [
@@ -77,7 +77,7 @@ export const THIRD_PARTY_RISK: LessonBody = {
       [
         ['**SLA (service-level agreement)**', 'Sets measurable service levels, such as 99.9% uptime or a four-hour response time, and penalties if they are missed'],
         ['**MSA (master service agreement)**', 'The general terms for an ongoing relationship, so each new job does not need a whole new contract'],
-        ['**SOW (statement of work) or WO (work order)**', 'Describes one specific job under the MSA: tasks, deliverables, timeline and price'],
+        ['**SOW (statement of work) or work order (WO)**', 'Describes one specific job under the MSA: tasks, deliverables, timeline and price'],
         ['**MOU (memorandum of understanding)**', 'A statement of shared intent between parties, usually not legally binding'],
         ['**MOA (memorandum of agreement)**', 'More formal than an MOU: it sets out each party\'s duties, and may be binding'],
         ['**NDA (non-disclosure agreement)**', 'Requires the parties to keep shared information confidential'],

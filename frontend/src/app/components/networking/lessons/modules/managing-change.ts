@@ -56,8 +56,8 @@ export const MANAGING_CHANGE: LessonBody = {
       ['Field', 'CHG-2291: upgrade the edge firewall firmware'],
       [
         ['Owner', 'M Okafor, network team'],
-        ['Reason', 'The current firmware has a remote code flaw (CVSS 8.1); the vendor fixed it in the new version'],
-        ['Impact analysis', 'All internet traffic and the VPN pass through this firewall. If the upgrade fails, nobody can work remotely'],
+        ['Reason', 'The current firmware has a remote code flaw (Common Vulnerability Scoring System, CVSS, score 8.1); the vendor fixed it in the new version'],
+        ['Impact analysis', 'All internet traffic and the virtual private network (VPN) pass through this firewall. If the upgrade fails, nobody can work remotely'],
         ['Dependencies', 'VPN users, the web shop, email delivery, and the payroll provider\'s nightly file transfer'],
         ['Test results', 'Upgraded the lab firewall with a copy of the live configuration; all rules passed, VPN connected'],
         ['Backout plan', 'Reinstall the old firmware from the saved image and restore the configuration from version control (about 15 minutes)'],
@@ -86,7 +86,7 @@ export const MANAGING_CHANGE: LessonBody = {
         { from: 'M Okafor', to: 'Firewall', label: '02:05 Firmware installed, restart',
           note: 'The firewall restarts (**downtime**: 6 minutes, inside the window). The web shop and email come back.' },
         { from: 'Service desk', to: 'M Okafor', label: '02:20 Verify: one thing is broken',
-          note: 'The VPN works, but the old warehouse scanner app cannot connect. It uses an outdated TLS version the new firmware refuses. A **legacy application** the lab test missed.' },
+          note: 'The VPN works, but the old warehouse scanner app cannot connect. It uses an outdated Transport Layer Security (TLS) version the new firmware refuses. A **legacy application** the lab test missed.' },
         { from: 'M Okafor', to: 'CAB on call', label: '02:25 Decide: back out or fix?',
           note: 'Re-enabling old TLS was **not in the approved change** (restricted activities). The on-call approver chooses the **backout plan**.' },
         { from: 'M Okafor', to: 'Firewall', label: '02:41 Backout complete',
@@ -107,7 +107,7 @@ export const MANAGING_CHANGE: LessonBody = {
       [
         ['- allow tcp 10.0.4.0/24 -> 10.0.3.20 port 3389', 'Remote desktop from the office to the old file server, removed'],
         ['+ allow tcp 10.0.8.0/24 -> 10.0.3.20 port 3389', 'Allowed from the admin network only'],
-        ['+ # CHG-2304 M Okafor: limit RDP to admins', 'Who made the change, and the request that approved it'],
+        ['+ # CHG-2304 M Okafor: limit Remote Desktop Protocol (RDP) to admins', 'Who made the change, and the request that approved it'],
       ],
       { mono: [0] },
     ),

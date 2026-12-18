@@ -5,12 +5,12 @@ import { handsOn, wordsFrom } from '../hands-on';
 export const INVESTIGATION_DATA: LessonBody = {
   goals: [
     'Follow one incident through every log it touches, and say what each source adds',
-    'Read a real line from firewall, application, endpoint, OS security, IDS/IPS and network logs',
+    'Read a real line from firewall, application, endpoint, operating system (OS) security, intrusion detection and prevention system (IDS/IPS) and network logs',
     'Read email headers and file metadata to answer who, when and where',
     'Pick the right data source for a question: logs, NetFlow, vulnerability scans, reports, dashboards or packet captures',
   ],
   blocks: [
-    recap('Networking lesson 8 showed what attacks look like in logs, lesson 12 taught packet captures, and the 4.4 module covered collecting logs in a SIEM. This module is about choosing the source that answers an investigator\'s question.'),
+    recap('Networking lesson 8 showed what attacks look like in logs, lesson 12 taught packet captures, and the 4.4 module covered collecting logs in a security information and event management (SIEM) system. This module is about choosing the source that answers an investigator\'s question.'),
     words(
       ['Log', 'A timestamped record of an event'],
       ['Metadata', 'Data about data, such as a file\'s author and dates or an email\'s sending servers'],
@@ -33,7 +33,7 @@ export const INVESTIGATION_DATA: LessonBody = {
         { from: 'Laptop', to: 'Firewall', label: 'Download invoice_0412.zip',
           note: '**Firewall or proxy log**: `09:41:20 ALLOW TCP 10.0.4.14:53110 -> 192.0.2.44:443`. It proves the laptop fetched something, not what it was.' },
         { from: 'Mail client', to: 'Laptop', label: 'Opens invoice_0412.pdf.exe',
-          note: '**Endpoint log** (EDR): the process, its parent (the mail client) and the file it wrote. Only the device itself sees this.' },
+          note: '**Endpoint log** (endpoint detection and response, EDR): the process, its parent (the mail client) and the file it wrote. Only the device itself sees this.' },
         { from: 'Laptop', to: 'File server', label: 'Sign in as rgarcia',
           note: '**OS security log** on the file server: event `4624`, a successful sign-in for rgarcia from `10.0.4.14` at 09:44, the first time ever from that laptop to that server.' },
         { from: 'Laptop', to: 'Firewall', label: 'Calls out every 60 seconds',
@@ -51,8 +51,8 @@ export const INVESTIGATION_DATA: LessonBody = {
         ['**Endpoint**', 'process=invoice_0412.pdf.exe parent=mailclient.exe path=C:\\Users\\rgarcia\\Downloads', 'What ran on this machine, and what started it?'],
         ['**OS-specific security** (Windows)', 'EventID 4625 Account: admin Source: 203.0.113.50 Failure: bad password', 'Who signed in or failed, and who gained admin rights?'],
         ['**OS-specific security** (Linux)', 'sshd[5388]: Accepted password for mlee from 198.51.100.23', 'The same question on a Linux server (/var/log/auth.log)'],
-        ['**IDS/IPS**', '[1:2019401] SQL injection attempt 203.0.113.77 -> 10.0.2.10:443 action=blocked', 'Which attack was tried, and was it stopped?'],
-        ['**Network** (DHCP, DNS)', 'DHCPACK 10.0.4.14 to aa:bb:cc:12:34:56 (pc-14)', 'Which device had this address at that time?'],
+        ['**IDS/IPS**', '[1:2019401] Structured Query Language (SQL) injection attempt 203.0.113.77 -> 10.0.2.10:443 action=blocked', 'Which attack was tried, and was it stopped?'],
+        ['**Network** (Dynamic Host Configuration Protocol, DHCP, and Domain Name System, DNS)', 'DHCPACK 10.0.4.14 to aa:bb:cc:12:34:56 (pc-14)', 'Which device had this address at that time?'],
       ],
       { mono: [1] },
     ),
@@ -77,7 +77,7 @@ export const INVESTIGATION_DATA: LessonBody = {
       note: 'Endless log excerpts to read and name, one pattern at a time.',
     },
 
-    h('Metadata: who, when and where', { objective: '4.9', keep: 'Read Received lines from the bottom up: the lowest is the first server. Trust only the lines your own servers added. Authentication results (SPF, DKIM, DMARC) say whether the sender\'s domain vouched for it. File metadata shows author, dates and sometimes location.' }),
+    h('Metadata: who, when and where', { objective: '4.9', keep: 'Read Received lines from the bottom up: the lowest is the first server. Trust only the lines your own servers added. SPF, DKIM and DMARC results say whether the sender\'s domain vouched for it. File metadata shows author, dates and sometimes location.' }),
     p('An email header for the invoice message. Each server adds its **Received** line at the top, so the oldest hop is at the bottom.'),
     table(
       ['Header line', 'What it tells you'],
@@ -85,13 +85,13 @@ export const INVESTIGATION_DATA: LessonBody = {
         ['Received: from mx1.fernco.example by mail.fernco.example; 09:38:12', 'Last hop: Fernco\'s own servers passing it inward. Trustworthy, because Fernco wrote it.'],
         ['Received: from mailer.fernco-invoices.example (203.0.113.45) by mx1.fernco.example; 09:38:10', 'The hop that matters: the address that actually handed the message to Fernco.'],
         ['Received: from laptop-77 (192.168.1.20) by mailer.fernco-invoices.example', 'Written by the sender\'s server, so it can be faked. A hint, not proof.'],
-        ['Authentication-Results: spf=fail dkim=none dmarc=fail', 'The domain did not authorize 203.0.113.45 and nothing was signed.'],
+        ['Authentication-Results: spf=fail dkim=none dmarc=fail', 'Sender Policy Framework (SPF) failed: the domain did not authorize 203.0.113.45. DomainKeys Identified Mail (DKIM) found no signature, so Domain-based Message Authentication, Reporting and Conformance (DMARC) failed too.'],
         ['Reply-To: payments@quick-pay.example', 'Replies go somewhere other than the From address: a classic invoice fraud sign.'],
       ],
       { mono: [0] },
     ),
-    p('Files carry metadata too. The invoice\'s ZIP listed an author of **admin**, a creation time two hours before the email, and a document template from another company. Photos can carry the GPS location where they were taken.'),
-    exam('"Trace the email to the server that sent it" means **email headers**, the metadata. "Was the sender\'s domain authorized?" means the **SPF** result in those headers.'),
+    p('Files carry metadata too. The invoice\'s ZIP listed an author of **admin**, a creation time two hours before the email, and a document template from another company. Photos can carry the global positioning system (GPS) location where they were taken.'),
+    exam('"Trace the email to the server that sent it" means **email headers**, the metadata. "Was the sender\'s domain authorized?" means the **Sender Policy Framework (SPF)** result in those headers.'),
 
     h('Other data sources', { objective: '4.9', keep: 'Vulnerability scans show which weakness was open. Automated reports summarize on a schedule; dashboards show live status. NetFlow shows who talked to whom and how much, kept for months. Packet captures hold the full content, but only where and when they were recording.' }),
     table(
@@ -108,7 +108,7 @@ export const INVESTIGATION_DATA: LessonBody = {
       [
         ['Records', 'Addresses, ports, bytes, start and end time', 'Every byte, content included'],
         ['Size for a day of traffic', 'Small: kept for months', 'Huge: kept for hours or days'],
-        ['Encrypted traffic (HTTPS)', 'Still shows who, when and how much', 'Shows the same, but not the content'],
+        ['Encrypted traffic (Hypertext Transfer Protocol Secure, HTTPS)', 'Still shows who, when and how much', 'Shows the same, but not the content'],
         ['Answers', '"How much data went to 203.0.113.9 last month?"', '"Exactly which file was sent at 10:20?"'],
       ],
     ),
@@ -119,10 +119,10 @@ export const INVESTIGATION_DATA: LessonBody = {
     h('Choose the source', { objective: '4.9', keep: 'Ask what the next question is, then go to the one source that records it: content needs a capture, volume needs NetFlow, a process needs the endpoint, a sign-in needs the OS security log, a sender needs the headers.' }),
     decide('The Tuesday invoice investigation', [
       {
-        situation: 'The SOC dashboard shows a spike in outbound traffic from 10.0.4.14 at 10:20. You need to know which device that is.',
+        situation: 'The security operations center (SOC) dashboard shows a spike in outbound traffic from 10.0.4.14 at 10:20. You need to know which device that is.',
         question: 'Where do you look first?',
         options: [
-          { text: 'The DHCP log, for which device held 10.0.4.14 at 10:20', best: true, feedback: 'Right. Addresses change; DHCP records which MAC address (pc-14) leased it at that time.' },
+          { text: 'The DHCP log, for which device held 10.0.4.14 at 10:20', best: true, feedback: 'Right. Addresses change; DHCP records which media access control (MAC) address (pc-14) leased it at that time.' },
           { text: 'A packet capture of the internet link', feedback: 'A capture shows content, but the question is which device owns an address. And it only exists if one was running.' },
           { text: 'The vulnerability scan from last week', feedback: 'A scan lists weaknesses, not which device used an address at 10:20.' },
         ],
@@ -146,7 +146,7 @@ export const INVESTIGATION_DATA: LessonBody = {
         ],
       },
       {
-        situation: 'The CISO wants to know whether the attacker used rgarcia\'s account anywhere else.',
+        situation: 'The chief information security officer (CISO) wants to know whether the attacker used rgarcia\'s account anywhere else.',
         question: 'What do you search?',
         options: [
           { text: 'Email headers of the invoice', feedback: 'They trace the message, not where the account signed in later.' },

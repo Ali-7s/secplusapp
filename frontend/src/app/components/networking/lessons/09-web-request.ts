@@ -8,16 +8,17 @@ export const WEB_REQUEST: LessonBody = {
   goals: [
     'Describe, in order, what happens when you load a secure web page',
     'Say which addresses and ports appear in the packet at each step',
-    'Explain what NAT and a stateful firewall do to the traffic',
+    'Explain what network address translation (NAT) and a stateful firewall do to the traffic',
     'Match each step to the attacks and defenses from the earlier lessons',
   ],
   blocks: [
-    recap('This lesson uses everything so far: **IP and MAC addresses** and the **default gateway** (lesson 2), the **TCP handshake** (lesson 3), **ports** (lesson 4), **ARP**, **DNS** and **NAT** (lesson 7), and **stateful firewalls** (lesson 8). If a step loses you, the lesson it comes from is named next to it.'),
+    recap('This lesson uses everything so far: **Internet Protocol (IP) and media access control (MAC) addresses** and the **default gateway** (lesson 2), the **Transmission Control Protocol (TCP) handshake** (lesson 3), **ports** (lesson 4), **Address Resolution Protocol (ARP)**, **Domain Name System (DNS)** and **NAT** (lesson 7), and **stateful firewalls** (lesson 8). If a step loses you, the lesson it comes from is named next to it.'),
     words(
-      ['TLS handshake', 'The short exchange at the start of an HTTPS connection where the two sides check identity and agree on a secret key'],
+      ['Transport Layer Security (TLS) handshake', 'The short exchange at the start of a Hypertext Transfer Protocol Secure (HTTPS) connection where the two sides check identity and agree on a secret key'],
       ['Certificate', 'A digital ID card a website presents to prove it really is the site it claims to be'],
       ['Session key', 'A secret key both sides agree on during the TLS handshake, used to encrypt everything after it'],
       ['GET request', 'The message a browser sends to ask a web server for a page'],
+      ['Uniform Resource Locator (URL)', 'A web address such as https://www.example.com/cart: the protocol, the site\'s name and the page. It is one kind of **uniform resource identifier (URI)**, the general name for any string that names something on a network'],
     ),
 
     h('The setup', { keep: 'The laptop already has its IP address, mask, gateway and DNS server from DHCP.' }),
@@ -34,7 +35,7 @@ export const WEB_REQUEST: LessonBody = {
       ],
       { caption: 'MAC addresses are shortened to keep the tables readable, and the IP addresses come from ranges reserved for examples.' },
     ),
-    p('When the laptop joined the Wi-Fi earlier, **DHCP** already gave it an IP address, a subnet mask, a default gateway and a DNS server (lesson 7). So we start from there.'),
+    p('When the laptop joined the Wi-Fi earlier, **Dynamic Host Configuration Protocol (DHCP)** already gave it an IP address, a subnet mask, a default gateway and a DNS server (lesson 7). So we start from there.'),
 
     h('The request, step by step', { objective: '3.2', keep: 'Loading one page uses everything so far: DNS finds the address, ARP finds the gateway, TCP connects to port 443, TLS encrypts, and NAT swaps the address on the way out.' }),
     {
@@ -51,16 +52,16 @@ export const WEB_REQUEST: LessonBody = {
           ],
         },
         {
-          from: 'Laptop', to: 'DNS resolver', label: 'DNS query (UDP 53)',
-          note: 'The laptop knows the name `www.example.com` but needs its IP address, so it asks its DNS resolver over **UDP port 53** (lesson 7). Look at the addresses: the destination **IP** is the resolver, but the destination **MAC** is the gateway, because the resolver is on another network and the gateway is the next hop (lesson 5). At the router, **NAT** replaces the private source address and port with the router\'s public address and a new port. The answer (`203.0.113.80`) comes back the same way in reverse.',
+          from: 'Laptop', to: 'DNS resolver', label: 'DNS query (User Datagram Protocol, UDP, port 53)',
+          note: 'The laptop knows the name `www.example.com` but needs its IP address, so it asks its DNS resolver over **User Datagram Protocol (UDP) port 53** (lesson 7). Look at the addresses: the destination **IP** is the resolver, but the destination **MAC** is the gateway, because the resolver is on another network and the gateway is the next hop (lesson 5). At the router, **NAT** replaces the private source address and port with the router\'s public address and a new port. The answer (`203.0.113.80`) comes back the same way in reverse.',
           snapshots: [
             { label: 'Leaving the laptop', fields: [f('Source MAC', 'aa:aa'), f('Destination MAC', 'cc:cc'), f('Source IP', '192.168.1.10'), f('Destination IP', '192.0.2.53'), f('Source port', '53011'), f('Destination port', '53')] },
             { label: 'After the router (NAT)', fields: [f('Source MAC', 'dd:dd', true), f('Destination MAC', 'ee:ee', true), f('Source IP', '198.51.100.5', true), f('Destination IP', '192.0.2.53'), f('Source port', '61001', true), f('Destination port', '53')] },
           ],
         },
         {
-          from: 'Laptop', to: 'Web server', label: 'TCP SYN to port 443',
-          note: 'Now it knows the address, the laptop starts a TCP connection with a **SYN** to `203.0.113.80` on **port 443**, from a random high port of its own. The router\'s **stateful firewall** (lesson 8) allows this outgoing connection and writes it in its state table, and **NAT** rewrites the source address and port as before.',
+          from: 'Laptop', to: 'Web server', label: 'TCP synchronize (SYN) to port 443',
+          note: 'Now it knows the address, the laptop starts a TCP connection with a **synchronize (SYN)** to `203.0.113.80` on **port 443**, from a random high port of its own. The router\'s **stateful firewall** (lesson 8) allows this outgoing connection and writes it in its state table, and **NAT** rewrites the source address and port as before.',
           snapshots: [
             { label: 'Leaving the laptop', fields: [f('Source MAC', 'aa:aa'), f('Destination MAC', 'cc:cc'), f('Source IP', '192.168.1.10'), f('Destination IP', '203.0.113.80'), f('Source port', '50123'), f('Destination port', '443')] },
             { label: 'After the router (NAT)', fields: [f('Source MAC', 'dd:dd', true), f('Destination MAC', 'ee:ee', true), f('Source IP', '198.51.100.5', true), f('Destination IP', '203.0.113.80'), f('Source port', '61002', true), f('Destination port', '443')] },
@@ -75,16 +76,16 @@ export const WEB_REQUEST: LessonBody = {
           ],
         },
         {
-          from: 'Laptop', to: 'Web server', label: 'ACK, then the TLS handshake',
-          note: 'The laptop sends the final **ACK**, so the TCP connection is set up. Now the **TLS handshake** begins, which is what puts the S in HTTPS. The server presents its **certificate** (a digital ID card), the laptop checks that it is genuine and matches the name `www.example.com`, and both sides agree on a secret **session key**. From this point on, everything is encrypted with that key.',
+          from: 'Laptop', to: 'Web server', label: 'Acknowledge (ACK), then the TLS handshake',
+          note: 'The laptop sends the final **acknowledge (ACK)**, so the TCP connection is set up. Now the **TLS handshake** begins, which is what puts the S in HTTPS. The server presents its **certificate** (a digital ID card), the laptop checks that it is genuine and matches the name `www.example.com`, and both sides agree on a secret **session key**. From this point on, everything is encrypted with that key. (An early rival, the **Secure Hypertext Transfer Protocol (SHTTP)**, encrypted single messages instead; it died out and HTTPS won.)',
         },
         {
-          from: 'Laptop', to: 'Web server', label: 'HTTP request (inside TLS)',
+          from: 'Laptop', to: 'Web server', label: 'Hypertext Transfer Protocol (HTTP) request (inside TLS)',
           note: 'The browser sends a **GET request** ("please send me the page") inside the encrypted tunnel, and the page comes back in many packets, each acknowledged. Anyone watching the network sees only scrambled data passing between two IP addresses on port 443, not the page itself.',
         },
         {
-          from: 'Laptop', to: 'Web server', label: 'FIN: close the connection',
-          note: 'When you leave the page, each side sends a **FIN** and the other acknowledges it. The router deletes the matching entries from its NAT and state tables, so the temporary "doors" close again.',
+          from: 'Laptop', to: 'Web server', label: 'Finish (FIN): close the connection',
+          note: 'When you leave the page, each side sends a **finish (FIN)** and the other acknowledges it. The router deletes the matching entries from its NAT and state tables, so the temporary "doors" close again.',
         },
       ],
     },
@@ -96,13 +97,13 @@ export const WEB_REQUEST: LessonBody = {
     table(
       ['Step', 'What an attacker could do', 'What stops it'],
       [
-        ['Joining the Wi-Fi', 'Run a fake access point with the same name (evil twin), or a fake DHCP server that hands out a bad gateway (lessons 7 and 8)', 'WPA3 or 802.1X, DHCP snooping'],
+        ['Joining the Wi-Fi', 'Run a fake access point with the same name (evil twin), or a fake DHCP server that hands out a bad gateway (lessons 7 and 8)', 'Wi-Fi Protected Access 3 (WPA3) or 802.1X, DHCP snooping'],
         ['1. ARP', 'Answer the ARP question with their own MAC address, so the laptop\'s traffic goes through them (ARP poisoning, lesson 7)', 'Dynamic ARP Inspection, 802.1X, and HTTPS everywhere'],
-        ['2. DNS', 'Give a fake answer so the laptop connects to the attacker\'s copy of the site (DNS poisoning, lesson 7)', 'DNSSEC, encrypted DNS (DoH or DoT), a trusted resolver'],
+        ['2. DNS', 'Give a fake answer so the laptop connects to the attacker\'s copy of the site (DNS poisoning, lesson 7)', 'Domain Name System Security Extensions (DNSSEC), encrypted DNS (DNS over HTTPS, DoH, or DNS over TLS, DoT), a trusted resolver'],
         ['3 and 4. TCP', 'Flood the server with SYNs, or scan the router for open ports', 'SYN cookies, rate limiting, a stateful firewall, closing unused ports'],
-        ['5. TLS', 'Quietly turn HTTPS into plain HTTP (SSL stripping), force an older weak version, or present a fake certificate', 'HSTS (the site tells browsers "only ever use HTTPS"), modern TLS, checking certificates properly'],
+        ['5. TLS', 'Quietly turn HTTPS into plain Hypertext Transfer Protocol (HTTP), called Secure Sockets Layer (SSL) stripping, force an older weak version (a **downgrade attack**), or present a fake certificate', 'HTTP Strict Transport Security (HSTS, the site tells browsers "only ever use HTTPS"), modern TLS, checking certificates properly'],
         ['6. HTTP', 'Attack the website itself with malicious input, or steal the logged-in session (lesson 3)', 'A web application firewall, checking input, secure cookies, patching'],
-        ['Everywhere', 'Listen in on any link the traffic crosses', 'Encryption in transit: HTTPS, VPNs, WPA3'],
+        ['Everywhere', 'Listen in on any link the traffic crosses', 'Encryption in transit: HTTPS, virtual private networks (VPNs), WPA3'],
       ],
     ),
   ],
@@ -122,7 +123,7 @@ export const WEB_REQUEST: LessonBody = {
     mcq(
       'Which protocol did the laptop use to find the web server\'s IP address?',
       'DNS over UDP port 53',
-      ['ARP over TCP port 80', 'DHCP over UDP port 123', 'ICMP over TCP port 443'],
+      ['ARP over TCP port 80', 'DHCP over UDP port 123', 'Internet Control Message Protocol (ICMP) over TCP port 443'],
       'DNS turns names into IP addresses and normally uses UDP port 53. ARP maps IP addresses to MAC addresses, DHCP hands out addresses and ICMP carries status messages.',
     ),
     mcq(

@@ -14,7 +14,7 @@ export const PHYSICAL: LessonBody = {
       ['Bollard', 'A short, strong post that stops vehicles but lets people walk past'],
       ['Fencing', 'A barrier around the site that keeps people out and slows down anyone who tries'],
       ['Lighting', 'Light around the building, so people and cameras can see at night'],
-      ['Video surveillance', 'Cameras, recorded and often watched live, also called CCTV'],
+      ['Video surveillance', 'Cameras, recorded and often watched live, also called closed-circuit television (CCTV)'],
       ['Security guard', 'A person who can check badges, challenge strangers and respond'],
       ['Access badge', 'A card that a reader checks before it unlocks a door'],
       ['Access control vestibule', 'Two doors where the second opens only after the first has closed, so only one person passes at a time'],

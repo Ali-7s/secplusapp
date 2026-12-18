@@ -51,7 +51,7 @@ export const FIREWALL_GUIDED: FirewallQuestion = {
   rows: [
     {
       answer: rule('Any', '10.0.20.10', 'TCP', '443', 'Allow'),
-      why: 'Visitors can come from anywhere, so the source is Any. The destination is only WEB1, not the whole screened subnet. Encrypted web traffic is HTTPS, which is TCP port 443 (port 80 would be unencrypted HTTP).',
+      why: 'Visitors can come from anywhere, so the source is Any. The destination is only WEB1, not the whole screened subnet. Encrypted web traffic is HTTPS, which is TCP port 443 (port 80 would be unencrypted Hypertext Transfer Protocol, HTTP).',
     },
     {
       answer: rule('10.0.10.5', '10.0.20.10', 'TCP', '22', 'Allow'),
@@ -125,7 +125,7 @@ export const FIREWALL_PLACEMENT: MatchQuestion = {
   prompts: [
     { group: 'Where does each server go?', label: 'The public company website', answer: 'Screened subnet (DMZ)', choices: ['Screened subnet (DMZ)', 'Internal network'], why: 'The public must reach it, so it goes in the screened subnet. If it is hacked, the internal firewall still stands between the attacker and the staff.' },
     { group: 'Where does each server go?', label: 'The mail server that receives email from the internet', answer: 'Screened subnet (DMZ)', choices: ['Screened subnet (DMZ)', 'Internal network'], why: 'Other mail servers on the internet must be able to connect to it, which makes it public facing.' },
-    { group: 'Where does each server go?', label: 'The HR database with employee records', answer: 'Internal network', choices: ['Screened subnet (DMZ)', 'Internal network'], why: 'Nobody on the internet should ever reach it directly, so it stays behind both firewalls.' },
+    { group: 'Where does each server go?', label: 'The human resources (HR) database with employee records', answer: 'Internal network', choices: ['Screened subnet (DMZ)', 'Internal network'], why: 'Nobody on the internet should ever reach it directly, so it stays behind both firewalls.' },
     { group: 'Where does each server go?', label: 'The staff file server', answer: 'Internal network', choices: ['Screened subnet (DMZ)', 'Internal network'], why: 'Only staff use it. Putting it in the screened subnet would expose it for no reason.' },
     { group: 'Which kind of firewall fits?', label: 'Blocks SQL injection attacks aimed at the company website', answer: 'Web application firewall (WAF)', choices: ['Packet filter', 'Stateful firewall', 'Web application firewall (WAF)', 'Host-based firewall'], why: 'Only a WAF reads the contents of web requests, which is where SQL injection hides. The others only see addresses, ports and connections.' },
     { group: 'Which kind of firewall fits?', label: 'Lets replies to staff browsing back in automatically, but blocks traffic nobody asked for', answer: 'Stateful firewall', choices: ['Packet filter', 'Stateful firewall', 'Web application firewall (WAF)', 'Host-based firewall'], why: 'A stateful firewall remembers each conversation in its state table, so replies are recognized and unrequested traffic is not.' },
@@ -400,7 +400,7 @@ export const WIFI_SETUP: MatchQuestion = {
   prompts: [
     { group: 'Staff network', label: 'Security mode', choices: ['WPA3-Enterprise', 'WPA3-Personal', 'WPA2-Personal with TKIP', 'Open'], answer: 'WPA3-Enterprise',
       why: 'Enterprise mode gives every person their own login, so one leaver can be removed without changing a password for everyone.' },
-    { group: 'Staff network', label: 'How staff prove who they are', choices: ['Their own directory login, checked by RADIUS through 802.1X', 'One shared passphrase for the office', 'Their laptop\'s MAC address on an allow list', 'Nothing: the network name is hidden'], answer: 'Their own directory login, checked by RADIUS through 802.1X',
+    { group: 'Staff network', label: 'How staff prove who they are', choices: ['Their own directory login, checked by RADIUS through 802.1X', 'One shared passphrase for the office', 'Their laptop\'s media access control (MAC) address on an allow list', 'Nothing: the network name is hidden'], answer: 'Their own directory login, checked by RADIUS through 802.1X',
       why: '802.1X passes each login to a RADIUS server that checks it against the directory, which is what Enterprise mode means.' },
     { group: 'Guest network', label: 'How guests join', choices: ['A captive portal to accept the terms, with Enhanced Open encryption', 'The staff network\'s passphrase', 'WEP with the key printed at reception', 'The WPS button on the access point'], answer: 'A captive portal to accept the terms, with Enhanced Open encryption',
       why: 'Guests need no password, but Enhanced Open still encrypts each guest\'s traffic, and the portal records that they accepted the terms.' },

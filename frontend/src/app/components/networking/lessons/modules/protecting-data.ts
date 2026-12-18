@@ -28,6 +28,8 @@ export const PROTECTING_DATA: LessonBody = {
       ['Data type', 'What it is', 'Example'],
       [
         ['**Regulated**', 'Protected by law or by an industry rule that says how to handle it', 'Health records, payment card numbers, personal data of EU residents'],
+        ['**Personally identifiable information (PII)**', 'Anything that identifies a person, alone or combined', 'Name with date of birth, a passport number, a home address'],
+        ['**Protected health information (PHI)**', 'Health records tied to a person, protected by health privacy laws', 'A diagnosis, test results, an insurance number'],
         ['**Trade secret**', 'Valuable because it is kept secret, with no patent protecting it', 'A secret formula, a pricing method, a customer list'],
         ['**Intellectual property**', 'Creations the company owns and can protect by law', 'Product designs, source code, patents, trademarks'],
         ['**Legal information**', 'Contracts, case files and anything under a legal hold', 'A lawsuit\'s emails, which must not be deleted'],
@@ -57,12 +59,12 @@ export const PROTECTING_DATA: LessonBody = {
       ['State', 'Where the data is', 'How to protect it'],
       [
         ['**At rest**', 'Stored on a disk, in a database, in a backup', 'Full-disk, database or file encryption; permissions'],
-        ['**In transit**', 'Moving across a network', 'TLS, IPsec VPNs, SSH'],
+        ['**In transit**', 'Moving across a network', 'Transport Layer Security (TLS), Internet Protocol Security (IPsec) virtual private networks (VPNs), Secure Shell (SSH)'],
         ['**In use**', 'Being processed in memory by an application', 'Access control, least privilege, secure enclaves that keep it isolated while it is processed'],
       ],
     ),
     p('**Data sovereignty** means data is subject to the laws of the country where it is physically stored. A company that keeps EU customers\' data on servers in another country can break EU privacy law, and the other country\'s authorities may be able to demand it. That is why cloud services let customers choose the **region** where data is stored.'),
-    p('**Geolocation** works out where a user or device is, from its IP address or GPS. It feeds **geographic restrictions**: blocking sign-ins from countries where the company has no staff, or allowing an app only inside the office (a geofence).'),
+    p('**Geolocation** works out where a user or device is, from its Internet Protocol (IP) address or global positioning system (GPS). It feeds **geographic restrictions**: blocking sign-ins from countries where the company has no staff, or allowing an app only inside the office (a geofence).'),
     ...handsOn('crypto', 'Practice: protect data in each state'),
 
     h('Methods to secure data', { objective: '3.3', keep: 'Encryption hides data from those without the key; hashing proves it is unchanged; masking and tokenization hide real values; segmentation keeps it on separate networks; permissions and geographic restrictions limit who and where.' }),
@@ -77,6 +79,7 @@ export const PROTECTING_DATA: LessonBody = {
         ['**Segmentation**', 'Keeps sensitive systems on their own network', 'Limiting who can even reach the data'],
         ['**Permission restrictions**', 'Least privilege through access control lists and roles', 'Every data set: only those who need it get access'],
         ['**Geographic restrictions**', 'Allows or blocks by location', 'Keeping access and storage inside allowed countries'],
+        ['**Rights management**', '**Digital rights management (DRM)** and **information rights management (IRM)** travel with the file itself, so it stays unreadable, uncopyable or unprintable wherever it goes', 'Board papers and designs that leave the company network'],
       ],
     ),
     exam('Pick by the requirement. "Support staff must confirm a card without seeing it" is **masking**. "The shop must never store card numbers" is **tokenization**. "Prove a file has not changed" is **hashing**. "Unreadable if the laptop is stolen" is **encryption** at rest.'),

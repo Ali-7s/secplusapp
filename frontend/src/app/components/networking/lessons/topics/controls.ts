@@ -67,11 +67,11 @@ export const CONTROLS: LessonBody = {
       [
         ['Preventive or deterrent', 'Could a determined attacker simply ignore it? Then it only deters.', 'A locked gate prevents; a "Trespassers will be prosecuted" sign deters'],
         ['Deterrent or directive', 'Does it warn of a consequence, or tell people what to do?', '"Trespassers will be prosecuted" deters; "Authorized personnel only" directs'],
-        ['Detective or corrective', 'Does it find the problem, or fix it?', 'An IDS alert detects; restoring from backup corrects'],
+        ['Detective or corrective', 'Does it find the problem, or fix it?', 'An intrusion detection system (IDS) alert detects; restoring from backup corrects'],
         ['Corrective or compensating', 'Is it fixing things after an incident, or standing in for a control you cannot have?', 'Patching after a break-in corrects; isolating a server that cannot be patched compensates'],
         ['Preventive or corrective', 'Before the incident, or after it? The same action can be either.', 'Monthly patching prevents; an emergency patch after an exploit corrects'],
         ['Managerial or operational', 'Is it a decision or document from management, or work people do every day?', 'A security policy is managerial; guards and awareness training are operational'],
-        ['Physical or technical', 'Can you touch it, or does a system enforce it?', 'Bollards, fences and signs are physical; firewall rules and MFA are technical'],
+        ['Physical or technical', 'Can you touch it, or does a system enforce it?', 'Bollards, fences and signs are physical; firewall rules and multifactor authentication (MFA) are technical'],
       ],
       { caption: 'Look-alike pairs and the question that separates them' },
     ),
@@ -92,7 +92,7 @@ export const CONTROLS: LessonBody = {
       title: 'Zero trust: one request to the payroll app',
       steps: [
         { from: 'Subject', to: 'Policy enforcement point', label: 'Request: open payroll', note: 'The **subject** (Dana, a finance analyst) on her **system** (a company laptop) asks for the payroll application. The request reaches a **policy enforcement point (PEP)**, a gateway in the data plane. Nothing passes it without a decision.' },
-        { from: 'Policy enforcement point', to: 'Policy engine', label: 'Should this be allowed?', note: 'The PEP asks the control plane. The **policy engine** gathers what it needs: Dana\'s role, the laptop\'s patch level and EDR status, her location and threat intelligence.' },
+        { from: 'Policy enforcement point', to: 'Policy engine', label: 'Should this be allowed?', note: 'The PEP asks the control plane. The **policy engine** gathers what it needs: Dana\'s role, the laptop\'s patch level and endpoint detection and response (EDR) status, her location and threat intelligence.' },
         { from: 'Policy engine', to: 'Subject', label: 'Prove it: stronger MFA', note: 'She is signing in from a new country at an unusual hour, so **adaptive identity** asks for a stronger MFA step than it would in the office. She passes, the laptop is healthy, and policy allows finance staff to use payroll. The engine decides: **grant**, to payroll only.' },
         { from: 'Policy engine', to: 'Policy administrator', label: 'Grant: payroll only', note: 'The **policy administrator** carries out the decision. It creates a short-lived session token or credential for this one connection. Together, the engine and administrator are the **policy decision point**.' },
         { from: 'Policy administrator', to: 'Policy enforcement point', label: 'Open session', note: 'The administrator tells the PEP to let this session through. If the laptop later fails a health check, it can tell the PEP to cut the session.' },

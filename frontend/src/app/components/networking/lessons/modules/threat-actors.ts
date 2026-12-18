@@ -29,7 +29,7 @@ export const THREAT_ACTORS: LessonBody = {
       [
         ['**Nation-state**: government agencies and the groups they sponsor', 'Espionage, stealing secrets, disrupting another country, war', 'The most: large budgets, custom tools, zero-day exploits, patience (APTs)'],
         ['**Organized crime**: criminal groups run like businesses', 'Money: ransomware, fraud, selling stolen data', 'High: well funded, often buy and sell tools and access'],
-        ['**Hacktivist**: people attacking for a cause', 'Publicity for their beliefs: defacing sites, leaking data, DDoS', 'Low to medium, sometimes many volunteers'],
+        ['**Hacktivist**: people attacking for a cause', 'Publicity for their beliefs: defacing sites, leaking data, distributed denial of service (DDoS)', 'Low to medium, sometimes many volunteers'],
         ['**Insider threat**: staff, contractors or partners with legitimate access', 'Revenge, money, or simple mistakes', 'Varies, but they start inside with access and knowledge'],
         ['**Unskilled attacker**: someone running tools others wrote', 'Thrills, bragging rights, chaos', 'Low: cannot write their own attacks'],
         ['**Shadow IT**: staff using unapproved apps, cloud services or devices', 'Getting work done faster, with no harm intended', 'Not an attacker, but creates systems nobody secures or watches'],
@@ -91,7 +91,7 @@ export const THREAT_ACTORS: LessonBody = {
         { from: 'Laptop', to: 'Design server', label: 'Quiet lateral movement',
           note: 'Using the engineer\'s own account during working hours, so the sign-ins look normal. No alarms for months.' },
         { from: 'Design server', to: 'APT group', label: 'Small transfers, every week',
-          note: '**Exfiltration** a few megabytes at a time over HTTPS, blending in with normal traffic. **Motivation**: espionage.' },
+          note: '**Exfiltration** a few megabytes at a time over Hypertext Transfer Protocol Secure (HTTPS), blending in with normal traffic. **Motivation**: espionage.' },
         { from: 'Threat intel', to: 'Fernco', label: 'Discovered in October',
           note: 'A government advisory lists the look-alike domain. The hunt finds seven months of access. The attackers never asked for anything.' },
       ],
@@ -100,7 +100,7 @@ export const THREAT_ACTORS: LessonBody = {
     table(
       ['Hour', 'What the ransomware crew does'],
       [
-        ['0', 'Buys access to a Fernco VPN account from an initial access broker (stolen password, no MFA)'],
+        ['0', 'Buys access to a Fernco virtual private network (VPN) account from an initial access broker (stolen password, no multifactor authentication (MFA))'],
         ['2 to 20', 'Runs well-known tools to find the domain admins and the backup server'],
         ['30', 'Deletes the backups it can reach and copies 200 GB of files out'],
         ['40', 'Encrypts 300 servers at 2 a.m. on a Saturday'],
@@ -114,7 +114,7 @@ export const THREAT_ACTORS: LessonBody = {
       [
         ['**Insider**', 'Least privilege, separation of duties, logging what admins do, and removing access the day someone leaves'],
         ['**Organized crime**', 'MFA on remote access, fast patching, offline or immutable backups, and an incident response plan'],
-        ['**Nation-state**', 'Threat intelligence, EDR, network segmentation and threat hunting, because some attacks will get past prevention'],
+        ['**Nation-state**', 'Threat intelligence, endpoint detection and response (EDR), network segmentation and threat hunting, because some attacks will get past prevention'],
         ['**Hacktivist**', 'DDoS protection, hardened public websites and monitoring for leaked data'],
         ['**Unskilled attacker**', 'Patching known flaws and basic hardening stop the public tools they rely on'],
         ['**Shadow IT**', 'Discovering unapproved services, offering approved ones that are just as easy, and a clear policy'],
@@ -131,7 +131,7 @@ export const THREAT_ACTORS: LessonBody = {
         ],
       },
       {
-        situation: 'A database administrator who was told on Monday that their job is being cut copies the payroll table to a USB drive on Wednesday night.',
+        situation: 'A database administrator who was told on Monday that their job is being cut copies the payroll table to a Universal Serial Bus (USB) drive on Wednesday night.',
         question: 'Which actor and motivation fit?',
         options: [
           { text: 'An insider, driven by revenge or money', best: true, feedback: 'Right. Legitimate access, used at an odd hour right after bad news, is the classic malicious insider.' },

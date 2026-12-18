@@ -30,7 +30,7 @@ export const VENDORS: LessonBody = {
       ['Vendor assessment', 'Checking a vendor\'s security before and during the relationship'],
       ['Due diligence', 'Investigating a vendor before signing: security, finances, references'],
       ['Conflict of interest', 'A person in the decision gains personally from one outcome'],
-      ['SOC 2', 'An independent auditor\'s report on a service company\'s controls; Type I is one day, Type II covers months'],
+      ['System and Organization Controls 2 (SOC 2)', 'An independent auditor\'s report on a service company\'s controls; Type I is one day, Type II covers months'],
       ['Right-to-audit clause', 'A contract clause that lets you inspect the vendor\'s controls'],
       ['Sub-processor', 'A subcontractor that the vendor passes your data to'],
       ['NDA', 'Non-disclosure agreement: both sides keep shared information confidential'],

@@ -52,7 +52,7 @@ export const AUDITS: LessonBody = {
       ['Known environment', 'The testers are given full information: diagrams, code, accounts'],
       ['Partially known environment', 'The testers are given some information, such as the address range'],
       ['Unknown environment', 'The testers are given nothing beyond the target\'s name'],
-      ['Passive reconnaissance', 'Gathering information without contacting the target: DNS, WHOIS, job posts'],
+      ['Passive reconnaissance', 'Gathering information without contacting the target: Domain Name System (DNS), WHOIS, job posts'],
       ['Active reconnaissance', 'Gathering information by contacting the target: ping sweeps, port scans'],
       ['Rules of engagement', 'The signed limits of a test: scope, times, and what is not allowed'],
     ),

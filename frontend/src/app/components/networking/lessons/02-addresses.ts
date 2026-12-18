@@ -4,16 +4,16 @@ import { ADDRESS_DECISION, ADDRESS_TYPES, SUBNET_GUIDED } from './practice';
 
 export const ADDRESSES: LessonBody = {
   goals: [
-    'Tell a MAC address from an IP address and say what each is used for',
+    'Tell a media access control (MAC) address from an Internet Protocol (IP) address and say what each is used for',
     'Explain what a subnet mask is for and use one to tell whether two addresses are on the same network',
-    'Read a CIDR block such as 192.168.1.0/24',
+    'Read a Classless Inter-Domain Routing (CIDR) block such as 192.168.1.0/24',
     'Optional, for a second pass: split a network into subnets and find each one\'s network, broadcast and usable range',
-    'Recognize private, loopback and link-local (APIPA) addresses on sight',
+    'Recognize private, loopback and link-local addresses, including Automatic Private IP Addressing (APIPA), on sight',
     'Explain what a default gateway does',
-    'Describe the main ways IPv6 differs from IPv4',
+    'Describe the main ways Internet Protocol version 6 (IPv6) differs from Internet Protocol version 4 (IPv4)',
   ],
   blocks: [
-    recap('A **packet** is a small chunk of data with a **header** (its label) at the front. The header holds addresses, so the network knows where to deliver it. A **router** joins networks together, and a **LAN** is the network in one place. (Lesson 1.)'),
+    recap('A **packet** is a small chunk of data with a **header** (its label) at the front. The header holds addresses, so the network knows where to deliver it. A **router** joins networks together, and a **local area network (LAN)** is the network in one place. (Lesson 1.)'),
     words(
       ['MAC address', 'A fixed ID built into each network card, used to deliver data on the local network'],
       ['IP address', 'A device\'s address on the network, used to get data across networks and the internet'],
@@ -27,15 +27,15 @@ export const ADDRESSES: LessonBody = {
       ['Block size', 'How many addresses one subnet holds, such as 64 for a /26'],
       ['Broadcast', 'A message sent to every device on the local network at once'],
       ['Default gateway', 'The router a device sends traffic to when the destination is on another network'],
-      ['DHCP', 'A service that hands out IP addresses to devices automatically (lesson 7)'],
+      ['Dynamic Host Configuration Protocol (DHCP)', 'A service that hands out IP addresses to devices automatically (lesson 7)'],
       ['Private address', 'An address meant for use inside a network, never sent across the internet'],
-      ['NAT', 'A router feature that swaps private addresses for a public one on the way out (lesson 7)'],
+      ['Network address translation (NAT)', 'A router feature that swaps private addresses for a public one on the way out (lesson 7)'],
       ['Spoofing', 'Faking an address so traffic seems to come from somewhere else'],
     ),
 
     h('Two addresses, two jobs', { keep: 'MAC address: built into the network card, used only on the local network. IP address: given by the network, used to reach devices anywhere.' }),
     p('Every device on a network has **two different addresses**, and they do different jobs. This trips up almost everyone at first, so take it slowly.'),
-    p('**1. The MAC address.** Every network card (NIC) has a **MAC address** set at the factory. It is 48 bits long and written as six pairs of **hexadecimal** characters (hex uses the digits 0 to 9 plus the letters a to f), like `00:1A:2B:3C:4D:5E`. It identifies that one card. MAC addresses are only used to deliver data **between devices on the same local network**.'),
+    p('**1. The MAC address.** Every network card, or **network interface card (NIC)**, has a **media access control (MAC) address** set at the factory. It is 48 bits long and written as six pairs of **hexadecimal** characters (hex uses the digits 0 to 9 plus the letters a to f), like `00:1A:2B:3C:4D:5E`. It identifies that one card. MAC addresses are only used to deliver data **between devices on the same local network**.'),
     p('**2. The IP address.** A device also gets an **IP address**, such as `192.168.1.25`. This one is not built in: the network gives it to the device, usually automatically through a service called **DHCP** (lesson 7), or an administrator types it in. The IP address says **where on the network** the device sits, and it is what lets data travel **across networks and the internet**.'),
     analogy('Your **name** and your **mailing address**. Mail crosses the country using your mailing address (the IP address). The final hand-off at the door uses your name (the MAC address). Your name stays with you for life; your mailing address changes when you move. In the same way, a laptop keeps its MAC address but gets a new IP address on each network it joins.'),
     table(
@@ -149,7 +149,7 @@ export const ADDRESSES: LessonBody = {
       '**Prefix to block size and mask.** Read them from the table, or work them out: /26 leaves 6 host bits, 2 to the power of 6 is 64, and 256 − 64 = 192, so the mask is 255.255.255.192.',
       '**Find where the subnet starts.** Subnets can only start at a **multiple of their block size**. Blocks of 64 start at .0, .64, .128 or .192; blocks of 32 at .0, .32, .64, .96 and so on. When you are placing several subnets, each one starts right after the previous one ends (the previous broadcast plus one).',
       '**Work out the network, broadcast and usable range.** The **network address** is where the block starts. The **broadcast** is the start plus the block size minus one (start .64, block 32: .64 + 32 − 1 = .95). The **usable** addresses are everything in between (.65 to .94). The **default gateway** usually takes the first usable address.',
-      '**Biggest first.** When you carve several subnets, place the largest one first, then the next largest, and so on. Doing it in that order means every subnet automatically lands on a multiple of its own block size, with no gaps.',
+      '**Biggest first.** When you carve several subnets, place the largest one first, then the next largest, and so on. Doing it in that order means every subnet automatically lands on a multiple of its own block size, with no gaps. Giving each subnet a different size like this is called **variable length subnet masking (VLSM)**.',
     ),
     analogy('Packing boxes into a long shelf marked in centimeters. Each box must start on a mark that divides by its own width. Put the biggest boxes in first and every smaller box fits snugly after the one before; start with the small ones and the big ones no longer line up with their marks.'),
 
@@ -198,7 +198,7 @@ export const ADDRESSES: LessonBody = {
         ['Everything else', 'Public', 'Reachable on the internet'],
       ],
     ),
-    p('The three private ranges are defined in a standards document called **RFC 1918**, so you will see them called "RFC 1918 addresses".'),
+    p('The three private ranges are defined in a standards document called **request for comments (RFC) 1918**, so you will see them called "RFC 1918 addresses".'),
     trap('`172.32.0.1` is **not** private. The private block stops at `172.31.255.255`. Questions love this one.'),
 
     pbq('Try it: what kind of address is this?', ADDRESS_TYPES),
@@ -214,7 +214,7 @@ export const ADDRESSES: LessonBody = {
     list(
       'IPv6 addresses are **128 bits**, written in hex with colons: `2001:db8:85a3::8a2e:370:7334`. A double colon (`::`) is shorthand for a run of zeros, and can appear once per address.',
       '`::1` is the IPv6 loopback ("this computer"), and addresses starting `fe80:` are link-local: every IPv6 device has one for talking on its own network.',
-      'IPv6 has **no broadcast** address (it sends to groups instead), and it does not use ARP (a helper from lesson 7). A protocol called **NDP** does that job.',
+      'IPv6 has **no broadcast** address (it sends to groups instead), and it does not use Address Resolution Protocol (ARP, a helper from lesson 7). A protocol called **Neighbor Discovery Protocol (NDP)** does that job.',
       'There are so many addresses that NAT is not needed, which means devices can be reached directly from the internet. That makes a **firewall** more important, not less.',
     ),
 
@@ -223,7 +223,7 @@ export const ADDRESSES: LessonBody = {
     list(
       '**Filter impossible addresses at the edge**, where your network meets the internet. A packet arriving from the internet that claims a private, loopback or your-own-network source address must be fake, so the edge router or firewall drops it. Checking incoming traffic like this is **ingress filtering**. Checking that your own outgoing traffic only uses your real addresses is **egress filtering**.',
       '**Tie addresses to switch ports.** Switch features such as **DHCP snooping**, **IP source guard** and **port security** (lesson 5) remember which device is plugged into which socket, so a device cannot pretend to be another one.',
-      '**Plan and record addresses.** Give servers and network equipment fixed, documented addresses, and keep an IP address plan (often in a tool called **IPAM**, IP address management), so an unknown address stands out.',
+      '**Plan and record addresses.** Give servers and network equipment fixed, documented addresses, and keep an IP address plan (often in a tool called **IP address management (IPAM)**), so an unknown address stands out.',
       '**Separate by trust.** Put guests, smart devices, servers and staff in their own subnets, so a firewall can sit between them (lesson 6).',
       '**Do not forget IPv6.** If IPv6 is switched on but nobody manages it, it can slip past controls that only cover IPv4. Secure it properly or turn it off where it is not used.',
     ),
@@ -233,7 +233,7 @@ export const ADDRESSES: LessonBody = {
     mcq(
       'A PC has the address 10.1.5.20 with the mask 255.255.255.0. It sends data to 10.1.6.20. What does it do?',
       'It sends the data to its default gateway, because 10.1.6 is a different network',
-      ['It delivers the data directly, because both addresses start with 10.1', 'It drops the data, because the host numbers are the same', 'It asks DNS which network 10.1.6.20 is on'],
+      ['It delivers the data directly, because both addresses start with 10.1', 'It drops the data, because the host numbers are the same', 'It asks the Domain Name System (DNS) which network 10.1.6.20 is on'],
       'The mask 255.255.255.0 makes the first three octets the network. 10.1.5 and 10.1.6 differ, so the destination is on another network and the PC hands the traffic to its default gateway (the router).',
     ),
     mcq(

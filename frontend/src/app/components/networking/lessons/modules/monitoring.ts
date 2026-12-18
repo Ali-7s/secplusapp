@@ -6,8 +6,8 @@ export const MONITORING: LessonBody = {
   goals: [
     'Say what to monitor on systems, applications and infrastructure',
     'Explain log aggregation, alerting, reporting and archiving, and how alerts are tuned and answered',
-    'Tell a SIEM from antivirus, DLP, SNMP traps and NetFlow',
-    'Explain SCAP, benchmarks, and agent-based versus agentless monitoring',
+    'Tell a security information and event management (SIEM) from antivirus, data loss prevention (DLP), Simple Network Management Protocol (SNMP) traps and NetFlow',
+    'Explain Security Content Automation Protocol (SCAP), benchmarks, and agent-based versus agentless monitoring',
   ],
   blocks: [
     recap('Networking lesson 8 showed what attacks look like in firewall and server logs, and the 4.3 module covered vulnerability scanning. This module is about the system around those logs: collecting them, turning them into alerts, and the tools that feed them.'),
@@ -27,7 +27,7 @@ export const MONITORING: LessonBody = {
     table(
       ['Resource', 'Examples of what to watch'],
       [
-        ['**Systems**', 'Servers and endpoints: sign-ins, new accounts, processes started, CPU and disk use, security tool alerts'],
+        ['**Systems**', 'Servers and endpoints: sign-ins, new accounts, processes started, central processing unit (CPU) and disk use, security tool alerts'],
         ['**Applications**', 'Sign-ins and failures, errors, unusual transactions, admin actions'],
         ['**Infrastructure**', 'Firewalls, routers, switches, access points and cloud services: blocked traffic, configuration changes, device health'],
       ],
@@ -49,7 +49,7 @@ export const MONITORING: LessonBody = {
     table(
       ['Activity', 'What it involves'],
       [
-        ['**Log aggregation**', 'Gathering logs into one place with synchronized clocks (NTP), so events from different devices line up'],
+        ['**Log aggregation**', 'Gathering logs into one place with synchronized clocks (Network Time Protocol, NTP), so events from different devices line up'],
         ['**Alerting**', 'Rules and thresholds that notify analysts when something needs attention'],
         ['**Scanning**', 'Regular vulnerability and configuration scans, whose results also feed monitoring'],
         ['**Reporting**', 'Summaries for analysts and management: alert volumes, incidents, compliance status'],
@@ -61,7 +61,7 @@ export const MONITORING: LessonBody = {
     p('Most of this cycle runs inside a **SIEM** (security information and event management). Inside it, each event goes through five steps:'),
     list(
       '**Aggregation**: logs arrive from every system, usually by **syslog** or an installed agent, so one search covers them all. An attacker who wipes one machine\'s logs cannot wipe the copies already sent.',
-      '**Normalization**: every source writes logs differently, so the SIEM turns them into common fields (time, source address, user, host, action). Then one search for `user = m.lee` finds that user in the firewall, the VPN and the domain controller at once.',
+      '**Normalization**: every source writes logs differently, so the SIEM turns them into common fields (time, source address, user, host, action). Then one search for `user = m.lee` finds that user in the firewall, the virtual private network (VPN) and the domain controller at once.',
       '**Correlation**: rules join events that belong together into one story, such as many failed sign-ins followed by a success from the same address, or a VPN sign-in from abroad while the same badge is used in the office.',
       '**Alerting**: a match raises an alert, with the events that caused it attached, for an analyst to investigate.',
       '**Retention, reporting and dashboards**: events are kept for investigations and for as long as law and policy require, and dashboards show the state at a glance.',
@@ -100,14 +100,14 @@ export const MONITORING: LessonBody = {
     table(
       ['Tool', 'What it does'],
       [
-        ['**SIEM**', 'Aggregates logs from everything, correlates related events across sources, alerts and reports. The center of a security operations team'],
+        ['**SIEM**', 'Aggregates logs from everything, correlates related events across sources, alerts and reports. The center of a **security operations center (SOC)**, just as the **network operations center (NOC)** watches network health. Many SIEMs use **machine learning (ML)**, a branch of **artificial intelligence (AI)**, to learn the baseline of normal'],
         ['**Antivirus**', 'Finds and removes malware on a device, by signatures and by behavior'],
-        ['**Data loss prevention (DLP)**', 'Spots sensitive data, such as card numbers, leaving by email, upload or USB, and blocks or reports it'],
+        ['**Data loss prevention (DLP)**', 'Spots sensitive data, such as card numbers, leaving by email, upload or Universal Serial Bus (USB), and blocks or reports it'],
         ['**SNMP traps**', 'Network devices push an alert to a management server the moment something happens, such as a port going down, instead of waiting to be asked'],
         ['**NetFlow**', 'Records each conversation\'s addresses, ports, times and size, without contents. Good for spotting unusual traffic, such as a huge upload at night'],
         ['**Vulnerability scanners**', 'Check systems for known flaws and weak settings on a schedule'],
-        ['**SCAP**', 'Security Content Automation Protocol: a standard way to write security checks so tools can test settings and patch levels automatically'],
-        ['**Benchmarks**', 'Published secure settings to check against, such as the CIS Benchmarks and the US government\'s STIGs'],
+        ['**SCAP**', 'Security Content Automation Protocol: a standard way to write security checks so tools can test settings and patch levels automatically. Its parts include the **Extensible Configuration Checklist Description Format (XCCDF)** for checklists and the **Open Vulnerability and Assessment Language (OVAL)** for testing a system against them'],
+        ['**Benchmarks**', 'Published secure settings to check against, such as the Center for Internet Security (CIS) Benchmarks and the US government\'s Security Technical Implementation Guides (STIGs)'],
       ],
     ),
     p('Monitoring can be **agent-based** (software installed on each device, which sees in detail and works off the network) or **agentless** (the device is checked remotely, such as by a scan or by reading its logs, with nothing to install). Agents see more; agentless is easier to roll out and works where agents cannot be installed.'),
@@ -116,7 +116,7 @@ export const MONITORING: LessonBody = {
       [
         ['How', 'Software on each device reports to the server', 'The server checks the device remotely, or reads logs it sends'],
         ['Sees', 'Processes, files and activity in detail, even off the network', 'What can be reached remotely'],
-        ['Best for', 'Laptops and servers you manage', 'Printers, appliances, OT devices that cannot run an agent'],
+        ['Best for', 'Laptops and servers you manage', 'Printers, appliances, operational technology (OT) devices that cannot run an agent'],
       ],
     ),
     exam('Match the need to the tool: "correlate events from many sources" is a **SIEM**; "stop customer data leaving by email" is **DLP**; "see which internal host sent 40 GB out last night, without capturing packets" is **NetFlow**; "the switch should tell the monitoring server the moment a port fails" is an **SNMP trap**.'),
@@ -143,7 +143,7 @@ export const MONITORING: LessonBody = {
         ],
       },
       {
-        situation: 'The building\'s door controllers and HVAC units cannot have software installed, but must be monitored.',
+        situation: 'The building\'s door controllers and heating, ventilation and air conditioning (HVAC) units cannot have software installed, but must be monitored.',
         question: 'Which approach works?',
         options: [
           { text: 'Agentless monitoring: collect their logs and check them remotely', best: true, feedback: 'Right. When an agent cannot be installed, agentless monitoring reads logs, SNMP traps or scans from outside.' },
@@ -173,7 +173,7 @@ export const MONITORING: LessonBody = {
       'NetFlow', ['DLP', 'SCAP', 'A credentialed scan'],
       'NetFlow records who talked to whom and how much, without the contents.'),
     mcq('Devices in a factory cannot have any software installed on them. How can they still be monitored?',
-      'Agentless monitoring, such as remote scans', ['An EDR agent installed on each of the devices', 'A host-based antivirus agent on every device', 'Nothing, because they cannot be monitored'],
+      'Agentless monitoring, such as remote scans', ['An endpoint detection and response (EDR) agent installed on each of the devices', 'A host-based antivirus agent on every device', 'Nothing, because they cannot be monitored'],
       'Agentless monitoring checks devices remotely, so nothing needs installing on them.'),
   ],
 };

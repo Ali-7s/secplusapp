@@ -12,7 +12,7 @@ const CRYPTO_TOOLS: MatchQuestion = {
     { label: 'Let a partner send you files that only you can open, without ever meeting to share a secret', answer: 'Asymmetric encryption', why: 'You publish your public key. Anything locked with it opens only with your private key, which never leaves you.' },
     { label: 'Let users check that the installer they downloaded is exactly the one on the website', answer: 'Hashing', why: 'The site lists the installer\'s hash. Users hash their copy and compare: any change, even one bit, gives a different hash.' },
     { label: 'Prove that the finance director approved a payment, in a way she cannot later deny', answer: 'Digital signature', why: 'Only she holds her private key, so a signature that verifies with her public key proves it was her. That is non-repudiation.' },
-    { label: 'Two servers that already share a secret key check that each API message was not changed on the way', answer: 'HMAC', why: 'An HMAC is a hash mixed with the shared key. It proves integrity and that the sender knows the key, without the cost of a signature.' },
+    { label: 'Two servers that already share a secret key check that each application programming interface (API) message was not changed on the way', answer: 'HMAC', why: 'An HMAC is a hash mixed with the shared key. It proves integrity and that the sender knows the key, without the cost of a signature.' },
     { label: 'Store user passwords in a database', answer: 'Salted, stretched hash', why: 'Passwords are never stored, only salted hashes made slow on purpose (bcrypt, PBKDF2), so a stolen table resists rainbow tables and guessing.' },
     { label: 'Two parties who have never met agree on a fresh session key over an open network, without ever sending the key', answer: 'Key exchange', why: 'Diffie-Hellman lets both sides compute the same secret from values they swap in the open. An eavesdropper sees the values but cannot work out the secret.' },
     { label: 'Hide a reseller\'s ID inside each product photo you send them, invisibly, so a leaked copy shows who leaked it', answer: 'Steganography', why: 'Steganography hides data inside other data, here a few pixels of each image, so the photo looks unchanged. It conceals that a message exists at all, which encryption does not.' },
@@ -48,7 +48,7 @@ export const CRYPTO: LessonBody = {
       ['Non-repudiation', 'The sender cannot deny sending it, because only they could have made the signature'],
       ['Key exchange', 'A way for two sides to end up with the same secret key without sending it'],
       ['Session key', 'A temporary symmetric key used for one connection, then thrown away'],
-      ['HMAC', 'A hash mixed with a shared secret key: proves integrity between two key holders'],
+      ['Hash-based message authentication code (HMAC)', 'A hash mixed with a shared secret key: proves integrity between two key holders'],
       ['TPM', 'Trusted Platform Module: a chip in a device that holds its keys and checks how it started'],
       ['HSM', 'Hardware security module: a tamper-resistant device that uses keys without ever letting them out'],
       ['KMS', 'Key management system: a service that creates, rotates, controls and logs keys'],
@@ -67,8 +67,8 @@ export const CRYPTO: LessonBody = {
       [
         ['RSA', 'Encryption, signatures, key exchange', 'Keys of 2,048 bits or more. Strength comes from factoring huge numbers'],
         ['ECC (elliptic curve)', 'Signatures, key exchange', 'Much shorter keys for the same strength (at a key length of 256 bits, ECC is about as strong as 3,072-bit RSA), so it suits phones and small devices'],
-        ['Diffie-Hellman (DH, ECDH)', 'Key exchange only', 'Lets two sides agree on a shared secret (more on this below)'],
-        ['DSA, ECDSA', 'Signatures only', 'Signature algorithms; ECDSA is the elliptic curve version'],
+        ['Diffie-Hellman (DH) or Elliptic Curve Diffie-Hellman (ECDH)', 'Key exchange only', 'Lets two sides agree on a shared secret (more on this below)'],
+        ['Digital Signature Algorithm (DSA), Elliptic Curve Digital Signature Algorithm (ECDSA)', 'Signatures only', 'Signature algorithms; ECDSA is the elliptic curve version'],
       ],
       { caption: 'Asymmetric algorithms you may see' },
     ),
@@ -83,15 +83,16 @@ export const CRYPTO: LessonBody = {
     ),
     p('Change the text below and watch. Then try making both messages identical.'),
     hashLab('digest'),
-    p('Hashes check **integrity**: a website lists the hash of its installer, you hash your download and compare. Forensic investigators hash a disk image when they make it and again later to prove it was not altered. A **collision** is two different inputs with the same hash; finding one on purpose breaks the algorithm, because an attacker could then swap a document for a different one with the same fingerprint.'),
+    p('Hashes check **integrity**: a website lists the hash of its installer, you hash your download and compare. Forensic investigators hash a disk image when they make it and again later to prove it was not altered. A **collision** is two different inputs with the same hash; finding one on purpose, a **collision attack**, breaks the algorithm, because an attacker could then swap a document for a different one with the same fingerprint. A **cyclic redundancy check (CRC)** is a simpler checksum that network frames and files carry to catch accidental damage; anyone can forge it, so it proves nothing against an attacker.'),
+    p('The European research program **Research and Development in Advanced Communications Technologies in Europe (RACE)** produced one older hash, the **RACE Integrity Primitives Evaluation Message Digest (RIPEMD)**, still seen in some cryptocurrencies.'),
     table(
       ['Algorithm', 'Digest size', 'Status'],
       [
-        ['MD5', '128 bits', 'Broken: collisions are easy. Fine only as a quick non-security checksum'],
+        ['Message Digest 5 (MD5)', '128 bits', 'Broken: collisions are easy. Fine only as a quick non-security checksum'],
         ['SHA-1', '160 bits', 'Broken: a real collision was produced in 2017'],
         ['SHA-256, SHA-512 (the SHA-2 family)', '256 or 512 bits', 'Use these'],
         ['SHA-3', 'Several sizes', 'Use it: a newer design, not a fix for SHA-2'],
-        ['RIPEMD-160', '160 bits', 'Older, seen in some cryptocurrencies'],
+        ['RIPEMD-160', '160 bits', 'Older, still acceptable'],
       ],
     ),
 
@@ -104,7 +105,7 @@ export const CRYPTO: LessonBody = {
     p('A **salt** fixes both. It is a random value made for each user when they set a password. The site hashes salt plus password and stores the salt in the clear next to the hash. The salt is not secret; it just makes every user\'s hash unique, so precomputed tables are useless. Tick the box to add salts:'),
     hashLab('salt'),
     p('**Key stretching** fixes the last problem: hashes are fast, so an attacker with a graphics card can still try billions of guesses a second. Stretching runs the hash thousands of times (or uses a deliberately slow, memory-hungry function) so each guess takes a noticeable fraction of a second. The names to know are **bcrypt**, **PBKDF2**, **scrypt** and **Argon2**.'),
-    exam('If a question mentions **rainbow tables**, the answer is **salting**. If it mentions **brute force** or **GPU cracking** of a stolen password file, the answer is **key stretching** (bcrypt, PBKDF2).'),
+    exam('If a question mentions **rainbow tables**, the answer is **salting**. If it mentions **brute force** or **graphics processing unit (GPU) cracking** of a stolen password file, the answer is **key stretching** (bcrypt, PBKDF2).'),
 
     h('Digital signatures: proving who sent it', { objective: '1.4', keep: 'To sign, encrypt the message\'s hash with your own private key; anyone verifies with your public key. Only you could have signed it: non-repudiation. It fails if the text changed or the key does not match the certificate. It does not hide the message.' }),
     p('A digital signature combines hashing and asymmetric keys, but uses the keys the other way round. Here is what happens when Alice signs a contract:'),
@@ -120,18 +121,18 @@ export const CRYPTO: LessonBody = {
       { goal: 'Bob signs a software update so Alice can check that it really came from Bob.', verbs: ['Sign with', 'Verify with'], answer: ['bob-private', 'bob-public'], why: 'The signer always uses **their own private key**, and everyone else verifies with the signer\'s public key.' },
       { goal: 'Alice sends Bob a message that only Bob can read and that proves it came from Alice.', verbs: ['Sign with', 'Encrypt with'], answer: ['alice-private', 'bob-public'], why: 'She signs with her own private key (proof it is her) and encrypts with Bob\'s public key (only he can read it).' },
       { goal: 'Bob receives that message. How does he open it and check it?', verbs: ['Decrypt with', 'Verify with'], answer: ['bob-private', 'alice-public'], why: 'Bob\'s private key opens what was locked with his public key, and Alice\'s public key checks the signature her private key made.' },
-      { goal: 'Alice, Fernco\'s finance director, approves a payment by email using S/MIME, so the bank can prove she approved it.', verbs: ['Sign with', 'Verify with'], answer: ['alice-private', 'alice-public'], why: 'S/MIME signs with the person\'s own private key, often kept on their smart card, so it proves Alice herself sent it. DKIM signs with the mail domain\'s key instead: it proves the email left Fernco\'s mail server, not which person wrote it.' },
+      { goal: 'Alice, Fernco\'s finance director, approves a payment by email using Secure/Multipurpose Internet Mail Extensions (S/MIME), so the bank can prove she approved it.', verbs: ['Sign with', 'Verify with'], answer: ['alice-private', 'alice-public'], why: 'S/MIME signs with the person\'s own private key, often kept on their smart card, so it proves Alice herself sent it. DomainKeys Identified Mail (DKIM) signs with the mail domain\'s key instead: it proves the email left Fernco\'s mail server, not which person wrote it.' },
     ], 'The rule: whoever must be the only one able to do something uses their own private key. Signing must be only Alice; reading must be only Bob.'),
     hashLab('sign'),
     p('An **HMAC** (hash-based message authentication code) is a lighter alternative when both sides already share a secret key: the sender hashes the message mixed with the key, and the receiver does the same and compares. It proves the message is unchanged and came from someone who knows the key, but it gives **no non-repudiation**, because both sides hold the same key and either could have made it.'),
 
     h('Putting it together: hybrid encryption in TLS', { objective: '1.4', keep: 'Real systems combine both: asymmetric cryptography to agree on a fresh symmetric session key, then fast symmetric encryption for the data. New keys every session give perfect forward secrecy.' }),
-    p('Asymmetric encryption solves key distribution but is slow; symmetric encryption is fast but needs a shared key. **Hybrid encryption** uses each for what it is good at. TLS, which protects HTTPS, is the example to know. Step through a connection:'),
+    p('Asymmetric encryption solves key distribution but is slow; symmetric encryption is fast but needs a shared key. **Hybrid encryption** uses each for what it is good at. TLS, which protects Hypertext Transfer Protocol Secure (HTTPS), is the example to know. Step through a connection:'),
     {
       type: 'sequence',
       title: 'A TLS 1.3 connection, simplified',
       steps: [
-        { from: 'Browser', to: 'Server', label: 'Client hello', note: 'The browser lists the **cipher suites** it supports (sets of algorithms, such as ECDHE for key exchange, AES-256-GCM for the data and SHA-384 for hashing) and sends its half of a **Diffie-Hellman key exchange**: a freshly made, one-time public value.' },
+        { from: 'Browser', to: 'Server', label: 'Client hello', note: 'The browser lists the **cipher suites** it supports (sets of algorithms, such as ECDHE for key exchange, AES-256-GCM for the data and Secure Hash Algorithm 384 (SHA-384) for hashing) and sends its half of a **Diffie-Hellman key exchange**: a freshly made, one-time public value.' },
         { from: 'Server', to: 'Browser', label: 'Server hello + certificate', note: 'The server picks a cipher suite, sends its own one-time Diffie-Hellman value, and sends its **certificate**: its long-term public key, vouched for by a certificate authority (see the certificates sections). It also **signs** the handshake with its private key, proving it really owns that certificate.' },
         { from: 'Browser', to: 'Server', label: 'Finished', note: 'Each side combines its own one-time secret with the other side\'s public value and arrives at the **same shared secret**. It never crossed the network, so an eavesdropper who saw both public values still cannot compute it. From it, both derive the symmetric **session keys**, and each sends a Finished message encrypted with them to prove it got the same result.' },
         { from: 'Browser', to: 'Server', label: 'Encrypted data (AES-GCM)', note: 'From here on, every request and response is encrypted with fast **symmetric** encryption using the session keys. GCM also checks integrity, so tampering is detected.' },
@@ -147,7 +148,7 @@ export const CRYPTO: LessonBody = {
     h('Practice: which tool for the job?', { objective: '1.4', keep: 'Ask what the job needs: secrecy, proof of no change, proof of who sent it, a check between key holders, password storage, a shared key from scratch, hiding that data exists, or a record nobody can rewrite. Pick the tool for that job.' }),
     pbq('Which tool for the job?', CRYPTO_TOOLS, { intro: 'Each tool is used once.' }),
 
-    h('Practice: protect data in each state', { objective: '3.3', keep: 'Data at rest gets disk, database or file encryption; data in transit gets TLS or IPsec; keys belong in a key management service or HSM, never next to the data they protect.' }),
+    h('Practice: protect data in each state', { objective: '3.3', keep: 'Data at rest gets disk, database or file encryption; data in transit gets TLS or IPsec; keys belong in a key management service or hardware security module (HSM), never next to the data they protect.' }),
     examPbqs('crypto'),
   ],
   check: [

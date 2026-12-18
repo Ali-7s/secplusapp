@@ -5,10 +5,10 @@ import { handsOn, wordsFrom } from '../hands-on';
 export const RISK_MANAGEMENT: LessonBody = {
   goals: [
     'Walk through the risk process: identify, assess, analyze, record, treat and report',
-    'Tell qualitative from quantitative analysis, and use SLE, ARO and ALE',
+    'Tell qualitative from quantitative analysis, and use single loss expectancy (SLE), annualized rate of occurrence (ARO) and annualized loss expectancy (ALE)',
     'Explain the risk register, key risk indicators, owners, thresholds, tolerance and appetite',
     'Choose a strategy: transfer, accept, avoid or mitigate',
-    'Explain business impact analysis with RTO, RPO, MTTR and MTBF',
+    'Explain business impact analysis with recovery time objective (RTO), recovery point objective (RPO), mean time to repair (MTTR) and mean time between failures (MTBF)',
   ],
   blocks: [
     recap('The 4.3 module used **exposure factor** and **risk tolerance** to rank vulnerabilities, and the 5.1 module covered the policies that set the rules. Risk management is the wider process: finding everything that could hurt the organization, measuring it, deciding what to do and tracking it over time.'),
@@ -39,6 +39,7 @@ export const RISK_MANAGEMENT: LessonBody = {
     ...handsOn('risk', 'Plan the year\'s risk assessments'),
 
     h('Qualitative and quantitative analysis', { objective: '5.2', keep: 'Qualitative rates likelihood and impact as low, medium or high. Quantitative uses money: SLE = asset value x exposure factor; ALE = SLE x ARO. Spend less on a control each year than the ALE it removes.' }),
+    p('There are two ways to rate a risk. **Qualitative risk analysis** uses words and judgment; **quantitative risk analysis** puts money on it:'),
     table(
       ['', 'Qualitative', 'Quantitative'],
       [
@@ -77,6 +78,7 @@ export const RISK_MANAGEMENT: LessonBody = {
     },
 
     h('The risk register and appetite', { objective: '5.2', keep: 'The register lists each risk with its rating, owner, treatment and key risk indicators. Appetite is how much risk the organization wants overall: expansionary, neutral or conservative. Tolerance and thresholds say when a single risk must be acted on.' }),
+    p('Every risk goes in one **risk register**. Large companies keep a single register across every department, called **enterprise risk management (ERM)**, often in a **governance, risk and compliance (GRC)** tool that holds the register, policies and audit evidence together. Each entry holds:'),
     table(
       ['Part of the register', 'What it holds'],
       [
@@ -100,10 +102,10 @@ export const RISK_MANAGEMENT: LessonBody = {
         ['Risk', 'Ransomware encrypts the file servers through a phished account'],
         ['Rating before controls', 'Likelihood high, impact high'],
         ['Owner', 'Head of IT operations'],
-        ['Treatment', 'Mitigate: MFA on remote access, EDR, offline backups; transfer part of the cost with cyber insurance'],
+        ['Treatment', 'Mitigate: multifactor authentication (MFA) on remote access, EDR, offline backups; transfer part of the cost with cyber insurance'],
         ['KRI', 'Number of critical patches older than 14 days on internet-facing systems'],
         ['Threshold', 'More than 5 for a week: report to the risk committee'],
-        ['Residual risk', 'Likelihood medium, impact medium; accepted by the COO in writing, reviewed every quarter'],
+        ['Residual risk', 'Likelihood medium, impact medium; accepted by the chief operating officer (COO) in writing, reviewed every quarter'],
       ],
     ),
     {
@@ -124,6 +126,7 @@ export const RISK_MANAGEMENT: LessonBody = {
     p('**Risk tolerance** is narrower: how much variation from that appetite is acceptable for one risk before it must be treated. **Risk reporting** sends the register\'s status, KRIs and trends to management and the board.'),
 
     h('Risk strategies', { objective: '5.2', keep: 'Transfer: shift the cost, such as with insurance. Accept: live with it, formally, including exceptions and exemptions. Avoid: stop the risky activity. Mitigate: add controls to reduce it. Residual risk is what is left.' }),
+    p('Once a risk is rated, there are four ways to treat it: transfer, **risk acceptance**, avoidance and **risk mitigation**:'),
     table(
       ['Strategy', 'What it means', 'Example'],
       [
@@ -134,13 +137,14 @@ export const RISK_MANAGEMENT: LessonBody = {
       ],
     ),
     p('**Insurance** is the classic transfer, but it is not free: you pay the **premium** every year, and each claim usually leaves a **deductible** for you to pay. Say six laptops are stolen a year at $1,500 each, an ALE of $9,000. A policy costing $4,000 a year with a $500 deductible costs $4,000 plus six deductibles of $500, which is $7,000 a year, so insuring saves $2,000. Compare the whole cost, not just the premium.'),
+    p('Mitigation is worth paying for when its **return on investment (ROI)** is positive: the control costs less each year than the expected loss (the ALE) it removes.'),
     p('Whatever the strategy, some risk is left. The risk before any controls is the **inherent risk**; what remains after them is the **residual risk**. The goal is to bring residual risk inside the **risk appetite**, and the risk owner formally accepts what is left.'),
     trap('Transferring a risk moves the **money**, not the **responsibility**. If customer data leaks, the company still answers to its customers and regulators, insurance or not.'),
     exam('Insurance is always **transfer**. If the question says the company **stopped** the activity, it is **avoidance**. Ignoring a risk without a decision is not acceptance; acceptance is formal and documented.'),
     ...handsOn('risk', 'Run the risk register'),
 
     h('Business impact analysis', { objective: '5.2', keep: 'A BIA finds the critical functions and how long they can be down. RTO: how fast it must be back. RPO: how much data may be lost. MTTR: average repair time. MTBF: average time between failures.' }),
-    p('A **business impact analysis (BIA)** identifies the most important business functions, the systems they depend on, and what an outage would cost. It sets the recovery targets that backups and recovery sites (the 3.4 module) must meet.'),
+    p('A **business impact analysis (BIA)** identifies the most important business functions, the systems they depend on, such as the **enterprise resource planning (ERP)** system that runs orders, stock and finance, and what an outage would cost. It sets the recovery targets that backups and recovery sites (the 3.4 module) must meet.'),
     table(
       ['Metric', 'Meaning'],
       [
@@ -148,6 +152,7 @@ export const RISK_MANAGEMENT: LessonBody = {
         ['**RPO (recovery point objective)**', 'The most data, measured in time, that may be lost'],
         ['**MTTR (mean time to repair)**', 'The average time it takes to fix a failed component. Lower is better'],
         ['**MTBF (mean time between failures)**', 'The average time a component runs before failing. Higher is better'],
+        ['**Mean time to failure (MTTF)**', 'Like MTBF, for parts that are replaced rather than repaired, such as a disk'],
       ],
     ),
     trap('RTO is about **time to recover**; RPO is about **data lost**. If the MTTR is longer than the RTO, the recovery plan cannot meet its target.'),
@@ -183,7 +188,7 @@ export const RISK_MANAGEMENT: LessonBody = {
         ],
       },
       {
-        situation: 'After MFA, EDR and backups, the ransomware risk is now medium. The CEO asks whether it is gone.',
+        situation: 'After MFA, EDR and backups, the ransomware risk is now medium. The chief executive officer (CEO) asks whether it is gone.',
         question: 'What is the accurate answer?',
         options: [
           { text: 'Yes, the controls removed it', feedback: 'Controls reduce a risk, but they almost never remove all of it.' },

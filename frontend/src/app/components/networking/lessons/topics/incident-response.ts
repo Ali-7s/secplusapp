@@ -75,8 +75,8 @@ export const INCIDENT_RESPONSE: LessonBody = {
     words(
       ['Event', 'Anything that happens on a system: a sign-in, a file opened. Most are harmless'],
       ['Incident', 'An event that harms or threatens security: malware, a breach, stolen data'],
-      ['Indicator of compromise (IoC)', 'A clue an attack happened: an odd file, a known-bad IP address, a strange account'],
-      ['CSIRT', 'Computer security incident response team: the people who handle incidents'],
+      ['Indicator of compromise (IoC)', 'A clue an attack happened: an odd file, a known-bad Internet Protocol (IP) address, a strange account'],
+      ['Computer security incident response team (CSIRT)', 'The people who handle incidents'],
       ['Playbook', 'Step-by-step instructions for one kind of incident, such as ransomware or phishing'],
       ['Containment', 'Stopping an incident from spreading or doing more damage'],
       ['Isolation', 'Cutting a device off from the network while leaving it running'],
@@ -89,7 +89,7 @@ export const INCIDENT_RESPONSE: LessonBody = {
       ['Chain of custody', 'A record of everyone who handled evidence, when and why'],
       ['Legal hold', 'An instruction to keep data that may matter in a lawsuit, stopping normal deletion'],
       ['Threat hunting', 'Searching for attackers that tools have not alerted on, guided by threat intelligence'],
-      ['TTP', 'Tactics, techniques and procedures: how a particular attacker usually works'],
+      ['Tactics, techniques and procedures (TTP)', 'How a particular attacker usually works'],
     ),
 
     h('Work through an incident', { objective: '4.8', keep: 'At each moment, ask which phase you are in. Analyze before acting, isolate before cleaning, preserve evidence before eradicating, close the way in before restoring, and finish with lessons learned.' }),
@@ -112,7 +112,7 @@ export const INCIDENT_RESPONSE: LessonBody = {
       step(
         { phase: 'Evidence', situation: 'The PCs are isolated and the share is safe. The firm\'s insurer, and perhaps the police, will want to know exactly what happened.', question: 'How do you handle the three PCs?' },
         { text: 'Capture memory first, then image each disk through a write blocker, hash every image, and record the chain of custody', feedback: 'Most volatile first (memory), then a bit-for-bit copy that cannot alter the original, a hash to prove it never changes, and a record of who handled what. That keeps the evidence usable in court.' },
-        { text: 'Copy the encrypted files and the ransom note to a USB stick for analysis', feedback: 'A partial copy made with ordinary tools is not forensically sound: it misses memory and hidden data, may change file times, and has no hash or custody record.' },
+        { text: 'Copy the encrypted files and the ransom note to a Universal Serial Bus (USB) stick for analysis', feedback: 'A partial copy made with ordinary tools is not forensically sound: it misses memory and hidden data, may change file times, and has no hash or custody record.' },
         { text: 'Run a full antivirus scan on each PC to see what it finds', feedback: 'Scanning (and auto-cleaning) changes the very evidence you need. Investigators work on images, not on the original disks.' },
         { text: 'Ask Dana to sign in and show you what she clicked', feedback: 'Talking to Dana is useful, but signing in on the infected PC changes it, and her account is disabled for good reason. Interview her separately.' },
       ),
@@ -140,7 +140,7 @@ export const INCIDENT_RESPONSE: LessonBody = {
     ], 'Six decisions, one per phase. Your choices are saved, so you can stop and come back.'),
 
     h('Hunt from an intel report', { objective: '4.8', keep: 'Threat hunting starts from intelligence, not an alert: take the attacker\'s techniques, search the logs for each one, and tell it apart from the normal activity it imitates.' }),
-    p('Your sector\'s information-sharing group reports an attacker hitting retailers. A Word attachment runs **rundll32** on a DLL in the Temp folder; the laptop **beacons over DNS** with long random names; stolen credentials **move** it to a file server; a **scheduled task** posing as an updater keeps it there; data is **staged** in an archive and **sent out** at night.'),
+    p('Your sector\'s information-sharing group reports an attacker hitting retailers. A Word attachment runs **rundll32** on a dynamic link library (DLL) in the Temp folder; the laptop **beacons over Domain Name System (DNS)** with long random names; stolen credentials **move** it to a file server; a **scheduled task** posing as an updater keeps it there; data is **staged** in an archive and **sent out** at night.'),
     hunt('Threat hunt: Wednesday and Thursday night', 'siem', ['#', 'Time', 'Source', 'Host', 'Event'], HUNT_ROWS, [
       { ask: 'Pin **rundll32** used the way the report describes.', answer: ['2'],
         hint: 'rundll32 is a normal Windows program. Check where the DLL lives and what started it.',
@@ -161,7 +161,7 @@ export const INCIDENT_RESPONSE: LessonBody = {
         hint: 'Compare the night\'s outbound transfers by size, destination and whether they are expected.',
         why: '2.1 GB, the size of the staged archive, to an uncategorized address at 02:14. The 180 GB to the contracted backup provider is the weekly offsite copy.' },
     ], 'No alert has fired. Find each technique from the report.'),
-    exam('**Threat hunting** is proactive: analysts look for attackers the tools missed, guided by **threat intelligence** about their TTPs. It is not a **penetration test**, which attacks on purpose, nor **incident response**, which starts from a known incident.'),
+    exam('**Threat hunting** is proactive: analysts look for attackers the tools missed, guided by **threat intelligence** about their tactics, techniques and procedures (TTPs). It is not a **penetration test**, which attacks on purpose, nor **incident response**, which starts from a known incident.'),
 
     h('Review the forensic report', { objective: '4.8', keep: 'A forensic report states facts with their source, time and method, so anyone can check them: who collected each item, when, how, and its hash. Every hand-off goes in the chain of custody. Guesses about intent or blame stay out.' }),
     hunt('Draft report: file server break-in', 'records', ['#', 'Section', 'Sentence'], REPORT, [

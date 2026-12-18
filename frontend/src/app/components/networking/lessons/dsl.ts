@@ -30,7 +30,7 @@ export const pbq = (title: string, question: PbqQuestion, opts: { intro?: string
 
 /** The practice exam's PBQs tagged with this lesson, offered at the end of it. */
 export const examPbqs = (lesson: string, intro?: string): Block =>
-  ({ type: 'pbqs', title: 'Exam-level PBQs on this lesson', lesson, intro });
+  ({ type: 'pbqs', title: 'Exam-level performance-based questions (PBQs) on this lesson', lesson, intro });
 
 /** A short reminder of what this lesson builds on. */
 export const recap = (md: string): Block => tip(md, 'From earlier lessons');

@@ -7,17 +7,17 @@ const f = (name: string, value: string, changed = false): SequenceField => ({ na
 export const LAYERS: LessonBody = {
   goals: [
     'Explain why networking is split into layers',
-    'Name the seven OSI layers in order, with the name of the data at each',
-    'Say which layer a switch, a router, a firewall and a WAF work at',
-    'Step through the TCP three-way handshake and say how UDP differs',
+    'Name the seven Open Systems Interconnection (OSI) layers in order, with the name of the data at each',
+    'Say which layer a switch, a router, a firewall and a web application firewall (WAF) work at',
+    'Step through the Transmission Control Protocol (TCP) three-way handshake and say how User Datagram Protocol (UDP) differs',
     'Describe encapsulation: how each layer adds its own label as data goes out',
   ],
   blocks: [
-    recap('You have now met the main pieces: **bits** turned into signals (lesson 1), **MAC addresses** for the local network and **IP addresses** for crossing networks (lesson 2), and **port numbers** with **TCP or UDP** to reach the right program. This lesson puts them all into one picture.'),
+    recap('You have now met the main pieces: **bits** turned into signals (lesson 1), **media access control (MAC) addresses** for the local network and **Internet Protocol (IP) addresses** for crossing networks (lesson 2), and **port numbers** with **TCP or UDP** to reach the right program. This lesson puts them all into one picture.'),
     words(
       ['Layer', 'One job in the process of sending data. Each layer handles its own job and passes the rest on'],
       ['OSI model', 'The standard seven-layer picture of networking that the exam uses ("a Layer 2 attack")'],
-      ['TCP/IP model', 'A simpler four-layer version of the same picture, describing how the internet actually works'],
+      ['Transmission Control Protocol/Internet Protocol (TCP/IP) model', 'A simpler four-layer version of the same picture, describing how the internet actually works'],
       ['Encapsulation', 'Wrapping data in a new header at each layer on the way out, like envelopes inside envelopes'],
       ['Frame', 'The name for data at Layer 2: a packet wrapped with MAC addresses for the local network'],
       ['Segment', 'The name for data at Layer 4: your data with port numbers added'],
@@ -35,7 +35,7 @@ export const LAYERS: LessonBody = {
     table(
       ['Layer', 'Its job', 'What you already know there'],
       [
-        ['**7 Application**', 'Where your programs meet the network', 'Web pages (HTTP, HTTPS), email, name lookups (DNS)'],
+        ['**7 Application**', 'Where your programs meet the network', 'Web pages (Hypertext Transfer Protocol, HTTP, and Hypertext Transfer Protocol Secure, HTTPS), email, name lookups (Domain Name System, DNS)'],
         ['**6 Presentation**', 'Gets data into a form both ends understand, including encryption', 'The encryption in HTTPS'],
         ['**5 Session**', 'Starts, keeps track of and ends conversations', 'Staying logged in to a website'],
         ['**4 Transport**', 'Gets data to the right **program**', '**Port numbers**, **TCP** and **UDP**'],
@@ -50,15 +50,15 @@ export const LAYERS: LessonBody = {
     table(
       ['TCP/IP layer', 'OSI layers it covers', 'Examples'],
       [
-        ['Application', '7, 6 and 5', 'HTTP, DNS, email, TLS encryption'],
+        ['Application', '7, 6 and 5', 'HTTP, DNS, email, Transport Layer Security (TLS) encryption'],
         ['Transport', '4', 'TCP, UDP'],
-        ['Internet', '3', 'IP, ICMP'],
+        ['Internet', '3', 'IP, Internet Control Message Protocol (ICMP)'],
         ['Network access (link)', '2 and 1', 'Ethernet, Wi-Fi'],
       ],
       { caption: 'The TCP/IP model is the OSI model with the top three and bottom two layers merged.' },
     ),
 
-    h('Layer 4: TCP and UDP', { objective: '3.2', keep: 'TCP opens a connection with the three-way handshake (SYN, SYN-ACK, ACK), numbers the data and resends anything lost. UDP just sends: no handshake, no resending, so it is faster. DNS lookups, DHCP and calls use UDP.' }),
+    h('Layer 4: TCP and UDP', { objective: '3.2', keep: 'TCP opens a connection with the three-way handshake (SYN, SYN-ACK, ACK), numbers the data and resends anything lost. UDP just sends: no handshake, no resending, so it is faster. DNS lookups, Dynamic Host Configuration Protocol (DHCP) and calls use UDP.' }),
     p('Layer 4 has two ways to deliver data. **TCP** sets up a connection first and makes sure everything arrives, in order. **UDP** just sends, which is faster. Step through both:'),
     {
       type: 'sequence',
@@ -66,12 +66,12 @@ export const LAYERS: LessonBody = {
       steps: [
         {
           from: 'Laptop', to: 'Web server', label: 'SYN',
-          note: 'Step 1 of the TCP **three-way handshake**. The laptop asks to open a connection to port 443, from a random high port of its own. **SYN** means "synchronize".',
+          note: 'Step 1 of the TCP **three-way handshake**. The laptop asks to open a connection to port 443, from a random high port of its own. This first message is a **synchronize (SYN)**.',
           snapshots: [{ label: 'TCP header', fields: [f('Source port', '50123'), f('Destination port', '443'), f('Flags', 'SYN')] }],
         },
         {
           from: 'Web server', to: 'Laptop', label: 'SYN-ACK',
-          note: 'Step 2. The server acknowledges (**ACK**) and opens its own side (**SYN**). If nothing listened on port 443, it would answer **RST** (reset) instead. The server now holds a **half-open** connection while it waits for step 3. A **SYN flood** sends thousands of SYNs and never sends step 3, until the server has no room left for real visitors.',
+          note: 'Step 2. The server acknowledges (**ACK**) and opens its own side (**SYN**). If nothing listened on port 443, it would answer **reset (RST)** instead. The server now holds a **half-open** connection while it waits for step 3. A **SYN flood** sends thousands of SYNs and never sends step 3, until the server has no room left for real visitors.',
           snapshots: [{ label: 'TCP header', fields: [f('Source port', '443', true), f('Destination port', '50123', true), f('Flags', 'SYN, ACK', true)] }],
         },
         {
@@ -122,7 +122,7 @@ export const LAYERS: LessonBody = {
         ['Next-generation firewall', '3 to 7', 'Also which application, which user, and the content itself (lesson 8)'],
         ['Web application firewall (WAF)', '7', 'The contents of web requests, to block attacks on websites (lesson 8)'],
         ['Load balancer', '4 or 7', 'Spreads visitors across several servers, using ports (Layer 4) or web content (Layer 7)'],
-        ['IDS and IPS', '3 to 7', 'Watch traffic for signs of attack. An IDS alerts, an IPS also blocks (lesson 8)'],
+        ['Intrusion detection system (IDS) and intrusion prevention system (IPS)', '3 to 7', 'Watch traffic for signs of attack. An IDS alerts, an IPS also blocks (lesson 8)'],
       ],
     ),
 
@@ -134,8 +134,8 @@ export const LAYERS: LessonBody = {
       ['Layer', 'What attackers do', 'What defends it'],
       [
         ['1 Physical', 'Plug in a rogue device, tap or cut a cable, jam Wi-Fi', 'Locked wiring closets, switching off unused sockets, cameras'],
-        ['2 Data Link', 'Trick switches and devices on the local network (ARP poisoning, MAC flooding, VLAN hopping, fake access points)', 'Switch protections (lesson 5), devices must log in first (802.1X), strong Wi-Fi security (lesson 8)'],
-        ['3 Network', 'Fake source IP addresses, flood with ping messages, misdirect routers', 'Router allow and block lists (ACLs), filtering fake addresses (lesson 2)'],
+        ['2 Data Link', 'Trick switches and devices on the local network (Address Resolution Protocol (ARP) poisoning, MAC flooding, virtual local area network (VLAN) hopping, fake access points)', 'Switch protections (lesson 5), devices must log in first (802.1X), strong Wi-Fi security (lesson 8)'],
+        ['3 Network', 'Fake source IP addresses, flood with ping messages, misdirect routers', 'Router allow and block lists, called access control lists (ACLs), and filtering fake addresses (lesson 2)'],
         ['4 Transport', 'SYN floods and port scans', 'Firewalls that track connections, SYN cookies, closing unused ports'],
         ['5 and 6 Session, Presentation', 'Steal logged-in sessions, strip or weaken encryption', 'Modern encryption, sessions that expire (lesson 9)'],
         ['7 Application', 'Attack websites with malicious input, send phishing and malware', 'A web application firewall, patching, email and web filtering'],

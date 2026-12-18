@@ -37,7 +37,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'security-concepts', minutes: 70, icon: 'lightbulb',
+    slug: 'security-concepts', minutes: 71, icon: 'lightbulb',
     objectives: ['1.2'],
     cia: { goals: ['C', 'I', 'A'], how: 'This is the triad itself: every other module protects one or more of these three goals. Zero trust guards confidentiality and integrity by checking every request.' },
     title: 'Summarize fundamental security concepts',
@@ -58,7 +58,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 7,
   },
   {
-    slug: 'cryptography', minutes: 118, icon: 'key',
+    slug: 'cryptography', minutes: 126, icon: 'key',
     objectives: ['1.4'],
     cia: { goals: ['C', 'I'], how: 'Encryption keeps data confidential; hashes, signatures and certificates prove data and sites are genuine and unchanged, and signatures add non-repudiation.' },
     title: 'Explain the importance of using appropriate cryptographic solutions',
@@ -80,7 +80,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'threat-vectors', minutes: 47, icon: 'call_split',
+    slug: 'threat-vectors', minutes: 48, icon: 'call_split',
     objectives: ['2.2'],
     cia: { goals: ['C', 'I'], how: 'Phishing and the other vectors steal passwords and data (confidentiality) and plant malware that changes systems (integrity).' },
     title: 'Explain common threat vectors and attack surfaces',
@@ -91,7 +91,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'vulnerability-types', minutes: 31, icon: 'bug_report',
+    slug: 'vulnerability-types', minutes: 32, icon: 'bug_report',
     objectives: ['2.3'],
     cia: { goals: ['C', 'I', 'A'], how: 'Each weakness is a way to read, change or stop a system: a race condition lets the same money be spent twice (integrity), and an unpatched flaw can take a service down (availability).' },
     title: 'Explain various types of vulnerabilities',
@@ -101,7 +101,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'malicious-activity', minutes: 123, icon: 'coronavirus',
+    slug: 'malicious-activity', minutes: 124, icon: 'coronavirus',
     objectives: ['2.4'],
     cia: { goals: ['C', 'I', 'A'], how: 'Ransomware and DDoS deny availability, spyware and on-path attacks steal confidential data, and rootkits and forged requests change what they should not (integrity).' },
     title: 'Given a scenario, analyze indicators of malicious activity',
@@ -122,7 +122,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 6,
   },
   {
-    slug: 'architecture-models', minutes: 36, icon: 'cloud',
+    slug: 'architecture-models', minutes: 39, icon: 'cloud',
     objectives: ['3.1'],
     cia: { goals: ['C', 'A'], how: 'Where a system runs decides who patches it, how it scales and how fast it can be rebuilt; misreading the split of responsibilities leaves data exposed.' },
     title: 'Compare and contrast security implications of different architecture models',
@@ -133,7 +133,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 20,
   },
   {
-    slug: 'secure-infrastructure', minutes: 28, icon: 'lan',
+    slug: 'secure-infrastructure', minutes: 29, icon: 'lan',
     objectives: ['3.2'],
     cia: { goals: ['C', 'I', 'A'], how: 'Where devices sit and how traffic is filtered and encrypted keeps data private and unchanged in transit, and keeps the network up.' },
     title: 'Given a scenario, apply security principles to secure enterprise infrastructure',
@@ -144,7 +144,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'protecting-data', minutes: 41, icon: 'shield_lock',
+    slug: 'protecting-data', minutes: 43, icon: 'shield_lock',
     objectives: ['3.3'],
     cia: { goals: ['C', 'I'], how: 'Hashing, tokenization and masking leave stolen data useless, while classification and location rules decide who can read it at all.' },
     title: 'Compare and contrast concepts and strategies to protect data',
@@ -154,7 +154,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'resilience', minutes: 52, icon: 'restart_alt',
+    slug: 'resilience', minutes: 53, icon: 'restart_alt',
     objectives: ['3.4'],
     cia: { goals: ['A', 'I'], how: 'Backups, replication and recovery sites keep systems running (availability), and a known-good copy undoes tampering (integrity).' },
     title: 'Explain the importance of resilience and recovery in security architecture',
@@ -165,7 +165,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 20,
   },
   {
-    slug: 'computing-resources', minutes: 59, icon: 'devices',
+    slug: 'computing-resources', minutes: 62, icon: 'devices',
     objectives: ['4.1'],
     cia: { goals: ['C', 'I', 'A'], how: 'Baselines and hardening close ways in that threaten all three goals, a site survey keeps Wi-Fi usable only where it is needed, and MDM can wipe a lost phone.' },
     title: 'Given a scenario, apply common security techniques to computing resources',
@@ -185,7 +185,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 6,
   },
   {
-    slug: 'vulnerability-management', minutes: 46, icon: 'healing',
+    slug: 'vulnerability-management', minutes: 47, icon: 'healing',
     objectives: ['4.3'],
     cia: { goals: ['C', 'I', 'A'], how: 'CVSS scores a flaw by its impact on confidentiality, integrity and availability: the C, I and A metrics in the calculator.' },
     title: 'Explain various activities associated with vulnerability management',
@@ -196,7 +196,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'monitoring', minutes: 35, icon: 'monitor_heart',
+    slug: 'monitoring', minutes: 36, icon: 'monitor_heart',
     objectives: ['4.4'],
     cia: { goals: ['C', 'I', 'A'], how: 'Monitoring and alerts catch attacks on all three goals while they happen, so they can be stopped before the damage spreads.' },
     title: 'Explain security alerting and monitoring concepts and tools',
@@ -206,7 +206,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'enterprise-capabilities', minutes: 57, icon: 'tune',
+    slug: 'enterprise-capabilities', minutes: 59, icon: 'tune',
     objectives: ['4.5'],
     cia: { goals: ['C', 'I', 'A'], how: 'Firewalls, filters and endpoint tools stop attacks on all three goals, and SPF, DKIM and DMARC prove an email is genuine and unaltered (integrity).' },
     title: 'Given a scenario, modify enterprise capabilities to enhance security',
@@ -217,7 +217,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'identity-access', minutes: 119, icon: 'badge',
+    slug: 'identity-access', minutes: 120, icon: 'badge',
     objectives: ['4.6'],
     cia: { goals: ['C', 'I'], how: 'Authentication, authorization and permissions decide who can read data (confidentiality) and who can change it (integrity).' },
     title: 'Given a scenario, implement and maintain identity and access management',
@@ -229,7 +229,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 25,
   },
   {
-    slug: 'security-automation', minutes: 40, icon: 'smart_toy',
+    slug: 'security-automation', minutes: 42, icon: 'smart_toy',
     objectives: ['4.7'],
     cia: { goals: ['C', 'I', 'A'], how: 'Automation contains attacks in seconds and keeps every system on the same secure baseline, but a playbook with no guard rail can take down a service by itself.' },
     title: 'Explain the importance of automation and orchestration related to secure operations',
@@ -239,7 +239,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 8,
   },
   {
-    slug: 'responding-to-incidents', minutes: 68, icon: 'emergency',
+    slug: 'responding-to-incidents', minutes: 70, icon: 'emergency',
     objectives: ['4.8'],
     cia: { goals: ['A', 'I'], how: 'Containment and recovery bring systems back (availability), and hashes and chain of custody keep the evidence provably unchanged (integrity).' },
     title: 'Explain appropriate incident response activities',
@@ -250,7 +250,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 57, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 58, icon: 'manage_search',
     objectives: ['4.9'],
     cia: { goals: ['C', 'I', 'A'], how: 'Logs show attacks on all three goals and are the accounting in AAA, so the integrity of the logs themselves matters too.' },
     title: 'Given a scenario, use data sources to support an investigation',
@@ -260,7 +260,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 1,
   },
   {
-    slug: 'security-governance', minutes: 38, icon: 'account_balance',
+    slug: 'security-governance', minutes: 42, icon: 'account_balance',
     objectives: ['5.1'],
     cia: { goals: ['C', 'I'], how: 'Policies and standards say how data must be protected and who is responsible for it, so every team protects it the same way.' },
     title: 'Summarize elements of effective security governance',
@@ -270,7 +270,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 14,
   },
   {
-    slug: 'risk-management', minutes: 61, icon: 'calculate',
+    slug: 'risk-management', minutes: 63, icon: 'calculate',
     objectives: ['5.2'],
     cia: { goals: ['C', 'I', 'A'], how: 'Risk puts a price on losing any of the three goals, and the availability calculator measures the A directly.' },
     title: 'Explain elements of the risk management process',
@@ -333,7 +333,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
  */
 export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
   {
-    slug: 'start', number: 1, minutes: 24, optionalMinutes: 1, icon: 'flag',
+    slug: 'start', number: 1, minutes: 24, optionalMinutes: 2, icon: 'flag',
     objectives: ['3.2', '2.2'],
     title: 'Start here: what a network is',
     summary: 'For complete beginners: what a network is, what bits and packets are, what addresses, protocols, clients and servers are, and how your home network connects to the internet.',
@@ -357,7 +357,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 5,
   },
   {
-    slug: 'ports-to-know', number: 4, minutes: 25, icon: 'format_list_numbered',
+    slug: 'ports-to-know', number: 4, minutes: 28, icon: 'format_list_numbered',
     objectives: ['4.5'],
     title: 'The ports and protocols to know',
     summary: 'Common ports grouped by job, the secure replacement for each insecure protocol, a few memory hooks, and where to practice.',
@@ -365,7 +365,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 14,
   },
   {
-    slug: 'devices', number: 5, minutes: 33, icon: 'router',
+    slug: 'devices', number: 5, minutes: 35, icon: 'router',
     objectives: ['3.2', '4.1'],
     title: 'Hubs, switches and routers',
     summary: 'What each device looks at to forward traffic, how a switch learns, why MAC addresses change at every hop but IP addresses do not, and how to harden switches and routers.',
@@ -381,7 +381,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 9,
   },
   {
-    slug: 'helpers', number: 7, minutes: 57, icon: 'dns',
+    slug: 'helpers', number: 7, minutes: 59, icon: 'dns',
     objectives: ['3.2', '2.4', '2.5'],
     title: 'The helpers: DHCP, DNS, ARP, ICMP and NAT',
     summary: 'The quiet protocols every connection depends on: how each works step by step, how each is attacked, and how each is defended.',
@@ -389,7 +389,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 17,
   },
   {
-    slug: 'security-devices', number: 8, minutes: 72, icon: 'security',
+    slug: 'security-devices', number: 8, minutes: 74, icon: 'security',
     objectives: ['4.5', '3.2', '2.5', '4.1', '2.4'],
     title: 'Firewalls, zones, VPNs and Wi-Fi',
     summary: 'How firewall rules are read, where firewalls and the screened subnet sit, what proxies and load balancers do, and the basics of VPNs and Wi-Fi security, with hardening for each.',
@@ -397,7 +397,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 20,
   },
   {
-    slug: 'web-request', number: 9, minutes: 20, icon: 'language',
+    slug: 'web-request', number: 9, minutes: 21, icon: 'language',
     objectives: ['3.2', '2.4'],
     title: 'One web request, start to finish',
     summary: 'Follow a single page load from your laptop to a web server and back, with the address and port fields at every hop, then see where each attack and defense fits.',
@@ -406,7 +406,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 0,
   },
   {
-    slug: 'hardening', number: 10, minutes: 37, optionalMinutes: 2, icon: 'shield',
+    slug: 'hardening', number: 10, minutes: 38, optionalMinutes: 3, icon: 'shield',
     objectives: ['2.5', '4.1'],
     title: 'Hardening: how to secure network devices',
     summary: 'What hardening means, a checklist that works for any device, quick lists for each kind of device, and a hands-on exercise: spot the weaknesses in a router configuration.',
@@ -414,7 +414,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 11,
   },
   {
-    slug: 'build-network', number: 11, minutes: 35, icon: 'hub',
+    slug: 'build-network', number: 11, minutes: 36, icon: 'hub',
     objectives: ['3.2', '4.5', '3.1'],
     title: 'Lab: build a network',
     summary: 'Build six networks from their requirements, from a web shop to a water plant: place firewalls, IPS and IDS, set VLANs and port security, write the rules, then run attacks through them.',

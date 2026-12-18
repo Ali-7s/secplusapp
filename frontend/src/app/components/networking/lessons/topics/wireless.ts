@@ -17,10 +17,10 @@ export const WIRELESS: LessonBody = {
       ['Channel', 'The slice of the radio band an access point uses; in 2.4 GHz only 1, 6 and 11 do not overlap'],
       ['Co-channel interference', 'Access points that hear each other on the same channel, so they take turns and slow down'],
       ['BYOD', 'Bring your own device: staff use their own phones, with a work profile for company data'],
-      ['COPE', 'Corporate-owned, personally enabled: company phones that staff may also use personally'],
-      ['CYOD', 'Choose your own device: staff pick from a list of approved models, which the company buys'],
+      ['Corporate-owned, personally enabled (COPE)', 'Company phones that staff may also use personally'],
+      ['Choose your own device (CYOD)', 'Staff pick from a list of approved models, which the company buys'],
       ['Bluejacking and bluesnarfing', 'Sending unwanted messages to, or stealing data from, a phone over Bluetooth'],
-      ['SIM swapping', 'Persuading a mobile network to move someone\'s number to a SIM card the attacker holds'],
+      ['Subscriber identity module (SIM) swapping', 'Persuading a mobile network to move someone\'s number to a SIM card the attacker holds'],
     ),
 
     h('Survey the office', { objective: '4.1', keep: 'A site survey measures where the signal really reaches and draws a heat map. Keep access points away from outside walls, turn power down rather than up, and give access points that hear each other channels 1, 6 and 11.' }),
@@ -28,7 +28,7 @@ export const WIRELESS: LessonBody = {
     lab('survey'),
     exam('A **heat map** from a **site survey** answers two questions: where the dead spots are, and how far outside the building the network can be used. Lowering power and moving access points fixes leaks; hiding the network name does not.'),
 
-    h('Phones for the field', { objective: '4.1', keep: 'BYOD: the person owns the phone and only the work profile is the company\'s. COPE: the company owns it and allows personal use. CYOD: the person picks from an approved list and the company owns it. Hide Bluetooth, avoid open Wi-Fi and SMS codes.' }),
+    h('Phones for the field', { objective: '4.1', keep: 'BYOD: the person owns the phone and only the work profile is the company\'s. COPE: the company owns it and allows personal use. CYOD: the person picks from an approved list and the company owns it. Hide Bluetooth, avoid open Wi-Fi and text-message codes.' }),
     pick('fleet'),
     trap('A **selective wipe** removes only the work profile. On a personal (BYOD) phone, work files saved outside the profile stay behind, which is why groups that handle sensitive files get company-owned phones.'),
   ],

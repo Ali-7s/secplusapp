@@ -10,7 +10,7 @@ const SPOT_THE_PROTOCOL: MatchQuestion = {
   prompts: [
     { label: 'A laptop sends a request for a ticket-granting ticket to the domain controller on port 88', answer: 'Kerberos', why: 'Ticket-granting tickets and the key distribution center on port 88 are Kerberos.' },
     { label: 'The browser posts a signed XML document from the identity provider to the payroll site', answer: 'SAML', why: 'A signed XML assertion carried through the browser from the identity provider to the service provider is SAML.' },
-    { label: 'An app calls the photo API with "Authorization: Bearer eyJ..." and a token limited to the scope photos.read', answer: 'OAuth 2.0', why: 'A bearer access token limited to scopes is OAuth: it says what the app may do, not who the user is.' },
+    { label: 'An app calls the photo application programming interface (API) with "Authorization: Bearer eyJ..." and a token limited to the scope photos.read', answer: 'OAuth 2.0', why: 'A bearer access token limited to scopes is OAuth: it says what the app may do, not who the user is.' },
     { label: 'An app receives a signed JSON token with the fields iss, sub, aud and email after the user taps "Sign in with..."', answer: 'OpenID Connect', why: 'That is an ID token, the JSON web token that OpenID Connect adds on top of OAuth to say who the user is.' },
     { label: 'A Wi-Fi access point sends an Access-Request on UDP port 1812 during 802.1X', answer: 'RADIUS', why: 'Access-Request on UDP 1812 is RADIUS, which access points and VPNs use to check network logins.' },
     { label: 'A router asks the AAA server on TCP port 49 whether the admin may run "configure terminal"', answer: 'TACACS+', why: 'TCP 49 and authorizing a single command are TACACS+, built for administrator logins to network devices.' },
@@ -40,7 +40,7 @@ export const SIGN_IN: LessonBody = {
       ['Federation', 'Trust between organizations, so one company\'s identity provider can sign its people in to another company\'s services'],
       ['Directory', 'A database of users, groups and devices with their details, such as Active Directory'],
       ['Ticket', 'In Kerberos, a time-limited, encrypted proof that you signed in'],
-      ['Assertion', 'In SAML, a signed XML statement from the identity provider saying who you are'],
+      ['Assertion', 'In SAML, a signed Extensible Markup Language (XML) statement from the identity provider saying who you are'],
       ['Token', 'A signed or random string that stands in for your sign-in, so the password does not travel'],
       ['Scope', 'In OAuth, exactly what an app is allowed to do with your data, such as "read photos"'],
       ['Redirect', 'A website sending your browser on to another website, often carrying a message with it'],
@@ -54,16 +54,16 @@ export const SIGN_IN: LessonBody = {
       steps: [
         { from: 'Laptop', to: 'KDC', label: 'Authentication request', note: 'You type your password. The laptop does **not** send it. It turns it into a key and uses that key to encrypt the current time, then sends your username and the encrypted time stamp to the KDC\'s **authentication service**.' },
         { from: 'KDC', to: 'Laptop', label: 'Ticket-granting ticket (TGT)', note: 'The KDC knows your password\'s key too, so it can decrypt the time stamp. If it decrypts and the time is close to now, you have proved you know the password. The KDC returns a **ticket-granting ticket**: proof you signed in, encrypted with a key only the KDC knows, valid for about ten hours.' },
-        { from: 'Laptop', to: 'KDC', label: 'TGT + "I need the file server"', note: 'Later you open \\\\files\\finance. The laptop shows the KDC\'s **ticket-granting service** your TGT and asks for a ticket for that one server. No password is needed: the TGT is the proof.' },
+        { from: 'Laptop', to: 'KDC', label: 'TGT + "I need the file server"', note: 'Later you open \\\\files\\finance. The laptop shows the KDC\'s **ticket-granting service** your ticket-granting ticket (TGT) and asks for a ticket for that one server. No password is needed: the TGT is the proof.' },
         { from: 'KDC', to: 'Laptop', label: 'Service ticket', note: 'The KDC issues a **service ticket** for the file server, encrypted with the file server\'s own key, so only that server can read it.' },
         { from: 'Laptop', to: 'File server', label: 'Service ticket', note: 'The laptop hands the service ticket to the file server. The server decrypts it with its own key, sees who you are and which groups you belong to, and decides what you may open. It never contacted the KDC and never saw your password.' },
         { from: 'File server', to: 'Laptop', label: 'Access granted', note: 'The server can also prove itself back to you (**mutual authentication**), so a fake file server is caught. Every other server you open repeats steps 3 to 5, which is why you sign in only once a day.' },
       ],
     },
     list(
-      '**Time matters.** Tickets carry time stamps and expire. If a computer\'s clock drifts more than about five minutes from the domain controller\'s, Kerberos fails. That is why domains run NTP time sync.',
+      '**Time matters.** Tickets carry time stamps and expire. If a computer\'s clock drifts more than about five minutes from the domain controller\'s, Kerberos fails. That is why domains run Network Time Protocol (NTP) time sync.',
       '**Tickets can be stolen.** In a **pass-the-ticket** attack, malware copies a ticket from memory and replays it. A **golden ticket** is a forged TGT made with the KDC\'s own secret key, giving the attacker anything in the domain.',
-      '**NTLM** is the older Windows method, still around as a fallback. It sends a hash-based response instead of tickets, and a stolen password hash can be replayed: **pass-the-hash**.',
+      '**New Technology LAN Manager (NTLM)** is the older Windows method, still around as a fallback. It sends a hash-based response instead of tickets, and a stolen password hash can be replayed: **pass-the-hash**.',
     ),
     exam('Kerberos clues: **tickets**, **TGT**, **KDC**, **port 88**, **time synchronization**, **domain**, and "without sending the password over the network".'),
 

@@ -4,14 +4,14 @@ import { DNS_ORDER, HELPERS_SYMPTOMS } from './practice';
 
 export const HELPERS: LessonBody = {
   goals: [
-    'Say what DHCP, DNS, ARP, ICMP and NAT each do, in one sentence each',
+    'Say what Dynamic Host Configuration Protocol (DHCP), Domain Name System (DNS), Address Resolution Protocol (ARP), Internet Control Message Protocol (ICMP) and network address translation (NAT) each do, in one sentence each',
     'Walk through getting an address (DHCP) and looking up a name (DNS) step by step',
     'Explain how ARP works and why ARP poisoning is possible',
-    'Explain NAT and PAT, and why NAT is not a firewall',
+    'Explain NAT and port address translation (PAT), and why NAT is not a firewall',
     'Name the attack that targets each helper and the defense that stops it',
   ],
   blocks: [
-    recap('A device needs an **IP address**, a **subnet mask** and a **default gateway** (lesson 2). Data on the local network is delivered by **MAC address**, and a **broadcast** reaches every device on the local network (lessons 2 and 5). **Private addresses** are never sent across the internet (lesson 2).'),
+    recap('A device needs an **Internet Protocol (IP) address**, a **subnet mask** and a **default gateway** (lesson 2). Data on the local network is delivered by **media access control (MAC) address**, and a **broadcast** reaches every device on the local network (lessons 2 and 5). **Private addresses** are never sent across the internet (lesson 2).'),
     words(
       ['DHCP', 'The service that hands out IP addresses and settings to devices automatically'],
       ['Lease', 'How long a device may keep the address DHCP gave it before renewing'],
@@ -28,14 +28,14 @@ export const HELPERS: LessonBody = {
       ['DHCP relay', 'A router feature that forwards DHCP requests to a server on another network (also called IP helper)'],
       ['On-path attack', 'An attacker secretly sitting between two devices so their traffic flows through the attacker'],
       ['Zone', 'All the DNS records one organization is in charge of, such as every name under example.com'],
-      ['Zone transfer', 'A secondary DNS server copying every record of a zone from the primary, over TCP 53'],
+      ['Zone transfer', 'A secondary DNS server copying every record of a zone from the primary, over Transmission Control Protocol (TCP) 53'],
     ),
 
     p('Before your computer can load a single web page, a handful of quiet **helper protocols** have to do their jobs. You never see them, but almost every local network attack on the exam is an abuse of one of them. Here is the cast:'),
     table(
       ['Helper', 'The question it answers', 'Port', 'Typically attacked by'],
       [
-        ['DHCP', '"What IP address, mask, gateway and DNS server should I use?"', 'UDP 67 and 68', 'Fake DHCP servers, and draining all the addresses'],
+        ['DHCP', '"What IP address, mask, gateway and DNS server should I use?"', 'User Datagram Protocol (UDP) 67 and 68', 'Fake DHCP servers, and draining all the addresses'],
         ['DNS', '"What IP address belongs to this name?"', 'UDP and TCP 53', 'Fake answers, hijacked records, hiding data in lookups'],
         ['ARP', '"Which MAC address owns this IP address on my network?"', 'None (works directly on the local network)', 'ARP poisoning'],
         ['ICMP', '"Can you reach this device? What went wrong?"', 'None (rides directly on IP)', 'Floods, and mapping a network'],
@@ -45,7 +45,7 @@ export const HELPERS: LessonBody = {
 
     h('DHCP: getting an address', { objective: '3.2', keep: 'DHCP hands a device its IP address, mask, gateway and DNS server in four steps: Discover, Offer, Request, Acknowledge (DORA). DHCP snooping stops rogue DHCP servers.' }),
     p('A device that has just joined a network has no IP address yet, and it cannot talk properly without one. **DHCP** (Dynamic Host Configuration Protocol) solves this. A DHCP server on the network (often built into the router) hands out an address, the subnet mask, the default gateway and the DNS server to use, all at once. The address is a **lease**: the device may keep it for a set time (say 8 hours) and must renew it to keep using it.'),
-    p('The exchange has four steps, remembered as **DORA**: Discover, Offer, Request, Acknowledge.'),
+    p('The exchange has four steps, remembered as **Discover, Offer, Request, Acknowledge (DORA)**.'),
     {
       type: 'sequence',
       title: 'DHCP: Discover, Offer, Request, Acknowledge',
@@ -73,7 +73,7 @@ export const HELPERS: LessonBody = {
       '**After the acknowledge**, a careful device checks that no other machine is already using the address (it sends an ARP question for it, explained below) before it starts using it. If someone answers, it declines the address and asks again.',
       '**Renewing** works differently from joining. Halfway through the lease the device sends its renewal request straight to the server it already knows, as a **unicast**: a message to one specific address, instead of a broadcast to everyone.',
     ),
-    p('**What if the DHCP server is on another network?** Broadcasts never cross a router (lesson 5), so a Discover sent on a user VLAN cannot reach a server on the server network. The fix is a **DHCP relay agent** (on Cisco routers, the "IP helper" setting): the router interface on the user VLAN hears the broadcast and forwards it as a unicast to the DHCP server, adding its own address so the server knows which network the device is on and which pool of addresses (the **scope**) to hand out from. The server\'s replies come back the same way. One DHCP server can then serve every VLAN.'),
+    p('**What if the DHCP server is on another network?** Broadcasts never cross a router (lesson 5), so a Discover sent on a user virtual local area network (VLAN) cannot reach a server on the server network. The fix is a **DHCP relay agent** (on Cisco routers, the "IP helper" setting): the router interface on the user VLAN hears the broadcast and forwards it as a unicast to the DHCP server, adding its own address so the server knows which network the device is on and which pool of addresses (the **scope**) to hand out from. The server\'s replies come back the same way. One DHCP server can then serve every VLAN.'),
     p('Notice the weakness: the device takes the **first** offer it gets, from anyone. That leads to two attacks:'),
     list(
       '**Rogue DHCP server.** An attacker runs their own DHCP server and answers first. They hand out a gateway or DNS server that points to the attacker\'s own machine, so victims send their traffic through the attacker. That is an **on-path attack** (an attacker secretly sitting in the middle of a conversation).',
@@ -81,9 +81,9 @@ export const HELPERS: LessonBody = {
     ),
     secure('Turn on **DHCP snooping** on the switches. You tell the switch which ports lead to the real DHCP server; DHCP offers arriving on any other port are dropped, and the number of requests from one port is limited. Also use **port security** and **802.1X** (lesson 5) so unknown devices never get on the network, and watch for DHCP servers that should not exist.', 'Stopping rogue DHCP'),
 
-    h('DNS: turning names into addresses', { objective: '2.4', keep: 'DNS turns names into IP addresses (A record for IPv4, AAAA for IPv6, MX for mail). DNS poisoning sends users to fake sites; DNSSEC lets answers be checked.' }),
+    h('DNS: turning names into addresses', { objective: '2.4', keep: 'DNS turns names into IP addresses (A record for IPv4, AAAA for IPv6, mail exchanger (MX) for mail). DNS poisoning sends users to fake sites; DNSSEC lets answers be checked.' }),
     p('People remember names; computers need numbers. A **domain name** like `www.example.com` is easy to type, but to connect, your device needs the IP address behind it. **DNS** (Domain Name System) is the internet\'s phone book: you give it a name, and it gives you the address.'),
-    p('Your device does not search the whole internet itself. It asks one DNS server, called a **resolver** (usually provided by your router or your ISP), and the resolver does the legwork. The resolver keeps recent answers in a **cache** (a short-term memory) so it can answer the same question instantly next time. Each answer comes with a **TTL** (time to live): how many seconds it may be remembered before it must be looked up again.'),
+    p('Your device does not search the whole internet itself. It asks one DNS server, called a **resolver** (usually provided by your router or your internet service provider, ISP), and the resolver does the legwork. The resolver keeps recent answers in a **cache** (a short-term memory) so it can answer the same question instantly next time. Each answer comes with a **time to live (TTL)**: how many seconds it may be remembered before it must be looked up again.'),
     p('Names are read from right to left, like an address from country down to house: `.com` is the top level, `example.com` is a domain inside it, and `www.example.com` is one name inside that domain. A full lookup walks down that tree:'),
     {
       type: 'sequence',
@@ -116,12 +116,12 @@ export const HELPERS: LessonBody = {
     table(
       ['Record', 'What it maps'],
       [
-        ['`A` and `AAAA`', 'A name to an IPv4 address (A) or an IPv6 address (AAAA)'],
+        ['`A` and `AAAA`', 'A name to an Internet Protocol version 4 (IPv4) address (A) or an Internet Protocol version 6 (IPv6) address (AAAA)'],
         ['`CNAME`', 'A name to another name (a nickname, or alias)'],
         ['`MX`', 'A domain to the mail servers that receive its email'],
         ['`NS`', 'A domain to the name servers that are in charge of it'],
         ['`PTR`', 'An IP address back to a name (a "reverse" lookup)'],
-        ['`TXT`', 'Free text. Used to publish email security settings (SPF, DKIM, DMARC) and to prove you own a domain'],
+        ['`TXT`', 'Free text. Used to publish email security settings, such as the Sender Policy Framework (SPF), DomainKeys Identified Mail (DKIM) and Domain-based Message Authentication, Reporting and Conformance (DMARC), and to prove you own a domain'],
       ],
     ),
     p('DNS was designed when the internet was a friendly place, so it trusts answers easily. The main attacks:'),
@@ -133,7 +133,7 @@ export const HELPERS: LessonBody = {
       '**Zone transfer leaks.** A DNS server that hands its whole zone to anyone gives an attacker a list of your systems in one request (next part).',
       '**Lookalike domains.** **Typosquatting** registers misspellings of real names (`exmaple.com`) to catch typing mistakes, and **pharming** redirects users from the real site to a fake one.',
     ),
-    secure('**DNSSEC** adds digital signatures to DNS records, so a resolver can tell a forged answer from a real one. **DoH and DoT** (DNS over HTTPS on port 443, and DNS over TLS on port 853) encrypt lookups so others cannot see or change them. Also: allow zone transfers only to your own named servers, do not answer lookups for strangers on the internet (no "open recursion"), patch DNS servers, limit how many answers one source can get, block known malicious domains (**DNS filtering**, or a **sinkhole** that sends them nowhere), and log lookups to spot tunneling.', 'Securing DNS'),
+    secure('**Domain Name System Security Extensions (DNSSEC)** adds digital signatures to DNS records, so a resolver can tell a forged answer from a real one. **DNS over HTTPS (DoH)**, on port 443, and **DNS over TLS (DoT)**, on port 853, encrypt lookups so others cannot see or change them. Also: allow zone transfers only to your own named servers, do not answer lookups for strangers on the internet (no "open recursion"), patch DNS servers, limit how many answers one source can get, block known malicious domains (**DNS filtering**, or a **sinkhole** that sends them nowhere), and log lookups to spot tunneling.', 'Securing DNS'),
     tryIt(['malicious-activity', 'DNS attacks: find where the lie comes from']),
 
     h('Zone transfers: when DNS switches to TCP', { objective: '2.4', keep: 'A zone transfer copies every record from the primary DNS server to a secondary, over TCP 53; ordinary lookups use UDP 53. Allow transfers only to your own secondaries, because an open one hands an attacker a map of your network.' }),
@@ -152,7 +152,7 @@ export const HELPERS: LessonBody = {
         },
         {
           from: 'Secondary DNS', to: 'Primary DNS', label: 'Send the whole zone (TCP 53)',
-          note: 'The secondary opens a **TCP** connection to port 53 and asks for a full transfer, called **AXFR** (an **IXFR** asks only for the changes). A zone can hold thousands of records, far too many for one UDP packet, and a copy with a piece missing is worse than none. TCP delivers every record, in order, and resends anything lost.',
+          note: 'The secondary opens a **TCP** connection to port 53 and asks for a **full zone transfer (AXFR)**; an **incremental zone transfer (IXFR)** asks only for the changes. A zone can hold thousands of records, far too many for one UDP packet, and a copy with a piece missing is worse than none. TCP delivers every record, in order, and resends anything lost.',
         },
         {
           from: 'Primary DNS', to: 'Secondary DNS', label: 'Every record',
@@ -169,7 +169,7 @@ export const HELPERS: LessonBody = {
         ['A secondary DNS server copying the zone from the primary (zone transfer)', 'TCP 53, from the secondary\'s address only'],
       ],
     ),
-    trap('A rule that allows only **UDP 53** between two DNS servers lets their lookups through but **breaks the zone transfer**. When a PBQ says the secondary must copy the zone, or stay in sync with the primary, the answer is **TCP 53**.'),
+    trap('A rule that allows only **UDP 53** between two DNS servers lets their lookups through but **breaks the zone transfer**. When a performance-based question (PBQ) says the secondary must copy the zone, or stay in sync with the primary, the answer is **TCP 53**.'),
     p('**Why attackers want one.** The zone lists every name the company has: `vpn`, `mail`, `hr-db`, `dc01`, `backup01`. A DNS server that hands its zone to anyone gives an attacker a map of the network in one request, without scanning anything. Asking for one is a classic step of **active reconnaissance** (it touches the target\'s own server). The test is one command, `dig axfr example.com @ns1.example.com`, and a server that answers anyone returns something like this:'),
     table(
       ['Name', 'Address'],
@@ -182,7 +182,7 @@ export const HELPERS: LessonBody = {
       ],
       { caption: 'An open zone transfer: internal servers, what they do and where they are, without a single scan.', mono: [0, 1] },
     ),
-    secure('In the DNS server\'s settings, allow zone transfers **only to your own secondary servers**, by address, and sign them with **TSIG** (a shared secret key, so another server cannot pretend to be your secondary). The firewall rule for the transfer names the secondary as its source, never "any". And keep internal names out of the zone the internet can query (**split DNS**: one zone for the outside, another for inside).', 'Stopping zone transfer leaks'),
+    secure('In the DNS server\'s settings, allow zone transfers **only to your own secondary servers**, by address, and sign them with **Transaction Signature** (TSIG, a shared secret key, so another server cannot pretend to be your secondary). The firewall rule for the transfer names the secondary as its source, never "any". And keep internal names out of the zone the internet can query (**split DNS**: one zone for the outside, another for inside).', 'Stopping zone transfer leaks'),
 
     h('ARP: finding the MAC address', { objective: '2.4', keep: 'ARP finds the MAC address that goes with an IP address on the local network. ARP poisoning puts the attacker in the middle; Dynamic ARP Inspection stops it.' }),
     p('Here is a gap from lesson 5: to deliver a frame on the local network, a device needs the destination\'s **MAC address**, but usually it only knows the **IP address**. Even to reach the internet, it needs the MAC address of its default gateway. **ARP** (Address Resolution Protocol) fills the gap by shouting a question to everyone, and the owner answers.'),
@@ -204,7 +204,7 @@ export const HELPERS: LessonBody = {
         },
       ],
     },
-    secure('**Dynamic ARP Inspection (DAI)** makes the switch check every ARP reply against the list of genuine address assignments that DHCP snooping recorded, and drop fakes. Also: fixed (static) ARP entries for critical devices such as the gateway, port security and 802.1X, segmentation (lesson 6), and encryption (HTTPS and VPNs) so that even intercepted traffic is unreadable. IPv6 uses a different protocol, **NDP**, for the same job and has similar attacks; a switch feature called **RA Guard** helps block them.', 'Stopping ARP poisoning'),
+    secure('**Dynamic ARP Inspection (DAI)** makes the switch check every ARP reply against the list of genuine address assignments that DHCP snooping recorded, and drop fakes. Also: fixed (static) ARP entries for critical devices such as the gateway, port security and 802.1X, segmentation (lesson 6), and encryption (Hypertext Transfer Protocol Secure, HTTPS, and virtual private networks, VPNs) so that even intercepted traffic is unreadable. IPv6 uses a different protocol, **Neighbor Discovery Protocol (NDP)**, for the same job and has similar attacks; a switch feature called **router advertisement (RA) Guard** helps block them.', 'Stopping ARP poisoning'),
     tryIt(['malicious-activity', 'On-path: ARP poisoning on the office LAN']),
 
     h('ICMP: the network\'s messenger', { objective: '2.4', keep: 'ICMP carries the network\'s status messages, and ping and traceroute use it. Attackers abuse it for floods and for sneaking data out.' }),
@@ -221,7 +221,7 @@ export const HELPERS: LessonBody = {
       '**Mapping the network.** A **ping sweep** pings every address in a range to see which devices are alive, a first step before an attack.',
       '**Fake redirects.** An ICMP redirect tells a device "use a different router". A forged one can send traffic through the attacker.',
     ),
-    secure('Limit how much ICMP any one source can send, block redirects and broadcasts aimed at whole networks, and allow only the message types you need. But **do not block all ICMP**. Every link has a **maximum packet size** (its MTU), and devices discover the right size through ICMP "packet too big" messages. Block those, and some connections mysteriously stall.', 'Handling ICMP safely'),
+    secure('Limit how much ICMP any one source can send, block redirects and broadcasts aimed at whole networks, and allow only the message types you need. But **do not block all ICMP**. Every link has a **maximum packet size** (its maximum transmission unit, MTU), and devices discover the right size through ICMP "packet too big" messages. Block those, and some connections mysteriously stall.', 'Handling ICMP safely'),
     p('Security+ expects you to match a command line tool to its job. These are the ones to know:'),
     table(
       ['Tool', 'What it shows'],
@@ -257,11 +257,11 @@ export const HELPERS: LessonBody = {
         ['Static NAT', 'One private address always maps to the same public address', 'Making one internal server reachable from the internet'],
         ['Dynamic NAT', 'Private addresses share a pool of public addresses', 'Larger organizations with several public addresses'],
         ['PAT (NAT overload)', 'Many private addresses share one public address, told apart by port', 'Home and small business routers'],
-        ['Port forwarding (DNAT)', 'Incoming traffic to one public port is sent on to one internal device', 'Letting the internet reach a game server or a camera at home'],
+        ['Port forwarding (destination network address translation, DNAT)', 'Incoming traffic to one public port is sent on to one internal device', 'Letting the internet reach a game server or a camera at home'],
       ],
     ),
     trap('**NAT is not a firewall.** NAT hides internal addresses, and as a side effect it drops incoming traffic nobody asked for, because there is no matching entry in the table. But it makes no decisions about what is safe. Always pair it with real firewall rules.'),
-    secure('Keep real **firewall rules** alongside NAT. **Turn off UPnP** on routers: it is a feature that lets programs on your network open ports to the internet by themselves, and malware uses it. Forward only the ports you truly need, to hardened devices, and avoid the home router "DMZ host" setting, which exposes one device completely to the internet.', 'Using NAT safely'),
+    secure('Keep real **firewall rules** alongside NAT. **Turn off Universal Plug and Play (UPnP)** on routers: it is a feature that lets programs on your network open ports to the internet by themselves, and malware uses it. Forward only the ports you truly need, to hardened devices, and avoid the home router "demilitarized zone (DMZ) host" setting, which exposes one device completely to the internet.', 'Using NAT safely'),
     exam('Match the symptom to the helper: "devices got a strange gateway" is a rogue DHCP server, "users reach a fake site even though they typed the right name" is DNS poisoning, "traffic on the local network flows through the attacker" is ARP poisoning, and "one public IP address shared by many devices" is PAT.'),
 
     pbq('Try it: diagnose the symptom', HELPERS_SYMPTOMS),
@@ -302,7 +302,7 @@ export const HELPERS: LessonBody = {
     mcq(
       'After a firewall change, the secondary DNS server stops picking up new records from the primary, yet lookups on both servers still work. The new rule between the two servers allows UDP 53. What is the BEST fix?',
       'Also allow TCP 53 from the secondary to the primary',
-      ['Allow TCP 853 between the two servers for DNS over TLS', 'Allow TCP 53 from any address to the primary', 'Turn on DNSSEC so the secondary trusts the primary\'s records'],
+      ['Allow TCP 853 between the two servers for DNS over Transport Layer Security (TLS)', 'Allow TCP 53 from any address to the primary', 'Turn on DNSSEC so the secondary trusts the primary\'s records'],
       'Zone transfers run over TCP 53, so a rule that allows only UDP 53 lets lookups through but blocks the transfer. Allowing TCP 53 from any address would let anyone pull the zone, DNS over TLS is for lookups, and DNSSEC signs records without copying them.',
     ),
     mcq(

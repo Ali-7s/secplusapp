@@ -16,7 +16,7 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
       ['Application allow list', 'A list of the only programs allowed to run; everything else is blocked'],
       ['Isolation', 'Cutting a system off from others completely, or nearly, so nothing can spread to or from it'],
       ['Configuration enforcement', 'Tools that check settings against the secure baseline and put back anything that drifts'],
-      ['HIPS', 'Host-based intrusion prevention system: software on one machine that spots and blocks attacks on it'],
+      ['Host-based intrusion prevention system (HIPS)', 'Software on one machine that spots and blocks attacks on it'],
       ...wordsFrom('endpoints', 'Endpoint', 'Patch', 'EDR', 'Host-based firewall', 'FDE', 'Secure boot'),
       ...wordsFrom('linux', '`sudo`', '`|` (pipe)', '`grep`', '`ps aux` and `kill`', '`ss -tuln`', '`systemctl`', '`crontab -l` and `/etc/crontab`'),
     ),
@@ -25,7 +25,7 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
     table(
       ['Technique', 'What it does, and what it stops'],
       [
-        ['**Segmentation**', 'Splits the network into zones with VLANs, subnets and firewall rules; microsegmentation separates single workloads. **Stops:** an attacker moving from one compromised machine to the rest'],
+        ['**Segmentation**', 'Splits the network into zones with virtual local area networks (VLANs), subnets and firewall rules; microsegmentation separates single workloads. **Stops:** an attacker moving from one compromised machine to the rest'],
         ['**Isolation**', 'Separates a system completely: an infected laptop moved to a quarantine network, a risky file opened in a sandbox, an air-gapped control network. **Stops:** spread to or from that one system'],
         ['**Access control list (ACL)**', 'Ordered allow and deny rules, read top down, with an implicit deny at the end. **Stops:** traffic or access nobody approved'],
         ['**Permissions**', 'Read, write and execute rights on files and folders for each user or group. **Stops:** users reading or changing data their job does not need'],
@@ -44,7 +44,7 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
     table(
       ['#', 'Action', 'Source', 'Destination', 'Port', 'Effect'],
       [
-        ['1', 'Allow', '10.0.8.0/24 (admins)', '10.0.3.0/24 (servers)', '22', 'Admins can SSH to the servers'],
+        ['1', 'Allow', '10.0.8.0/24 (admins)', '10.0.3.0/24 (servers)', '22', 'Admins can Secure Shell (SSH) to the servers'],
         ['2', 'Allow', 'Any', '10.0.3.0/24', 'Any', '**The mistake**: everything is allowed from here on'],
         ['3', 'Deny', '10.0.4.0/24 (office)', '10.0.3.0/24', '22', 'Never reached: rule 2 already matched'],
         ['4', 'Allow', '10.0.4.0/24', '10.0.3.10', '443', 'Never reached either'],
@@ -61,7 +61,7 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
       [
         ['**Patching**', 'Attacks on known, already fixed flaws, the most common way in'],
         ['**Encryption**', 'Stolen disks, backups or traffic being readable'],
-        ['**Monitoring**', 'Attacks going unnoticed: logs, alerts and a SIEM catch what other controls miss'],
+        ['**Monitoring**', 'Attacks going unnoticed: logs, alerts and a security information and event management (SIEM) catch what other controls miss'],
         ['**Least privilege**', 'One stolen account reaching everything: each account has only what its job needs'],
         ['**Configuration enforcement**', 'Drift: settings changed by hand, by mistake or by an attacker are spotted and put back'],
         ['**Decommissioning**', 'Forgotten, unpatched systems still on the network; retired systems are removed and their data wiped'],
@@ -95,8 +95,8 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
           note: '**Application allow list**: invoice.exe is not an approved program, so it never runs, even though no scanner has seen it before.' },
         { from: 'Attacker', to: 'Laptop', label: 'Macro tries a script instead',
           note: '**Endpoint protection** (EDR) blocks a document spawning a script. **Patching** closed the flaw the script would have used to gain admin rights.' },
-        { from: 'Laptop', to: 'Other PCs', label: 'Spread over SMB',
-          note: '**Host-based firewalls** refuse SMB between workstations, and **segmentation** keeps office PCs away from the server VLAN except on approved ports.' },
+        { from: 'Laptop', to: 'Other PCs', label: 'Spread over Server Message Block (SMB)',
+          note: '**Host-based firewalls** refuse Server Message Block (SMB) between workstations, and **segmentation** keeps office PCs away from the server VLAN except on approved ports.' },
         { from: 'Laptop', to: 'File server', label: 'Use the stolen account',
           note: '**Least privilege**: the user can write only to their team\'s share, not the whole server, and is not an admin anywhere.' },
         { from: 'SOC', to: 'Laptop', label: 'Alert, then quarantine',

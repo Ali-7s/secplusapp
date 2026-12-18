@@ -49,7 +49,7 @@ export const COMPLIANCE: LessonBody = {
         ['**Due diligence and due care**', 'Due diligence is finding out what is required and what the risks are; due care is doing what a reasonable organization would to meet it'],
         ['**Attestation and acknowledgement**', 'Managers attest that controls are in place; staff acknowledge, often by signing, that they have read and will follow a policy'],
         ['**Internal and external**', 'Internal teams check compliance continuously; outside auditors confirm it independently'],
-        ['**Automation**', 'Tools check settings against the rules all the time, such as scans with SCAP content, and flag drift'],
+        ['**Automation**', 'Tools check settings against the rules all the time, such as scans with Security Content Automation Protocol (SCAP) content, and flag drift'],
       ],
     ),
     p('Paired examples make the difference stick:'),
@@ -65,7 +65,7 @@ export const COMPLIANCE: LessonBody = {
       type: 'sequence', title: 'From drift to report',
       steps: [
         { from: 'Scanner', to: 'Servers', label: 'Nightly automated check',
-          note: '**Automation**: a scan with SCAP content compares 120 servers against the secure baseline. 14 still allow TLS 1.0, which the baseline forbids.' },
+          note: '**Automation**: a scan with SCAP content compares 120 servers against the secure baseline. 14 still allow Transport Layer Security (TLS) 1.0, which the baseline forbids.' },
         { from: 'Scanner', to: 'Compliance team', label: 'Drift flagged',
           note: 'A ticket opens for each server, with the owner and a deadline from policy: 30 days for this severity.' },
         { from: 'Server owners', to: 'Compliance team', label: 'Fixed and rescanned',
@@ -73,7 +73,7 @@ export const COMPLIANCE: LessonBody = {
         { from: 'Compliance team', to: 'Board', label: 'Internal report',
           note: '**Internal reporting**: the quarter\'s drift, fixes and open exceptions, so leaders see risk before an auditor does.' },
         { from: 'CISO', to: 'Auditor', label: 'Attestation and external report',
-          note: 'The CISO **attests** that the controls are in place, and the external auditor tests a sample to confirm it.' },
+          note: 'The chief information security officer (CISO) **attests** that the controls are in place, and the external auditor tests a sample to confirm it.' },
       ],
     },
     exam('"Research the requirements" is **due diligence**. "Put the controls in place and keep them working" is **due care**. Diligence is knowing; care is doing.'),
@@ -84,7 +84,7 @@ export const COMPLIANCE: LessonBody = {
       [
         ['**Local or regional**', 'A state or province privacy law, such as one giving its residents the right to know what data is collected'],
         ['**National**', 'A country\'s health privacy law, or its breach notification rules'],
-        ['**Global**', 'The EU\'s GDPR, which applies to any organization anywhere that handles EU residents\' personal data'],
+        ['**Global**', 'The EU\'s General Data Protection Regulation (GDPR), which applies to any organization anywhere that handles EU residents\' personal data'],
       ],
     ),
     table(
@@ -105,7 +105,7 @@ export const COMPLIANCE: LessonBody = {
         { from: 'Fernco', to: 'Data subject', label: 'Verify identity',
           note: 'Erasing the wrong person\'s data, or erasing on an attacker\'s request, would be a breach of its own. Fernco confirms it is really them.' },
         { from: 'Fernco', to: 'Data inventory', label: 'Where is their data?',
-          note: 'The **data inventory** shows the CRM, the newsletter list at an email **processor**, support tickets, invoices and backups.' },
+          note: 'The **data inventory** shows the customer relationship management (CRM), the newsletter list at an email **processor**, support tickets, invoices and backups.' },
         { from: 'Fernco', to: 'Email processor', label: 'Delete from the newsletter list',
           note: 'The processor acts on the controller\'s instruction and confirms in writing. Fernco stays accountable if it does not.' },
         { from: 'Fernco', to: 'Data subject', label: 'Done, with one exception',
@@ -127,7 +127,7 @@ export const COMPLIANCE: LessonBody = {
         ],
       },
       {
-        situation: 'A new acceptable use policy goes live. HR needs a record that every employee has read it.',
+        situation: 'A new acceptable use policy goes live. Human resources (HR) needs a record that every employee has read it.',
         question: 'What should each employee do?',
         options: [
           { text: 'Sign an acknowledgement of the policy', best: true, feedback: 'Right. An acknowledgement records that each person read the policy and agrees to follow it.' },

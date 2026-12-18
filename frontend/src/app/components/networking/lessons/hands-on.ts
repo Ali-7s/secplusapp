@@ -58,7 +58,8 @@ export function wordsFrom(source: string, ...names: string[]): [string, string][
   const table = LAB_SOURCES[source]?.blocks.find(b => b.type === 'table' && b.words);
   const rows = table?.type === 'table' ? table.rows : [];
   return names.map(name => {
-    const row = rows.find(r => r[0] === name);
+    // a row may have been renamed to 'Full name (ACR)'; asking for the bare acronym still finds it
+    const row = rows.find(r => r[0] === name) ?? rows.find(r => r[0].replace(/^[^(]*\(([^()]+)\)/, '$1') === name);
     if (!row) throw new Error(`No word "${name}" in ${source}`);
     return [row[0], row[1]];
   });

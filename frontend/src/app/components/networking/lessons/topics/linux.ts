@@ -177,7 +177,7 @@ const HASH_LAB: CliQuestion = {
 
 const SCAN_LAB: CliQuestion = {
   id: 'lab-linux-scan', kind: 'cli', domain: 4, objective: '4.5',
-  scenario: 'web03 (10.0.2.30) is yours to check, and change control CHG-511 lets you scan db01 (10.0.3.15) from it. 203.0.113.77 has been guessing SSH passwords on web03 all morning.',
+  scenario: 'web03 (10.0.2.30) is yours to check, and change control CHG-511 lets you scan db01 (10.0.3.15) from it. 203.0.113.77 has been guessing Secure Shell (SSH) passwords on web03 all morning.',
   stem: 'Answer each task with a command.',
   world: {
     host: 'web03', ip: '10.0.2.30',
@@ -252,7 +252,7 @@ const INVESTIGATE_LAB: InvestigateQuestion = {
         { kind: 'table', title: 'Software', columns: ['Name', 'Version'], rows: [['Operating system', 'Patched 2026-11-10'], ['Mail client', '6.2'], ['PDF reader', '11.0.4']] },
       ] },
     { id: 'pc22', name: 'pc-22', ip: '10.0.4.22', zone: 'Office', icon: 'pc', role: 'B Osei, accounts',
-      answer: 'Infected', why: 'pc-22 received svchosts.exe over SMB from pc-14 and now beacons to the same address. Its patches are three months old, so the SMB flaw the worm used was still open.',
+      answer: 'Infected', why: 'pc-22 received svchosts.exe over Server Message Block (SMB) from pc-14 and now beacons to the same address. Its patches are three months old, so the SMB flaw the worm used was still open.',
       panels: [
         { kind: 'table', title: 'Endpoint protection findings', columns: ['Time', 'Finding'], rows: [['10:03:52', 'svchosts.exe written to C:\\Windows\\Temp over SMB by 10.0.4.14'], ['10:04:10', 'Heuristic: calls 203.0.113.9:443 every 60 seconds']] },
         { kind: 'table', title: 'Software', columns: ['Name', 'Version'], rows: [['Operating system', 'Patched 2026-08-12, 3 updates missing'], ['File sharing', 'On']] },
@@ -302,13 +302,13 @@ export const LINUX: LessonBody = {
       ['`head` and `tail`', 'Show the first or last lines of a file; `tail -f` keeps showing new lines as they arrive'],
       ['`ls -l`', 'List files with their permissions, owner and group: `-rw-r-----` is read and write for the owner, read for the group'],
       ['`chmod` and `chown`', 'Change a file\'s permissions (`chmod 600 file`) or its owner and group (`chown user:group file`)'],
-      ['`ps aux` and `kill`', 'List every running process with its user and PID (process ID); end one by its PID'],
-      ['`ss -tuln`', 'The TCP and UDP ports this machine listens on; `sudo ss -tnp` shows live connections and the program behind each'],
+      ['`ps aux` and `kill`', 'List every running process with its user and process ID (PID); end one by its PID'],
+      ['`ss -tuln`', 'The Transmission Control Protocol (TCP) and User Datagram Protocol (UDP) ports this machine listens on; `sudo ss -tnp` shows live connections and the program behind each'],
       ['`systemctl`', 'Start, stop, enable or disable a service; `disable --now` stops it and keeps it off after a reboot; `is-active` says whether it runs now, `is-enabled` whether it starts at boot'],
       ['`crontab -l` and `/etc/crontab`', 'Scheduled jobs. Malware adds one to start again after it is killed (persistence)'],
       ['`/etc/shadow`', 'The password hashes, readable only by root; `usermod -L` locks an account by marking its hash'],
       ['`sha256sum` and `md5sum`', 'Print a file\'s hash to compare with the one its publisher lists; `-c` checks a whole list'],
-      ['`nmap`', 'Scan a machine for open ports; `-p 22,80` picks the ports (`-p-` all 65,535), `-sV` names the software and version, `-sn` only finds which hosts are up, `-sU` scans UDP (needs sudo)'],
+      ['`nmap`', 'Scan a machine for open ports; `-p 22,80` picks the ports (`-p-` all 65,535), `-sV` names the software and version, `-sn` only finds which hosts are up, `-sU` scans User Datagram Protocol (UDP, needs sudo)'],
       ['`iptables`', 'A Linux host\'s own firewall rules, read top to bottom; `-I` adds a rule at the top, `-A` at the end'],
       ['Heuristic detection', 'Flagging a program for what it does (adds itself to startup, calls out on a timer, encrypts many files) rather than for matching a known signature'],
       ['Beaconing', 'Malware calling its command and control server at regular intervals, such as every 60 seconds'],
@@ -316,8 +316,8 @@ export const LINUX: LessonBody = {
     ),
 
     h('Read an attack in a log', { objective: '4.9', keep: 'grep "Failed password" finds the attempts, grep -c counts them, awk | sort | uniq -c | sort -rn ranks the sources, tail -f follows new lines.' }),
-    p('A sign-in log with a brute force and one password that worked.'),
-    termlab('web01: the overnight SSH alert', LOG_LAB),
+    p('A sign-in log with a brute force and one password that worked. The terminal runs the **Bourne Again Shell (BASH)**, the usual Linux command line.'),
+    termlab('web01: the overnight Secure Shell (SSH) alert', LOG_LAB),
 
     h('Lock down a file and an account', { objective: '4.6', keep: 'ls -l to read permissions; chmod 600 for owner only; chown user:group to give a file away; usermod -L to lock an account; gpasswd -d user sudo to take root away.' }),
     p('A leaver\'s account and two files with loose permissions.'),
@@ -325,7 +325,7 @@ export const LINUX: LessonBody = {
     trap('Locking the password is not the whole job: SSH keys still work, and membership of **sudo** still gives root. Remove the group and the keys too.'),
 
     h('What is this server running?', { objective: '2.5', keep: 'ss -tuln lists the open ports, sudo ss -tnp names the program behind each connection, systemctl disable --now closes a service, kill ends a process, and /etc/crontab shows what starts it again.' }),
-    p('A web server at 100% CPU with a port it should not have.'),
+    p('A web server at 100% central processing unit (CPU) with a port it should not have.'),
     termlab('web02: the busy web server', SERVICES_LAB),
     exam('Killing malware is not removing it. Look for what starts it again: a **cron** job, a service, or a startup entry. That is **persistence**.'),
 

@@ -8,7 +8,7 @@ export const RESILIENCE: LessonBody = {
     'Explain geographic dispersion, platform diversity, multi-cloud, continuity of operations and capacity planning',
     'Choose a resilience test: tabletop, failover, simulation or parallel processing',
     'Plan backups: where, how often, encrypted, and with snapshots, replication or journaling',
-    'Explain what a UPS and a generator each do',
+    'Explain what a uninterruptible power supply (UPS) and a generator each do',
   ],
   blocks: [
     recap('**Availability** (the 1.2 module) means systems are there when needed. The **disaster recovery** and **business continuity** plans say what must happen when they are not. This module covers the designs and habits that keep systems running and bring them back.'),
@@ -17,15 +17,15 @@ export const RESILIENCE: LessonBody = {
       ['High availability', 'A design that keeps a service running even when parts of it fail'],
       ['Single point of failure', 'One part whose failure stops the whole system'],
       ['Failover', 'Switching automatically or by hand from a failed system to a standby one'],
-      ['RPO (recovery point objective)', 'The most data, measured in time, that can be lost: an RPO of 4 hours means backups at least every 4 hours'],
-      ['RTO (recovery time objective)', 'How quickly a system must be working again after a failure'],
+      ['Recovery point objective (RPO)', 'The most data, measured in time, that can be lost: an RPO of 4 hours means backups at least every 4 hours'],
+      ['Recovery time objective (RTO)', 'How quickly a system must be working again after a failure'],
       ['Snapshot', 'A point-in-time copy of a virtual machine or storage volume'],
       ['UPS (uninterruptible power supply)', 'A battery unit that keeps equipment running through a power cut for minutes'],
       ['Active-active / active-passive', 'A cluster where every node works at once, or one where a standby waits to take over'],
-      ['RAID', 'Spreading data across several disks so one disk can fail without losing data'],
+      ['Redundant array of independent disks (RAID)', 'Spreading data across several disks so one disk can fail without losing data'],
       ['Synchronous / asynchronous replication', 'Copying each change before confirming it (no loss, needs a fast nearby link), or just after (any distance, a little loss possible)'],
       ['3-2-1 rule', 'Three copies of the data, on two kinds of storage, one of them offsite'],
-      ['PDU', 'Power distribution unit: a managed power strip that feeds the servers in a rack'],
+      ['Power distribution unit (PDU)', 'A managed power strip that feeds the servers in a rack'],
       ...wordsFrom('backups', 'Full backup', 'Incremental backup', 'Differential backup', 'Archive bit', 'Replication', 'Journaling', 'Offsite', 'Immutable backup', 'Hot, warm, cold site', 'Failback', 'Generator', 'Geographic dispersion', 'Platform diversity', 'Capacity planning', 'Tabletop exercise', 'Failover test', 'Parallel processing'),
     ),
 
@@ -40,7 +40,18 @@ export const RESILIENCE: LessonBody = {
       ],
     ),
     p('Clusters come in two shapes. In **active-active**, every node does real work all the time, so a failure just means fewer nodes sharing the load; each node must have spare room to absorb the others\' share. In **active-passive**, one node works and a standby waits, kept up to date, and takes over when the active one fails. Active-passive is simpler and wastes the standby\'s capacity; active-active uses everything but needs careful sizing.'),
-    p('HA also applies below the servers: two network links from different providers, two power supplies in each server fed from different circuits, and disks in **RAID**, where data is spread across several disks so one can fail without losing anything.'),
+    p('High availability also applies below the servers: two network links from different providers, two power supplies in each server fed from different circuits, and disks in **redundant array of independent disks (RAID)**. Being able to lose a part and keep running like this is called **fault tolerance**. The RAID levels to know:'),
+    table(
+      ['Level', 'How it works', 'Survives'],
+      [
+        ['**RAID 0**', 'Striping: data split across disks for speed, with no copy', 'Nothing: one failed disk loses everything'],
+        ['**RAID 1**', 'Mirroring: two disks hold identical copies', 'One disk failing'],
+        ['**RAID 5**', 'Striping with parity spread across three or more disks, so a lost disk can be rebuilt', 'One disk failing'],
+        ['**RAID 6**', 'Like RAID 5 with two sets of parity, on four or more disks', 'Two disks failing'],
+        ['**RAID 10**', 'Mirrored pairs, striped together (1+0), on four or more disks', 'One disk in each mirrored pair'],
+      ],
+    ),
+    p('Large sites keep their disks on a **storage area network (SAN)**: a separate network of shared storage that many servers use as if it were local. It carries **Small Computer System Interface (SCSI)** disk commands, over fiber or over ordinary networking as iSCSI, and is built with redundant paths so one failed switch does not take the storage away.'),
     trap('High availability is not a backup. A cluster or a mirror copies a deleted table or an encrypted file to every node in moments. HA keeps the service up through a **hardware** failure; only a backup brings back data that was **destroyed or changed**.'),
 
     h('Sites and diversity', { objective: '3.4', keep: 'Hot site: ready in minutes, most expensive. Warm: equipment ready, data must be restored, hours to days. Cold: space and power only, days to weeks, cheapest. Spread sites apart, mix platforms and clouds, and plan capacity for people, technology and infrastructure.' }),
@@ -61,7 +72,7 @@ export const RESILIENCE: LessonBody = {
         { label: 'Declare', sub: 'The person the plan names declares a disaster', tone: 'warn' },
         { label: 'Data first', sub: 'Bring the databases up at the recovery site', tone: 'accent' },
         { label: 'Then applications', sub: 'Start the servers and point them at the data', tone: 'accent' },
-        { label: 'Test, then switch', sub: 'Check it works, then move users and DNS over', tone: 'safe' },
+        { label: 'Test, then switch', sub: 'Check it works, then move users and Domain Name System (DNS) over', tone: 'safe' },
         { label: 'Fail back', sub: 'Copy new data back to the repaired main site, then switch back in a planned window', tone: 'neutral' },
       ],
     },
@@ -72,6 +83,7 @@ export const RESILIENCE: LessonBody = {
       [
         ['**Platform diversity**', 'Using different operating systems or vendors, so one flaw or bad update cannot take everything down at once'],
         ['**Multi-cloud**', 'Using more than one cloud provider, so one provider\'s outage does not stop the business'],
+        ['**Contingency planning (CP)**', 'Writing down in advance what to do when things fail: the **business continuity plan (BCP)** keeps the business working, and the **disaster recovery plan (DRP)** brings IT back. **Disaster recovery (DR)** is the IT half of continuity'],
         ['**Continuity of operations (COOP)**', 'Planning how essential functions keep running during a disruption, even in a reduced form, such as taking orders by phone'],
         ['**Capacity planning**', 'Making sure there is enough of three things for normal peaks and a disaster: **people** (trained staff and cover for key roles), **technology** (computing, storage, licenses) and **infrastructure** (power, cooling, network, buildings)'],
       ],
@@ -87,7 +99,7 @@ export const RESILIENCE: LessonBody = {
         ['**Failover**', 'Production is switched to the backup system or site for real', 'Some, but it proves it works'],
       ],
     ),
-    p('Each test proves more and risks more. A tabletop finds gaps in the plan itself, such as nobody knowing who may declare a disaster. A simulation tests people under pressure. Parallel processing proves the recovery systems give the right answers. Only a failover proves the whole switch works, which is why it is done in a planned window with a way back.'),
+    p('These forms of **resilience testing** each prove more and risk more than the last. A tabletop finds gaps in the plan itself, such as nobody knowing who may declare a disaster. A simulation tests people under pressure. Parallel processing proves the recovery systems give the right answers. Only a failover proves the whole switch works, which is why it is done in a planned window with a way back.'),
     exam('"Cheapest test", "discussion-based" or "walk through the plan" is a **tabletop**. "Prove the recovery site can actually take over" is a **failover** test. "Check the backup system\'s results without affecting users" is **parallel processing**.'),
 
     h('Backups', { objective: '3.4', keep: 'Keep copies on site for speed and off site for disasters. Back up as often as the RPO demands, encrypt backups, and test restores against the RTO. Snapshots copy a system at a moment; replication copies continuously; journaling logs every change.' }),
@@ -142,7 +154,7 @@ export const RESILIENCE: LessonBody = {
     ...handsOn('backups', 'Practice: pick the protection'),
 
     h('Power', { objective: '3.4', keep: 'A UPS bridges a power cut for minutes and smooths the supply. A generator runs for hours or days on fuel. Together: the UPS holds the load until the generator starts. PDUs share power out to the racks.' }),
-    p('Every other plan assumes the electricity stays on. Three pieces keep it on:'),
+    p('Every other plan assumes the electricity stays on. Three pieces of **backup power** keep it on:'),
     table(
       ['Device', 'What it does', 'How long'],
       [

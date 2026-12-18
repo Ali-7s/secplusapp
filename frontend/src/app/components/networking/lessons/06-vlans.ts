@@ -4,7 +4,7 @@ import { VLAN_CONFIG } from './practice';
 
 export const VLANS: LessonBody = {
   goals: [
-    'Explain what a VLAN is and why you would use one',
+    'Explain what a virtual local area network (VLAN) is and why you would use one',
     'Tell access ports from trunk ports and say what an 802.1Q tag is',
     'Explain how devices in different VLANs communicate',
     'Describe the two VLAN hopping attacks and how to stop them',
@@ -13,7 +13,7 @@ export const VLANS: LessonBody = {
   blocks: [
     recap('A **switch** connects the devices on one local network, and everything plugged into it hears each other\'s **broadcasts** (one broadcast domain). Only a **router** separates networks (lesson 5). Devices on different subnets need a router between them (lesson 2).'),
     words(
-      ['VLAN', 'Virtual LAN: one physical switch split into several separate networks in software'],
+      ['VLAN', 'Virtual local area network (LAN): one physical switch split into several separate networks in software'],
       ['Segmentation', 'Splitting a network into separate zones so a problem in one cannot easily spread'],
       ['Lateral movement', 'An attacker who got into one device moving on to others inside the network'],
       ['Access port', 'A switch port that belongs to one VLAN, for a normal device such as a PC'],
@@ -21,9 +21,9 @@ export const VLANS: LessonBody = {
       ['802.1Q tag', 'A small label added to a frame on a trunk, saying which VLAN it belongs to'],
       ['VLAN ID', 'The number that identifies a VLAN, from 1 to 4094'],
       ['Native VLAN', 'The one VLAN on a trunk whose frames travel without a tag. VLAN 1 by default'],
-      ['ACL', 'Access control list: a list of rules on a router or switch saying which traffic is allowed and which is blocked'],
+      ['Access control list (ACL)', 'A list of rules on a router or switch saying which traffic is allowed and which is blocked'],
       ['VLAN hopping', 'An attack that lets someone reach a VLAN they should not be able to'],
-      ['NAC', 'Network access control: checking who or what a device is, and whether it is safe, before letting it on the network'],
+      ['Network access control (NAC)', 'Checking who or what a device is, and whether it is safe, before letting it on the network'],
     ),
 
     h('What a VLAN is', { objective: '3.2', keep: 'A VLAN splits one switch into separate virtual networks. Devices in different VLANs need a router or firewall to reach each other.' }),
@@ -54,7 +54,7 @@ export const VLANS: LessonBody = {
       '**Security.** An infected laptop or a guest in one VLAN cannot directly reach or listen in on another VLAN. That makes **lateral movement** (an attacker hopping from the first device they broke into on to others) much harder.',
       '**Different rules for different groups.** Guests get the internet only, servers get strict rules, and cameras and printers cannot reach the finance PCs.',
       '**Less noise.** Each VLAN is its own broadcast domain, so broadcasts stay small.',
-      '**Compliance.** Some rules require separation. For example, the card payment industry\'s standard (**PCI DSS**) expects systems that handle card numbers to be kept apart from everything else.',
+      '**Compliance.** Some rules require separation. For example, the card industry\'s standard, the **Payment Card Industry Data Security Standard (PCI DSS)**, expects systems that handle card numbers to be kept apart from everything else.',
     ),
 
     h('Access ports and trunk ports', { objective: '3.2', keep: 'An access port carries one VLAN to one device; a trunk carries many tagged VLANs between switches. The untagged native VLAN is VLAN 1 by default.' }),
@@ -79,7 +79,7 @@ export const VLANS: LessonBody = {
     table(
       ['Method', 'How it works', 'The fix'],
       [
-        ['Switch spoofing', 'By default, many switch ports can automatically become trunks if the device plugged in asks, using a protocol called **DTP** (dynamic trunking protocol). The attacker\'s laptop pretends to be a switch, the port becomes a trunk, and the laptop now receives traffic from every VLAN', 'Set user ports to **access** mode and **switch off trunk negotiation**'],
+        ['Switch spoofing', 'By default, many switch ports can automatically become trunks if the device plugged in asks, using a protocol called **dynamic trunking protocol (DTP)**. The attacker\'s laptop pretends to be a switch, the port becomes a trunk, and the laptop now receives traffic from every VLAN', 'Set user ports to **access** mode and **switch off trunk negotiation**'],
         ['Double tagging', 'The attacker sends a frame with **two** tags. The first switch removes the outer tag (because it matches the untagged native VLAN) and passes the frame on, where the next switch reads the inner tag and drops it into the target VLAN', 'Change the **native VLAN** to an unused number, and never put user ports in it'],
       ],
     ),
@@ -91,7 +91,7 @@ export const VLANS: LessonBody = {
       [
         ['Physical separation or air gap', 'Completely separate equipment with no connection at all (an "air gap")', 'A factory control network that is physically cut off'],
         ['Logical segmentation (VLANs or subnets with ACLs)', 'Same equipment, separate virtual networks', 'Staff, guests and servers on different VLANs'],
-        ['Screened subnet (DMZ)', 'A buffer zone between the internet and the inside, for servers the public must reach', 'A public web server (lesson 8)'],
+        ['Screened subnet (demilitarized zone, DMZ)', 'A buffer zone between the internet and the inside, for servers the public must reach', 'A public web server (lesson 8)'],
         ['Microsegmentation', 'Rules for each individual server or workload, often in virtual or cloud environments', 'A database only accepts connections from its own application server'],
       ],
     ),
@@ -112,7 +112,7 @@ export const VLANS: LessonBody = {
         { action: 'Use a separate management VLAN for administering network equipment', why: 'Only administrators\' computers should be able to reach the login pages of switches and routers.' },
         { action: 'Put a firewall or ACL between VLANs, blocking by default', why: 'VLANs separate traffic, but once a router joins them they do not filter it. Allow only the traffic that is needed and log what gets blocked.' },
         { action: 'Use 802.1X to place each device in the right VLAN, with a quarantine VLAN', why: 'Devices log in and land in the right VLAN based on who or what they are. Devices that fail the health check (missing updates, no antivirus) go to a restricted **quarantine** VLAN until they are fixed. This is **NAC**, network access control.' },
-        { action: 'Keep guest, smart (IoT) and factory control (OT) devices in their own VLANs with limited access', why: 'These are the least trustworthy and hardest to update devices, so contain them.' },
+        { action: 'Keep guest, smart (Internet of Things, IoT) and factory control (operational technology, OT) devices in their own VLANs with limited access', why: 'These are the least trustworthy and hardest to update devices, so contain them.' },
       ],
     },
   ],
@@ -120,13 +120,13 @@ export const VLANS: LessonBody = {
     mcq(
       'Two PCs on the same switch are in different VLANs. How can they communicate?',
       'Through a router or Layer 3 switch that routes between the VLANs',
-      ['Directly, because the switch forwards frames between all of its ports', 'Only through a hub', 'By changing their MAC addresses so the switch treats them as one network'],
+      ['Directly, because the switch forwards frames between all of its ports', 'Only through a hub', 'By changing their media access control (MAC) addresses so the switch treats them as one network'],
       'VLANs behave like separate switches. Traffic between them has to be routed, and that is where ACLs and firewall rules can be applied.',
     ),
     mcq(
       'Which port type carries traffic for many VLANs using 802.1Q tags?',
       'A trunk port',
-      ['An access port', 'A console port', 'A mirror (SPAN) port'],
+      ['An access port', 'A console port', 'A mirror port, or Switched Port Analyzer (SPAN) port'],
       'Trunk ports carry multiple VLANs with tags. Access ports carry a single VLAN, untagged.',
     ),
     mcq(
@@ -138,7 +138,7 @@ export const VLANS: LessonBody = {
     mcq(
       'An attacker sends frames with two 802.1Q tags to reach another VLAN. What is this attack?',
       'Double tagging',
-      ['MAC flooding', 'A SYN flood', 'DNS poisoning'],
+      ['MAC flooding', 'A synchronize (SYN) flood', 'Domain Name System (DNS) poisoning'],
       'Double tagging is a form of VLAN hopping. Moving the native VLAN away from the user VLANs defeats it.',
     ),
   ],

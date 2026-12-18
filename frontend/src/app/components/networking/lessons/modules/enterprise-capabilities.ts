@@ -5,13 +5,13 @@ import { handsOn, wordsFrom } from '../hands-on';
 export const ENTERPRISE_CAPABILITIES: LessonBody = {
   goals: [
     'Change firewall rules, access lists, ports and screened subnets to meet a requirement',
-    'Tell signature from trend-based detection, and configure web and DNS filtering',
-    'Explain Group Policy, SELinux and choosing secure protocols, ports and transport',
-    'Read SPF, DKIM and DMARC records, explain alignment, and say what an email gateway adds',
-    'Say what FIM, DLP, NAC, EDR, XDR and user behavior analytics each add',
+    'Tell signature from trend-based detection, and configure web and Domain Name System (DNS) filtering',
+    'Explain Group Policy, Security-Enhanced Linux (SELinux) and choosing secure protocols, ports and transport',
+    'Read Sender Policy Framework (SPF), DomainKeys Identified Mail (DKIM) and Domain-based Message Authentication, Reporting and Conformance (DMARC) records, explain alignment, and say what an email gateway adds',
+    'Say what file integrity monitoring (FIM), data loss prevention (DLP), network access control (NAC), endpoint detection and response (EDR), extended detection and response (XDR) and user behavior analytics each add',
   ],
   blocks: [
-    recap('Networking lesson 4 paired each insecure protocol with its secure version, and lesson 8 covered firewalls, rule lists, IDS and IPS, and screened subnets. The 2.5 module named the mitigations. This module covers the tools a 4.5 scenario asks you to change or add.'),
+    recap('Networking lesson 4 paired each insecure protocol with its secure version, and lesson 8 covered firewalls, rule lists, intrusion detection system (IDS) and intrusion prevention system (IPS), and screened subnets. The 2.5 module named the mitigations. This module covers the tools a 4.5 scenario asks you to change or add.'),
     words(
       ['Signature', 'A known pattern of an attack, such as a byte sequence or a request, that detection tools match against'],
       ['Web filter', 'A tool that allows or blocks websites by address, category or reputation'],
@@ -28,10 +28,11 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       ['Capability', 'What to change'],
       [
         ['**Rules and access lists**', 'Add, remove or reorder allow and deny rules. Specific rules go above general ones; anything not allowed falls to the implicit deny'],
-        ['**Ports and protocols**', 'Allow only the ports a service needs, such as TCP 443, and only from the sources that need them'],
+        ['**Ports and protocols**', 'Allow only the ports a service needs, such as Transmission Control Protocol (TCP) 443, and only from the sources that need them'],
         ['**Screened subnets**', 'Put internet-facing servers in their own zone, so a breached web server cannot reach the internal network'],
         ['**IDS/IPS signatures**', 'Match known attack patterns. Accurate, but blind to new attacks, so keep signatures updated'],
         ['**IDS/IPS trends**', 'Learn what is normal and flag changes, such as traffic spikes. Catches new attacks, with more false positives'],
+        ['**Network or host**', 'A **network intrusion detection system (NIDS)** or **network-based intrusion prevention system (NIPS)** watches traffic on the wire. A **host-based intrusion detection system (HIDS)** runs on one server and sees what the network cannot, such as encrypted traffic after it is decrypted and changes to local files'],
       ],
     ),
     tryIt(['security-devices', 'Firewalls: the rule-based guard']),
@@ -41,32 +42,32 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
     table(
       ['Feature', 'What it does'],
       [
-        ['**Agent-based**', 'Software on each device filters wherever it is, at home or on hotel Wi-Fi'],
-        ['**Centralized proxy**', 'All web traffic from a site goes through one proxy that filters it; devices off site are not covered'],
-        ['**URL scanning**', 'Checks each requested address and the page behind it for malicious content'],
+        ['**Agent-based**', 'Software on each device filters wherever it is, at home or on hotel Wi-Fi. The choice between **agent-based and agentless** tools comes up across security: agents see more, agentless tools need nothing installed'],
+        ['**Centralized proxy**', 'All web traffic from a site goes through one proxy that filters it; devices off site are not covered. Browsers find the proxy through a **proxy auto-configuration (PAC)** file'],
+        ['**Uniform resource locator (URL) scanning**', 'Checks each requested address and the page behind it for malicious content'],
         ['**Content categorization**', 'Sorts sites into categories, such as gambling or malware, so whole categories can be blocked'],
         ['**Block rules**', 'Specific sites or patterns an administrator always blocks or allows'],
         ['**Reputation**', 'Scores sites and domains by past behavior, blocking new or known-bad ones'],
         ['**DNS filtering**', 'The DNS resolver refuses to answer for bad domains, protecting every device that uses it, whatever the app'],
       ],
     ),
-    exam('Laptops that leave the office need an **agent-based** filter. Phones, printers and IoT devices that cannot run an agent are covered by **DNS filtering**.'),
+    exam('Laptops that leave the office need an **agent-based** filter. Phones, printers and Internet of Things (IoT) devices that cannot run an agent are covered by **DNS filtering**.'),
 
     h('Operating system security and secure protocols', { objective: '4.5', keep: 'Group Policy pushes settings to every Windows machine; SELinux confines Linux programs with mandatory rules. Choose the secure protocol, its port and an encrypted transport such as TLS or IPsec.' }),
     table(
       ['Item', 'What it means'],
       [
-        ['**Group Policy**', 'Central Windows settings: password rules, disabling USB storage, locking screens, applied to every computer in the domain'],
+        ['**Group Policy**', 'Central Windows settings: password rules, disabling Universal Serial Bus (USB) storage, locking screens, applied to every computer in the domain'],
         ['**SELinux**', 'Labels every file and process and allows only what the policy permits, so a hacked web server cannot read files outside its role'],
-        ['**Protocol selection**', 'Pick the secure protocol: SSH not Telnet, SFTP not FTP, HTTPS not HTTP, LDAPS not LDAP'],
+        ['**Secure protocol selection**', 'Pick the secure protocol: SSH not Telnet, SSH File Transfer Protocol (SFTP) not File Transfer Protocol (FTP), Hypertext Transfer Protocol Secure (HTTPS) not Hypertext Transfer Protocol (HTTP), Lightweight Directory Access Protocol Secure (LDAPS) not Lightweight Directory Access Protocol (LDAP)'],
         ['**Port selection**', 'Use and allow the secure protocol\'s port, such as TCP 22 or 443, and close the insecure one'],
-        ['**Transport method**', 'Encrypt the connection itself, with TLS for applications or IPsec for whole networks'],
+        ['**Transport method**', 'Encrypt the connection itself, with Transport Layer Security (TLS) for applications or Internet Protocol Security (IPsec) for whole networks'],
       ],
     ),
     tryIt(['ports-to-know', 'Memory hooks']),
 
     h('How email proves where it came from', { objective: '4.5', keep: 'Anyone can type any From address, so receivers check three DNS records. SPF: may this server send for the domain? DKIM: does the message signature verify? DMARC: did one of them pass for the From domain, and what to do if not.' }),
-    p('Mail servers hand messages to each other with **SMTP** on port 25 (networking lesson 4). SMTP never checks who the sender is. The **From** line a reader sees is just text the sending server writes, so an attacker can put `ceo@fernco.example` there from any server in the world. That is **email spoofing**.'),
+    p('Mail servers hand messages to each other with **Simple Mail Transfer Protocol (SMTP)** on port 25 (networking lesson 4). SMTP never checks who the sender is. The **From** line a reader sees is just text the sending server writes, so an attacker can put `ceo@fernco.example` there from any server in the world. That is **email spoofing**.'),
     p('A message really carries **two** sender addresses. The **envelope sender** (also called the return path) is handed to the receiving server before the message itself and is where bounced mail goes; readers never see it. The **header From** is the address the mail app shows. They can be different, and that gap matters below.'),
     p('To stop spoofing, a domain\'s owner publishes three settings as **TXT records** in its DNS (networking lesson 7), and every receiving server looks them up.'),
     analogy('**SPF** is a guest list: which mail servers may send for the domain. **DKIM** is a wax seal on each letter: it shows which domain sealed it and that nobody opened and changed it. **DMARC** is the owner\'s note to the doorman: the seal or the guest list must match the name on the letter, and here is what to do with letters that fail.'),
@@ -76,7 +77,7 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       steps: [
         {
           from: 'Fernco mail server', to: 'Partner mail server', label: 'Delivers a message (SMTP)',
-          note: 'Before deciding anything, the partner\'s server notes the **IP address** that connected, the **envelope sender** and the **header From**. Fernco\'s server also added a **DKIM-Signature** header to the message.',
+          note: 'Before deciding anything, the partner\'s server notes the **Internet Protocol (IP) address** that connected, the **envelope sender** and the **header From**. Fernco\'s server also added a **DKIM-Signature** header to the message.',
           snapshots: [{ label: 'What the receiver knows', fields: [
             { name: 'Connecting IP', value: '198.51.100.10' },
             { name: 'Envelope sender', value: 'bounces@fernco.example' },
@@ -126,8 +127,8 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       [
         ['`v=spf1`', 'This TXT record is an SPF record'],
         ['`ip4:` and `ip6:`', 'These addresses may send for the domain, such as the company\'s own mail gateway'],
-        ['`a` and `mx`', 'The servers in the domain\'s own A or MX records may send'],
-        ['`include:`', 'Also allow every server in another domain\'s SPF record, such as a newsletter or CRM service that sends for you'],
+        ['`a` and `mx`', 'The servers in the domain\'s own A or mail exchanger (MX) records may send'],
+        ['`include:`', 'Also allow every server in another domain\'s SPF record, such as a newsletter or customer relationship management (CRM) service that sends for you'],
         ['`-all`', 'Every other server **fails** (a hard fail). The strict ending'],
         ['`~all`', 'Every other server **soft fails**: usually accepted but marked suspicious. Used while testing'],
         ['`+all`', 'Any server may send. Never use it: it makes SPF pointless'],
@@ -194,7 +195,7 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
         ['**Malicious content**', 'The checks prove who sent a message, not whether its link or attachment is safe'],
       ],
     ),
-    p('The checks do not hide what a message says, either. Servers encrypt the hop between them with **STARTTLS** (networking lesson 4), and **S/MIME** signs and encrypts a message from sender to recipient with their certificates.'),
+    p('The checks do not hide what a message says, either. Servers encrypt the hop between them with **STARTTLS** (networking lesson 4), and **Secure/Multipurpose Internet Mail Extensions (S/MIME)** signs and encrypts a message from sender to recipient with their certificates.'),
     p('An **email gateway** sits in front of the mail servers and handles the rest:'),
     table(
       ['Gateway feature', 'What it does'],
@@ -221,7 +222,8 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
         ['**NAC**', 'Checks each device\'s identity and health, such as patches and antivirus, before giving it access; unhealthy devices go to a quarantine network'],
         ['**EDR**', 'Endpoint detection and response: records activity on each device, detects attacks and can isolate the device'],
         ['**XDR**', 'Extended detection and response: links EDR with network, email and cloud data to see a whole attack'],
-        ['**User behavior analytics**', 'Learns each user\'s normal behavior and flags changes, such as a clerk downloading the whole customer database'],
+        ['**User behavior analytics**', 'Learns each user\'s normal behavior and flags changes, such as a clerk downloading the whole customer database. **User and entity behavior analytics (UEBA)** does the same for devices and service accounts too'],
+        ['**Network detection and response (NDR) and managed detection and response (MDR)**', '**Network detection and response (NDR)** is EDR\'s idea applied to network traffic. **Managed detection and response (MDR)** is a provider that runs the detection tools and answers the alerts for you, around the clock'],
       ],
     ),
     ...handsOn('endpoints', 'Switch on the security tools'),

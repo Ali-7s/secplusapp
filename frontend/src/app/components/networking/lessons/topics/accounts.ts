@@ -63,16 +63,16 @@ export const ACCOUNTS: LessonBody = {
       ['Service account', 'An account used by software rather than a person, such as a backup service'],
       ['Shared account', 'One account used by several people. Nobody can tell who did what'],
       ['Directory service', 'The central list of users, groups and computers, such as Active Directory'],
-      ['OU', 'Organizational unit: a folder in the directory that groups users or computers'],
-      ['GPO', 'Group Policy object: settings the directory pushes to every computer or user in an OU'],
+      ['Organizational unit (OU)', 'A folder in the directory that groups users or computers'],
+      ['Group Policy object (GPO)', 'Settings the directory pushes to every computer or user in an OU'],
       ['Password spraying', 'One common password tried against many accounts'],
       ['Credential stuffing', 'Trying usernames and passwords leaked from other websites'],
       ['Account lockout', 'Blocking sign-in after too many failed attempts'],
       ['MFA', 'Multifactor authentication: proof of two or more different kinds'],
-      ['TOTP', 'Time-based one-time password: the six-digit code in an authenticator app'],
+      ['Time-based one-time password (TOTP)', 'The six-digit code in an authenticator app'],
       ['Passwordless', 'Signing in with a device and a biometric or PIN instead of a password'],
       ['Permission', 'What an account may do with a file or folder: read, write, run'],
-      ['NTFS', 'The Windows file system, which stores permissions on each file and folder'],
+      ['New Technology File System (NTFS)', 'The Windows file system, which stores permissions on each file and folder'],
       ['PAM', 'Privileged access management: tools that limit, control and record admin access'],
       ['Just-in-time access', 'Admin rights granted for one task and removed automatically afterwards'],
       ['Password vaulting', 'Shared admin passwords kept in a vault that logs each checkout and changes them'],
@@ -82,7 +82,7 @@ export const ACCOUNTS: LessonBody = {
     ),
 
     h('Passwords that hold up', { objective: '4.6', keep: 'Modern guidance: long passwords (15+), no composition rules, no scheduled expiry (change when compromise is suspected), reject breached passwords, remember past passwords, lock out after about 10 failures with automatic unlock, and add MFA.' }),
-    p('Password advice changed a lot in recent years. NIST, the US standards body, now says length matters far more than complexity, that forced changes every 90 days make passwords weaker, and that every new password should be checked against lists of passwords already leaked. A **password manager** makes long, unique passwords practical, and **passwordless** sign-in removes them altogether.'),
+    p('Password advice changed a lot in recent years. The National Institute of Standards and Technology (NIST), the US standards body, now says length matters far more than complexity, that forced changes every 90 days make passwords weaker, and that every new password should be checked against lists of passwords already leaked. A **password manager** makes long, unique passwords practical, and **passwordless** sign-in removes them altogether.'),
     table(
       ['Setting', 'Old habit', 'Better'],
       [
@@ -112,7 +112,7 @@ export const ACCOUNTS: LessonBody = {
     list(
       '**Security keys** (FIDO2) are the strongest common method: phishing-resistant, because the key checks which website is asking.',
       '**Authenticator apps** give a **TOTP** code that changes every 30 seconds, or a **push** notification to approve. Watch for **MFA fatigue**: attackers sending push after push until a tired user taps Approve. Number matching stops it.',
-      '**SMS codes** are better than nothing but the weakest: messages can be intercepted, and phone numbers stolen by SIM swapping.',
+      '**SMS codes** are better than nothing but the weakest: messages can be intercepted, and phone numbers stolen by subscriber identity module (SIM) swapping.',
       '**Biometrics** are convenient but cannot be changed if copied, so they are best as an unlock for a device, not as the only proof.',
     ),
     pbq('Name the factor', FACTORS),
@@ -123,7 +123,8 @@ export const ACCOUNTS: LessonBody = {
     h('File permissions on Linux', { objective: '4.6', keep: 'Linux gives read (4), write (2) and execute (1) to the owner, the group and everyone else. Add them per class for one digit each: 750 is rwxr-x---. On a folder, r lists, w adds or deletes, x lets you enter. Never 777.' }),
     p('Every Linux file has an **owner**, a **group**, and permissions for three classes: the owner, members of the group, and **others** (everyone else). Each class gets **r** (read, worth 4), **w** (write, 2) and **x** (execute, 1). Add them up for one digit per class, and `chmod` sets them: `chmod 640 db.conf` gives rw- to the owner, r-- to the group and nothing to others. `ls -l` shows the same thing as letters: `-rw-r-----`.'),
     permsLab(),
-    exam('Know the common ones: **600** (private files such as SSH keys), **644** (readable by everyone, writable by the owner), **640** (config files with secrets), **755** (programs and shared folders), **750** (shared with the group only). **777** lets anyone change anything and is almost always wrong.'),
+    p('When the owner, group and everyone else are not enough, Linux adds a **file system access control list (FACL)**: extra entries naming more users or groups, read with `getfacl` and set with `setfacl`.'),
+    exam('Know the common ones: **600** (private files such as Secure Shell (SSH) keys), **644** (readable by everyone, writable by the owner), **640** (config files with secrets), **755** (programs and shared folders), **750** (shared with the group only). **777** lets anyone change anything and is almost always wrong.'),
 
     h('File permissions on Windows: NTFS and shares', { objective: '4.6', keep: 'NTFS permissions from all your groups add up, and an explicit deny wins. Over the network, share and NTFS permissions both apply and the more restrictive wins; signed in locally, only NTFS counts. Folders pass permissions down by inheritance.' }),
     p('Windows stores **NTFS permissions** on each file and folder: Full control, Modify, Read & execute, Read, and Write. They pass down from a folder to everything inside it (**inheritance**), unless inheritance is turned off. A folder can also be **shared** over the network, and the share has its own, simpler permissions: Read, Change and Full control.'),

@@ -11,11 +11,11 @@ export const CIA: LessonBody = {
   blocks: [
     recap('This topic needs no earlier lesson: it is the starting point for the others. Every control in this app, from a firewall rule to a backup, exists to protect one or more of three goals. Learn to name which, and most exam questions get easier.'),
     words(
-      ['CIA triad', 'The three goals of security: confidentiality, integrity and availability'],
+      ['Confidentiality, integrity and availability (CIA) triad', 'The three goals of security: confidentiality, integrity and availability'],
       ['Confidentiality', 'Only the people and systems allowed to see data can see it'],
       ['Integrity', 'Data and systems are changed only by those allowed to, and changes can be detected'],
       ['Availability', 'Systems and data are there and usable when the people allowed to use them need them'],
-      ['DAD triad', 'The attacker\'s view: disclosure, alteration and destruction (or denial), the opposites of C, I and A'],
+      ['Disclosure, alteration and destruction (DAD) triad', 'The attacker\'s view: disclosure, alteration and destruction (or denial), the opposites of C, I and A'],
       ['Non-repudiation', 'Proof of who did something, so they cannot later deny it'],
       ['Authenticity', 'Proof that data really came from who it claims to come from'],
       ['Authentication', 'Proving you are who you claim to be'],
@@ -28,7 +28,7 @@ export const CIA: LessonBody = {
     ciaSorter('attacks'),
     exam('Look for the verb in the question. **Viewed, leaked, stolen, intercepted** points to confidentiality. **Modified, tampered, altered, forged** points to integrity. **Down, unreachable, slow, deleted, encrypted by ransomware** points to availability.'),
 
-    h('Try it: controls and the three goals', { objective: '1.2', keep: 'Encryption, masking and read restrictions protect confidentiality. Hashes, signatures, write restrictions and change control protect integrity. Redundancy, backups, load balancing and backup power protect availability. TLS protects confidentiality and integrity.' }),
+    h('Try it: controls and the three goals', { objective: '1.2', keep: 'Encryption, masking and read restrictions protect confidentiality. Hashes, signatures, write restrictions and change control protect integrity. Redundancy, backups, load balancing and backup power protect availability. Transport Layer Security (TLS) protects confidentiality and integrity.' }),
     ciaSorter('controls'),
 
     h('Balancing the three', { objective: '1.2', keep: 'Every system ranks the goals differently: availability for emergency systems, integrity for medical results and money, confidentiality for secrets and personal data. Strengthening one can weaken another, so choose controls that protect the top goal without breaking the rest.' }),
@@ -51,7 +51,7 @@ export const CIA: LessonBody = {
       step(
         { phase: 'Confidentiality first', situation: 'A university research team asks for five years of patient records to study treatment outcomes. They need ages, diagnoses and outcomes, not names or addresses.', question: 'How do you provide the data?' },
         { text: 'Send a de-identified extract with only the fields they need, with names and identifiers masked or tokenized, over an encrypted channel', feedback: 'Confidentiality comes first for personal health data. Giving only the needed fields, with identities removed, means even a leak of the extract reveals little. Encryption protects it on the way.' },
-        { text: 'Copy the full database onto an encrypted USB drive and hand it over', feedback: 'Encryption protects the drive in transit, but the researchers still receive every name and address they never needed. Minimizing the data is the stronger confidentiality control.' },
+        { text: 'Copy the full database onto an encrypted Universal Serial Bus (USB) drive and hand it over', feedback: 'Encryption protects the drive in transit, but the researchers still receive every name and address they never needed. Minimizing the data is the stronger confidentiality control.' },
         { text: 'Give the researchers read-only accounts on the live records system', feedback: 'Read-only stops them changing records (integrity), but they can still read every identity, and an outside team now has access to a live clinical system.' },
         { text: 'Make a backup of the records first, in case the researchers damage them', feedback: 'A backup protects availability and integrity of the clinic\'s copy, but this request is about who gets to see personal data.' },
       ),
@@ -70,8 +70,8 @@ export const CIA: LessonBody = {
     table(
       ['Tool', 'Integrity', 'Shows who sent it', 'Non-repudiation'],
       [
-        ['Hash (SHA-256)', 'Yes', 'No: anyone can compute a hash', 'No'],
-        ['HMAC (hash with a shared secret key)', 'Yes', 'Yes, someone who holds the key', 'No: both sides hold the same key, so either could have made it'],
+        ['Hash (Secure Hash Algorithm 256, SHA-256)', 'Yes', 'No: anyone can compute a hash', 'No'],
+        ['Hash-based message authentication code (HMAC, hash with a shared secret key)', 'Yes', 'Yes, someone who holds the key', 'No: both sides hold the same key, so either could have made it'],
         ['Digital signature (private key)', 'Yes', 'Yes, the holder of the private key', 'Yes: only the signer has the private key'],
       ],
       { caption: 'What each tool proves' },
@@ -79,11 +79,11 @@ export const CIA: LessonBody = {
     p('**AAA** is how a system controls and records access. **Authentication** proves identity: a person with a password, MFA or biometrics; a system with a certificate or 802.1X. **Authorization** then decides what that identity may do, often by role or by attributes. **Accounting** records what it did, so there is an audit trail.'),
     {
       type: 'sequence',
-      title: 'AAA: Sam connects to the company VPN',
+      title: 'AAA: Sam connects to the company virtual private network (VPN)',
       steps: [
         { from: 'Sam', to: 'VPN gateway', label: 'Username: sam', note: 'Sam **claims** an identity. A username alone proves nothing; this is identification, the step before authentication.' },
-        { from: 'VPN gateway', to: 'RADIUS server', label: 'Password and MFA code', note: '**Authentication.** The gateway passes Sam\'s password and MFA code to a central RADIUS server, which checks them against the directory. Something he knows and something he has.' },
-        { from: 'RADIUS server', to: 'VPN gateway', label: 'Accept: group Sales', note: '**Authorization.** The server accepts Sam and returns his group. Policy says Sales may reach the CRM and email, nothing else, which is least privilege.' },
+        { from: 'VPN gateway', to: 'RADIUS server', label: 'Password and MFA code', note: '**Authentication.** The gateway passes Sam\'s password and MFA code to a central Remote Authentication Dial-In User Service (RADIUS) server, which checks them against the directory. Something he knows and something he has.' },
+        { from: 'RADIUS server', to: 'VPN gateway', label: 'Accept: group Sales', note: '**Authorization.** The server accepts Sam and returns his group. Policy says Sales may reach the customer relationship management (CRM) and email, nothing else, which is least privilege.' },
         { from: 'VPN gateway', to: 'RADIUS server', label: 'Accounting start', note: '**Accounting.** The gateway records that the session started: who, when and from which address.' },
         { from: 'Sam', to: 'CRM', label: 'Works for three hours', note: 'Sam reaches the CRM. If he tries the finance server, the gateway blocks it, because authorization did not allow it.' },
         { from: 'VPN gateway', to: 'RADIUS server', label: 'Accounting stop: 3 h, 120 MB', note: 'When Sam disconnects, the stop record gives the session length and data sent. If his account is ever misused, these records show exactly when and how much.' },

@@ -8,7 +8,7 @@ const DOCUMENTS: MatchQuestion = {
   stem: 'Choose the kind of document each excerpt comes from.',
   choices: ['Policy', 'Standard', 'Procedure', 'Guideline'],
   prompts: [
-    { label: '"Company data must be protected according to its classification. The CISO owns this document and reviews it every year."', answer: 'Policy',
+    { label: '"Company data must be protected according to its classification. The chief information security officer (CISO) owns this document and reviews it every year."', answer: 'Policy',
       why: 'A short, high-level, mandatory statement of intent with an owner: an information security policy. It says what must happen, not how.' },
     { label: '"Company devices may not be used for gambling, personal crypto mining or running a private business."', answer: 'Policy',
       why: 'Rules about what staff may and may not do with company systems form the acceptable use policy (AUP), which every user agrees to.' },
@@ -20,7 +20,7 @@ const DOCUMENTS: MatchQuestion = {
       why: 'Numbered steps to follow every time are a procedure, here the change management procedure.' },
     { label: '"On a new hire\'s first day: create the account from the HR record, issue the laptop, enrol multifactor sign-in, assign training."', answer: 'Procedure',
       why: 'The step-by-step way to bring a person on board is the onboarding procedure. Offboarding is its mirror image.' },
-    { label: '"Suspected ransomware: isolate the host with EDR, disable the account, call the incident lead, do not power it off."', answer: 'Procedure',
+    { label: '"Suspected ransomware: isolate the host with endpoint detection and response (EDR), disable the account, call the incident lead, do not power it off."', answer: 'Procedure',
       why: 'Fixed steps for one kind of incident make a playbook, which is a kind of procedure.' },
     { label: '"When working in a café, consider a privacy screen, and avoid calls about customers where others can hear."', answer: 'Guideline',
       why: 'Advice with words like "consider" and "avoid" is a guideline: recommended good practice, not a mandatory rule.' },
@@ -50,7 +50,7 @@ const ROLES: MatchQuestion = {
       why: 'Whoever decides the purpose and means of processing is the controller, and the controller answers to the data subject and the regulator.' },
     { label: 'Mailer Co., which sends the newsletters only as the company instructs.', answer: 'Data processor',
       why: 'A processor handles personal data on the controller\'s behalf and instructions. The controller stays accountable for what it does.' },
-    { label: 'The head of sales, a senior manager accountable for the customer data in the CRM.', answer: 'Data owner',
+    { label: 'The head of sales, a senior manager accountable for the customer data in the customer relationship management (CRM) system.', answer: 'Data owner',
       why: 'The data owner is a senior person accountable for a data set: they approve access and decide its classification.' },
     { label: 'The IT team that runs the CRM database, its access controls and its backups.', answer: 'Data custodian',
       why: 'The custodian looks after the data day to day, carrying out the owner\'s decisions: storage, backups and access controls.' },
@@ -113,7 +113,8 @@ export const GOVERNANCE: LessonBody = {
     ], 'Pin the record each task asks for.'),
     trap('The right to be forgotten is not absolute. A legal obligation (such as tax records) or a legal hold overrides it.'),
 
-    h('Which rules apply?', { objective: '5.4', keep: 'Privacy law follows the people whose data you hold: GDPR for anyone in the EU, CCPA/CPRA for California residents. PCI DSS binds anyone taking cards, by contract. HIPAA covers health data at providers, insurers and partners; SOX covers financial reporting at listed companies.' }),
+    h('Which rules apply?', { objective: '5.4', keep: 'Privacy law follows the people whose data you hold: GDPR for anyone in the EU, CCPA and CPRA for California residents. PCI DSS binds anyone taking cards, by contract. HIPAA covers health data at providers, insurers and partners; SOX covers financial reporting at listed companies.' }),
+    p('The laws in play: the **General Data Protection Regulation (GDPR)**, the **California Consumer Privacy Act (CCPA)** and the **California Privacy Rights Act (CPRA)** that strengthened it, the **Health Insurance Portability and Accountability Act (HIPAA)** and the **Sarbanes-Oxley Act (SOX)**.'),
     pick('laws'),
 
     h('Who is who', { objective: '5.1', keep: 'Data subject: who it is about. Controller: decides why and how. Processor: acts for the controller. Owner: the accountable senior person. Custodian: runs storage, backups and access. Steward: keeps it accurate and properly used.' }),
@@ -128,7 +129,7 @@ export const GOVERNANCE: LessonBody = {
         { text: 'Fix the flaw quietly and tell nobody, since the data may not be used', feedback: 'Hiding a reportable breach turns an incident into a cover-up: bigger fines, and far worse reputational damage when it comes out.' },
       ),
       step(
-        { phase: 'Consequences', situation: 'The bank that processes the shop\'s card payments finds it was not PCI DSS compliant: the required quarterly scans had not run for a year.', question: 'What is the shop most likely to face from the bank and the card brands?' },
+        { phase: 'Consequences', situation: 'The bank that processes the shop\'s card payments finds it was not Payment Card Industry Data Security Standard (PCI DSS) compliant: the required quarterly scans had not run for a year.', question: 'What is the shop most likely to face from the bank and the card brands?' },
         { text: 'Contractual penalties: fines, higher fees, and possibly losing the right to take card payments', feedback: 'PCI DSS is a contract with the card brands, not a law. Breaking it brings contractual impacts, up to losing the ability to accept cards.' },
         { text: 'Prison sentences for the IT team', feedback: 'Prison is for crimes such as fraud. Failing an industry standard is a contract problem, handled with fines and lost privileges.' },
         { text: 'Nothing, because PCI DSS is not a law', feedback: 'It is not a law, but the shop agreed to it in its contract with the bank, so the bank and card brands can enforce it.' },

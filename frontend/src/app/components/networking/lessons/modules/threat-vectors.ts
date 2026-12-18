@@ -27,12 +27,12 @@ export const THREAT_VECTORS: LessonBody = {
       ['Vector', 'How it is used'],
       [
         ['**Email**', 'Phishing links, malicious attachments and fake invoices, including business email compromise'],
-        ['**SMS**', 'Text messages with links to fake sites, such as a "missed delivery" message (smishing)'],
-        ['**Instant messaging**', 'Links and files sent through chat apps, often from a hijacked account the victim trusts'],
-        ['**Image-based**', 'Code or data hidden inside a picture with steganography, or a QR code that leads to a fake site'],
+        ['**Short Message Service (SMS)**', 'Text messages with links to fake sites, such as a "missed delivery" message (smishing). Picture messages, the **Multimedia Message Service (MMS)**, can carry files too'],
+        ['**Instant messaging (IM)**', 'Links and files sent through chat apps, often from a hijacked account the victim trusts. Junk sent this way is **spam over instant messaging (SPIM)**'],
+        ['**Image-based**', 'Code or data hidden inside a picture with steganography, or a quick response (QR) code that leads to a fake site'],
         ['**File-based**', 'Documents, archives and installers that carry malware, such as an "invoice.pdf.exe"'],
         ['**Voice call**', 'A caller posing as IT support or the bank asks for passwords or codes (vishing)'],
-        ['**Removable device**', 'USB drives left where staff will find and plug them in, which run malware'],
+        ['**Removable device**', 'Universal Serial Bus (USB) drives left where staff will find and plug them in, which run malware'],
       ],
     ),
     ...handsOn('phishing', 'Beyond email: a week of reports'),
@@ -41,7 +41,7 @@ export const THREAT_VECTORS: LessonBody = {
     table(
       ['Vector', 'Why it is a way in'],
       [
-        ['**Vulnerable software**', 'Unpatched flaws let attackers run code or bypass controls. **Client-based** software installed on each device adds code to attack on every machine; **agentless** tools run on a server, leaving less on the devices but more depending on that server'],
+        ['**Vulnerable software**', 'Unpatched flaws let attackers run code or bypass controls, such as an old plugin in a website\'s **content management system (CMS)**. **Client-based** software installed on each device adds code to attack on every machine; **agentless** tools run on a server, leaving less on the devices but more depending on that server'],
         ['**Unsupported systems and applications**', 'Past their end of life, they get no more patches, so every new flaw stays open forever'],
         ['**Wireless**', 'Open or weakly protected Wi-Fi, a **rogue access point** plugged in without approval, or an **evil twin** copying a real network\'s name to capture users'],
         ['**Wired**', 'An open network socket in a meeting room lets anyone plug in, unless ports require authentication (802.1X)'],
@@ -56,7 +56,7 @@ export const THREAT_VECTORS: LessonBody = {
     table(
       ['Vector', 'Example'],
       [
-        ['**Managed service providers (MSPs)**', 'An attacker breaks into an IT provider and uses its remote access tools to reach all its clients'],
+        ['**Managed service providers (MSPs)**', 'An attacker breaks into an IT provider and uses its remote access tools to reach all its clients. A **managed security service provider (MSSP)**, which runs a customer\'s security monitoring, is an even richer target'],
         ['**Vendors**', 'A software update from a trusted vendor is tampered with, so every customer installs the malware'],
         ['**Suppliers**', 'Hardware arrives with altered firmware or a hidden component added before delivery'],
       ],
@@ -75,6 +75,7 @@ export const THREAT_VECTORS: LessonBody = {
         ['**Watering hole**', 'Infecting a website the target group often visits, such as an industry forum, and waiting for them to come'],
         ['**Brand impersonation**', 'Copying a well-known company\'s logos and style in fake emails or sites'],
         ['**Typosquatting**', 'Registering a domain one typo away from the real one, such as fernco-payroll.example instead of fernco.example'],
+        ['**Dumpster diving**', 'Searching an organization\'s rubbish for printouts, notes and old drives that help an attack. Shred paper and destroy drives'],
         ['**Misinformation and disinformation**', 'False information spread by mistake (misinformation) or on purpose to deceive (disinformation)'],
       ],
     ),

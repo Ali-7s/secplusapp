@@ -5,25 +5,25 @@ import { handsOn, wordsFrom } from '../hands-on';
 export const IDENTITY_ACCESS: LessonBody = {
   goals: [
     'Run an account\'s life: identity proofing, provisioning, permissions, attestation and deprovisioning',
-    'Explain SSO and federation, and what LDAP, Kerberos, SAML, OAuth, OpenID Connect, RADIUS and TACACS+ each do',
+    'Explain single sign-on (SSO) and federation, and what Lightweight Directory Access Protocol (LDAP), Kerberos, Security Assertion Markup Language (SAML), Open Authorization (OAuth), OpenID Connect, Remote Authentication Dial-In User Service (RADIUS) and Terminal Access Controller Access-Control System Plus (TACACS+) each do',
     'Tell the access control models apart: mandatory, discretionary, role-based, rule-based and attribute-based',
-    'Choose MFA factors and implementations, and set sound password rules',
+    'Choose multifactor authentication (MFA) factors and implementations, and set sound password rules',
     'Explain privileged access tools: just-in-time permissions, password vaulting and ephemeral credentials',
   ],
   blocks: [
     recap('The 1.2 module split access into **authentication** (who are you?), **authorization** (what may you do?) and **accounting** (what did you do?). This module is how organizations run that every day for thousands of people and systems: identity and access management (IAM).'),
     words(
       ['Identity', 'The digital record of a person or system, such as a user account'],
-      ['Provisioning / deprovisioning', 'Creating an account with the right access when someone joins, and removing it when they leave'],
+      ['Account provisioning and deprovisioning', 'Creating an account with the right access when someone joins, and removing it when they leave'],
       ['Least privilege', 'Giving each identity only the access it needs, and no more'],
       ['Single sign-on (SSO)', 'Signing in once to reach many applications'],
       ['Federation', 'Trust between organizations, so a user from one can sign in to another with their home account'],
       ['Identity provider (IdP)', 'The system that checks who a user is and vouches for them to applications'],
       ['Privileged account', 'An account with admin rights, such as a domain administrator'],
       ['Token', 'A device or app that produces one-time codes, or a digital pass an app receives after sign-in'],
-      ['LDAP / LDAPS', 'The protocol apps use to look users and groups up in a directory (TCP 389), and its TLS-encrypted version (TCP 636)'],
-      ['ID token', 'In OpenID Connect, a signed JSON document from the identity provider saying who signed in'],
-      ['RADIUS', 'A AAA server protocol for network access, such as Wi-Fi with 802.1X and VPNs (UDP 1812 and 1813)'],
+      ['LDAP / Lightweight Directory Access Protocol Secure (LDAPS)', 'The protocol apps use to look users and groups up in a directory (Transmission Control Protocol, TCP, port 389), and its TLS-encrypted version (TCP 636)'],
+      ['ID token', 'In OpenID Connect, a signed JavaScript Object Notation (JSON) document from the identity provider saying who signed in'],
+      ['RADIUS', 'An authentication, authorization and accounting (AAA) server protocol for network access, such as Wi-Fi with 802.1X and virtual private networks (VPNs), on User Datagram Protocol (UDP) ports 1812 and 1813'],
       ['TACACS+', 'A AAA server protocol for administrator logins to network devices (TCP 49). Encrypts the whole message'],
       ['Label and clearance', 'In mandatory access control, the classification on data, and the level a user is cleared to read'],
       ...wordsFrom('sign-in', 'Service provider (SP)', 'Directory', 'Ticket', 'Assertion', 'Scope', 'Redirect'),
@@ -36,7 +36,7 @@ export const IDENTITY_ACCESS: LessonBody = {
     table(
       ['Step', 'What happens'],
       [
-        ['**Identity proofing**', 'Confirming someone is who they claim before giving them an account, such as checking ID documents or an HR record'],
+        ['**Identity proofing**', 'Confirming someone is who they claim before giving them an account, such as checking ID documents or a human resources (HR) record'],
         ['**Provisioning**', 'Creating the account and giving it the access the role needs, ideally automatically from the HR system'],
         ['**Permission assignments**', 'Following least privilege. People who change jobs often keep their old access as well as the new, which builds up as **privilege creep**'],
         ['**Attestation**', 'Regular access reviews where managers confirm each person still needs every permission they have'],
@@ -47,7 +47,7 @@ export const IDENTITY_ACCESS: LessonBody = {
       type: 'sequence', title: 'One employee\'s accounts, joiner to leaver',
       steps: [
         { from: 'HR', to: 'Identity system', label: 'Joiner: R Diaz is hired',
-          note: '**Identity proofing**: HR checks ID documents before anything is created. The HR record then triggers **provisioning** of the Sales role: email, CRM, the sales share.' },
+          note: '**Identity proofing**: HR checks ID documents before anything is created. The HR record then triggers **provisioning** of the Sales role: email, customer relationship management (CRM), the sales share.' },
         { from: 'Manager', to: 'Identity system', label: 'Mover: transfers to Finance',
           note: 'Finance access is added. The Sales access must be **removed** in the same change, or R Diaz slowly collects both: **privilege creep**.' },
         { from: 'Identity system', to: 'Manager', label: 'Quarterly access review',
@@ -68,7 +68,7 @@ export const IDENTITY_ACCESS: LessonBody = {
       ['Protocol', 'Port', 'Notes'],
       [
         ['**LDAP**', 'TCP 389', 'Unencrypted. A simple sign-in (a "bind") sends the password in the clear'],
-        ['**LDAPS**', 'TCP 636', 'LDAP inside TLS, so passwords and directory data are encrypted. The secure choice'],
+        ['**LDAPS**', 'TCP 636', 'LDAP inside Transport Layer Security (TLS), so passwords and directory data are encrypted. The secure choice'],
       ],
     ),
     p('The identity provider then speaks one of three protocols to the apps, each worked through below: **Kerberos** for file shares and servers inside a Windows domain, **SAML** for web apps, and **OAuth** when one app needs to use your data in another. **OpenID Connect** adds sign-in to OAuth.'),
@@ -98,6 +98,7 @@ export const IDENTITY_ACCESS: LessonBody = {
         ['**AAA**', 'Authentication and authorization combined', 'All three separate, so each **command** can be authorized and logged'],
       ],
     ),
+    p('Older sign-in protocols still appear in questions, always as the wrong answer. Dial-up and early VPN links ran the **Point-to-Point Protocol (PPP)**, which signed users in with the **Password Authentication Protocol (PAP)**, sending the password in plaintext, or the **Challenge Handshake Authentication Protocol (CHAP)**, which sends a hash of the password mixed with a random challenge instead. Microsoft\'s version, the **Microsoft Challenge Handshake Authentication Protocol (MSCHAP)**, is broken too. Replace them all with Extensible Authentication Protocol (EAP) methods over RADIUS.'),
     exam('**Per-command authorization**, **device administration** or "the whole session encrypted" means **TACACS+**. **802.1X**, **Wi-Fi**, **VPN** or **network access** means **RADIUS**. An **ID token** or "Sign in with..." means **OpenID Connect**.'),
 
     ...handsOn('sign-in', 'Practice: which protocol is it?'),
@@ -127,7 +128,7 @@ export const IDENTITY_ACCESS: LessonBody = {
         ['**Attribute-based**', 'Department = Finance AND device = managed AND location = office network'],
       ],
     ),
-    trap('**RBAC** is used for both **role**-based and **rule**-based access control, so read the description, not the letters. **Role**-based is about the job; **rule**-based is about rules that apply to everyone, whatever their job.'),
+    trap('**Role-based access control (RBAC)** is used for both **role**-based and **rule**-based access control, so read the description, not the letters. **Role**-based is about the job; **rule**-based is about rules that apply to everyone, whatever their job.'),
     p('Some principles apply whatever the model:'),
     table(
       ['Principle', 'Meaning'],
@@ -147,24 +148,26 @@ export const IDENTITY_ACCESS: LessonBody = {
     ...handsOn('accounts', 'File permissions on Windows: NTFS and shares'),
     ...handsOn('linux', 'Lock down a file and an account'),
 
-    h('Multifactor authentication', { objective: '4.6', keep: 'Factors: something you know, have or are, and somewhere you are. MFA needs two different kinds; two passwords is still one factor. Security keys resist phishing best; one-time codes from tokens or apps beat SMS.' }),
+    h('Multifactor authentication', { objective: '4.6', keep: 'Factors: something you know, have or are, and somewhere you are. MFA needs two different kinds; two passwords is still one factor. Security keys resist phishing best; one-time codes from tokens or apps beat Short Message Service (SMS).' }),
     table(
       ['Factor', 'Examples'],
       [
         ['**Something you know**', 'Password, PIN, answer to a security question'],
         ['**Something you have**', 'Phone with an authenticator app, hardware token, security key, smart card'],
         ['**Something you are**', 'Fingerprint, face, iris, voice (biometrics)'],
-        ['**Somewhere you are**', 'Location from GPS or IP address, used to allow or challenge a sign-in'],
+        ['**Somewhere you are**', 'Location from global positioning system (GPS) or Internet Protocol (IP) address, used to allow or challenge a sign-in'],
       ],
     ),
     table(
       ['Implementation', 'How it works'],
       [
-        ['**Biometrics**', 'Matches a body feature. Tuned between wrongly accepting strangers and wrongly rejecting the right person'],
-        ['**Hard and soft tokens**', 'A device (hard) or an app (soft) that shows a one-time code: a new code every 30 seconds (TOTP, time-based) or a new code each time a button is pressed (HOTP, counter-based)'],
+        ['**Biometrics**', 'Matches a body feature. Tuned between the **false acceptance rate (FAR)**, strangers let in, and the **false rejection rate (FRR)**, the right person turned away. Where the two rates meet is the **crossover error rate (CER)**: the lower, the better the system'],
+        ['**Hard and soft tokens**', 'A device (hard) or an app (soft) that shows a one-time code: a new code every 30 seconds (a time-based one-time password, TOTP) or a new code each time a button is pressed (an HMAC-based one-time password, HOTP, which counts presses)'],
         ['**Security keys**', 'A small device you plug in or tap, which proves itself with public key cryptography. It only answers the real website, so it resists phishing'],
+        ['**Smart cards**', 'A card with a chip holding a certificate and private key, unlocked with a PIN. US government staff carry a **Personal Identity Verification (PIV)** card'],
       ],
     ),
+    p('Each of these devices is an **authentication token**: something that generates or holds a credential to prove who you are.'),
     exam('Two things from the **same** factor are not MFA: a password plus a security question is still only "something you know".'),
     ...handsOn('accounts', 'Multifactor authentication'),
 
@@ -179,7 +182,7 @@ export const IDENTITY_ACCESS: LessonBody = {
         ['**Age (minimum age)**', 'How long before a password may be changed again, so people cannot cycle through the history straight back to their favorite'],
       ],
     ),
-    p('**Password managers** create and store a long, unique password for every site, so people only remember one. **Passwordless** sign-in removes the password altogether, for example with a security key or a passkey unlocked by a fingerprint.'),
+    p('**Password managers** create and store a long, unique password for every site, so people only remember one. **Passwordless authentication** removes the password altogether, for example with a security key or a passkey unlocked by a fingerprint.'),
     p('Different kinds of account need different care:'),
     table(
       ['Account', 'Used for', 'Keep it safe by'],

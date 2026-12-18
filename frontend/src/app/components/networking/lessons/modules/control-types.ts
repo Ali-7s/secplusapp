@@ -23,7 +23,7 @@ export const CONTROL_TYPES: LessonBody = {
     ),
 
     h('Four categories: who or what puts it in place', { objective: '1.1', keep: 'Technical: systems enforce it. Managerial: documents and planning direct it. Operational: people carry it out. Physical: it protects places and hardware.' }),
-    p('The **category** answers one question: who or what carries the control out?'),
+    p('The four **control categories** answer one question: who or what carries the control out?'),
     table(
       ['Category', 'Carried out by', 'Examples'],
       [
@@ -36,7 +36,7 @@ export const CONTROL_TYPES: LessonBody = {
     trap('**Managerial** controls are about deciding and documenting (the policy that says training is required). **Operational** controls are about people doing the work (running the training). The same subject can appear in both.'),
 
     h('Six types: what the control does', { objective: '1.1', keep: 'Preventive stops it; deterrent discourages it; detective spots it; corrective fixes it afterward; compensating stands in for a control that cannot be used; directive tells people what to do.' }),
-    p('The **type** answers a different question: what does the control do about an attack, and when?'),
+    p('The **type** answers a different question: what does the control do about an attack, and when? A **preventive control** acts before an event and a **detective control** spots one that got through.'),
     table(
       ['Type', 'What it does', 'Examples'],
       [
@@ -94,7 +94,7 @@ export const CONTROL_TYPES: LessonBody = {
       [
         ['Patch a factory controller the maker no longer supports', 'Put it on its own network segment with a firewall allowing only the traffic it needs'],
         ['Separate duties when only one person runs payroll', 'A manager reviews every payroll run and the logs of changes'],
-        ['Multifactor sign-in on an old app that cannot support it', 'Reach the app only through a VPN that requires multifactor sign-in'],
+        ['Multifactor sign-in on an old app that cannot support it', 'Reach the app only through a virtual private network (VPN) that requires multifactor sign-in'],
       ],
     ),
 
@@ -119,7 +119,7 @@ export const CONTROL_TYPES: LessonBody = {
         ],
       },
       {
-        situation: 'A legacy payroll server cannot run the required endpoint agent, so it is placed alone on a VLAN that only the payroll app can reach.',
+        situation: 'A legacy payroll server cannot run the required endpoint agent, so it is placed alone on a virtual local area network (VLAN) that only the payroll app can reach.',
         question: 'Which type is the VLAN here?',
         options: [
           { text: 'Corrective', feedback: 'Nothing has gone wrong yet; it is not repairing damage.' },
