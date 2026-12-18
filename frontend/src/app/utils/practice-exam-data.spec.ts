@@ -6,6 +6,7 @@
  * refer to a letter or to another option, and the correct option must not be a giveaway by being the longest.
  */
 import { EXAM_SPECS, buildExam, normalizePort } from './exam-engine';
+import { RETIRED_TOPICS } from '../components/networking/lessons/retired-topics';
 import { LESSON_META } from '../components/networking/lessons/lesson-index';
 import { LESSON_BODIES } from '../components/networking/lessons/lessons';
 import { ChoiceQuestion, ExamDomain, ExamQuestion, OBJECTIVE_NAMES, isPbq } from '../models/exam.model';
@@ -91,7 +92,8 @@ describe('practice exam pool', () => {
   });
 
   it('has enough networking questions for the drill, each linked to a real lesson', () => {
-    const slugs = new Set(LESSON_META.map(l => l.slug));
+    // A question may also be tagged with a hands-on lab source, whose parts now sit in modules (RETIRED_TOPICS).
+    const slugs = new Set([...LESSON_META.map(l => l.slug), ...Object.keys(RETIRED_TOPICS)]);
     expect(pool.filter(q => q.lesson && !slugs.has(q.lesson)).map(q => q.id)).toEqual([]);
     const networking = new Set(LESSON_META.filter(l => l.track === 'networking').map(l => l.slug));
     const linked = pool.filter(q => q.lesson && networking.has(q.lesson));

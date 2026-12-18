@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
 import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const ARCHITECTURE_MODELS: LessonBody = {
   goals: [
@@ -19,6 +20,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
       ['Virtual machine (VM)', 'A complete computer, with its own operating system, simulated in software on a host'],
       ['Container', 'A packaged application that shares the host\'s operating system, so it is lighter than a VM'],
       ['Embedded system', 'A computer built into a device to do one job, such as in a printer or a car'],
+      ...wordsFrom('architecture', 'Serverless', 'IaC', 'ICS and SCADA', 'Microservices', 'Mutual TLS (mTLS)'),
     ),
 
     h('Cloud and the responsibility matrix', { objective: '3.1', keep: 'The provider always secures the physical data center; the customer always owns its data, accounts and access. In between, the split moves toward the provider from IaaS to PaaS to SaaS. Hybrid cloud adds the link between both sides to secure.' }),
@@ -43,7 +45,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
     ),
     trap('Whatever the model, the **customer** is responsible for its own data and who can access it. A storage bucket left public is the customer\'s mistake, not the provider\'s.'),
     p('**Hybrid cloud** mixes on-premises and cloud systems, so the connection between them, consistent policies on both sides, and identities that work across both must all be secured. **Third-party vendors** in the cloud, such as a provider\'s own suppliers or add-on services, extend the trust chain and need assessing like any vendor.'),
-    tryIt(['architecture', 'Where should it run?']),
+    ...handsOn('architecture', 'Where should it run?'),
 
     h('How systems are built and run', { objective: '3.1', keep: 'On-premises gives full control and full responsibility. VMs isolate whole systems; containers are lighter but share one kernel. Serverless leaves only code to secure; microservices split apps into small services. IaC builds it all consistently from code.' }),
     table(
@@ -81,7 +83,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         { text: 'storage "exports" { encryption = "aes-256", logging = true }', fine: 'Encryption at rest and access logging are both right for stored exports.' },
       ],
     },
-    tryIt(['architecture', 'Services that check each other']),
+    ...handsOn('architecture', 'Services that check each other'),
 
     h('Network infrastructure', { objective: '3.1', keep: 'An air gap physically separates a network from all others. Logical segmentation, such as VLANs, separates traffic on shared hardware. SDN controls the network from software, which is flexible but makes the controller a prime target.' }),
     table(

@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn } from '../hands-on';
 
 export const COMPLIANCE: LessonBody = {
   goals: [
@@ -39,7 +40,7 @@ export const COMPLIANCE: LessonBody = {
         ['**Contractual impacts**', 'A customer ends the contract or claims damages because security terms were broken'],
       ],
     ),
-    tryIt(['governance', 'A compliance failure']),
+    ...handsOn('governance', 'A compliance failure'),
 
     h('Monitoring compliance', { objective: '5.4', keep: 'Due diligence is knowing what is required; due care is doing it. Attestation and acknowledgement record that people and managers confirm the rules. Audits check internally and externally, and automation checks settings continuously.' }),
     table(
@@ -111,7 +112,8 @@ export const COMPLIANCE: LessonBody = {
           note: 'CRM, tickets and the newsletter entry are erased. Invoices stay, because tax law requires keeping them for years: **retention** law outranks the request. Backups age out on schedule.' },
       ],
     },
-    tryIt(['governance', 'A right-to-be-forgotten request']),
+    ...handsOn('governance', 'A right-to-be-forgotten request'),
+    ...handsOn('governance', 'Which rules apply?'),
 
     h('Compliance calls', { objective: '5.4', keep: 'The controller answers for its processors. Staff acknowledge policies; managers attest to controls. Retention laws can override an erasure request. Knowing is due diligence; doing is due care.' }),
     decide('Fernco\'s compliance inbox', [

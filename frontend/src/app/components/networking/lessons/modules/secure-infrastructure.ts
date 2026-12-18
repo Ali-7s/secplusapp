@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
 import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const SECURE_INFRASTRUCTURE: LessonBody = {
   goals: [
@@ -18,6 +19,7 @@ export const SECURE_INFRASTRUCTURE: LessonBody = {
       ['Fail-open / fail-closed', 'Whether a failed device lets all traffic through or stops it all'],
       ['802.1X', 'A standard that makes a device sign in before a switch port or Wi-Fi network gives it access'],
       ['Tunneling', 'Wrapping one connection inside another, usually encrypted, to carry it safely across a network'],
+      ...wordsFrom('architecture', 'SD-WAN', 'SASE', 'UTM'),
     ),
 
     h('Where devices go', { objective: '3.2', keep: 'Group devices into security zones by trust, put public servers in the screened subnet, and filter between zones. Every device and link adds attack surface; plan connectivity with redundant links where uptime matters.' }),
@@ -119,7 +121,8 @@ export const SECURE_INFRASTRUCTURE: LessonBody = {
       ],
     ),
     trap('**SD-WAN** is about connecting sites efficiently; it is not a security service on its own. **SASE** adds the security, delivered from the cloud, so remote users are protected wherever they are.'),
-    tryIt(['architecture', 'Connect the shops'], ['security-devices', 'How to secure it: firewalls, Wi-Fi and VPNs']),
+    tryIt(['security-devices', 'How to secure it: firewalls, Wi-Fi and VPNs']),
+    ...handsOn('architecture', 'Connect the shops'),
 
     h('Selecting effective controls', { objective: '3.2', keep: 'Pick controls from the requirement: what must be protected, from what, and what the business can live with. Layer several controls so one failure is not a breach, and use compensating controls where the ideal one is impossible.' }),
     p('A 3.2 scenario usually ends with "which is the **best** control?". Work it out in order: what asset must be protected, from which threat, and what constraint applies (cost, uptime, a system that cannot be changed). Then prefer the control that stops the threat closest to the asset, add a second layer that detects what the first misses (defense in depth), and use a **compensating control** when the ideal one cannot be used.'),

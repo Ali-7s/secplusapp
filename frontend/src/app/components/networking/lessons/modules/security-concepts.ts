@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { analogy, decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { analogy, decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const SECURITY_CONCEPTS: LessonBody = {
   goals: [
@@ -22,6 +23,9 @@ export const SECURITY_CONCEPTS: LessonBody = {
       ['Gap analysis', 'Comparing where security is now with where it should be, and listing the differences'],
       ['Zero trust', 'A model that trusts nothing by default, inside or outside the network, and checks every request'],
       ['Honeypot', 'A decoy system that looks real, set up to attract and study attackers'],
+      ...wordsFrom('cia', 'CIA triad', 'DAD triad', 'Authenticity'),
+      ...wordsFrom('controls', 'Implicit trust zone', 'Policy engine', 'Policy administrator', 'Policy enforcement point', 'Control plane', 'Data plane'),
+      ...wordsFrom('physical', 'Bollard', 'Fencing', 'Lighting', 'Video surveillance', 'Security guard', 'Access badge', 'Access control vestibule', 'Tailgating', 'Sensors', 'Honeynet', 'Honeyfile', 'Honeytoken'),
     ),
 
     h('The CIA triad and non-repudiation', { objective: '1.2', keep: 'Confidentiality: encryption and access control. Integrity: hashing and signatures. Availability: redundancy, backups and patching. Non-repudiation: a digital signature proves who sent something.' }),
@@ -35,7 +39,9 @@ export const SECURITY_CONCEPTS: LessonBody = {
       ],
     ),
     p('**Non-repudiation** means someone cannot deny an action they took. A **digital signature** provides it: only the sender holds the private key that made the signature, so the signature proves they sent the message (the 1.4 module shows how). A shared password cannot, because anyone who knows it could have used it.'),
-    tryIt(['cia', 'Try it: attacks and the three goals'], ['cia', 'Try it: controls and the three goals'], ['cia', 'Balancing the three']),
+    ...handsOn('cia', 'Try it: attacks and the three goals'),
+    ...handsOn('cia', 'Try it: controls and the three goals'),
+    ...handsOn('cia', 'Balancing the three'),
 
     h('AAA: authentication, authorization and accounting', { objective: '1.2', keep: 'Authentication proves identity; authorization decides what that identity may do; accounting records what it did. People authenticate with passwords, MFA and biometrics; systems with certificates and 802.1X.' }),
     p('**AAA** is the order every access request follows. First you prove who you are (**authentication**), then the system decides what you may do (**authorization**), and everything you do is recorded (**accounting**).'),
@@ -49,7 +55,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
     ),
     p('The outline calls the two columns **authenticating people** and **authenticating systems**. Role-based and attribute-based access control are two of the **authorization models**; the 4.6 module covers them all.'),
     trap('Authentication answers "who are you?". Authorization answers "what may you do?". A user who signs in successfully but is refused a file passed authentication and failed authorization.'),
-    tryIt(['cia', 'Non-repudiation and AAA']),
+    ...handsOn('cia', 'Non-repudiation and AAA'),
 
     h('Gap analysis', { objective: '1.2', keep: 'A gap analysis compares the current state with a target, often a framework or standard, and lists the gaps to close, in priority order.' }),
     p('A **gap analysis** compares where an organization\'s security is today with where it wants to be, usually measured against a published framework or standard. The result is a list of the gaps, each with what it would take to close it, which becomes the plan and the budget request. It is often the first step before a compliance audit.'),
@@ -95,7 +101,9 @@ export const SECURITY_CONCEPTS: LessonBody = {
       ],
     },
     exam('Remember the order: the **engine decides**, the **administrator tells**, the **enforcement point does**.'),
-    tryIt(['controls', 'Zero trust: check every request'], ['controls', 'Control plane or data plane?'], ['controls', 'Practice: zero trust components']),
+    ...handsOn('controls', 'Zero trust: check every request'),
+    ...handsOn('controls', 'Control plane or data plane?'),
+    ...handsOn('controls', 'Practice: zero trust components'),
 
     h('Physical security', { objective: '1.2', keep: 'Bollards stop vehicles; fences mark and slow; lighting and cameras deter and detect; guards and badges control entry; a vestibule stops tailgating. Sensors: infrared (heat), pressure (weight), microwave and ultrasonic (movement).' }),
     table(
@@ -123,7 +131,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
         ['**Honeytoken**', 'A piece of fake data, such as a fake account, API key or customer record, that alerts when used or appears where it should not'],
       ],
     ),
-    tryIt(['physical', 'Secure the site']),
+    ...handsOn('physical', 'Secure the site'),
 
     h('Concept calls', { objective: '1.2', keep: 'Changed data: integrity. Proof a person cannot deny: a digital signature. Following someone through a door: a vestibule. Fake data that alerts when used: a honeytoken. Signed in but refused: authorization failed.' }),
     decide('Fernco\'s security questions', [

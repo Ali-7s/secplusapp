@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, list, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const MONITORING: LessonBody = {
   goals: [
@@ -19,6 +20,7 @@ export const MONITORING: LessonBody = {
       ['Agent', 'Software installed on a device to report on it or protect it'],
       ['Benchmark', 'A published list of secure settings to compare systems against'],
       ['NetFlow', 'A record of network conversations: who talked to whom, when, on which ports, and how much data, without the contents'],
+      ...wordsFrom('logs', 'Correlation', 'Alert', 'Baseline', 'Signature-based', 'Anomaly-based', 'False positive', 'False negative', 'Alert fatigue', 'SNMP trap', 'Archiving'),
     ),
 
     h('What to monitor', { objective: '4.4', keep: 'Monitor systems (servers and endpoints), applications (sign-ins, errors, transactions) and infrastructure (network devices, firewalls, cloud). Send it all to one place.' }),
@@ -30,7 +32,7 @@ export const MONITORING: LessonBody = {
         ['**Infrastructure**', 'Firewalls, routers, switches, access points and cloud services: blocked traffic, configuration changes, device health'],
       ],
     ),
-    tryIt(['logs', 'Hunt through a night of events']),
+    tryIt(['investigation-data', 'Hunt through a night of events']),
 
     h('The monitoring cycle', { objective: '4.4', keep: 'Aggregate logs, alert on what matters, scan for weaknesses, report trends and archive for the retention period. Answer alerts by quarantining and fixing, validate the fix, and tune rules to cut false positives.' }),
     {
@@ -56,8 +58,17 @@ export const MONITORING: LessonBody = {
         ['**Alert tuning**', 'Fixing rules that fire too often (false positives) or not at all (false negatives)'],
       ],
     ),
+    p('Most of this cycle runs inside a **SIEM** (security information and event management). Inside it, each event goes through five steps:'),
+    list(
+      '**Aggregation**: logs arrive from every system, usually by **syslog** or an installed agent, so one search covers them all. An attacker who wipes one machine\'s logs cannot wipe the copies already sent.',
+      '**Normalization**: every source writes logs differently, so the SIEM turns them into common fields (time, source address, user, host, action). Then one search for `user = m.lee` finds that user in the firewall, the VPN and the domain controller at once.',
+      '**Correlation**: rules join events that belong together into one story, such as many failed sign-ins followed by a success from the same address, or a VPN sign-in from abroad while the same badge is used in the office.',
+      '**Alerting**: a match raises an alert, with the events that caused it attached, for an analyst to investigate.',
+      '**Retention, reporting and dashboards**: events are kept for investigations and for as long as law and policy require, and dashboards show the state at a glance.',
+    ),
     trap('Too many alerts is a security problem, not just an annoyance: analysts start ignoring them (alert fatigue) and miss the real one. Tuning is part of monitoring, not an optional extra.'),
-    tryIt(['logs', 'Alerts: right and wrong'], ['logs', 'Tune the SIEM']),
+    ...handsOn('logs', 'Alerts: right and wrong'),
+    ...handsOn('logs', 'Tune the SIEM'),
 
     h('Correlation and tuning, worked through', { objective: '4.4', keep: 'Correlation joins events from different sources into one story worth an alert. Tuning fixes the cause of noisy alerts, narrows rules and adds context, but never just switches a rule off.' }),
     p('No single log below is alarming. The SIEM\'s correlation rule joins them because they share one user within 20 minutes:'),
@@ -109,7 +120,7 @@ export const MONITORING: LessonBody = {
       ],
     ),
     exam('Match the need to the tool: "correlate events from many sources" is a **SIEM**; "stop customer data leaving by email" is **DLP**; "see which internal host sent 40 GB out last night, without capturing packets" is **NetFlow**; "the switch should tell the monitoring server the moment a port fails" is an **SNMP trap**.'),
-    tryIt(['endpoints', 'Switch on the security tools']),
+    tryIt(['enterprise-capabilities', 'Switch on the security tools']),
 
     h('Monitoring calls', { objective: '4.4', keep: 'Clocks off: fix NTP. Logs needed for years: archive them. Device cannot run an agent: monitor agentless. Noisy rule: fix the cause and tune. Data leaving: DLP. Who talked to whom: NetFlow.' }),
     decide('Fernco\'s SOC backlog', [

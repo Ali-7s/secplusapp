@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { analogy, decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const RESILIENCE: LessonBody = {
   goals: [
@@ -20,36 +21,59 @@ export const RESILIENCE: LessonBody = {
       ['RTO (recovery time objective)', 'How quickly a system must be working again after a failure'],
       ['Snapshot', 'A point-in-time copy of a virtual machine or storage volume'],
       ['UPS (uninterruptible power supply)', 'A battery unit that keeps equipment running through a power cut for minutes'],
+      ['Active-active / active-passive', 'A cluster where every node works at once, or one where a standby waits to take over'],
+      ['RAID', 'Spreading data across several disks so one disk can fail without losing data'],
+      ['Synchronous / asynchronous replication', 'Copying each change before confirming it (no loss, needs a fast nearby link), or just after (any distance, a little loss possible)'],
+      ['3-2-1 rule', 'Three copies of the data, on two kinds of storage, one of them offsite'],
+      ['PDU', 'Power distribution unit: a managed power strip that feeds the servers in a rack'],
+      ...wordsFrom('backups', 'Full backup', 'Incremental backup', 'Differential backup', 'Archive bit', 'Replication', 'Journaling', 'Offsite', 'Immutable backup', 'Hot, warm, cold site', 'Failback', 'Generator', 'Geographic dispersion', 'Platform diversity', 'Capacity planning', 'Tabletop exercise', 'Failover test', 'Parallel processing'),
     ),
 
-    h('High availability', { objective: '3.4', keep: 'Load balancing spreads requests across several active servers. Clustering joins servers into one system, often one active and one standby that takes over. Both remove single points of failure.' }),
-    p('High availability removes **single points of failure** by having more than one of everything that matters. Two common designs:'),
+    h('High availability', { objective: '3.4', keep: 'Load balancing spreads requests across several active servers. Clustering joins servers into one system: active-active shares the work, active-passive keeps a standby that takes over. Both remove single points of failure.' }),
+    p('A **single point of failure** is any one part whose failure stops the whole service: one server, one disk, one network link, one power feed. **High availability (HA)** removes them by having more than one of everything that matters, so the service keeps running through a failure without anyone having to restore anything. Two designs do most of the work:'),
     table(
       ['', 'Load balancing', 'Clustering'],
       [
-        ['**How it works**', 'A load balancer spreads requests across several servers that are all active', 'Several servers act as one system, often sharing storage; if the active one fails, another takes over'],
-        ['**When one fails**', 'The balancer stops sending it requests; the others carry the load', 'A standby node takes over the work (failover)'],
+        ['**How it works**', 'A load balancer spreads requests across several servers that are all active', 'Several servers act as one system, often sharing storage'],
+        ['**When one fails**', 'The balancer\'s health checks notice, and it stops sending that server requests; the others carry the load', 'Another node takes over the work (failover), usually within seconds'],
         ['**Also gives**', 'More capacity: add servers to handle more users', 'Continuity for one application or database'],
       ],
     ),
+    p('Clusters come in two shapes. In **active-active**, every node does real work all the time, so a failure just means fewer nodes sharing the load; each node must have spare room to absorb the others\' share. In **active-passive**, one node works and a standby waits, kept up to date, and takes over when the active one fails. Active-passive is simpler and wastes the standby\'s capacity; active-active uses everything but needs careful sizing.'),
+    p('HA also applies below the servers: two network links from different providers, two power supplies in each server fed from different circuits, and disks in **RAID**, where data is spread across several disks so one can fail without losing anything.'),
+    trap('High availability is not a backup. A cluster or a mirror copies a deleted table or an encrypted file to every node in moments. HA keeps the service up through a **hardware** failure; only a backup brings back data that was **destroyed or changed**.'),
 
     h('Sites and diversity', { objective: '3.4', keep: 'Hot site: ready in minutes, most expensive. Warm: equipment ready, data must be restored, hours to days. Cold: space and power only, days to weeks, cheapest. Spread sites apart, mix platforms and clouds, and plan capacity for people, technology and infrastructure.' }),
+    p('High availability survives a failed server. It does not survive losing the building. For that, the business needs a **recovery site**: somewhere else to run while the main site is rebuilt. The more ready the site is, the faster it takes over and the more it costs every month, whether a disaster happens or not.'),
     table(
       ['Site', 'What is there', 'Recovery and cost'],
       [
-        ['**Hot**', 'Everything, with live or near-live copies of the data', 'Minutes to hours; costs the most'],
-        ['**Warm**', 'Hardware and connections, but data must be restored', 'Hours to days; medium cost'],
-        ['**Cold**', 'Space, power and network only', 'Days to weeks; costs the least'],
+        ['**Hot**', 'Everything, running, with data kept current, often by replication', 'Minutes to hours; costs the most'],
+        ['**Warm**', 'Hardware and connections, but data must be restored and systems started', 'Hours to days; medium cost'],
+        ['**Cold**', 'Space, power and network only. Equipment must be brought in', 'Days to weeks; costs the least'],
       ],
     ),
+    p('Choose by the **RTO** from the business impact analysis: if the business can be down for two weeks, a cold site is enough; if it can be down for an hour, only a hot site will do. A cloud provider can act as a recovery site too, with systems built ahead of time but paid for only when they run.'),
+    p('Moving to a recovery site follows a set order, and so does coming back:'),
+    {
+      type: 'flow', direction: 'down', caption: 'Failing over to a recovery site and back',
+      nodes: [
+        { label: 'Declare', sub: 'The person the plan names declares a disaster', tone: 'warn' },
+        { label: 'Data first', sub: 'Bring the databases up at the recovery site', tone: 'accent' },
+        { label: 'Then applications', sub: 'Start the servers and point them at the data', tone: 'accent' },
+        { label: 'Test, then switch', sub: 'Check it works, then move users and DNS over', tone: 'safe' },
+        { label: 'Fail back', sub: 'Copy new data back to the repaired main site, then switch back in a planned window', tone: 'neutral' },
+      ],
+    },
+    p('**Failback** is easy to forget: while the recovery site ran, it took new orders and changes. Those must be copied back before switching, or they are lost.'),
     p('**Geographic dispersion** keeps sites far enough apart that one flood, storm or regional power cut cannot hit both. A recovery site across the street protects against a fire, not an earthquake.'),
     table(
       ['Idea', 'What it means'],
       [
         ['**Platform diversity**', 'Using different operating systems or vendors, so one flaw or bad update cannot take everything down at once'],
         ['**Multi-cloud**', 'Using more than one cloud provider, so one provider\'s outage does not stop the business'],
-        ['**Continuity of operations (COOP)**', 'Planning how essential functions keep running during a disruption, even in a reduced form'],
-        ['**Capacity planning**', 'Making sure there is enough of three things to handle normal peaks and a disaster: **people** (trained staff and backups for key roles), **technology** (computing, storage, licenses) and **infrastructure** (power, cooling, network, buildings)'],
+        ['**Continuity of operations (COOP)**', 'Planning how essential functions keep running during a disruption, even in a reduced form, such as taking orders by phone'],
+        ['**Capacity planning**', 'Making sure there is enough of three things for normal peaks and a disaster: **people** (trained staff and cover for key roles), **technology** (computing, storage, licenses) and **infrastructure** (power, cooling, network, buildings)'],
       ],
     ),
 
@@ -63,7 +87,8 @@ export const RESILIENCE: LessonBody = {
         ['**Failover**', 'Production is switched to the backup system or site for real', 'Some, but it proves it works'],
       ],
     ),
-    exam('"Cheapest test", "discussion-based" or "walk through the plan" is a **tabletop**. "Prove the recovery site can actually take over" is a **failover** test.'),
+    p('Each test proves more and risks more. A tabletop finds gaps in the plan itself, such as nobody knowing who may declare a disaster. A simulation tests people under pressure. Parallel processing proves the recovery systems give the right answers. Only a failover proves the whole switch works, which is why it is done in a planned window with a way back.'),
+    exam('"Cheapest test", "discussion-based" or "walk through the plan" is a **tabletop**. "Prove the recovery site can actually take over" is a **failover** test. "Check the backup system\'s results without affecting users" is **parallel processing**.'),
 
     h('Backups', { objective: '3.4', keep: 'Keep copies on site for speed and off site for disasters. Back up as often as the RPO demands, encrypt backups, and test restores against the RTO. Snapshots copy a system at a moment; replication copies continuously; journaling logs every change.' }),
     table(
@@ -75,15 +100,18 @@ export const RESILIENCE: LessonBody = {
         ['**Recovery**', 'A backup is only proven by restoring it. Test restores, and time them against the RTO'],
       ],
     ),
+    p('The rule to remember is **3-2-1**: keep at least **3** copies of the data, on **2** different kinds of storage, with **1** of them offsite. Ransomware adds a fourth need. Attackers with admin rights look for backups first and delete or encrypt them, so at least one copy must be **immutable** (it cannot be changed or deleted until its retention period ends, even by an administrator) or **offline** (disconnected from the network, sometimes called air-gapped).'),
+    analogy('A spare house key is only useful if it is somewhere else (offsite), the burglar cannot reach it (offline), and you have checked it actually opens the door (tested).'),
     table(
       ['Technique', 'What it does'],
       [
         ['**Snapshot**', 'Captures a virtual machine or volume exactly as it was at one moment, so it can be rolled back quickly'],
-        ['**Replication**', 'Copies data to another system or site continuously or every few minutes. It also copies mistakes and ransomware damage, so it does not replace backups'],
+        ['**Replication**', 'Copies data to another system or site as it changes. It also copies mistakes and ransomware damage, so it does not replace backups'],
         ['**Journaling**', 'Records every change in a log, so data can be rebuilt to any point in time'],
       ],
     ),
-    p('Backups come in three kinds. A **full** backup copies everything. An **incremental** copies what changed since the last backup of any kind: fastest to make, slowest to restore (the full plus every incremental). A **differential** copies what changed since the last full: bigger each day, but a restore needs only the full plus the latest differential.'),
+    p('Replication comes in two speeds. **Synchronous** replication confirms each write only after **both** copies have it, so a committed change is never lost (an RPO of zero), but every write waits for the far site, so the sites must be close and the link fast. **Asynchronous** replication confirms the write at once and sends it a moment later: no slowdown and any distance, but the last few seconds or minutes can be lost if the main site is destroyed.'),
+    p('Backups come in three kinds. A **full** backup copies everything. An **incremental** copies what changed since the last backup of any kind: fastest to make, slowest to restore (the full plus every incremental). A **differential** copies what changed since the last full: bigger each day, but a restore needs only the full plus the latest differential. Many systems track what changed with the **archive bit**, a flag on each file set whenever it changes: a full or incremental backup clears it, a differential leaves it set, which is why each differential keeps growing until the next full.'),
     p('One week, side by side. The full backup runs on Sunday; the server fails on Friday afternoon:'),
     table(
       ['Night', 'Incremental copies', 'Differential copies'],
@@ -110,12 +138,22 @@ export const RESILIENCE: LessonBody = {
           note: 'Down for 3.5 hours, inside the 4-hour RTO. The 2 lost hours of orders are rebuilt from payment provider records.' },
       ],
     },
-    tryIt(['backups', 'Try it: a week of backups'], ['backups', 'Practice: pick the protection']),
+    ...handsOn('backups', 'Try it: a week of backups'),
+    ...handsOn('backups', 'Practice: pick the protection'),
 
-    h('Power', { objective: '3.4', keep: 'A UPS bridges a power cut for minutes and smooths the supply. A generator runs for hours or days on fuel. Together: the UPS holds the load until the generator starts.' }),
-    p('A **UPS** is a battery unit that keeps equipment running the moment the power fails, and smooths out spikes and dips. It lasts minutes: long enough to shut down cleanly or for a generator to start. A **generator** runs on fuel and can power a site for hours or days. Data centers use both together.'),
+    h('Power', { objective: '3.4', keep: 'A UPS bridges a power cut for minutes and smooths the supply. A generator runs for hours or days on fuel. Together: the UPS holds the load until the generator starts. PDUs share power out to the racks.' }),
+    p('Every other plan assumes the electricity stays on. Three pieces keep it on:'),
+    table(
+      ['Device', 'What it does', 'How long'],
+      [
+        ['**UPS** (uninterruptible power supply)', 'Batteries that take over the instant the power fails, and smooth out spikes and dips while it is on', 'Minutes: long enough for a clean shutdown or for a generator to start'],
+        ['**Generator**', 'An engine that makes electricity from fuel', 'Hours or days, as long as there is fuel'],
+        ['**PDU** (power distribution unit)', 'A managed power strip that shares power out to the servers in a rack, and can report and switch each outlet', 'While power is supplied'],
+      ],
+    ),
+    p('Together: the power fails, the UPS carries the load at once, the generator starts within a minute or so and takes over, and the UPS recharges. The generator needs testing under load and a fuel contract, because a generator that will not start or runs dry is no better than none.'),
     trap('A UPS alone does not keep a site running through a long outage. If the question says the power will be out for hours, the answer needs a **generator**.'),
-    tryIt(['backups', 'A year of disasters']),
+    ...handsOn('backups', 'A year of disasters'),
 
     h('Resilience calls', { objective: '3.4', keep: 'Back within an hour: hot site. Ransomware: an offline copy, because replication copies the damage. Out for hours: generator behind the UPS. Real work without disruption: parallel processing.' }),
     decide('Fernco\'s resilience review', [

@@ -12,7 +12,7 @@ import { OBJECTIVE_OUTLINES } from '../../../content/objectives';
 import { ObjectiveTopic, abbreviations, buildObjectives, collectText, mentions, normalize, topicNames } from '../../../utils/coverage';
 import { PICKLABS } from '../blocks/picklabs';
 import { CardRef } from '../networking.model';
-import { LESSON_META, lessonLabel, lessonsForCard } from './lesson-index';
+import { LESSON_META, RETIRED_TOPICS, lessonLabel, lessonsForCard } from './lesson-index';
 import { LESSON_BODIES } from './lessons';
 import { isHandsOn, lessonParts } from './parts';
 
@@ -20,7 +20,7 @@ export interface TeachLink {
   slug: string;
   /** Index for `?part=`; 0 is the lesson's introduction. */
   part: number;
-  /** "Topic 17" or "Lesson 8". */
+  /** "Module 17" or "Lesson 8". */
   label: string;
   lessonTitle: string;
   partTitle: string;
@@ -129,7 +129,9 @@ const toLink = (p: PartInfo): TeachLink => ({
 
 /** The lesson part that best teaches a question, or null if no lesson covers its objective. */
 export function teachQuestion(q: ExamQuestion): TeachLink | null {
-  const parts = allParts().filter(p => p.objective === q.objective || p.slug === q.lesson);
+  // A question tagged with a retired topic belongs to the modules that now hold that topic's parts.
+  const tagged = new Set(q.lesson ? RETIRED_TOPICS[q.lesson] ?? [q.lesson] : []);
+  const parts = allParts().filter(p => p.objective === q.objective || tagged.has(p.slug));
   if (!parts.length) return null;
   const answer = normalize(answerText(q));
   const context = normalize(contextText(q));
@@ -147,7 +149,7 @@ export function teachQuestion(q: ExamQuestion): TeachLink | null {
       + (t.w === main && t.names.some(name => mentions(p.title, name)) ? t.w : 0), 0);
     const shared = asked.reduce((n, w) => n + (p.words.has(w) ? rare.get(w) ?? 0 : 0), 0) / total;
     const related = onTopic > 0 || shared > 0.25;
-    const score = onTopic + 8 * shared + (related && p.slug === q.lesson ? 1.5 : 0)
+    const score = onTopic + 8 * shared + (related && tagged.has(p.slug) ? 1.5 : 0)
       + (p.objective === q.objective ? 0.5 : 0) + (p.handsOn ? 0.25 : 0);
     return { p, score };
   });

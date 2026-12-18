@@ -9,7 +9,7 @@ import { ProgressService } from '../../services/progress.service';
 import { OBJECTIVE_NAMES } from '../../models/exam.model';
 import { ScrollSpot, readSpot, sameSpot, scrollToSpot } from '../../utils/scroll-spot';
 import { Block, CIA_GOALS, CIA_NAME, CalloutKind, CardRef, Lesson } from './networking.model';
-import { TRACKS, trackLessons } from './lessons/lesson-index';
+import { RETIRED_TOPICS, TRACKS, trackLessons } from './lessons/lesson-index';
 import { TryLink, getLesson, tryLinks } from './lessons/lessons';
 import { LessonPart, checkMinutes, lessonParts } from './lessons/parts';
 import { MdPipe } from './blocks/md.pipe';
@@ -142,6 +142,12 @@ export class LessonComponent {
   constructor() {
     const route = inject(ActivatedRoute);
     route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
+      // A retired hands-on topic now lives in a module: send old links and bookmarks there.
+      const moved = RETIRED_TOPICS[params.get('slug') ?? ''];
+      if (moved) {
+        this.router.navigate(['/lessons', moved[0]], { replaceUrl: true });
+        return;
+      }
       this.saveNow();
       this.lesson = getLesson(params.get('slug'));
       this.work.slug = this.lesson?.slug ?? '';

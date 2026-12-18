@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const ASSET_MANAGEMENT: LessonBody = {
   goals: [
@@ -19,6 +20,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
       ['Sanitization', 'Removing data from storage so it cannot be recovered, leaving the device usable'],
       ['Destruction', 'Physically destroying storage so nothing can ever be read from it'],
       ['Data retention', 'How long data must be kept, by law or policy, before it may be destroyed'],
+      ...wordsFrom('assets', 'Asset owner', 'Degaussing', 'Cryptographic erase', 'Certificate of destruction'),
     ),
 
     h('One laptop\'s life', { objective: '4.2', keep: 'Approved purchase from a legitimate source, then a tag, an inventory entry, an owner and a classification; tracked while in use; at the end, removed from every system, sanitized or destroyed, and certified.' }),
@@ -72,7 +74,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
       ],
     ),
     exam('"The organization does not know what devices are on its network" points to **inventory** and **enumeration**. Most other controls, such as patching and monitoring, depend on having an accurate inventory first.'),
-    tryIt(['assets', 'Reconcile the inventory']),
+    ...handsOn('assets', 'Reconcile the inventory'),
 
     h('Disposal and decommissioning', { objective: '4.2', keep: 'Sanitize storage that will be reused; destroy storage that holds sensitive data or cannot be wiped. Get a certificate as proof. Data retention decides when data may go; a legal hold stops it going.' }),
     p('**Decommissioning** retires an asset safely: remove it from the network, the inventory and monitoring, revoke its certificates and accounts, then deal with its storage.'),
@@ -96,7 +98,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
     ),
     trap('**Degaussing** works only on magnetic media such as hard disks and tapes. It does nothing to SSDs and flash drives, which must be securely erased or physically destroyed. And deleting files or quick formatting a drive removes only the index: the data is still there.'),
     p('**Data retention** decides when data may be destroyed. Laws and policies set how long records must be kept (such as financial records for several years), and keeping data longer than needed only adds risk. A **legal hold** overrides the schedule: data relevant to a lawsuit or investigation must not be destroyed until the hold is lifted.'),
-    tryIt(['assets', 'Dispose of it safely']),
+    ...handsOn('assets', 'Dispose of it safely'),
 
     h('Asset decisions', { objective: '4.2', keep: 'Buy from approved sources, record before connecting, give every asset an owner, reconcile inventory with scans, sanitize what is reused, destroy what is sensitive, and keep anything under legal hold.' }),
     decide('Fernco\'s asset desk', [

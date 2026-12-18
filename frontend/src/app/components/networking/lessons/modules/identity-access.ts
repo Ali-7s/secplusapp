@@ -1,10 +1,11 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { analogy, decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const IDENTITY_ACCESS: LessonBody = {
   goals: [
     'Run an account\'s life: identity proofing, provisioning, permissions, attestation and deprovisioning',
-    'Explain SSO and federation, and what LDAP, SAML and OAuth each do',
+    'Explain SSO and federation, and what LDAP, Kerberos, SAML, OAuth, OpenID Connect, RADIUS and TACACS+ each do',
     'Tell the access control models apart: mandatory, discretionary, role-based, rule-based and attribute-based',
     'Choose MFA factors and implementations, and set sound password rules',
     'Explain privileged access tools: just-in-time permissions, password vaulting and ephemeral credentials',
@@ -20,6 +21,15 @@ export const IDENTITY_ACCESS: LessonBody = {
       ['Identity provider (IdP)', 'The system that checks who a user is and vouches for them to applications'],
       ['Privileged account', 'An account with admin rights, such as a domain administrator'],
       ['Token', 'A device or app that produces one-time codes, or a digital pass an app receives after sign-in'],
+      ['LDAP / LDAPS', 'The protocol apps use to look users and groups up in a directory (TCP 389), and its TLS-encrypted version (TCP 636)'],
+      ['ID token', 'In OpenID Connect, a signed JSON document from the identity provider saying who signed in'],
+      ['RADIUS', 'A AAA server protocol for network access, such as Wi-Fi with 802.1X and VPNs (UDP 1812 and 1813)'],
+      ['TACACS+', 'A AAA server protocol for administrator logins to network devices (TCP 49). Encrypts the whole message'],
+      ['Label and clearance', 'In mandatory access control, the classification on data, and the level a user is cleared to read'],
+      ...wordsFrom('sign-in', 'Service provider (SP)', 'Directory', 'Ticket', 'Assertion', 'Scope', 'Redirect'),
+      ...wordsFrom('access-control', 'Subject', 'Object', 'Permission', 'ACL', 'DAC', 'MAC', 'Role-based access control', 'Rule-based access control', 'ABAC', 'Need to know', 'Separation of duties', 'Implicit deny', 'Explicit deny', 'PAM'),
+      ...wordsFrom('accounts', 'Service account', 'Shared account', 'Directory service', 'OU', 'GPO', 'Password spraying', 'Credential stuffing', 'Account lockout', 'MFA', 'TOTP', 'Passwordless', 'NTFS', 'Just-in-time access', 'Password vaulting', 'Ephemeral credentials', 'Attestation', 'Identity proofing'),
+      ...wordsFrom('linux', '`sudo`', '`ls -l`', '`chmod` and `chown`', '`/etc/shadow`'),
     ),
 
     h('The account life cycle', { objective: '4.6', keep: 'Prove the identity before creating the account. Provision only the access the role needs. Review access regularly (attestation) to catch privilege creep. Deprovision on the day someone leaves.' }),
@@ -48,45 +58,94 @@ export const IDENTITY_ACCESS: LessonBody = {
     },
     trap('An account left enabled after its owner leaves is one of the most common ways in for a disgruntled ex-employee or an attacker. Deprovisioning must be immediate, not "when IT gets around to it".'),
 
-    h('Single sign-on and federation', { objective: '4.6', keep: 'SSO: sign in once, reach many apps. LDAP: the directory of users and groups. SAML: an identity provider sends a signed XML assertion to a web app. OAuth: lets an app act on your behalf with a token, without your password. Federation: trust across organizations.' }),
-    p('**Single sign-on** means one sign-in reaches many applications. Fewer passwords means fewer weak or reused ones, and one place to apply MFA and to switch off access. The pieces the exam names:'),
+    h('Single sign-on and federation', { objective: '4.6', keep: 'SSO: sign in once at an identity provider, which vouches for you to each app with a signed token, never your password. LDAP looks users up in the directory; LDAPS is the TLS version. Federation: trust across organizations.' }),
+    p('Years ago every application kept its own list of users and passwords. Staff had dozens of passwords, reused them, and leavers kept access to whatever IT forgot to remove. **Single sign-on (SSO)** fixes this with one **identity provider (IdP)**. You sign in there once, with strong multifactor authentication, and it vouches for you to each **service provider**, the app you actually want. The apps receive a signed **token**, **ticket** or **assertion**, never your password.'),
+    analogy('SSO is a **festival wristband**. You show your ID once at the gate (the identity provider) and get a wristband. Each stage (a service) just checks the wristband; nobody asks for your ID again, and none of them keeps a copy of it.'),
+    trap('SSO concentrates risk. If the identity provider is down, nobody can sign in to anything; if an attacker takes over someone\'s SSO account, every connected app opens. So the IdP gets the strongest protection: MFA for everyone, close monitoring, and a quick way to disable an account.'),
+    p('Behind the identity provider sits a **directory**: the company\'s database of users, groups and computers, with details such as department and manager. Microsoft **Active Directory** (AD) is the best known. Entries are sorted into **organizational units (OUs)**, folders such as Finance or Laptops, and **Group Policy** pushes settings (the password policy, the screen lock, which software may run) to everything in an OU at once.'),
+    p('Applications read the directory with **LDAP** (Lightweight Directory Access Protocol). Each entry is named by its place in the tree: `CN=Ana Silva,OU=Finance,DC=corp,DC=example` is the entry Ana Silva, in the Finance OU, in the domain corp.example.'),
     table(
-      ['Technology', 'What it does'],
+      ['Protocol', 'Port', 'Notes'],
       [
-        ['**LDAP**', 'Lightweight Directory Access Protocol: the way applications look up users, groups and their details in a directory'],
-        ['**SAML**', 'Security Assertion Markup Language: after you sign in at the identity provider, it sends the web application a signed XML **assertion** saying who you are. Common for workplace web apps'],
-        ['**OAuth**', 'Lets you allow one app to use your data in another without giving it your password, by issuing it a limited **access token**. It is about authorization; OpenID Connect adds sign-in on top of it'],
+        ['**LDAP**', 'TCP 389', 'Unencrypted. A simple sign-in (a "bind") sends the password in the clear'],
+        ['**LDAPS**', 'TCP 636', 'LDAP inside TLS, so passwords and directory data are encrypted. The secure choice'],
       ],
     ),
-    p('**Federation** extends that trust between organizations. A consultant signs in to a client\'s portal with their own company\'s account, because the client trusts the consultant\'s identity provider. Shared standards such as SAML give the **interoperability** that makes this work across different vendors\' systems.'),
-    exam('"Let a printing app read my photos without giving it my password" is **OAuth**. "Staff sign in once to reach the company\'s web apps" is **SSO**, usually with **SAML**. "Partner company users sign in with their own accounts" is **federation**.'),
-    tryIt(['sign-in', 'SAML: sign in once, reach web apps'], ['sign-in', 'OAuth 2.0: letting an app act for you'], ['sign-in', 'Practice: which protocol is it?']),
+    p('The identity provider then speaks one of three protocols to the apps, each worked through below: **Kerberos** for file shares and servers inside a Windows domain, **SAML** for web apps, and **OAuth** when one app needs to use your data in another. **OpenID Connect** adds sign-in to OAuth.'),
+    p('**Federation** extends that trust between organizations. A consultant signs in to a client\'s portal with their own company\'s account, because the client trusts the consultant\'s identity provider; the trust is set up once, by swapping certificates. Shared standards such as SAML give the **interoperability** that makes this work across different vendors\' systems.'),
+    exam('"Let a printing app read my photos without giving it my password" is **OAuth**. "Staff sign in once to reach the company\'s web apps" is **SSO**, usually with **SAML**. "Partner company users sign in with their own accounts" is **federation**. "Directory lookups must be encrypted" is **LDAPS**.'),
+    ...handsOn('sign-in', 'Kerberos: tickets inside the company network'),
+    ...handsOn('sign-in', 'SAML: sign in once, reach web apps'),
+    ...handsOn('sign-in', 'OAuth 2.0: letting an app act for you'),
+    h('OpenID Connect, RADIUS and TACACS+', { objective: '4.6', keep: 'OpenID Connect adds sign-in to OAuth with a signed ID token. RADIUS checks network access (Wi-Fi 802.1X, VPN) over UDP 1812 and encrypts only the password. TACACS+ checks admin logins to network devices over TCP 49, encrypts everything, and authorizes each command.' }),
+    p('A plain OAuth token says what an app may do, not who you are. **OpenID Connect (OIDC)** runs the same flow with one addition: the app also receives an **ID token**, a small signed JSON document (a JSON web token, or JWT) that says who signed in. It is the protocol behind "Sign in with..." buttons and most modern sign-in for web and mobile apps.'),
+    p('An ID token holds `iss` (who issued it, the identity provider), `sub` (a unique ID for the user), `aud` (which app it is for), `exp` (when it expires) and details such as `email`. The app checks the signature, that `aud` is itself, and the expiry before trusting it.'),
+    table(
+      ['Protocol', 'Answers', 'What the app receives'],
+      [
+        ['**SAML**', 'Who is this? Enterprise sign-in to web apps', 'A signed XML assertion'],
+        ['**OAuth 2.0**', 'What may this app do with my data?', 'An access token limited to scopes'],
+        ['**OpenID Connect**', 'Who is this? Modern web and mobile sign-in', 'A signed JSON ID token, plus an access token'],
+      ],
+    ),
+    p('Two more AAA protocols sit between network equipment and the directory. The device asking the question (an access point, a VPN gateway, a router) is the client; the AAA server answers it.'),
+    table(
+      ['', 'RADIUS', 'TACACS+'],
+      [
+        ['**Built for**', 'Network access: Wi-Fi with 802.1X, VPN', 'Administrators logging in to routers, switches and firewalls'],
+        ['**Transport**', 'UDP 1812 (sign-in), 1813 (accounting)', 'TCP 49'],
+        ['**Encrypted**', 'Only the password', 'The whole message'],
+        ['**AAA**', 'Authentication and authorization combined', 'All three separate, so each **command** can be authorized and logged'],
+      ],
+    ),
+    exam('**Per-command authorization**, **device administration** or "the whole session encrypted" means **TACACS+**. **802.1X**, **Wi-Fi**, **VPN** or **network access** means **RADIUS**. An **ID token** or "Sign in with..." means **OpenID Connect**.'),
 
-    h('Access control models', { objective: '4.6', keep: 'Mandatory: labels and clearances set by the system. Discretionary: the owner decides. Role-based: access by job role. Rule-based: rules that apply to everyone, such as time of day. Attribute-based: decisions from many attributes. All should follow least privilege.' }),
+    ...handsOn('sign-in', 'Practice: which protocol is it?'),
+
+    h('Access control models', { objective: '4.6', keep: 'Ask who sets the permission. Mandatory: the system, comparing labels with clearances. Discretionary: the owner. Role-based: the job role. Rule-based: rules for everyone, such as time of day. Attribute-based: many attributes together.' }),
+    p('An **access control model** is the scheme that decides whether a **subject** (a user or a program) may use an **object** (a file, a database, a printer). The fastest way to tell the five apart is to ask **who sets the permission, and based on what**.'),
     table(
-      ['Model', 'Who or what decides', 'Example'],
+      ['Model', 'Who decides', 'Clue words'],
       [
-        ['**Mandatory (MAC)**', 'The system, comparing a data label with the user\'s clearance. Users cannot change it', 'A "secret" file only users cleared for secret can open'],
-        ['**Discretionary (DAC)**', 'The owner of each file or resource', 'You share a document and choose who can edit it'],
-        ['**Role-based**', 'The user\'s job role, which carries a set of permissions', 'Everyone in the "Nurse" role can read patient charts'],
-        ['**Rule-based**', 'Rules set by an administrator that apply to everyone', 'A firewall rule list; no sign-ins on weekends'],
-        ['**Attribute-based (ABAC)**', 'Many attributes together: user, resource, action and context', 'Managers in sales may edit deals in their own region, from company devices, during work hours'],
+        ['**Discretionary (DAC)**', 'The **owner** of each object, at their discretion', '"The owner grants", "the user shares"'],
+        ['**Mandatory (MAC)**', 'The **system**, comparing the data\'s **label** with the user\'s **clearance**. Only administrators set them', '"Labels", "classification", "clearance", government or military'],
+        ['**Role-based**', 'The **job role**. People get the permissions of the roles they hold', '"Job function", "role", "group of employees"'],
+        ['**Rule-based**', 'Administrator **rules** that apply to everyone, whoever they are', '"Time of day", "rule", "regardless of user"'],
+        ['**Attribute-based (ABAC)**', 'A policy combining **attributes** of the user, the resource and the situation', '"Combination of", "device", "location", "department and"'],
       ],
     ),
-    p('**Time-of-day restrictions** allow access only at certain times, such as during a shift. **Least privilege** applies to every model: start with no access and add only what is needed.'),
+    analogy('DAC is a party at your home: you invite whoever you like. MAC is a government building: your badge\'s clearance must match the room\'s classification, and you cannot change either. Role-based is a hotel: staff key cards open the rooms their job needs. Rule-based is the building closing at 22:00 for everyone. ABAC is a club that checks your membership, your age and the time all at once.'),
+    p('**Mandatory access control** needs more detail, because it works so differently. Every object gets a **label** and every user a **clearance**. Government labels run **Top Secret, Secret, Confidential, Unclassified**; companies use their own, such as Restricted, Confidential, Internal and Public. A user may open an object only if their clearance is **at or above** its label **and** they have a **need to know**: a Secret clearance opens only the Secret files their work requires. Users cannot share or relabel anything, which is what makes it mandatory. MAC is the strictest and least flexible model; DAC is the most flexible and the weakest, because any owner can share anything, including by mistake.'),
     p('The same file, under each model:'),
     table(
       ['Model', 'Who may open payroll-q3.xlsx'],
       [
-        ['**Mandatory**', 'The system labels it Confidential; only users with Confidential clearance or higher, and nobody can change that'],
+        ['**Mandatory**', 'The system labels it Confidential; only users with Confidential clearance or higher and a need to know, and nobody can change that'],
         ['**Discretionary**', 'The file\'s owner, the payroll manager, shared it with three named people'],
         ['**Role-based**', 'Anyone in the Payroll Clerk role'],
         ['**Rule-based**', 'Anyone allowed, but only between 08:00 and 18:00 on weekdays, a rule that applies to everyone'],
         ['**Attribute-based**', 'Department = Finance AND device = managed AND location = office network'],
       ],
     ),
-    trap('Role-based and rule-based share the same initials in some books. **Role**-based is about the job; **rule**-based is about rules that apply to everyone, whatever their job.'),
-    tryIt(['access-control', 'Try it: a cloud storage policy'], ['access-control', 'Practice: name the model'], ['accounts', 'File permissions on Linux']),
+    trap('**RBAC** is used for both **role**-based and **rule**-based access control, so read the description, not the letters. **Role**-based is about the job; **rule**-based is about rules that apply to everyone, whatever their job.'),
+    p('Some principles apply whatever the model:'),
+    table(
+      ['Principle', 'Meaning'],
+      [
+        ['**Least privilege**', 'Each account gets only the permissions its job needs. Start with none and add'],
+        ['**Need to know**', 'Access to particular information only if the work requires it'],
+        ['**Separation of duties**', 'A sensitive task is split so no one person can do all of it: one raises a payment, another approves it'],
+        ['**Implicit deny**', 'Anything not explicitly allowed is blocked'],
+        ['**Time-of-day restrictions**', 'Access only in certain hours, such as during a shift'],
+      ],
+    ),
+    p('Two rules decide what happens when permissions overlap. **Permissions add up**: a user in two groups gets the allows of both. And an **explicit deny overrides any allow**: if any rule that applies says deny, the answer is deny, whichever group gave the allow. If nothing allows a request, the implicit deny blocks it.'),
+    trap('Cloud access policies, such as those for storage buckets, are **not first match** like a firewall rule list. Every statement that applies is weighed at once: any deny wins, then any allow, otherwise the implicit deny. The order they are written in does not matter.'),
+    ...handsOn('access-control', 'Try it: a cloud storage policy'),
+    ...handsOn('access-control', 'Practice: name the model'),
+    ...handsOn('accounts', 'File permissions on Linux'),
+    ...handsOn('accounts', 'File permissions on Windows: NTFS and shares'),
+    ...handsOn('linux', 'Lock down a file and an account'),
 
     h('Multifactor authentication', { objective: '4.6', keep: 'Factors: something you know, have or are, and somewhere you are. MFA needs two different kinds; two passwords is still one factor. Security keys resist phishing best; one-time codes from tokens or apps beat SMS.' }),
     table(
@@ -107,9 +166,9 @@ export const IDENTITY_ACCESS: LessonBody = {
       ],
     ),
     exam('Two things from the **same** factor are not MFA: a password plus a security question is still only "something you know".'),
-    tryIt(['accounts', 'Multifactor authentication']),
+    ...handsOn('accounts', 'Multifactor authentication'),
 
-    h('Passwords and privileged access', { objective: '4.6', keep: 'Long passwords beat complex ones; block reuse and breached passwords. Maximum age forces changes; minimum age stops instant cycling back. Password managers and passwordless sign-in help. For admins: just-in-time access, password vaulting and ephemeral credentials.' }),
+    h('Passwords and privileged access', { objective: '4.6', keep: 'Long passwords beat complex ones; block reuse and breached passwords. Minimum age stops instant cycling back. Give admins separate accounts. PAM: just-in-time access, password vaulting and ephemeral credentials. Avoid shared accounts: nobody is accountable.' }),
     table(
       ['Setting', 'What it controls'],
       [
@@ -121,16 +180,30 @@ export const IDENTITY_ACCESS: LessonBody = {
       ],
     ),
     p('**Password managers** create and store a long, unique password for every site, so people only remember one. **Passwordless** sign-in removes the password altogether, for example with a security key or a passkey unlocked by a fingerprint.'),
-    p('Admin accounts get extra protection from **privileged access management** tools:'),
+    p('Different kinds of account need different care:'),
+    table(
+      ['Account', 'Used for', 'Keep it safe by'],
+      [
+        ['**User**', 'One person\'s everyday work', 'Least privilege, MFA, disabled the day they leave'],
+        ['**Administrator**', 'Changing systems', 'A separate account from the everyday one, used only for admin work'],
+        ['**Service**', 'Software running without a person, such as a backup job', 'Only the rights the service needs, no interactive sign-in, a long random password changed automatically'],
+        ['**Shared or generic**', 'Several people on one login', 'Avoiding it: nobody can tell who did what, so there is no accountability'],
+        ['**Guest**', 'Temporary visitors', 'Disabling it, or limiting it to a separate, restricted network'],
+      ],
+    ),
+    p('Administrator accounts can do anything, so they are what attackers want most. **Privileged access management (PAM)** tools control and record how they are used:'),
     table(
       ['Tool', 'What it does'],
       [
-        ['**Just-in-time permissions**', 'Admin rights are granted only when needed, for a short time, then removed automatically. No standing admin access'],
-        ['**Password vaulting**', 'Admin passwords are kept in a secure vault, checked out when needed, logged, and often changed after each use'],
-        ['**Ephemeral credentials**', 'Temporary credentials created for one task or session that expire on their own'],
+        ['**Just-in-time permissions**', 'Nobody holds admin rights permanently. An admin requests them for a task, often with approval, and loses them automatically afterward'],
+        ['**Password vaulting**', 'Admin passwords live in a vault. People check one out, every use is logged, and the vault changes it afterward, so nobody knows it for long'],
+        ['**Ephemeral credentials**', 'Credentials created for one session or task that expire on their own, so a stolen one is soon useless'],
+        ['**Break-glass account**', 'One emergency admin account, its password sealed away, for when the normal sign-in system is down. Any use alerts security, and the password is changed afterward'],
       ],
     ),
-    tryIt(['accounts', 'Passwords that hold up'], ['accounts', 'Lock down the admin accounts']),
+    exam('"No standing admin rights" or "rights granted for the task, then removed" is **just-in-time**. "Admins check out the password and it changes after use" is **password vaulting**. "Nobody can tell which of the team ran the command" points to a **shared account**.'),
+    ...handsOn('accounts', 'Passwords that hold up'),
+    ...handsOn('accounts', 'Lock down the admin accounts'),
 
     h('Identity calls', { objective: '4.6', keep: 'A move removes old access as well as adding new. Two of the same factor is not MFA. Partner staff with their own accounts: federation. Stop people cycling back to an old password: minimum age plus history.' }),
     decide('Fernco\'s identity desk', [

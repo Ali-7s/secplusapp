@@ -57,13 +57,7 @@ export const CRYPTO: LessonBody = {
     ),
 
     h('Asymmetric encryption: a key pair', { objective: '1.4', keep: 'Everyone has a key pair: a public key anyone may hold and a private key only they hold. What one key locks, only the other unlocks. To send a secret, lock it with the recipient\'s public key.' }),
-    p('**Asymmetric** encryption solves the key distribution problem with two mathematically linked keys, made together as a **key pair**:'),
-    list(
-      'The **public key** is shared with everyone: published on a website, sent in an email, put in a certificate. There is no harm in anyone having it.',
-      'The **private key** never leaves its owner. Lose it or leak it, and the whole pair has to be replaced.',
-      'What one key locks, **only the other key** of the same pair unlocks. You cannot work out the private key from the public one.',
-    ),
-    p('So to send Bob a secret, Alice locks it with **Bob\'s public key**. Anyone can do that, but only **Bob\'s private key** opens it, and only Bob has that. Alice and Bob never had to meet or share a secret. Try it:'),
+    p('To send Bob a secret, Alice locks it with **Bob\'s public key**. Anyone can do that, but only **Bob\'s private key** opens it, and only Bob has that. Alice and Bob never had to meet or share a secret. Try it:'),
     keys('Which key? Sending a secret', [
       { goal: 'Alice sends Bob a message that only Bob can read.', verbs: ['Encrypt with', 'Decrypt with'], answer: ['bob-public', 'bob-private'], why: 'Anyone can lock a message with Bob\'s public key, but only Bob\'s private key opens it. To keep something secret **for** someone, use **their** keys.' },
       { goal: 'Bob replies with a message that only Alice can read.', verbs: ['Encrypt with', 'Decrypt with'], answer: ['alice-public', 'alice-private'], why: 'Now Alice is the reader, so Bob locks the reply with Alice\'s public key and only her private key opens it.' },
@@ -78,7 +72,6 @@ export const CRYPTO: LessonBody = {
       ],
       { caption: 'Asymmetric algorithms you may see' },
     ),
-    p('The downside: asymmetric encryption is **slow**, hundreds to thousands of times slower than AES. So it is never used to encrypt bulk data. It is used for small, important things: a symmetric key, or the hash inside a signature.'),
 
     h('Hashing: a fingerprint of data', { objective: '1.4', keep: 'A hash is a fixed-length fingerprint. The same input always gives the same hash, any change gives a completely different one, and it cannot be reversed. MD5 and SHA-1 are broken; use SHA-256 or better.' }),
     p('A **hash function** takes any input, one word or a whole disk, and produces a short fixed-length **digest**. Four properties make it useful:'),
@@ -139,14 +132,12 @@ export const CRYPTO: LessonBody = {
       title: 'A TLS 1.3 connection, simplified',
       steps: [
         { from: 'Browser', to: 'Server', label: 'Client hello', note: 'The browser lists the **cipher suites** it supports (sets of algorithms, such as ECDHE for key exchange, AES-256-GCM for the data and SHA-384 for hashing) and sends its half of a **Diffie-Hellman key exchange**: a freshly made, one-time public value.' },
-        { from: 'Server', to: 'Browser', label: 'Server hello + certificate', note: 'The server picks a cipher suite, sends its own one-time Diffie-Hellman value, and sends its **certificate**: its long-term public key, vouched for by a certificate authority (the next topic). It also **signs** the handshake with its private key, proving it really owns that certificate.' },
+        { from: 'Server', to: 'Browser', label: 'Server hello + certificate', note: 'The server picks a cipher suite, sends its own one-time Diffie-Hellman value, and sends its **certificate**: its long-term public key, vouched for by a certificate authority (see the certificates sections). It also **signs** the handshake with its private key, proving it really owns that certificate.' },
         { from: 'Browser', to: 'Server', label: 'Finished', note: 'Each side combines its own one-time secret with the other side\'s public value and arrives at the **same shared secret**. It never crossed the network, so an eavesdropper who saw both public values still cannot compute it. From it, both derive the symmetric **session keys**, and each sends a Finished message encrypted with them to prove it got the same result.' },
         { from: 'Browser', to: 'Server', label: 'Encrypted data (AES-GCM)', note: 'From here on, every request and response is encrypted with fast **symmetric** encryption using the session keys. GCM also checks integrity, so tampering is detected.' },
         { from: 'Server', to: 'Browser', label: 'Connection closes', note: 'The session keys are thrown away. Because they came from **ephemeral** (one-time) Diffie-Hellman values, even someone who later steals the server\'s private key cannot decrypt recordings of this session. That is **perfect forward secrecy**.' },
       ],
     },
-    analogy('Diffie-Hellman is like **mixing paint**. Alice and Bob agree in public on a common colour. Each adds a secret colour of their own and sends the mix across. Each then adds their secret colour to the mix they received, and both end up with the same final colour. An onlooker saw both mixes, but cannot unmix paint to find the secrets.'),
-    exam('**DHE** and **ECDHE** (the extra E is for "ephemeral") are what give **perfect forward secrecy (PFS)**. Older TLS that sent the session key encrypted with the server\'s RSA key had no PFS: steal that one key and every recorded session opens.'),
 
     h('Where do the keys live?', { objective: '1.4', keep: 'A TPM seals a disk key to its device; an HSM signs without releasing the key; a KMS manages cloud keys; a secure enclave hides keys from the phone\'s system; escrow keeps a copy. Record encryption hides data from admins; a volume can span disks.' }),
     p('Six assets, a year of trouble. Encryption only helps if the key is somewhere the attacker cannot reach.'),

@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, list, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const RESPONDING_TO_INCIDENTS: LessonBody = {
   goals: [
@@ -19,6 +20,7 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
       ['Digital forensics', 'Collecting and analyzing digital evidence in a way that holds up in court'],
       ['Chain of custody', 'A record of everyone who handled a piece of evidence, when and why'],
       ['Order of volatility', 'Collecting evidence that disappears fastest first, such as memory before disk'],
+      ...wordsFrom('incident-response', 'Event', 'Indicator of compromise (IoC)', 'CSIRT', 'Playbook', 'Isolation', 'Recovery', 'Forensic image', 'Write blocker', 'Legal hold', 'TTP'),
     ),
 
     h('The incident response process', { objective: '4.8', keep: 'Preparation, detection, analysis, containment, eradication, recovery, lessons learned. Contain before you eradicate, and never skip lessons learned.' }),
@@ -56,17 +58,25 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
     },
     trap('Containment comes **before** eradication. Wiping one infected machine while the attacker still has access elsewhere just alerts them. Stop the spread first, then clean up.'),
     p('**Lessons learned** is a meeting soon after the incident: what happened, what worked, what did not, and what to change. Its output feeds back into **preparation**, which is why the process is drawn as a cycle in many books.'),
-    tryIt(['incident-response', 'Work through an incident']),
+    ...handsOn('incident-response', 'Work through an incident'),
 
-    h('Training and testing', { objective: '4.8', keep: 'Train the team on its roles and playbooks. Test with tabletop exercises (talking through a scenario) and simulations (acting one out with real tools), then fix the gaps they reveal.' }),
+    h('Preparation, training and testing', { objective: '4.8', keep: 'Prepare before anything happens: a plan with roles and contacts, a CSIRT, playbooks and runbooks, and tools ready. Train the team on them. Test with tabletop exercises (talking a scenario through) and simulations (acting one out), then fix the gaps.' }),
+    p('Preparation is the step that decides how every other step goes, because in the middle of an incident nobody has time to work out who is in charge or where the backups are. Before anything happens, an organization needs:'),
+    list(
+      'An **incident response plan**: who is on the team, who may make which decisions (such as taking the web shop offline), and who must be told: management, legal, regulators, customers and possibly law enforcement. Contact details must work even if email is down.',
+      'A **CSIRT** (computer security incident response team) with clear roles, plus outside help, such as a forensics firm, arranged in advance.',
+      '**Playbooks** for common incidents (ransomware, phishing, a lost laptop), saying what to do and who decides, and **runbooks**: the detailed technical steps, often automated, such as how to isolate a host in the EDR console.',
+      'Tools ready before they are needed: forensic laptops, write blockers, clean storage for evidence, offline backups, and logging turned on everywhere.',
+    ),
     table(
       ['Activity', 'What it is'],
       [
         ['**Training**', 'Teaching responders their roles, the playbooks and the tools, and teaching all staff how to report an incident'],
-        ['**Tabletop exercise**', 'The team sits together and talks through a scenario, step by step, with no systems touched. Cheap and good at finding gaps in the plan'],
-        ['**Simulation**', 'A realistic practice incident, such as a staged ransomware attack on test systems, where people act as they would for real'],
+        ['**Tabletop exercise**', 'The team sits together and talks through a scenario, step by step, with no systems touched. Cheap and good at finding gaps in the plan, such as two people both thinking the other calls the regulator'],
+        ['**Simulation**', 'A realistic practice incident, such as a staged ransomware attack on test systems, where people act as they would for real. Tests tools, people and timing under pressure'],
       ],
     ),
+    p('Each exercise ends with a list of gaps, each with an owner and a date. An exercise that finds problems and fixes none of them was only a meeting.'),
 
     h('Root cause analysis and threat hunting', { objective: '4.8', keep: 'Root cause analysis looks back to find why an incident happened, so it cannot happen again. Threat hunting looks for attackers who have not set off any alert yet.' }),
     table(
@@ -77,8 +87,9 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
         ['**Example**', 'Ransomware got in through a remote access server missing a patch from March', 'Searching every host for a tool a new threat report says attackers are using'],
       ],
     ),
+    p('**Threat hunting** turns detection around. Instead of waiting for an alert, a hunter starts from a **hypothesis**, often from threat intelligence: "an attacker who got in through phishing would run PowerShell on file servers at night". They search logs and endpoints for exactly that, separate it from the normal activity it resembles, and either find an intruder the automatic tools missed or turn the search into a new detection rule.'),
     p('Fixing only the symptom brings the incident back. If ransomware is removed but the unpatched server that let it in is not fixed, the attacker can walk straight back in.'),
-    tryIt(['incident-response', 'Hunt from an intel report']),
+    ...handsOn('incident-response', 'Hunt from an intel report'),
 
     h('Digital forensics', { objective: '4.8', keep: 'Put a legal hold on relevant data. Acquire evidence in order of volatility, hash it, and keep a chain of custody. Preserve originals and work on copies. Report findings; e-discovery is finding and handing over electronic evidence for a legal case.' }),
     table(
@@ -113,7 +124,8 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
       ],
     ),
     exam('If a question asks what to collect **first**, pick the most volatile: **memory** (RAM) before the hard disk, and never switch the machine off first, because that loses the memory.'),
-    tryIt(['incident-response', 'Review the forensic report'], ['incident-response', 'Practice: forensics and the response order']),
+    ...handsOn('incident-response', 'Review the forensic report'),
+    ...handsOn('incident-response', 'Practice: forensics and the response order'),
 
     h('Response calls', { objective: '4.8', keep: 'Contain every affected system before cleaning any. Collect memory before pulling the plug. Every hand-off goes on the chain of custody. Fix the root cause, not just the symptom.' }),
     decide('Fernco\'s incident bridge', [

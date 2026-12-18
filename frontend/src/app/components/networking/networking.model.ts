@@ -278,8 +278,8 @@ export type Block =
 /** The PBQ kinds a lesson can embed (the practice exam's own types). */
 export type PbqQuestion = FirewallQuestion | MatchQuestion | OrderQuestion;
 
-/** Networking Basics, the guided path from zero; Security+ Modules, one reading lesson per objective the other lessons do not teach; or the hands-on topics. */
-export type TrackId = 'networking' | 'modules' | 'topics';
+/** Networking Basics, the guided path from zero, or Security+ Modules, one lesson per objective with its hands-on labs. */
+export type TrackId = 'networking' | 'modules';
 
 /** What the lesson list and the glossary cards need, without the lesson text itself. */
 export interface LessonMeta {
@@ -299,7 +299,7 @@ export interface LessonMeta {
   focus: number;
   /** The SY0-701 objectives the lesson's parts teach, in order. A test keeps it in step with the parts. */
   objectives: string[];
-  /** Hands-on topics: which of the CIA goals the topic protects, and how, shown on its card and header. */
+  /** Modules: which of the CIA goals the module protects, and how, shown on its card and header. */
   cia?: { goals: CiaGoal[]; how: string };
 }
 

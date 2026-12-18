@@ -41,36 +41,6 @@ import { SECURE_INFRASTRUCTURE } from './modules/secure-infrastructure';
 import { COMPUTING_RESOURCES } from './modules/computing-resources';
 import { ENTERPRISE_CAPABILITIES } from './modules/enterprise-capabilities';
 import { INVESTIGATION_DATA } from './modules/investigation-data';
-import { CIA } from './topics/cia';
-import { ATTACKS } from './topics/attacks';
-import { MALWARE } from './topics/malware';
-import { APP_ATTACKS } from './topics/app-attacks';
-import { CRYPTO } from './topics/crypto';
-import { PKI } from './topics/pki';
-import { SIGN_IN } from './topics/sign-in';
-import { INCIDENT_RESPONSE } from './topics/incident-response';
-import { RISK } from './topics/risk';
-import { ACCESS_CONTROL } from './topics/access-control';
-import { BACKUPS } from './topics/backups';
-import { LOGS } from './topics/logs';
-import { ACCOUNTS } from './topics/accounts';
-import { ENDPOINTS } from './topics/endpoints';
-import { CONTROLS } from './topics/controls';
-import { PHISHING } from './topics/phishing';
-import { VULNERABILITIES } from './topics/vulnerabilities';
-import { THREATS } from './topics/threats';
-import { ASSETS } from './topics/assets';
-import { AUTOMATION } from './topics/automation';
-import { GOVERNANCE } from './topics/governance';
-import { VENDORS } from './topics/vendors';
-import { AUDITS } from './topics/audits';
-import { AWARENESS } from './topics/awareness';
-import { PHYSICAL } from './topics/physical';
-import { CHANGE_MANAGEMENT } from './topics/change-management';
-import { ARCHITECTURE } from './topics/architecture';
-import { DATA_PROTECTION } from './topics/data-protection';
-import { WIRELESS } from './topics/wireless';
-import { LINUX } from './topics/linux';
 
 /** Lesson text, keyed by slug. The list, titles and related cards live in lesson-index.ts. */
 export const LESSON_BODIES: Record<string, LessonBody> = {
@@ -114,36 +84,6 @@ export const LESSON_BODIES: Record<string, LessonBody> = {
   'computing-resources': COMPUTING_RESOURCES,
   'enterprise-capabilities': ENTERPRISE_CAPABILITIES,
   'investigation-data': INVESTIGATION_DATA,
-  cia: CIA,
-  malware: MALWARE,
-  attacks: ATTACKS,
-  'app-attacks': APP_ATTACKS,
-  crypto: CRYPTO,
-  pki: PKI,
-  'sign-in': SIGN_IN,
-  'incident-response': INCIDENT_RESPONSE,
-  risk: RISK,
-  'access-control': ACCESS_CONTROL,
-  backups: BACKUPS,
-  logs: LOGS,
-  accounts: ACCOUNTS,
-  endpoints: ENDPOINTS,
-  controls: CONTROLS,
-  phishing: PHISHING,
-  vulnerabilities: VULNERABILITIES,
-  threats: THREATS,
-  assets: ASSETS,
-  automation: AUTOMATION,
-  governance: GOVERNANCE,
-  vendors: VENDORS,
-  audits: AUDITS,
-  awareness: AWARENESS,
-  physical: PHYSICAL,
-  'change-management': CHANGE_MANAGEMENT,
-  architecture: ARCHITECTURE,
-  'data-protection': DATA_PROTECTION,
-  wireless: WIRELESS,
-  linux: LINUX,
 };
 
 /** A "Try it now" link resolved to the part it opens. `part` is the index for `?part=`. */
@@ -151,7 +91,7 @@ export interface TryLink {
   slug: string;
   part: number;
   title: string;
-  /** "Topic 19" or "Lesson 8". */
+  /** "Module 19" or "Lesson 8". */
   label: string;
   minutes: number;
 }

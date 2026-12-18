@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const THREAT_ACTORS: LessonBody = {
   goals: [
@@ -19,6 +20,7 @@ export const THREAT_ACTORS: LessonBody = {
       ['Espionage', 'Spying: stealing secrets for a government or a competitor'],
       ['Hacktivist', 'An attacker driven by political or social beliefs'],
       ['Shadow IT', 'Systems and services staff use without the IT department knowing or approving'],
+      ...wordsFrom('threats', 'Insider threat', 'Nation-state actor', 'Organized crime', 'Unskilled attacker'),
     ),
 
     h('The six threat actors', { objective: '2.1', keep: 'Nation-state: espionage and war, the most resources (APTs). Organized crime: money. Hacktivist: beliefs. Insider: access already, often revenge or money. Unskilled attacker: borrowed tools, thrills. Shadow IT: unapproved systems, no intent to harm.' }),
@@ -75,7 +77,7 @@ export const THREAT_ACTORS: LessonBody = {
       ],
     ),
     p('**Shadow IT** has none of these motives, which is why it is easy to miss. A team that signs up for a free file sharing service to swap files with a client has created a store of company data that IT does not know exists, cannot protect and will not include in backups or audits.'),
-    tryIt(['threats', 'Who is behind it? Read the evidence']),
+    ...handsOn('threats', 'Who is behind it? Read the evidence'),
 
     h('Two attacks, two kinds of actor', { objective: '2.1', keep: 'A nation-state stays quiet for months and takes secrets a little at a time. Organized crime moves in days and wants to be noticed, because the ransom note is how it gets paid. Tempo and noise are clues.' }),
     p('Watch how differently two actors go after the same company. First, a nation-state group interested in Fernco\'s new product designs:'),

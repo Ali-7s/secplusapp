@@ -4,6 +4,7 @@
  */
 import { ExamQuestion } from '../../../models/exam.model';
 import { LESSON_META } from './lesson-index';
+import { RETIRED_TOPICS } from './retired-topics';
 import { LESSON_BODIES } from './lessons';
 import { lessonParts } from './parts';
 import { teachCard, teachMissed, teachObjective, teachQuestion } from './teach';
@@ -23,7 +24,8 @@ describe('lesson links for weak points', () => {
       expect(link).withContext(q.id).not.toBeNull();
       expect(partTitle(link!.slug, link!.part)).withContext(q.id).toBe(link!.partTitle);
       expect(link!.part).withContext(q.id).toBeGreaterThan(0);
-      expect(link!.objective === q.objective || link!.slug === q.lesson).withContext(q.id).toBeTrue();
+      const own = q.lesson ? RETIRED_TOPICS[q.lesson] ?? [q.lesson] : [];
+      expect(link!.objective === q.objective || own.includes(link!.slug)).withContext(q.id).toBeTrue();
     }
   });
 
@@ -52,7 +54,7 @@ describe('lesson links for weak points', () => {
 
   it('opens a mixed-up card at the part that mentions it, or the lesson intro with its word list', () => {
     const hsm = teachCard({ kind: 'acr', name: 'HSM' })!;
-    expect(hsm.slug).toBe('crypto');
+    expect(hsm.slug).toBe('cryptography');
     expect(hsm.part).toBeGreaterThan(0);
     expect(teachCard({ kind: 'term', name: 'No such card here' })).toBeNull();
   });

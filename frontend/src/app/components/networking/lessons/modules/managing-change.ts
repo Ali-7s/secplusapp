@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const MANAGING_CHANGE: LessonBody = {
   goals: [
@@ -20,6 +21,7 @@ export const MANAGING_CHANGE: LessonBody = {
       ['Standard operating procedure (SOP)', 'Written steps for a routine task, done the same way every time'],
       ['Dependency', 'Something a system needs in order to work, such as a database or another service'],
       ['Version control', 'A system that records every version of a file, who changed it and why, so any version can be restored'],
+      ...wordsFrom('change-management', 'Owner', 'Legacy application', 'Emergency change'),
     ),
 
     h('The change process', { objective: '1.3', keep: 'Every change has an owner, a request with an impact analysis and test results, CAB approval, a backout plan and a maintenance window. Stakeholders are told before it happens.' }),
@@ -94,7 +96,7 @@ export const MANAGING_CHANGE: LessonBody = {
       ],
     },
     trap('A change that "only" restarts a shared service is still a change with downtime. The dependencies decide how big the impact really is.'),
-    tryIt(['change-management', 'Chair the change board']),
+    ...handsOn('change-management', 'Chair the change board'),
 
     h('Documentation and version control', { objective: '1.3', keep: 'After every change, update the network diagrams and any policies and procedures it affects. Version control keeps every version of configs and documents, with who changed what, so you can compare and roll back.' }),
     p('A change is not finished until the records match reality. **Network diagrams** must show the new server or rule, or the next person troubleshoots from a wrong picture. **Policies and procedures** must change when the way work is done changes. Out-of-date documents are a security problem: responders trust them during an incident.'),

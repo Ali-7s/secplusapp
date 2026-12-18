@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
 import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const MALICIOUS_ACTIVITY: LessonBody = {
   goals: [
@@ -16,6 +17,9 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
       ['Spoofing', 'Faking where something comes from, such as a false source IP address'],
       ['Session token', 'The value a website gives you after sign-in, so it knows each request is yours'],
       ['Hash collision', 'Two different inputs that produce the same hash'],
+      ...wordsFrom('malware', 'Persistence', 'Command and control (C2)', 'Signature', 'EDR', 'Allow list'),
+      ...wordsFrom('attacks', 'Botnet', 'Reflection', 'Amplification', 'Resolver', 'ARP', 'HSTS', 'NTLM'),
+      ...wordsFrom('app-attacks', 'Root', 'Vertical escalation', 'Horizontal escalation', 'Session cookie', 'Metadata service', 'Path traversal'),
     ),
 
     h('Malware', { objective: '2.4', keep: 'Virus: needs a person to run it. Worm: spreads by itself. Trojan: looks legitimate. Ransomware: encrypts and demands payment. Spyware and keyloggers: watch and steal. Rootkit: hides deep in the system. Logic bomb: waits for a trigger. Bloatware: unwanted preinstalled software.' }),
@@ -34,7 +38,10 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
       ],
     ),
     trap('A **virus** needs a person to run it; a **worm** does not. If the question says it spread overnight with nobody clicking anything, it is a worm.'),
-    tryIt(['malware', 'Investigate: six infected machines'], ['malware', 'Investigate: the ones that hide'], ['malware', 'Outbreak: what stops each one?']),
+    ...handsOn('malware', 'Investigate: six infected machines'),
+    ...handsOn('malware', 'Investigate: the ones that hide'),
+    ...handsOn('malware', 'Outbreak: what stops each one?'),
+    ...handsOn('malware', 'Respond: a worm with a ransomware payload'),
 
     h('Physical attacks', { objective: '2.4', keep: 'Brute force breaks in by force. RFID cloning copies a badge from a short distance. Environmental attacks target power, cooling or fire systems to cause an outage.' }),
     table(
@@ -45,7 +52,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ['**Environmental**', 'Attacking the building\'s systems, such as cooling (HVAC), power or fire suppression, so equipment overheats or shuts down'],
       ],
     ),
-    tryIt(['physical', 'Secure the site']),
+    tryIt(['security-concepts', 'Secure the site']),
 
     h('Network attacks', { objective: '2.4', keep: 'Reflected DDoS spoofs the victim\'s address so replies hit the victim; amplified DDoS sends small requests that get huge replies. On-path attackers sit between two parties. Credential replay reuses captured credentials or hashes. Wireless attacks fake or jam access points.' }),
     table(
@@ -61,7 +68,10 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ['**Malicious code**', 'Harmful scripts and macros, including fileless malware that runs only in memory using built-in tools'],
       ],
     ),
-    tryIt(['attacks', 'DDoS: take it down, then keep it up'], ['attacks', 'DNS attacks: find where the lie comes from'], ['attacks', 'On-path: ARP poisoning on the office LAN'], ['attacks', 'Credential replay: reuse what you captured']),
+    ...handsOn('attacks', 'DDoS: take it down, then keep it up'),
+    ...handsOn('attacks', 'DNS attacks: find where the lie comes from'),
+    ...handsOn('attacks', 'On-path: ARP poisoning on the office LAN'),
+    ...handsOn('attacks', 'Credential replay: reuse what you captured'),
 
     h('Application attacks', { objective: '2.4', keep: 'Injection makes input run as a command. Buffer overflow writes past memory limits. Replay reuses a valid request or token. Privilege escalation gains higher rights. Forgery tricks a browser (CSRF) or server (SSRF) into sending a request. Directory traversal uses ../ to escape a folder.' }),
     table(
@@ -75,7 +85,11 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ['**Directory traversal**', 'Using ../ in a file path to climb out of the allowed folder and read other files', '../../etc/passwd in a web log'],
       ],
     ),
-    tryIt(['app-attacks', 'Privilege escalation: from jo to root'], ['app-attacks', 'CSRF: the victim\'s browser sends it'], ['app-attacks', 'SSRF: the server fetches it'], ['app-attacks', 'Directory traversal: climb out of the folder'], ['app-attacks', 'Buffer overflow: overfill the name box']),
+    ...handsOn('app-attacks', 'Privilege escalation: from jo to root'),
+    ...handsOn('app-attacks', 'CSRF: the victim\'s browser sends it'),
+    ...handsOn('app-attacks', 'SSRF: the server fetches it'),
+    ...handsOn('app-attacks', 'Directory traversal: climb out of the folder'),
+    ...handsOn('app-attacks', 'Buffer overflow: overfill the name box'),
 
     h('Cryptographic and password attacks', { objective: '2.4', keep: 'Downgrade forces a weaker protocol. Collision finds two inputs with the same hash; the birthday attack makes that far easier than expected. Spraying tries one password on many accounts; brute force tries many passwords on one.' }),
     table(
@@ -102,7 +116,8 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
     ),
     p('Brute force sets off a lockout almost at once. Spraying stays under the lockout limit on every account, so the only clue is one source trying many accounts, and the one success at the end.'),
     exam('Many failed sign-ins on **one** account is brute force and usually triggers lockouts. A few failures on **many** accounts from one source, with no lockouts, is spraying.'),
-    tryIt(['attacks', 'Birthday attack: two contracts, one fingerprint'], ['accounts', 'Passwords that hold up']),
+    tryIt(['identity-access', 'Passwords that hold up']),
+    ...handsOn('attacks', 'Birthday attack: two contracts, one fingerprint'),
 
     h('Indicators of malicious activity', { objective: '2.4', keep: 'Watch for lockouts, one account signed in twice at once, blocked content, impossible travel, sudden resource use, services going down, logs written at odd times, logs missing, and your organization named in published reports.' }),
     table(
@@ -131,7 +146,8 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
       { mono: [1] },
     ),
     trap('**Missing logs** are an indicator in themselves. Attackers delete logs to hide; a gap is a reason to look harder, not a sign that nothing happened.'),
-    tryIt(['app-attacks', 'Indicators of malicious activity: a day of logs'], ['logs', 'Hunt through a night of events']),
+    tryIt(['investigation-data', 'Hunt through a night of events']),
+    ...handsOn('app-attacks', 'Indicators of malicious activity: a day of logs'),
 
     h('Name the attack', { objective: '2.4', keep: 'Spread with no clicks: worm. One try on many accounts: spraying. Spoofed requests with replies far bigger than the requests: amplified DDoS. Waits for a date or event: logic bomb. Log cleared at an odd hour: an indicator.' }),
     decide('Fernco\'s SOC: what is it?', [

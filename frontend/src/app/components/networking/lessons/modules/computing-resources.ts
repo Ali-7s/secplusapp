@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
 import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const COMPUTING_RESOURCES: LessonBody = {
   goals: [
@@ -17,6 +18,9 @@ export const COMPUTING_RESOURCES: LessonBody = {
       ['MDM', 'Mobile device management: central control of phones and tablets, such as enforcing a passcode and wiping a lost device'],
       ['Code signing', 'Digitally signing software so users can check who made it and that nobody changed it'],
       ['Sandbox', 'An isolated space where a program runs without being able to touch the rest of the system'],
+      ...wordsFrom('endpoints', 'BYOD', 'Containerization', 'Geofencing', 'Sideloading'),
+      ...wordsFrom('app-attacks', 'Session cookie'),
+      ...wordsFrom('wireless', 'Access point', 'Transmit power', 'Channel', 'Co-channel interference', 'COPE', 'CYOD', 'Bluejacking and bluesnarfing', 'SIM swapping'),
     ),
 
     h('Secure baselines and hardening targets', { objective: '4.1', keep: 'Establish a baseline from a benchmark, deploy it automatically to every system, and maintain it by scanning for drift and updating it. Every target, from phones to RTOS, gets its own hardening steps.' }),
@@ -54,6 +58,7 @@ export const COMPUTING_RESOURCES: LessonBody = {
       ],
     },
     tryIt(['hardening', 'Keeping devices hardened over time']),
+    ...handsOn('endpoints', 'Exercise: what is this server running?'),
 
     h('Wireless: planning and settings', { objective: '4.1', keep: 'Survey the site and use heat maps to place access points so coverage stays inside the building. Use WPA3; in the enterprise, authenticate each user through 802.1X and RADIUS with EAP.' }),
     p('Before installing access points, a **site survey** measures signal strength and interference, and its **heat map** shows where coverage is strong, weak or leaking into the parking lot. Good placement gives staff a signal and gives attackers outside less of one.'),
@@ -75,7 +80,8 @@ export const COMPUTING_RESOURCES: LessonBody = {
         ['Fits', 'Homes and small offices', 'Businesses with staff accounts'],
       ],
     ),
-    tryIt(['security-devices', 'Wi-Fi basics'], ['wireless', 'Survey the office']),
+    tryIt(['security-devices', 'Wi-Fi basics']),
+    ...handsOn('wireless', 'Survey the office'),
 
     h('Mobile solutions', { objective: '4.1', keep: 'BYOD: the user owns the phone. COPE: the company owns it, personal use allowed. CYOD: the user picks from approved company phones. MDM enforces settings and can wipe. Cellular, Wi-Fi and Bluetooth each need securing.' }),
     table(
@@ -98,7 +104,8 @@ export const COMPUTING_RESOURCES: LessonBody = {
       ],
     ),
     trap('With **BYOD**, wiping the whole phone deletes the owner\'s personal photos too. MDM on personal phones usually wipes only the work container.'),
-    tryIt(['endpoints', 'Mobile device management'], ['wireless', 'Phones for the field']),
+    ...handsOn('endpoints', 'Mobile device management'),
+    ...handsOn('wireless', 'Phones for the field'),
 
     h('Application security, sandboxing and monitoring', { objective: '4.1', keep: 'Validate input on the server. Mark cookies Secure and HttpOnly. Scan source code with static analysis. Sign code so tampering shows. Run untrusted code in a sandbox, and monitor it all.' }),
     table(
@@ -124,7 +131,7 @@ export const COMPUTING_RESOURCES: LessonBody = {
       { mono: [0] },
     ),
     exam('"Make sure the update really came from the vendor and was not altered" is **code signing**. "Open the suspicious attachment safely to see what it does" is a **sandbox**.'),
-    tryIt(['app-attacks', 'Harden the order form']),
+    ...handsOn('app-attacks', 'Harden the order form'),
 
     h('Hardening calls', { objective: '4.1', keep: 'Lost BYOD phone: wipe the work container. Signal in the parking lot: survey and adjust the access points. Shared Wi-Fi password: move to 802.1X with RADIUS. Untrusted attachment: sandbox. Altered update: code signing.' }),
     decide('Fernco\'s endpoint desk', [

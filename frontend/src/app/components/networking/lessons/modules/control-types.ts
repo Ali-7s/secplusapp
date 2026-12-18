@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn } from '../hands-on';
 
 export const CONTROL_TYPES: LessonBody = {
   goals: [
@@ -48,7 +49,7 @@ export const CONTROL_TYPES: LessonBody = {
       ],
     ),
     exam('Questions usually give one control and ask for **both** labels, or ask which type fits a description. Read the verbs: "stop" or "block" is preventive, "discourage" is deterrent, "identify" or "alert" is detective, "restore" or "recover" is corrective, "instead of" or "cannot be applied" is compensating, "instructs" or "requires" is directive.'),
-    tryIt(['controls', 'Try it: sort twelve controls']),
+    ...handsOn('controls', 'Try it: sort twelve controls'),
 
     h('One control, several labels', { objective: '1.1', keep: 'A control has one category but can be more than one type, depending on what it does: a camera is physical, and both deterrent and detective. Pick the type the question is asking about.' }),
     p('Every control has a category and at least one type, and many have more than one type. Some common ones:'),
@@ -66,7 +67,7 @@ export const CONTROL_TYPES: LessonBody = {
       ],
     ),
     trap('A sign can be **deterrent** ("Trespassers will be prosecuted") or **directive** ("Visitors must sign in at reception"). A sign that warns of consequences deters; a sign that gives an instruction directs.'),
-    tryIt(['controls', 'The pairs that trip people up']),
+    ...handsOn('controls', 'The pairs that trip people up'),
 
     h('Controls in time: one night at the data center', { objective: '1.1', keep: 'Directive and deterrent controls act before an attempt, preventive controls at the moment of it, detective controls during and after, and corrective controls once damage is done.' }),
     p('Someone tries to break into Fernco\'s data center at 1 a.m. Each control acts at a different moment:'),

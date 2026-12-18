@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const RISK_MANAGEMENT: LessonBody = {
   goals: [
@@ -20,10 +21,12 @@ export const RISK_MANAGEMENT: LessonBody = {
       ['Risk appetite', 'How much risk the organization is willing to take to reach its goals'],
       ['Risk tolerance', 'How far from that appetite a single risk may go before it must be treated'],
       ['Residual risk', 'The risk that remains after controls are in place'],
+      ...wordsFrom('risk', 'Threat', 'Vulnerability', 'Asset value (AV)', 'Exposure factor (EF)', 'SLE', 'ARO', 'ALE', 'Inherent risk', 'BIA', 'RTO', 'RPO', 'Qualitative analysis', 'Heat map', 'KRI', 'Exception', 'Exemption'),
     ),
 
     h('Identifying and assessing risk', { objective: '5.2', keep: 'Identify risks, then assess them ad hoc (when something comes up), one-time (for a project), recurring (on a schedule) or continuously (automated, all the time).' }),
-    p('**Risk identification** lists what could go wrong: threats, the vulnerabilities they could use, and the assets that would be hurt. A **risk assessment** then rates each one. Assessments differ by how often they run:'),
+    p('A risk needs three things together: an **asset** worth protecting, a **threat** that could harm it, and a **vulnerability** the threat can use. Take away any one and there is no risk: an unpatched server (vulnerability) holding customer records (asset) that ransomware gangs target (threat) is a risk; the same unpatched server switched off and wiped is not. How much a risk matters then depends on two measures: its **likelihood** (how probable it is) and its **impact** (how much damage it would do).'),
+    p('**Risk identification** lists what could go wrong, usually asset by asset. For Fernco\'s web shop: card data stolen through a web flaw, the site taken down by a denial of service, an admin account phished, the hosting provider going out of business. A **risk assessment** then rates each one, and the results go into the risk register. Assessments differ by how often they run:'),
     table(
       ['Assessment', 'When it runs'],
       [
@@ -33,7 +36,7 @@ export const RISK_MANAGEMENT: LessonBody = {
         ['**Continuous**', 'All the time, usually by automated tools that watch for changes'],
       ],
     ),
-    tryIt(['risk', 'Plan the year\'s risk assessments']),
+    ...handsOn('risk', 'Plan the year\'s risk assessments'),
 
     h('Qualitative and quantitative analysis', { objective: '5.2', keep: 'Qualitative rates likelihood and impact as low, medium or high. Quantitative uses money: SLE = asset value x exposure factor; ALE = SLE x ARO. Spend less on a control each year than the ALE it removes.' }),
     table(
@@ -65,7 +68,8 @@ export const RISK_MANAGEMENT: LessonBody = {
     ),
     p('Example: a $200,000 server room would lose 25% of its value in a flood, so the SLE is $50,000. Floods are expected once every ten years, an ARO of 0.1, so the ALE is $5,000 a year. A flood barrier costing $2,000 a year that prevents the loss is worth buying; one costing $9,000 a year is not.'),
     trap('ARO is a rate, not a count of years. "Once every four years" is an ARO of **0.25**, not 4.'),
-    tryIt(['risk', 'Putting a price on risk: SLE, ARO and ALE'], ['risk', 'Practice: price two risks']),
+    ...handsOn('risk', 'Putting a price on risk: SLE, ARO and ALE'),
+    ...handsOn('risk', 'Practice: price two risks'),
     {
       type: 'cta', to: '/exam/drills/risk', icon: 'calculate',
       label: 'Practice the calculations: risk maths drill',
@@ -129,8 +133,11 @@ export const RISK_MANAGEMENT: LessonBody = {
         ['**Mitigate**', 'Add controls to reduce likelihood or impact', 'Patching, MFA, backups'],
       ],
     ),
+    p('**Insurance** is the classic transfer, but it is not free: you pay the **premium** every year, and each claim usually leaves a **deductible** for you to pay. Say six laptops are stolen a year at $1,500 each, an ALE of $9,000. A policy costing $4,000 a year with a $500 deductible costs $4,000 plus six deductibles of $500, which is $7,000 a year, so insuring saves $2,000. Compare the whole cost, not just the premium.'),
+    p('Whatever the strategy, some risk is left. The risk before any controls is the **inherent risk**; what remains after them is the **residual risk**. The goal is to bring residual risk inside the **risk appetite**, and the risk owner formally accepts what is left.'),
+    trap('Transferring a risk moves the **money**, not the **responsibility**. If customer data leaks, the company still answers to its customers and regulators, insurance or not.'),
     exam('Insurance is always **transfer**. If the question says the company **stopped** the activity, it is **avoidance**. Ignoring a risk without a decision is not acceptance; acceptance is formal and documented.'),
-    tryIt(['risk', 'Run the risk register']),
+    ...handsOn('risk', 'Run the risk register'),
 
     h('Business impact analysis', { objective: '5.2', keep: 'A BIA finds the critical functions and how long they can be down. RTO: how fast it must be back. RPO: how much data may be lost. MTTR: average repair time. MTBF: average time between failures.' }),
     p('A **business impact analysis (BIA)** identifies the most important business functions, the systems they depend on, and what an outage would cost. It sets the recovery targets that backups and recovery sites (the 3.4 module) must meet.'),
@@ -144,7 +151,7 @@ export const RISK_MANAGEMENT: LessonBody = {
       ],
     ),
     trap('RTO is about **time to recover**; RPO is about **data lost**. If the MTTR is longer than the RTO, the recovery plan cannot meet its target.'),
-    tryIt(['risk', 'Business impact: RTO, RPO, MTBF and MTTR']),
+    ...handsOn('risk', 'Business impact: RTO, RPO, MTBF and MTTR'),
 
     h('Risk calls', { objective: '5.2', keep: 'Insurance is transfer. Stopping the activity is avoidance. Adding controls is mitigation. A signed decision to live with it is acceptance. A KRI past its threshold triggers action.' }),
     decide('Fernco\'s risk committee', [

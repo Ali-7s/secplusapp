@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
 import { analogy, decide, exam, h, list, mcq, p, recap, steps, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const ENTERPRISE_CAPABILITIES: LessonBody = {
   goals: [
@@ -18,6 +19,8 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       ['SELinux', 'Security-Enhanced Linux: mandatory access control on Linux that confines what each program may do'],
       ['FIM', 'File integrity monitoring: alerts when important files change'],
       ['NAC', 'Network access control: checks a device\'s identity and health before letting it join the network'],
+      ...wordsFrom('endpoints', 'EDR', 'Host-based firewall', 'DNS filtering', 'UBA', 'DLP'),
+      ...wordsFrom('linux', '`sudo`', '`nmap`', '`iptables`'),
     ),
 
     h('Firewalls and IDS/IPS', { objective: '4.5', keep: 'Firewall rules and access lists are read top down, first match wins, implicit deny last. Open only the ports and protocols needed, and keep public servers in the screened subnet. Signatures catch known attacks; trend or anomaly detection catches the unusual.' }),
@@ -32,6 +35,7 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       ],
     ),
     tryIt(['security-devices', 'Firewalls: the rule-based guard']),
+    ...handsOn('linux', 'Scan a server and block an address'),
 
     h('Web and DNS filtering', { objective: '4.5', keep: 'Agent-based filters travel with each laptop; a centralized proxy filters a site\'s traffic. Filters scan URLs, block by category, apply block rules and check reputation. DNS filtering refuses to look up bad domains for every device.' }),
     table(
@@ -204,7 +208,9 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       ],
     ),
     exam('An exact **spoof of your own domain** is stopped by **DMARC with p=reject**. A **lookalike domain** or a **display name trick** passes DMARC: the answer is the **email gateway** or **user training**.'),
-    tryIt(['phishing', 'Try it: deliver, quarantine or reject'], ['phishing', 'Practice: email records at exam level'], ['phishing', 'Try it: which emails are phishing?']),
+    tryIt(['threat-vectors', 'Try it: which emails are phishing?']),
+    ...handsOn('phishing', 'Try it: deliver, quarantine or reject'),
+    ...handsOn('phishing', 'Practice: email records at exam level'),
 
     h('Monitoring and response tools', { objective: '4.5', keep: 'FIM spots changed files. DLP stops sensitive data leaving. NAC checks devices before they join. EDR watches and responds on endpoints; XDR links endpoint, network, email and cloud. User behavior analytics flags accounts acting unusually.' }),
     table(
@@ -218,7 +224,7 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
         ['**User behavior analytics**', 'Learns each user\'s normal behavior and flags changes, such as a clerk downloading the whole customer database'],
       ],
     ),
-    tryIt(['endpoints', 'Switch on the security tools']),
+    ...handsOn('endpoints', 'Switch on the security tools'),
 
     h('Capability calls', { objective: '4.5', keep: 'Laptops off site: agent-based filtering. Devices that cannot run an agent: DNS filtering. A changed system file: FIM. An unpatched laptop joining: NAC. One user acting unlike themselves: user behavior analytics.' }),
     decide('Fernco\'s tooling requests', [

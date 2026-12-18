@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const THIRD_PARTY_RISK: LessonBody = {
   goals: [
@@ -18,6 +19,7 @@ export const THIRD_PARTY_RISK: LessonBody = {
       ['Supply chain', 'Everyone involved in making and delivering a product, from parts makers to shippers'],
       ['Conflict of interest', 'When someone choosing a vendor gains personally from the choice'],
       ['Rules of engagement', 'The agreed limits of a test: what may be tested, when, how, and who to call'],
+      ...wordsFrom('vendors', 'SOC 2', 'Sub-processor', 'NDA', 'MSA', 'SOW', 'SLA', 'MOU', 'BPA'),
     ),
 
     h('A vendor from first call to last day', { objective: '5.3', keep: 'Research and questionnaire before choosing, evidence and supply chain checks before signing, the right contracts (MSA, SOW, SLA, NDA, right to audit) at signing, monitoring during, and data returned or destroyed at the end.' }),
@@ -63,7 +65,7 @@ export const THIRD_PARTY_RISK: LessonBody = {
       ],
     ),
     exam('If the question asks how to make sure the company **can inspect** a vendor\'s controls later, the answer is a **right-to-audit clause** in the contract. It must be agreed before signing.'),
-    tryIt(['vendors', 'Read the bid']),
+    ...handsOn('vendors', 'Read the bid'),
 
     h('Selecting vendors', { objective: '5.3', keep: 'Due diligence researches a vendor before signing: finances, security record, breaches, certifications and references. Anyone choosing a vendor must declare any conflict of interest.' }),
     p('**Due diligence** is the research done before choosing a vendor: is it financially stable, what is its security record, has it been breached, what certifications does it hold, and what do other customers say? Skipping it means the risks are only discovered after the contract is signed.'),
@@ -84,7 +86,7 @@ export const THIRD_PARTY_RISK: LessonBody = {
     ),
     p('An SLA is only useful if its numbers are measurable. **99.9% uptime** allows about 43 minutes of downtime in a 30-day month; **99.99%** allows about 4. Missing the target usually earns **service credits** (money off the bill), which is why an SLA transfers some, but never all, of the cost of an outage.'),
     trap('**MSA** is the umbrella; each **SOW** is one job under it. And an **MOU** is the weakest of the agreements: it shows intent, but usually cannot be enforced in court.'),
-    tryIt(['vendors', 'Write the contract']),
+    ...handsOn('vendors', 'Write the contract'),
 
     h('Monitoring and testing vendors', { objective: '5.3', keep: 'Keep monitoring vendors after signing: security questionnaires, reviews of their reports, and news of breaches. Any test of a vendor\'s systems needs written rules of engagement first.' }),
     p('A vendor that was secure when the contract was signed may not be a year later. **Vendor monitoring** continues through the relationship: reviewing their audit reports each year, tracking their SLA performance, and watching for news of breaches. **Questionnaires** ask vendors standard questions about their controls, such as how they encrypt data and how fast they patch, and are often sent before signing and repeated every year.'),

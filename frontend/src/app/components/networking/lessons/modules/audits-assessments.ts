@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const AUDITS_ASSESSMENTS: LessonBody = {
   goals: [
@@ -18,6 +19,7 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
       ['Penetration test', 'An authorized, simulated attack to find and prove weaknesses'],
       ['Reconnaissance', 'Gathering information about a target before attacking or testing it'],
       ['Scope', 'What a test may and may not touch, agreed in advance'],
+      ...wordsFrom('audits', 'Internal audit', 'External audit', 'Regulatory examination', 'Self-assessment', 'Known environment', 'Partially known environment', 'Unknown environment', 'Passive reconnaissance', 'Active reconnaissance', 'Rules of engagement'),
     ),
 
     h('Internal and external audits', { objective: '5.5', keep: 'Internal audits and self-assessments are done by the organization for its own management, overseen by the audit committee. External audits are done by outsiders: regulators, examiners, assessors and independent third-party auditors. Attestation is the formal statement that controls work.' }),
@@ -32,7 +34,7 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
     ),
     p('**Attestation** is the formal result: a signed statement that controls are in place and working. Customers often ask a vendor for an outside auditor\'s attestation report instead of auditing the vendor themselves.'),
     exam('If others outside the company must **trust** the result, such as customers or a regulator, the answer is an **independent third-party** or **external** audit. If the aim is to prepare or improve, an **internal** audit or **self-assessment** fits.'),
-    tryIt(['audits', 'Plan the year\'s checks']),
+    ...handsOn('audits', 'Plan the year\'s checks'),
 
     h('An audit, step by step', { objective: '5.5', keep: 'Agree the scope and standard, collect evidence, test a sample, write findings (condition, criteria, cause, effect, recommendation), get management\'s plan, track it at the audit committee, then attest.' }),
     p('An outside auditor checks Fernco\'s access controls for the annual payment card review. Auditors do not take anyone\'s word for it: they **sample** and **test**.'),
@@ -94,7 +96,7 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
       ],
     ),
     trap('A port scan is **active**, even though it does not break anything: it sends packets to the target, which can see and log them. Passive means the target never receives anything from you.'),
-    tryIt(['audits', 'Reconnaissance on the first night']),
+    ...handsOn('audits', 'Reconnaissance on the first night'),
 
     h('A penetration test, step by step', { objective: '5.5', keep: 'Rules of engagement and scope first, then passive reconnaissance, active reconnaissance, exploitation, moving deeper, cleanup, and a report that ranks the findings and how to fix them.' }),
     {

@@ -45,7 +45,7 @@
                 </span>
               }
             </span>
-            <p>{{ c.how }}@if (l.slug !== 'cia') { <a routerLink="/lessons/cia">What is the CIA triad?</a> }</p>
+            <p>{{ c.how }}@if (l.slug !== 'security-concepts') { <a routerLink="/lessons/security-concepts" [queryParams]="{ part: 1 }">What is the CIA triad?</a> }</p>
           </div>
         }
       </header>

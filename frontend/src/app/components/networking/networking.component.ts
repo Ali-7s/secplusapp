@@ -8,9 +8,8 @@ import { ProgressService } from '../../services/progress.service';
 import { formatMinutes } from '../../utils/budget';
 
 /**
- * The lesson list: Networking Basics, a guided path through the networking Security+ takes for granted; Security
- * Management, reading lessons on the policy and people side; then the hands-on topics, where the hard-to-picture
- * parts of the exam are taught by doing.
+ * The lesson list: Networking Basics, a guided path through the networking Security+ takes for granted, then the
+ * Security+ Modules, one per objective, each with the hands-on labs for what it teaches placed where it is taught.
  */
 @Component({
   selector: 'app-networking',

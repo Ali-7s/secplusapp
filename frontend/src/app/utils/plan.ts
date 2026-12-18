@@ -38,9 +38,9 @@ export interface PlanInput {
   examDate?: string;
   decks: DeckState[];
   newPerDay: number;
-  /** The next lesson to do, with its label ("Lesson 3", "Topic 1"), the name of its section and its length. */
+  /** The next lesson to do, with its label ("Lesson 3", "Module 2"), the name of its section and its length. */
   nextLesson?: { slug: string; label: string; section: string; title: string; minutes: number };
-  /** The next lesson in the other track, offered beside it, so the hands-on topics need not wait for Networking. */
+  /** The next lesson in the other track, offered beside it, so the modules need not wait for Networking. */
   otherLesson?: { slug: string; label: string; title: string };
   exams: ExamRecord[];
   /** Objectives scoring under 75%, weakest first. */

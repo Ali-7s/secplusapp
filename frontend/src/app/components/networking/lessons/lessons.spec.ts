@@ -30,6 +30,8 @@ import { Block, CIA_GOALS } from '../networking.model';
 import { mcq } from './dsl';
 import { LESSON_META, TRACK_ORDER, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
 import { LESSON_BODIES, getLesson, lessonsByObjective, tryLinks } from './lessons';
+import { LAB_SOURCES, handsOn } from './hands-on';
+import { RETIRED_TOPICS } from './retired-topics';
 import { isHandsOn, lessonMinutes, lessonParts, partObjectives } from './parts';
 import { OBJECTIVE_OUTLINES } from '../../../content/objectives';
 import { ObjectiveTopic, abbreviations, buildObjectives, collectText, mentions, normalize as normalizeText, topicNames } from '../../../utils/coverage';
@@ -141,32 +143,15 @@ describe('lesson list', () => {
     expect(first('term', 'Metadata')).toBe('investigation-data');
   });
 
-  it('still shows the topic a card is about beside it, among the two lessons a card lists', () => {
-    // A card lists two lessons: the module that teaches it, if there is one, then the topic that practices it.
-    const first = (kind: 'acr' | 'term', name: string) => {
-      const shown = lessonsForCard(kind, name).slice(0, 2).map(l => l.slug);
-      return shown.find(slug => lessonBySlug(slug)?.track === 'topics') ?? shown[0];
-    };
-    expect(first('term', 'Hashing')).toBe('crypto');
-    expect(first('acr', 'OCSP')).toBe('pki');
-    expect(first('acr', 'SAML')).toBe('sign-in');
-    expect(first('term', 'Order of volatility')).toBe('incident-response');
-    expect(first('acr', 'ALE')).toBe('risk');
-    expect(first('term', 'Attribute-based access control')).toBe('access-control');
-    expect(first('term', 'Differential backup')).toBe('backups');
-    expect(first('acr', 'SIEM')).toBe('logs');
-    expect(first('term', 'Password policy')).toBe('accounts');
-    expect(first('acr', 'MDM')).toBe('endpoints');
-    expect(first('term', 'Compensating control')).toBe('controls');
-    expect(first('term', 'Policy Engine')).toBe('controls');
-    expect(first('acr', 'DMARC')).toBe('phishing');
-    expect(first('term', 'Business email compromise')).toBe('phishing');
-    expect(first('acr', 'CVSS')).toBe('vulnerabilities');
-    expect(first('term', 'Logic bomb')).toBe('malware');
-    expect(first('acr', 'RAT')).toBe('malware');
-    expect(first('term', 'Directory traversal')).toBe('app-attacks');
-    expect(first('term', 'Server-side request forgery')).toBe('app-attacks');
-    expect(first('term', 'Replay attack')).toBe('attacks');
+  it('points cards the hands-on labs practice at the module that now holds the lab', () => {
+    const first = (kind: 'acr' | 'term', name: string) => lessonsForCard(kind, name)[0]?.slug;
+    expect(first('acr', 'OCSP')).toBe('cryptography');
+    expect(first('term', 'Kerberos')).toBe('identity-access');
+    expect(first('term', 'Order of volatility')).toBe('responding-to-incidents');
+    expect(first('term', 'Differential backup')).toBe('resilience');
+    expect(first('term', 'Logic bomb')).toBe('malicious-activity');
+    expect(first('term', 'Directory traversal')).toBe('malicious-activity');
+    expect(first('term', 'Business email compromise')).toBe('threat-vectors');
   });
 
   it('links only to flashcards that exist', async () => {
@@ -425,7 +410,7 @@ describe('lesson parts', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('points every "Try it now" link at a hands-on part of another lesson, and gives every module some', () => {
+  it('points every "Try it now" link at a hands-on part of another lesson, and gives every module hands-on work', () => {
     const bad: string[] = [];
     for (const [slug, body] of Object.entries(LESSON_BODIES)) {
       for (const b of body.blocks) {
@@ -442,7 +427,7 @@ describe('lesson parts', () => {
       }
     }
     for (const m of trackLessons('modules')) {
-      if (!LESSON_BODIES[m.slug].blocks.some(b => b.type === 'try')) bad.push(`${m.slug}: no hands-on links`);
+      if (!lessonParts(LESSON_BODIES[m.slug]).some(isHandsOn)) bad.push(`${m.slug}: nothing hands-on`);
     }
     expect(bad).toEqual([]);
   });
@@ -457,16 +442,61 @@ describe('lesson objectives', () => {
     expect(bad).toEqual([]);
   });
 
-  it('ties every hands-on topic part to its objective', () => {
-    const untagged = trackLessons('topics').flatMap(m =>
-      lessonParts(LESSON_BODIES[m.slug]).filter(p => !p.intro && isHandsOn(p) && !p.objective).map(p => `${m.slug}: ${p.title}`));
+  it('ties every hands-on lab part to its objective', () => {
+    const untagged = Object.entries(LAB_SOURCES).flatMap(([slug, body]) =>
+      lessonParts(body).filter(p => !p.intro && !p.objective).map(p => `${slug}: ${p.title}`));
     expect(untagged).toEqual([]);
+  });
+
+  it('puts every hands-on lab part in the module for its objective, exactly once', () => {
+    const modules = trackLessons('modules');
+    const problems: string[] = [];
+    const homes: Record<string, Set<string>> = {};
+    for (const [source, body] of Object.entries(LAB_SOURCES)) {
+      for (const b of body.blocks) {
+        if (b.type !== 'h') continue;
+        const holders = Object.entries(LESSON_BODIES).filter(([, l]) => l.blocks.includes(b)).map(([slug]) => slug);
+        const home = modules.find(m => m.objectives[0] === b.objective)?.slug;
+        if (holders.length !== 1) problems.push(`${source}: "${b.text}" is in ${holders.length} lessons`);
+        else if (holders[0] !== home) problems.push(`${source}: "${b.text}" (${b.objective}) is in ${holders[0]}, not ${home}`);
+        else (homes[source] ??= new Set()).add(holders[0]);
+        if (!isHandsOn(lessonParts({ goals: [], check: [], blocks: handsOn(source, b.text) })[1])) problems.push(`${source}: "${b.text}" has nothing to do`);
+      }
+    }
+    expect(problems).toEqual([]);
+    // Old links and saved work follow RETIRED_TOPICS, so it must name exactly the modules that hold each source's parts.
+    expect(Object.keys(RETIRED_TOPICS).sort()).toEqual(Object.keys(LAB_SOURCES).sort());
+    for (const [source, list] of Object.entries(RETIRED_TOPICS)) {
+      expect([...list].sort()).withContext(source).toEqual([...(homes[source] ?? [])].sort());
+    }
+  });
+
+  it('keeps each exercise in a module under its own saved-work key', () => {
+    const key = (b: Block): string | null => {
+      switch (b.type) {
+        case 'hunt': case 'decide': case 'keys': case 'certs': case 'spot': case 'harden': case 'policy': return `${b.type}:${b.title}`;
+        case 'sequence': return `seq:${b.title}`;
+        case 'picklab': return b.lab;
+        case 'termlab': return `termlab:${b.question.id}`;
+        case 'pbq': return `pbq:${b.question.id}`;
+        case 'pbqs': return `bank:${b.lesson}`;
+        case 'hashlab': return `hashlab:${b.show}`;
+        case 'mlab': return `mlab:${b.round}`;
+        case 'cia': return `cia:${b.show}`;
+        case 'controls': return `controls:${b.set ?? 'basic'}`;
+        case 'riskcalc': return `riskcalc:${b.show}`;
+        default: return b.type in { ddos: 1, onpath: 1, replay: 1, privesc: 1, csrf: 1, ssrf: 1, traversal: 1, race: 1, disposal: 1, soar: 1, contract: 1, recon: 1, awareness: 1, changes: 1, site: 1, cloud: 1, dataprot: 1, drtest: 1, tuning: 1, register: 1, survey: 1, birthday: 1, overflow: 1, outbreak: 1, backups: 1, pwpolicy: 1, perms: 1, mdm: 1, email: 1, cvss: 1 } ? b.type : null;
+      }
+    };
+    for (const [slug, body] of Object.entries(LESSON_BODIES)) {
+      const keys = body.blocks.map(key).filter((k): k is string => !!k && !k.startsWith('seq:'));
+      expect(keys.filter((k, i) => keys.indexOf(k) !== i)).withContext(slug).toEqual([]);
+    }
   });
 
   it('lists each lesson\'s objectives as its parts teach them', () => {
     for (const m of LESSON_META) {
       expect(m.objectives).withContext(m.slug).toEqual(partObjectives(LESSON_BODIES[m.slug]));
-      if (m.track === 'topics') expect(m.objectives.length).withContext(m.slug).toBeGreaterThan(0);
     }
   });
 
@@ -496,8 +526,12 @@ describe('lesson objectives', () => {
       'Prioritize': 'prioritizing',
     };
     const text: Record<string, string> = {};
-    for (const m of LESSON_META.filter(l => l.track !== 'topics')) {
-      for (const p of lessonParts(LESSON_BODIES[m.slug])) {
+    // The labs practice what the reading parts teach, so they do not count as teaching it.
+    const labHeads = new Set(Object.values(LAB_SOURCES).flatMap(b => b.blocks.filter(x => x.type === 'h')));
+    for (const m of LESSON_META) {
+      const heads = LESSON_BODIES[m.slug].blocks.filter(b => b.type === 'h');
+      for (const [i, p] of lessonParts(LESSON_BODIES[m.slug]).entries()) {
+        if (i > 0 && labHeads.has(heads[i - 1])) continue;
         if (p.objective) text[p.objective] = `${text[p.objective] ?? ''} ${normalizeText(`${p.title} ${p.keep ?? ''} ${collectText(p.blocks)}`)}`;
       }
     }
@@ -519,7 +553,7 @@ describe('lesson objectives', () => {
   it('links each objective to the parts that teach it', () => {
     const map = lessonsByObjective();
     expect(Object.keys(map).every(id => ids.has(id))).toBeTrue();
-    expect(map['4.9'].find(l => l.slug === 'logs')?.parts.some(p => p.handsOn)).toBeTrue();
+    expect(map['4.9'].find(l => l.slug === 'investigation-data')?.parts.some(p => p.handsOn)).toBeTrue();
     for (const lessons of Object.values(map)) for (const l of lessons) expect(l.parts.length).withContext(l.slug).toBeGreaterThan(0);
   });
 });
@@ -599,9 +633,9 @@ describe('the CIA triad sorter', () => {
   });
 });
 
-describe('the CIA triad on every topic', () => {
-  it('says which goals each hands-on topic protects, and how', () => {
-    for (const l of trackLessons('topics')) {
+describe('the CIA triad on every module', () => {
+  it('says which goals each module protects, and how', () => {
+    for (const l of trackLessons('modules')) {
       expect(l.cia?.goals.length).withContext(l.slug).toBeGreaterThan(0);
       expect(new Set(l.cia!.goals).size).withContext(l.slug).toBe(l.cia!.goals.length);
       expect(l.cia!.how.split(/\s+/).length).withContext(l.slug).toBeGreaterThanOrEqual(10);

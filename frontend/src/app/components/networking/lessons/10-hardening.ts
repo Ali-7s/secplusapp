@@ -54,7 +54,7 @@ export const HARDENING: LessonBody = {
         { action: 'Retire devices safely', why: 'Wipe settings and keys, remove the device from monitoring, DNS and certificate lists, and securely erase or destroy its storage. This is called **decommissioning**.' },
       ],
     },
-    tryIt(['endpoints', 'Hardening servers and workstations']),
+    tryIt(['mitigation-techniques', 'Hardening servers and workstations']),
 
     h('Quick reference by device', { objective: '4.1', keep: 'Each kind of device adds its own steps on top of the general checklist.', optional: 'A summary of steps from earlier lessons, handy to come back to later.' }),
     p('The checklist applies everywhere. On top of it, each kind of device has its own extra steps, all explained in the earlier lessons:'),
@@ -156,7 +156,7 @@ export const HARDENING: LessonBody = {
         },
       ],
     },
-    tryIt(['endpoints', 'Exercise: what is this server running?']),
+    tryIt(['computing-resources', 'Exercise: what is this server running?']),
 
     h('Keeping devices hardened over time', { objective: '4.1', keep: 'Hardening never finishes: compare devices with their secure baseline, keep patching, and watch for configuration drift.' }),
     p('Hardening is not done once and forgotten. Devices drift: someone opens a port "just for now", an update is missed, a factory reset brings the defaults back. These habits keep devices hardened:'),

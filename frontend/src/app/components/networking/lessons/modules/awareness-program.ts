@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
 import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const AWARENESS_PROGRAM: LessonBody = {
   goals: [
@@ -17,6 +18,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
       ['Situational awareness', 'Paying attention to your surroundings and noticing what is out of place'],
       ['Operational security (OPSEC)', 'Protecting small pieces of information that attackers could combine, such as travel plans or project names'],
       ['Removable media', 'Storage that plugs in, such as USB drives and memory cards'],
+      ...wordsFrom('awareness', 'Phishing simulation', 'Tailgating', 'Password manager', 'Report rate'),
     ),
 
     h('Phishing', { objective: '5.6', keep: 'Run phishing campaigns to test and train staff. Teach the signs: urgency, mismatched senders and links, unexpected attachments, requests for credentials or payment. Make reporting easy and thank people who report.' }),
@@ -58,7 +60,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
       ],
     },
     trap('Shaming people who click makes them hide mistakes. The goal is fast **reporting**: a user who clicks and reports at once is far more useful than one who clicks and stays silent.'),
-    tryIt(['phishing', 'Try it: which emails are phishing?']),
+    tryIt(['threat-vectors', 'Try it: which emails are phishing?']),
 
     h('Recognizing anomalous behavior', { objective: '5.6', keep: 'Train staff to notice risky behavior (deliberately unsafe), unexpected behavior (out of the ordinary) and unintentional behavior (honest mistakes), and to report it.' }),
     table(
@@ -69,7 +71,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
         ['**Unintentional**', 'Sending a spreadsheet of customer data to the wrong person, or leaving a laptop unlocked'],
       ],
     ),
-    tryIt(['awareness', 'Spot the anomalous behavior']),
+    ...handsOn('awareness', 'Spot the anomalous behavior'),
 
     h('What to train people on', { objective: '5.6', keep: 'Cover policies and handbooks, situational awareness, insider threats, password management, removable media and cables, social engineering, operational security, and safe hybrid and remote work.' }),
     table(
@@ -108,7 +110,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
       ],
     ),
     p('Read it this way: falling clicks show people **recognize** phishing; rising reports and faster first reports show they **act**, which is what lets the SOC pull a real phish before most people see it.'),
-    tryIt(['awareness', 'Run the program for a year']),
+    ...handsOn('awareness', 'Run the program for a year'),
 
     h('Program calls', { objective: '5.6', keep: 'Thank people who click and report. Train each role on its own risks. Measure reports as well as clicks. Report anomalous behavior rather than confronting it.' }),
     decide('Fernco\'s awareness desk', [

@@ -1,5 +1,5 @@
 import {
-  CardRecord, DEFAULT_NEW_PER_DAY, capDues, emptyProgress, isBenchmark, liveRemovals, newCardsLeft, objectiveScores, parseProgress, questionScore,
+  CardRecord, DEFAULT_NEW_PER_DAY, capDues, emptyProgress, moveTopicWork, isBenchmark, liveRemovals, newCardsLeft, objectiveScores, parseProgress, questionScore,
   recentRate, recordQuestion, smartOrder, weakQuestionRanks, weakSpots,
 } from './progress';
 
@@ -54,6 +54,24 @@ describe('capping saved cards', () => {
     d.plan.examDate = `${exam.getFullYear()}-${String(exam.getMonth() + 1).padStart(2, '0')}-${String(exam.getDate()).padStart(2, '0')}`;
     const examAt = new Date(exam.getFullYear(), exam.getMonth(), exam.getDate()).getTime();
     expect(capDues(d).cards['ref:port:22'].due).toBe(NOW + (examAt - NOW) / 3);
+  });
+});
+
+describe('moving work from the retired hands-on topics', () => {
+  it('copies a topic\'s lab work and PBQ scores to the modules that hold its parts, never over what is there', () => {
+    const d = emptyProgress();
+    d.lessons['logs'] = { pbqs: { 'pbq3-log-proxy': 0.5 }, at: 10, work: {
+      'hunt:Night': { v: { pins: [3] }, at: 9 }, check: { v: [1, 2], at: 9 }, 'pbq:old': { v: 'theirs', at: 8 } } };
+    d.lessons['monitoring'] = { pbqs: { 'pbq3-log-proxy': 1 }, at: 20, work: { 'pbq:old': { v: null, at: 15 } } };
+    const moved = moveTopicWork(d);
+    expect(moved.lessons['investigation-data'].work?.['hunt:Night']).toEqual({ v: { pins: [3] }, at: 9 });
+    expect(moved.lessons['investigation-data'].pbqs['pbq3-log-proxy']).toBe(0.5);
+    expect(moved.lessons['investigation-data'].work?.['check']).withContext('a self-check stays with its own questions').toBeUndefined();
+    expect(moved.lessons['monitoring'].work?.['hunt:Night']?.v).toEqual({ pins: [3] });
+    expect(moved.lessons['monitoring'].work?.['pbq:old']?.v).withContext('a reset in the module stays reset').toBeNull();
+    expect(moved.lessons['monitoring'].pbqs['pbq3-log-proxy']).withContext('the better score stays').toBe(1);
+    expect(moveTopicWork(moved)).withContext('nothing left to move').toBe(moved);
+    expect(moveTopicWork(emptyProgress()).lessons).toEqual({});
   });
 });
 

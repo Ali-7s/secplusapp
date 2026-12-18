@@ -252,7 +252,7 @@ export const SECURITY_DEVICES: LessonBody = {
     pbq('Try it: set up three wireless networks', WIFI_SETUP),
 
     pbq('Try it: place the servers, pick the firewall', FIREWALL_PLACEMENT),
-    tryIt(['wireless', 'Survey the office']),
+    tryIt(['computing-resources', 'Survey the office']),
 
     h('Reading security logs: what attacks look like', { objective: '2.4', keep: 'Read logs for a pattern: many ports from one source is a scan, many failed logins on one account is brute force, one password tried on many accounts is spraying.' }),
     p('Firewalls, IDS sensors, proxies and login servers all write logs, and a common PBQ hands you log excerpts and asks what each one shows. You are reading for a **pattern**. These are the ones to recognize, each with a short example of how it looks:'),
@@ -382,7 +382,7 @@ export const SECURITY_DEVICES: LessonBody = {
         },
       ],
     },
-    tryIt(['app-attacks', 'Indicators of malicious activity: a day of logs'], ['logs', 'Hunt through a night of events']),
+    tryIt(['malicious-activity', 'Indicators of malicious activity: a day of logs'], ['investigation-data', 'Hunt through a night of events']),
 
     hSecure('How to secure it: firewalls, Wi-Fi and VPNs', { objective: '4.1', keep: 'Block by default in both directions, keep rules tidy with specific ones first, use WPA3 with WPS turned off, and protect every admin login.' }),
     {

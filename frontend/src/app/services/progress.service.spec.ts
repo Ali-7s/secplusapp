@@ -53,7 +53,7 @@ describe('ProgressService with the app open in two tabs', () => {
   });
 
   it('does not write again when the other tab already has everything, so the tabs do not answer each other forever', () => {
-    progress.setLessonWork('risk', 'riskcalc', { sle: 100 });
+    progress.setLessonWork('risk-management', 'riskcalc', { sle: 100 });
     const same = localStorage.getItem(KEY);
     const setItem = spyOn(Storage.prototype, 'setItem').and.callThrough();
     otherTabSaves(same);

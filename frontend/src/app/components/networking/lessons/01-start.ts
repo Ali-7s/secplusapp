@@ -133,7 +133,7 @@ export const START: LessonBody = {
         ['The helper protocols', 'Fake answers can send you to the wrong place', 'Lesson 7'],
       ],
     ),
-    tryIt(['threats', 'Map the attack surface']),
+    tryIt(['threat-vectors', 'Map the attack surface']),
 
     h('Your path through the rest of the course', { keep: 'Take the lessons in order: each one adds a single idea to the ones before.', optional: 'A map of the rest of the course. Skim it; there is nothing here to remember.' }),
     p('Each lesson adds one idea on top of the ones before it, so take them in order:'),

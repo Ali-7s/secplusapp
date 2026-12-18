@@ -202,7 +202,7 @@ export const THREATS: LessonBody = {
         hint: 'Look for an outside company with access to your systems.',
         why: 'An attacker who breaks into the managed service provider gets its always-on admin access to every PC. Limit, monitor and time-box supplier access.' },
     ], 'Pin the finding each task asks for. Some findings are fine.'),
-    exam('Human vectors are part of the attack surface too: **phishing** (email), **smishing** (text), **vishing** (voice), **pretexting** (a made-up story), **watering hole** (infecting a site the targets visit) and **typosquatting** (a look-alike domain). Topic 13 covers them.'),
+    exam('Human vectors are part of the attack surface too: **phishing** (email), **smishing** (text), **vishing** (voice), **pretexting** (a made-up story), **watering hole** (infecting a site the targets visit) and **typosquatting** (a look-alike domain). The human vectors section later in this module covers them.'),
 
     h('Race conditions: a check that goes stale', { objective: '2.3', keep: 'A race condition happens when the result depends on timing. Time-of-check to time-of-use (TOCTOU): what was checked has changed by the time it is used. Fix it by making the check and the use one atomic step, or by holding a lock across both.' }),
     p('Code often checks something, then acts on it a moment later. If something else changes it in between, the check is stale.'),

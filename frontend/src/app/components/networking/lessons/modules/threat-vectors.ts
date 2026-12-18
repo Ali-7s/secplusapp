@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const THREAT_VECTORS: LessonBody = {
   goals: [
@@ -18,6 +19,7 @@ export const THREAT_VECTORS: LessonBody = {
       ['Pretexting', 'Inventing a believable story to make a request seem legitimate'],
       ['Steganography', 'Hiding data or code inside an ordinary-looking file, such as an image'],
       ['Default credentials', 'The username and password a device ships with, often public'],
+      ...wordsFrom('phishing', 'Spear phishing', 'Whaling', 'Vishing / smishing', 'BEC', 'Typosquatting'),
     ),
 
     h('Messages, files and devices', { objective: '2.2', keep: 'Email, SMS and instant messages deliver lures and links. Images can hide code (steganography); files carry malware; voice calls trick people; removable devices carry malware in by hand.' }),
@@ -33,7 +35,7 @@ export const THREAT_VECTORS: LessonBody = {
         ['**Removable device**', 'USB drives left where staff will find and plug them in, which run malware'],
       ],
     ),
-    tryIt(['phishing', 'Beyond email: a week of reports']),
+    ...handsOn('phishing', 'Beyond email: a week of reports'),
 
     h('Weak software and networks', { objective: '2.2', keep: 'Unpatched and unsupported software has known holes; agentless and client-based tools differ in what they expose. Unsecure Wi-Fi, wired ports and Bluetooth, open service ports and default credentials all widen the attack surface.' }),
     table(
@@ -48,7 +50,7 @@ export const THREAT_VECTORS: LessonBody = {
         ['**Default credentials**', 'Devices left with their factory password, which is often published online'],
       ],
     ),
-    tryIt(['threats', 'Map the attack surface']),
+    ...handsOn('threats', 'Map the attack surface'),
 
     h('Supply chain', { objective: '2.2', keep: 'Managed service providers, vendors and suppliers all have access or deliver code and hardware. Attackers breach the weakest one to reach many customers at once.' }),
     table(
@@ -105,7 +107,7 @@ export const THREAT_VECTORS: LessonBody = {
     },
     trap('**Impersonation** is pretending to be someone; **pretexting** is the story that makes the request believable. Most attacks use both: "Hi, this is Sam from IT (impersonation), we are moving your mailbox tonight and need your code (pretext)".'),
     exam('A message from a supplier\'s **real** mailbox asking to change bank details is **business email compromise**. An attacker who infects a site the victims already visit is a **watering hole**.'),
-    tryIt(['phishing', 'Try it: which emails are phishing?']),
+    ...handsOn('phishing', 'Try it: which emails are phishing?'),
 
     h('Name the vector', { objective: '2.2', keep: 'Supplier\'s real mailbox: BEC. Site the victims already visit: watering hole. A trusted provider\'s tools turned on its clients: supply chain through an MSP. Code in a picture: image-based. Found USB: removable device.' }),
     decide('Fernco\'s threat reports', [

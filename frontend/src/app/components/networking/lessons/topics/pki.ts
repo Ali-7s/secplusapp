@@ -78,11 +78,11 @@ export const PKI: LessonBody = {
     },
     p('CAs check different amounts before signing, and the certificate records which:'),
     table(
-      ['Validation level', 'What the CA checked', 'Typical use'],
+      ['Level', 'What the CA checked', 'Typical use'],
       [
-        ['Domain validation (DV)', 'Only that you control the domain', 'Most websites. Fast and often free'],
-        ['Organization validation (OV)', 'The domain, plus that the organization legally exists', 'Business sites'],
-        ['Extended validation (EV)', 'A thorough check of the organization\'s identity', 'Banks and payment sites. Only for public domain names, never internal ones'],
+        ['Domain (DV)', 'Only that you control the domain', 'Most websites. Fast and often free'],
+        ['Organization (OV)', 'The domain, plus that the organization legally exists', 'Business sites'],
+        ['Extended (EV)', 'A thorough check of the organization\'s identity', 'Banks and payment sites. Public names only, never internal ones'],
       ],
     ),
 

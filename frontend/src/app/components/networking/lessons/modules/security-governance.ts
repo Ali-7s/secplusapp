@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
 import { analogy, decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const SECURITY_GOVERNANCE: LessonBody = {
   goals: [
@@ -25,6 +26,7 @@ export const SECURITY_GOVERNANCE: LessonBody = {
       ['Data custodian', 'The team, usually IT, that runs the data day to day: storage, backups and access settings'],
       ['Data controller', 'Under privacy law, the organization that decides why and how personal data is used'],
       ['Data processor', 'An organization that handles personal data only on a controller\'s instructions'],
+      ...wordsFrom('governance', 'Data subject'),
     ),
 
     h('Governance: from law to steps', { objective: '5.1', keep: 'Laws and contracts shape policies. A policy says what must happen and why; standards give the exact required values; procedures give the steps; guidelines give advice that is not required.' }),
@@ -104,7 +106,7 @@ export const SECURITY_GOVERNANCE: LessonBody = {
       ],
     ),
     trap('Change management appears twice on purpose. The **change management policy** says every change must be approved. The **change management procedure** gives the steps to get one approved.'),
-    tryIt(['governance', 'Policies, standards, procedures and guidelines']),
+    ...handsOn('governance', 'Policies, standards, procedures and guidelines'),
 
     h('Rules from outside the company', { objective: '5.1', keep: 'Policies must satisfy outside rules: regulatory, legal, industry (such as PCI DSS, enforced by contract), local or regional, national and global (such as GDPR, which follows EU residents\' data anywhere). Policies are monitored and revised yearly and after big changes.' }),
     p('A company cannot write its rules from nothing. Its policies must satisfy rules set from outside, which the exam calls **external considerations**:'),
@@ -120,7 +122,7 @@ export const SECURITY_GOVERNANCE: LessonBody = {
       ],
     ),
     p('**Monitoring and revision** keep the rules alive. Monitoring checks that people really follow them, through audits, compliance reports and automated checks. Revision means reviewing each policy on a schedule, usually every year, and also whenever something big changes: a new law, a lesson from an incident, an audit finding, new technology or a merger.'),
-    tryIt(['governance', 'Which rules apply?']),
+    tryIt(['compliance', 'Which rules apply?']),
 
     h('Who governs: boards, committees and government', { objective: '5.1', keep: 'The board is accountable and sets direction; committees oversee one area; government entities make and enforce laws. Centralized governance is consistent but slow; decentralized fits local needs but risks gaps.' }),
     table(
@@ -174,7 +176,7 @@ export const SECURITY_GOVERNANCE: LessonBody = {
       ],
     },
     trap('The owner **decides**; the custodian **carries it out**. And a controller stays accountable even when its processor causes the breach, so it must choose and check its processors carefully.'),
-    tryIt(['governance', 'Who is who']),
+    ...handsOn('governance', 'Who is who'),
 
     h('Governance calls', { objective: '5.1', keep: '"Should" is a guideline. Exact values are a standard. Numbered steps are a procedure. Short, mandatory and approved by leadership is a policy. The owner decides; the custodian carries it out.' }),
     decide('Fernco\'s document review', [

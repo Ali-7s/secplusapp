@@ -8,6 +8,7 @@ import { SrsCard, StudyPrefs, capDue, clampRetention, examStart, isSrsCard } fro
 import { ScrollSpot } from './scroll-spot';
 import { MAX_SAVED_REVIEWS, SavedReview } from './exam-review';
 import { generatedObjective } from './drill-cards';
+import { RETIRED_TOPICS } from '../components/networking/lessons/retired-topics';
 
 export type ExamDomainKey = 1 | 2 | 3 | 4 | 5;
 
@@ -308,6 +309,7 @@ export const studyPrefs = (d: ProgressData): StudyPrefs => ({ retention: d.revie
  * the exam date changes. Leaves each card's time alone, so on another device the copy with the latest answer still wins.
  */
 export function capDues(d: ProgressData): ProgressData {
+  d = moveTopicWork(d);
   const examAt = examStart(d.plan.examDate);
   let changed = false;
   const cards: Record<string, CardRecord> = {};
@@ -328,6 +330,36 @@ export function capDues(d: ProgressData): ProgressData {
     if (work) { lessons[slug] = { ...lesson, work }; changed = true; }
   }
   return changed ? { ...d, cards, lessons } : d;
+}
+
+/**
+ * The hands-on topics are now parts of modules. Work saved in a topic (a lab's state, a PBQ's answer, a PBQ's best
+ * score) is copied to each module that now holds that topic's parts, keeping its time, so sync merges it as before.
+ * Nothing already saved in the module is overwritten, a reset included, so running this again changes nothing.
+ * The topic's self-check answers stay behind: they belong to that topic's own questions.
+ */
+export function moveTopicWork(d: ProgressData): ProgressData {
+  let lessons: Record<string, LessonRecord> | undefined;
+  for (const [topic, modules] of Object.entries(RETIRED_TOPICS)) {
+    const old = d.lessons[topic];
+    if (!old) continue;
+    const work = Object.entries(old.work ?? {}).filter(([key]) => key !== 'check');
+    const pbqs = Object.entries(old.pbqs ?? {});
+    for (const slug of modules) {
+      const cur = (lessons ?? d.lessons)[slug];
+      const add = work.filter(([key]) => !cur?.work || !(key in cur.work));
+      const better = pbqs.filter(([id, f]) => f > (cur?.pbqs?.[id] ?? -1));
+      if (!add.length && !better.length) continue;
+      lessons ??= { ...d.lessons };
+      lessons[slug] = {
+        ...cur,
+        pbqs: { ...cur?.pbqs, ...Object.fromEntries(better) },
+        ...(cur?.work || add.length ? { work: { ...cur?.work, ...Object.fromEntries(add) } } : {}),
+        at: Math.max(cur?.at ?? 0, old.at ?? 0),
+      };
+    }
+  }
+  return lessons ? { ...d, lessons } : d;
 }
 
 /**

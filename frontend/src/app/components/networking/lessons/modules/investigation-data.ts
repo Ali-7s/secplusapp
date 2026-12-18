@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
 import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const INVESTIGATION_DATA: LessonBody = {
   goals: [
@@ -18,6 +19,8 @@ export const INVESTIGATION_DATA: LessonBody = {
       ['NetFlow', 'A record of each conversation (addresses, ports, bytes, times) without its content'],
       ['Email header', 'The lines above an email\'s body: sender, recipients, and a Received line added by every server it passed'],
       ['Dashboard', 'A live screen of charts and counts summarizing security data'],
+      ...wordsFrom('logs', 'SIEM', 'Correlation', 'Password spraying', 'Beaconing', 'Exfiltration', 'Packet capture'),
+      ...wordsFrom('linux', '`sudo`', '`grep`', '`|` (pipe)', '`sort | uniq -c`', '`head` and `tail`', '`ss -tuln`', '`ps aux` and `kill`', 'Heuristic detection', 'Source of infection'),
     ),
 
     h('One incident, every log', { objective: '4.9', keep: 'No single log tells the story: headers show the sender, firewall the download, endpoint what ran, OS security who signed in, IDS the attack, NetFlow how much left.' }),
@@ -65,7 +68,9 @@ export const INVESTIGATION_DATA: LessonBody = {
       { mono: [0] },
     ),
     trap('A **firewall ALLOW** line is not proof the traffic was safe, and a **DENY** is not proof of an attack. Firewalls judge addresses and ports, not content: the IDS/IPS and endpoint logs say whether it was malicious.'),
-    tryIt(['logs', 'Hunt through a night of events'], ['logs', 'Practice: logs from the practice exam']),
+    ...handsOn('logs', 'Hunt through a night of events'),
+    ...handsOn('logs', 'Practice: logs from the practice exam'),
+    ...handsOn('linux', 'Read an attack in a log'),
     {
       type: 'cta', to: '/exam/drills/logs', icon: 'manage_search',
       label: 'Practice reading logs: log analysis drill',
@@ -109,6 +114,7 @@ export const INVESTIGATION_DATA: LessonBody = {
     ),
     trap('A packet capture only holds what crossed **that point** while it was **recording**. For older events or other segments, rely on logs and NetFlow.'),
     tryIt(['captures', 'Try it: five captures']),
+    ...handsOn('linux', 'Investigate a network'),
 
     h('Choose the source', { objective: '4.9', keep: 'Ask what the next question is, then go to the one source that records it: content needs a capture, volume needs NetFlow, a process needs the endpoint, a sign-in needs the OS security log, a sender needs the headers.' }),
     decide('The Tuesday invoice investigation', [

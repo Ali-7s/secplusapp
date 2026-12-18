@@ -371,7 +371,6 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   /** The lesson behind a question, for the "review the lesson" link in feedback. */
   /** The lesson part that teaches a question's background. */
   lessonFor(q: ExamQuestion): TeachLink | null { return this.teach?.teachQuestion(q) ?? null; }
-  /** "Networking Basics lesson" or "Hands-on topic". */
 
   /** Starting replaces an unfinished attempt, so with one saved the button first asks. */
   confirmStart = false;

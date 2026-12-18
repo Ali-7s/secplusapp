@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const PROTECTING_DATA: LessonBody = {
   goals: [
@@ -19,6 +20,7 @@ export const PROTECTING_DATA: LessonBody = {
       ['Data at rest / in transit / in use', 'Stored data, data moving across a network, and data being worked on in memory'],
       ['Data sovereignty', 'Data is subject to the laws of the country where it is stored'],
       ['Geofencing', 'Allowing or blocking access based on where a device is'],
+      ...wordsFrom('data-protection', 'Non-human-readable', 'Geographic restrictions', 'Hashing', 'Tokenization', 'Data masking', 'Obfuscation', 'Permission restrictions'),
     ),
 
     h('Data types', { objective: '3.3', keep: 'Regulated data is governed by law or industry rules. Trade secrets and intellectual property are the company\'s own valuable knowledge. Legal and financial information has its own retention rules. Data can be human-readable or only machine-readable.' }),
@@ -48,7 +50,7 @@ export const PROTECTING_DATA: LessonBody = {
       ],
     ),
     trap('Organizations choose their own label names, and governments use others (such as secret and top secret). On the exam, judge by the harm a leak would cause, not by memorizing one fixed ladder.'),
-    tryIt(['data-protection', 'Label the file share']),
+    ...handsOn('data-protection', 'Label the file share'),
 
     h('Data states, sovereignty and location', { objective: '3.3', keep: 'At rest: disk and database encryption. In transit: TLS and VPNs. In use: access control, and secure enclaves for the data in memory. Data sovereignty: the law of the country where data is stored applies, so where you store it matters.' }),
     table(
@@ -61,7 +63,7 @@ export const PROTECTING_DATA: LessonBody = {
     ),
     p('**Data sovereignty** means data is subject to the laws of the country where it is physically stored. A company that keeps EU customers\' data on servers in another country can break EU privacy law, and the other country\'s authorities may be able to demand it. That is why cloud services let customers choose the **region** where data is stored.'),
     p('**Geolocation** works out where a user or device is, from its IP address or GPS. It feeds **geographic restrictions**: blocking sign-ins from countries where the company has no staff, or allowing an app only inside the office (a geofence).'),
-    tryIt(['crypto', 'Practice: protect data in each state']),
+    ...handsOn('crypto', 'Practice: protect data in each state'),
 
     h('Methods to secure data', { objective: '3.3', keep: 'Encryption hides data from those without the key; hashing proves it is unchanged; masking and tokenization hide real values; segmentation keeps it on separate networks; permissions and geographic restrictions limit who and where.' }),
     table(
@@ -78,7 +80,7 @@ export const PROTECTING_DATA: LessonBody = {
       ],
     ),
     exam('Pick by the requirement. "Support staff must confirm a card without seeing it" is **masking**. "The shop must never store card numbers" is **tokenization**. "Prove a file has not changed" is **hashing**. "Unreadable if the laptop is stolen" is **encryption** at rest.'),
-    tryIt(['data-protection', 'Protect the customer table']),
+    ...handsOn('data-protection', 'Protect the customer table'),
 
     h('One card number through Fernco', { objective: '3.3', keep: 'The same data needs different protection in each state and place: TLS in transit, tokenization so the shop never stores it, encryption at rest, masking on screens, and storage in the right region.' }),
     {

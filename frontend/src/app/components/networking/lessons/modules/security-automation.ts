@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, mcq, p, recap, table, trap, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const SECURITY_AUTOMATION: LessonBody = {
   goals: [
@@ -19,6 +20,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
       ['CI/CD', 'Continuous integration and delivery: code changes are built and tested automatically every time they are saved'],
       ['Guard rail', 'An automated limit that stops people from making an unsafe change, such as making storage public'],
       ['Technical debt', 'The future cost of a shortcut taken now, such as a quick script nobody documented'],
+      ...wordsFrom('automation', 'Playbook', 'Enrichment', 'Escalation', 'Provisioning'),
     ),
 
     h('What to automate', { objective: '4.7', keep: 'Automate user and resource provisioning, guard rails, security groups, tickets and escalation, enabling and disabling services and access, continuous integration and testing, and connections between tools through APIs.' }),
@@ -36,7 +38,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
         ['**Integrations and APIs**', 'Tools talk to each other: the SIEM asks the firewall, through its API, to block an address'],
       ],
     ),
-    tryIt(['automation', 'Build a phishing playbook']),
+    ...handsOn('automation', 'Build a phishing playbook'),
     table(
       ['', 'Automation', 'Orchestration'],
       [
@@ -78,7 +80,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
       ],
     ),
     exam('If a question asks how to make sure every new server is configured identically and securely, the answer is **automation** with **infrastructure as code** and a **secure baseline**, not a longer checklist.'),
-    tryIt(['automation', 'What else to automate']),
+    ...handsOn('automation', 'What else to automate'),
 
     h('What it costs', { objective: '4.7', keep: 'Automation adds complexity and cost, can become a single point of failure, builds technical debt when rushed, and needs ongoing support as the tools around it change.' }),
     table(
@@ -102,7 +104,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
       ],
     ),
     trap('Automation spreads mistakes as fast as it spreads fixes. A wrong rule pushed by automation reaches every system in seconds, so automated changes still need testing, change management and a way to roll back.'),
-    tryIt(['automation', 'Benefits and considerations']),
+    ...handsOn('automation', 'Benefits and considerations'),
 
     h('Automate it or not?', { objective: '4.7', keep: 'Automate what is frequent, repeatable and well understood. Keep a person on decisions that need judgment. Give every automation an owner, documentation, tests and a rollback.' }),
     decide('Fernco\'s automation backlog', [

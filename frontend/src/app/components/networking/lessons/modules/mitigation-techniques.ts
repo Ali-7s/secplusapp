@@ -1,5 +1,6 @@
 import { LessonBody } from '../../networking.model';
 import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { handsOn, wordsFrom } from '../hands-on';
 
 export const MITIGATION_TECHNIQUES: LessonBody = {
   goals: [
@@ -16,6 +17,8 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
       ['Isolation', 'Cutting a system off from others completely, or nearly, so nothing can spread to or from it'],
       ['Configuration enforcement', 'Tools that check settings against the secure baseline and put back anything that drifts'],
       ['HIPS', 'Host-based intrusion prevention system: software on one machine that spots and blocks attacks on it'],
+      ...wordsFrom('endpoints', 'Endpoint', 'Patch', 'EDR', 'Host-based firewall', 'FDE', 'Secure boot'),
+      ...wordsFrom('linux', '`sudo`', '`|` (pipe)', '`grep`', '`ps aux` and `kill`', '`ss -tuln`', '`systemctl`', '`crontab -l` and `/etc/crontab`'),
     ),
 
     h('Segmentation, isolation and access control', { objective: '2.5', keep: 'Segmentation splits the network so a breach stays small; isolation cuts a system off entirely. ACLs and permissions decide who may reach what. An application allow list runs only approved programs.' }),
@@ -50,7 +53,7 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
     ),
     p('Removing rule 2 fixes it: office PCs reach the web app on 443, SSH from the office is denied, and anything else falls to the **implicit deny** at the end.'),
     trap('An **allow list** blocks everything not on it, so it even stops unknown malware. A **deny list** blocks only what is listed, so anything new gets through.'),
-    tryIt(['vlans', 'Segmentation: the whole family'], ['accounts', 'File permissions on Linux']),
+    tryIt(['vlans', 'Segmentation: the whole family'], ['identity-access', 'File permissions on Linux']),
 
     h('Everyday mitigations', { objective: '2.5', keep: 'Patch known flaws, encrypt so stolen data is unreadable, monitor to catch what gets through, grant least privilege, enforce the secure configuration, and decommission old systems before they become forgotten weak spots.' }),
     table(
@@ -79,7 +82,9 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
       ],
     ),
     exam('"Reduce the attack surface" points to **disabling ports and protocols** and **removing unnecessary software**. "Only approved programs may run" is an **application allow list**.'),
-    tryIt(['hardening', 'A checklist that works for any device'], ['endpoints', 'Hardening servers and workstations'], ['hardening', 'Exercise: spot the weaknesses']),
+    tryIt(['hardening', 'A checklist that works for any device'], ['hardening', 'Exercise: spot the weaknesses']),
+    ...handsOn('endpoints', 'Hardening servers and workstations'),
+    ...handsOn('linux', 'What is this server running?'),
 
     h('Layers against one attack', { objective: '2.5', keep: 'No single mitigation stops everything. Each step of an attack meets a different control, so the attacker has to beat all of them and the defenders only need one to hold.' }),
     p('A ransomware crew tries the same plan against Fernco. Each step meets a different mitigation:'),
