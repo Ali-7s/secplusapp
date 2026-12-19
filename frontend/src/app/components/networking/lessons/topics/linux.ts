@@ -1,6 +1,6 @@
 import { CliQuestion, InvestigateQuestion } from '../../../../models/exam.model';
 import { Block, LessonBody } from '../../networking.model';
-import { exam, h, mcq, p, recap, trap, words } from '../dsl';
+import { exam, h, mcq, p, recap, table, trap, words } from '../dsl';
 
 const termlab = (title: string, question: CliQuestion | InvestigateQuestion): Block => ({ type: 'termlab', title, question });
 
@@ -316,24 +316,93 @@ export const LINUX: LessonBody = {
     ),
 
     h('Read an attack in a log', { objective: '4.9', keep: 'grep "Failed password" finds the attempts, grep -c counts them, awk | sort | uniq -c | sort -rn ranks the sources, tail -f follows new lines.' }),
+    recap('Module 1.4 (Check a download) introduced the terminal: type a command after the `$` prompt and press Enter; options start with `-`.'),
+    p('Linux keeps its sign-in log in `/var/log/auth.log`, one event per line: the date and time, the host, the program, then the message. These commands find and count lines in a file like that:'),
+    table(
+      ['You type', 'What happens'],
+      [
+        ['grep Accepted /var/log/auth.log', 'Prints only the lines that contain Accepted. Put a pattern with a space in quotes: `grep "Failed password" FILE`'],
+        ['grep -c Accepted /var/log/auth.log', 'Counts those lines instead of printing them'],
+        ['tail -n 5 FILE', 'Shows the last five lines, where the newest events are; `tail -f FILE` keeps showing new lines as they are written'],
+        ['A | B', 'The **pipe**: what A prints becomes what B reads, so small commands chain into one'],
+        ['awk \'{print $1}\'', 'Prints one word (field) of each line: `$1` is the first, `$NF` the last and `$(NF-1)` the one before it. Counting from the end helps when lines have different numbers of words'],
+        ['sort | uniq -c | sort -rn', 'Puts the same lines together, counts each one, then sorts by that count, biggest first'],
+      ],
+      { mono: [0] },
+    ),
+    p('For example, `grep Accepted /var/log/auth.log | awk \'{print $9}\' | sort | uniq -c` counts the successful sign-ins for each user name, because the user name is the ninth word on those lines.'),
     p('A sign-in log with a brute force and one password that worked. The terminal runs the **Bourne Again Shell (BASH)**, the usual Linux command line.'),
     termlab('web01: the overnight Secure Shell (SSH) alert', LOG_LAB),
 
     h('Lock down a file and an account', { objective: '4.6', keep: 'ls -l to read permissions; chmod 600 for owner only; chown user:group to give a file away; usermod -L to lock an account; gpasswd -d user sudo to take root away.' }),
+    recap('Module 1.4 (Check a download) introduced the terminal, and module 2.5 (What is this server running?) introduced `sudo`.'),
+    p('Accounts live in plain files: `/etc/passwd` lists them, `/etc/shadow` holds their password hashes, and `/etc/group` lists who is in each group. Being in the **sudo** group is what lets an account use `sudo`. Besides `ls -l` and `chmod` from File permissions on Linux, this lab needs:'),
+    table(
+      ['You type', 'What happens'],
+      [
+        ['sudo chown rpatel:sales plan.xlsx', 'Makes rpatel the owner and sales the group of plan.xlsx. Only root can give a file away, hence sudo'],
+        ['sudo usermod -L jdoe', 'Locks jdoe\'s password: it puts `!` in front of the hash in /etc/shadow, so no password can match. `sudo passwd -l jdoe` does the same'],
+        ['sudo gpasswd -d jdoe sudo', 'Takes jdoe out of the sudo group. `sudo deluser jdoe sudo` does the same'],
+        ['grep jdoe /etc/group', 'Prints the lines of /etc/group that mention jdoe: every group jdoe is in'],
+      ],
+      { mono: [0] },
+    ),
     p('A leaver\'s account and two files with loose permissions.'),
     termlab('app01: after a leaver', PERMS_LAB),
     trap('Locking the password is not the whole job: SSH keys still work, and membership of **sudo** still gives root. Remove the group and the keys too.'),
 
     h('What is this server running?', { objective: '2.5', keep: 'ss -tuln lists the open ports, sudo ss -tnp names the program behind each connection, systemctl disable --now closes a service, kill ends a process, and /etc/crontab shows what starts it again.' }),
+    recap('Module 1.4 (Check a download) introduced the terminal: type a command after the `$` prompt and press Enter; options start with `-`.'),
+    p('Looking at other users\' programs and changing the system are jobs for **root**, the account that may do anything. Put `sudo` in front of a command to run just that one command as root, if your account is allowed to.'),
+    table(
+      ['You type', 'What happens'],
+      [
+        ['ps aux', 'Lists every running program (a **process**) with its user, its process ID (PID) and how much of the processor it uses'],
+        ['ss -tuln', 'Lists the ports this machine listens on: `-t` TCP, `-u` UDP, `-l` listening, `-n` numbers instead of names'],
+        ['sudo ss -tnp', 'Lists live TCP connections; `-p` adds the program behind each, which needs sudo for programs that are not yours'],
+        ['sudo systemctl disable --now bluetooth', 'Stops a service (here Bluetooth) and keeps it from starting at boot. `stop` alone lets it come back after a reboot'],
+        ['sudo kill 4120', 'Ends the process whose PID is 4120'],
+        ['cat /etc/crontab', 'Prints the scheduled jobs. Each line gives the minute, hour, day of month, month, day of week, user and command; `*` means every, so `*/5` in the minute column means every five minutes'],
+      ],
+      { mono: [0] },
+    ),
     p('A web server at 100% central processing unit (CPU) with a port it should not have.'),
     termlab('web02: the busy web server', SERVICES_LAB),
     exam('Killing malware is not removing it. Look for what starts it again: a **cron** job, a service, or a startup entry. That is **persistence**.'),
 
     h('Check a download', { objective: '1.4', keep: 'sha256sum FILE prints the hash; sha256sum -c SHA256SUMS checks a list; a mismatch means the file changed; prefer SHA-256 to MD5, which can be forged.' }),
+    p('Publishers post the hash of each download so you can check your copy before you install it. On a Linux server you do that in a **terminal**: a window where you type commands instead of clicking.'),
+    p('Each line starts with a **prompt**, such as `analyst@build01:~/downloads$`. It says who you are (analyst), which computer you are on (build01) and which folder you are in (`~/downloads`, where `~` means your home folder). The `$` means it is waiting for you. Type a command and press Enter, and what it prints appears underneath.'),
+    p('A command is a program\'s name, then any **options**, which start with `-`, then what to work on, all separated by spaces. Capitals count: `SHA256SUMS` and `sha256sums` are different names.'),
+    table(
+      ['You type', 'What happens'],
+      [
+        ['ls', 'Lists the files in the folder you are in'],
+        ['cat notes.txt', 'Prints what is inside notes.txt'],
+        ['sha256sum report.pdf', 'Prints the SHA-256 hash of report.pdf, then its name. Compare the hash with the one the publisher posted'],
+        ['sha256sum -c SHA256SUMS', 'Reads SHA256SUMS, a list with one hash and file name per line, hashes each of those files, and prints `report.pdf: OK`, or `FAILED` if the file changed'],
+        ['md5sum report.pdf', 'The same as sha256sum, with the older MD5 hash'],
+        ['help, man sha256sum', 'In these labs, help lists the commands you can use, and man explains one of them'],
+      ],
+      { mono: [0] },
+    ),
     p('Two downloads and the list of hashes their publishers posted.'),
     termlab('build01: before you install', HASH_LAB),
 
     h('Scan a server and block an address', { objective: '4.5', keep: 'nmap finds open ports, -sV the versions, -sn just the hosts; iptables -I INPUT -s ADDRESS -j DROP blocks before any allow rule, because the first match wins.' }),
+    recap('Module 1.4 (Check a download) introduced the terminal, and module 2.5 (What is this server running?) introduced `sudo`.'),
+    table(
+      ['You type', 'What happens'],
+      [
+        ['nmap 10.0.9.5', 'Checks the 1,000 most common TCP ports on that host and lists the open ones'],
+        ['nmap -sV 10.0.9.5', 'The same, and asks each open port which software and version answers'],
+        ['nmap -sn 10.0.9.0/24', 'Only finds which hosts in the range are up, without scanning their ports'],
+        ['sudo iptables -L INPUT -n --line-numbers', 'Lists the firewall rules for traffic coming in (the INPUT chain), numbered, with addresses shown as numbers'],
+        ['sudo iptables -A INPUT -s 198.51.100.7 -j DROP', 'Adds a rule: packets from the source (`-s`) 198.51.100.7 jump (`-j`) to DROP and are thrown away. `-A` adds the rule at the end; `-I` inserts it at the top'],
+      ],
+      { mono: [0] },
+    ),
+    p('The rules are read from the top, and the first rule that matches decides, so where a rule goes matters as much as what it says.'),
     p('An authorized scan of a database server, and a host firewall with allow rules already in it.'),
     termlab('web03: scan and block', SCAN_LAB),
 

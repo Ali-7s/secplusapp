@@ -104,7 +104,17 @@ export const CRYPTO: LessonBody = {
     ),
     p('A **salt** fixes both. It is a random value made for each user when they set a password. The site hashes salt plus password and stores the salt in the clear next to the hash. The salt is not secret; it just makes every user\'s hash unique, so precomputed tables are useless. Tick the box to add salts:'),
     hashLab('salt'),
-    p('**Key stretching** fixes the last problem: hashes are fast, so an attacker with a graphics card can still try billions of guesses a second. Stretching runs the hash thousands of times (or uses a deliberately slow, memory-hungry function) so each guess takes a noticeable fraction of a second. The names to know are **bcrypt**, **PBKDF2**, **scrypt** and **Argon2**.'),
+    p('**Key stretching** fixes the last problem: hashes are fast, so an attacker with a graphics card can still try billions of guesses a second. Stretching makes every guess deliberately slow, by running the hash many thousands of times or by also needing a lot of memory. A real user signs in once and never notices a tenth of a second. An attacker needs billions of guesses: if each one costs 100,000 times more work, a crack that took 20 seconds takes about 23 days.'),
+    p('Four stretching functions are in use. Exam answers name them, so recognize each one as key stretching:'),
+    table(
+      ['Name', 'What sets it apart'],
+      [
+        ['**bcrypt**', 'The long-standing choice for website passwords. Its **cost factor** sets how slow it is, and each step up doubles the work, so it can be raised as computers get faster. It stores the salt inside its output'],
+        ['**PBKDF2**', 'Password-Based Key Derivation Function 2 runs a keyed hash (HMAC) thousands of times. It is the one US government standards approve, and Wi-Fi Protected Access 2 (WPA2) uses it to turn a Wi-Fi passphrase into the network key'],
+        ['**scrypt**', 'Also needs a lot of memory for every guess. Graphics cards have thousands of cores but little memory for each, so they cannot run many guesses at once'],
+        ['**Argon2**', 'The newest. It won an open password-hashing competition in 2015 and lets you set the time, memory and parallel threads it needs. The first choice for new systems'],
+      ],
+    ),
     exam('If a question mentions **rainbow tables**, the answer is **salting**. If it mentions **brute force** or **graphics processing unit (GPU) cracking** of a stolen password file, the answer is **key stretching** (bcrypt, PBKDF2).'),
 
     h('Digital signatures: proving who sent it', { objective: '1.4', keep: 'To sign, encrypt the message\'s hash with your own private key; anyone verifies with your public key. Only you could have signed it: non-repudiation. It fails if the text changed or the key does not match the certificate. It does not hide the message.' }),

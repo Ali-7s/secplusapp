@@ -58,7 +58,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 7,
   },
   {
-    slug: 'cryptography', minutes: 126, icon: 'key',
+    slug: 'cryptography', minutes: 130, icon: 'key',
     objectives: ['1.4'],
     cia: { goals: ['C', 'I'], how: 'Encryption keeps data confidential; hashes, signatures and certificates prove data and sites are genuine and unchanged, and signatures add non-repudiation.' },
     title: 'Explain the importance of using appropriate cryptographic solutions',
@@ -112,7 +112,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 24,
   },
   {
-    slug: 'mitigation-techniques', minutes: 31, icon: 'healing',
+    slug: 'mitigation-techniques', minutes: 33, icon: 'healing',
     objectives: ['2.5'],
     cia: { goals: ['C', 'I', 'A'], how: 'Segmentation, least privilege and hardening close the ways in that threaten all three goals.' },
     title: 'Explain the purpose of mitigation techniques used to secure the enterprise',
@@ -206,7 +206,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'enterprise-capabilities', minutes: 59, icon: 'tune',
+    slug: 'enterprise-capabilities', minutes: 61, icon: 'tune',
     objectives: ['4.5'],
     cia: { goals: ['C', 'I', 'A'], how: 'Firewalls, filters and endpoint tools stop attacks on all three goals, and SPF, DKIM and DMARC prove an email is genuine and unaltered (integrity).' },
     title: 'Given a scenario, modify enterprise capabilities to enhance security',
@@ -217,7 +217,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'identity-access', minutes: 120, icon: 'badge',
+    slug: 'identity-access', minutes: 122, icon: 'badge',
     objectives: ['4.6'],
     cia: { goals: ['C', 'I'], how: 'Authentication, authorization and permissions decide who can read data (confidentiality) and who can change it (integrity).' },
     title: 'Given a scenario, implement and maintain identity and access management',
@@ -250,7 +250,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 58, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 61, icon: 'manage_search',
     objectives: ['4.9'],
     cia: { goals: ['C', 'I', 'A'], how: 'Logs show attacks on all three goals and are the accounting in AAA, so the integrity of the logs themselves matters too.' },
     title: 'Given a scenario, use data sources to support an investigation',

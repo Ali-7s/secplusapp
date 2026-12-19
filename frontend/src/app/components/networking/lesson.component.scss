@@ -88,8 +88,10 @@ tbody tr:hover { background: var(--c-surface-2); }
 td.first { font-weight: 700; }
 td code { white-space: nowrap; }
 td.mono { font-family: 'Courier New', monospace; font-size: 13px; }
+// A command column: wide enough that a short option such as -c never wraps away from its command.
+td.mono.first { min-width: 13ch; }
 // Phones: let short tables fit without sideways scrolling.
-@media (max-width: 600px) { th, td { padding: 8px 9px; } td { min-width: 64px; } }
+@media (max-width: 600px) { th, td { padding: 8px 9px; } td { min-width: 64px; } td.mono.first { min-width: 13ch; } }
 
 // ── Call to action ─────────────────────────────────────────
 .cta {

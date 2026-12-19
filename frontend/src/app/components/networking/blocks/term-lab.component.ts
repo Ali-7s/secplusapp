@@ -24,6 +24,7 @@ interface Saved { a: ExamAnswer; checked?: boolean }
     <div class="head"><span class="title"><mat-icon aria-hidden="true">{{ q.kind === 'cli' ? 'terminal' : 'travel_explore' }}</mat-icon> {{ title() }}</span></div>
     @if (q.scenario) { <p class="intro">{{ q.scenario }}</p> }
     <p class="stem">{{ q.stem }}</p>
+    @if (q.kind === 'cli' && !checked()) { <p class="how">Type each answer in its box and press Run to see what it prints. Check, after the last task, marks them all.</p> }
     @if (q.kind === 'cli') {
       <app-cli-pbq [question]="q" [picks]="answer().picks ?? []" [runs]="answer().runs?.[''] ?? []" [disabled]="checked()"
         (picked)="setPick($event.index, $event.value)" (ranChange)="setRuns('', $event)" />

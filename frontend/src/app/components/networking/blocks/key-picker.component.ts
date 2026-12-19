@@ -33,30 +33,31 @@ type Picks = (KeyName | null)[][];
         @for (p of people; track p.id) {
           <div [class]="'person ' + p.id">
             <div class="p-name"><mat-icon aria-hidden="true">person</mat-icon> {{ p.name }}</div>
-            <div class="p-key"><span [class]="'chip public ' + p.id"><mat-icon class="k" aria-hidden="true">key</mat-icon> Public key</span> Anyone may have a copy.</div>
-            <div class="p-key"><span [class]="'chip private ' + p.id"><mat-icon class="k" aria-hidden="true">key</mat-icon> Private key</span> Only {{ p.name }} has it.</div>
+            <div class="p-key"><span class="legend"><mat-icon aria-hidden="true">public</mat-icon> Public key:</span> anyone may have a copy.</div>
+            <div class="p-key"><span class="legend"><mat-icon aria-hidden="true">lock</mat-icon> Private key:</span> only {{ p.name }} has it.</div>
           </div>
         }
       </div>
 
       <ol class="tasks">
         @for (t of tasks; track $index; let ti = $index) {
-          <li class="task" [class.right]="checked && isRight(ti)" [class.wrong]="checked && !isRight(ti)">
+          <li class="task">
             <div class="goal"><span class="num" aria-hidden="true">{{ ti + 1 }}</span><span [innerHTML]="t.goal | md"></span></div>
             @for (verb of t.verbs; track $index; let vi = $index) {
               <div class="slot" role="radiogroup" [attr.aria-label]="verb">
                 <span class="verb">{{ verb }}</span>
                 <span class="choices">
                   @for (k of keys; track k.id) {
-                    <button type="button" role="radio" [class]="'chip ' + k.kind + ' ' + k.owner"
-                      [class.on]="picks[ti][vi] === k.id"
+                    <button type="button" role="radio" class="chip"
+                      [class.on]="!checked && picks[ti][vi] === k.id"
                       [class.correct]="checked && t.answer[vi] === k.id"
                       [class.miss]="checked && picks[ti][vi] === k.id && t.answer[vi] !== k.id"
+                      [class.faded]="checked && t.answer[vi] !== k.id && picks[ti][vi] !== k.id"
                       [attr.aria-checked]="picks[ti][vi] === k.id" [attr.aria-disabled]="checked"
                       (click)="pick(ti, vi, k.id)">
                       @if (checked && t.answer[vi] === k.id) { <mat-icon aria-hidden="true">check</mat-icon> }
                       @else if (checked && picks[ti][vi] === k.id) { <mat-icon aria-hidden="true">close</mat-icon> }
-                      @else { <mat-icon class="k" aria-hidden="true">key</mat-icon> }
+                      @else { <mat-icon aria-hidden="true">{{ k.kind === 'public' ? 'public' : 'lock' }}</mat-icon> }
                       {{ k.label }}
                     </button>
                   }
