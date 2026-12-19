@@ -84,7 +84,6 @@ interface Saved { at: number; picks: (string | null)[]; checked: boolean[] }
       @if (checked[at]) {
         <div class="why" role="status" [class.good]="picks[at] === c.answer" [class.bad]="picks[at] !== c.answer">
           <strong>{{ picks[at] === c.answer ? 'Right.' : 'Not this time.' }}</strong>&ngsp;<span [innerHTML]="c.why | md"></span>
-          @if (c.clue) { <div class="hint"><mat-icon aria-hidden="true">search</mat-icon> The field that gives it away is outlined above.</div> }
         </div>
       }
 
