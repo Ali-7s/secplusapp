@@ -72,8 +72,8 @@ export const VULNERABILITIES: LessonBody = {
 
     h('Find the flaws first', { objective: '4.3', keep: 'Static analysis reads code; dynamic analysis tests the running app; package monitoring watches open-source parts; a software bill of materials lists what bought software contains; credentialed scans check servers; threat feeds bring outside news, peers first; people find logic flaws; a rescan proves the fix.' }),
     p('Eight flaws turn up in the shop over one year. Each way of looking finds only some of them. A supplier\'s **software bill of materials (SBOM)** is its list of what is inside the software it sells you.'),
+    exam('A **penetration test** is a point-in-time attack by hired testers under **rules of engagement** (the agreed limits on what, when and how they may test); a **bug bounty** runs all year and pays only for valid findings. Both are forms of **responsible disclosure**: a set way for flaws to reach you before attackers use them.'),
     pick('flaws'),
-    exam('A **penetration test** is a point-in-time attack under **rules of engagement**; a **bug bounty** runs all year and pays only for valid findings. Both are forms of **responsible disclosure**: a set way for flaws to reach you before attackers use them.'),
 
     h('Practice: the full process', { objective: '4.3', keep: 'Identify, confirm, prioritize, remediate through change management, rescan to validate, and report.' }),
     examPbqs('vulnerabilities'),

@@ -106,10 +106,10 @@ export const RISK: LessonBody = {
     ),
     p('Systems are built from parts. If **all** of them must work (a chain, "in series"), multiply their availabilities: the result is always lower than the weakest part. If **any one** of a redundant pair will do ("in parallel"), multiply their **un**availabilities instead: both have to fail at once.'),
     riskCalc('availability'),
+    examPbqs('risk'),
 
     h('Practice: price two risks', { objective: '5.2', keep: 'Work line by line: SLE, then ARO, then ALE, then the ALE with the control, then subtract the control\'s yearly cost. A positive result means mitigate; a negative one means accept or transfer.' }),
     pbq('Price two risks', PRICE_TWO_RISKS, { intro: 'Work each value out on paper first, or use the calculator above, then pick it.' }),
-    examPbqs('risk'),
   ],
   check: [
     mcq('A data center floods badly about once every 25 years. What is the annualized rate of occurrence?',

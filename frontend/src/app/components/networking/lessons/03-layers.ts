@@ -1,5 +1,5 @@
 import { LessonBody, SequenceField } from '../networking.model';
-import { analogy, exam, h, hSecure, mcq, p, pbq, recap, table, words } from './dsl';
+import { analogy, exam, h, hSecure, list, mcq, p, pbq, recap, table, words } from './dsl';
 import { LAYERS_MATCH, LAYERS_WRAP } from './practice';
 
 const f = (name: string, value: string, changed = false): SequenceField => ({ name, value, changed });
@@ -140,6 +140,12 @@ export const LAYERS: LessonBody = {
         ['5 and 6 Session, Presentation', 'Steal logged-in sessions, strip or weaken encryption', 'Modern encryption, sessions that expire (lesson 9)'],
         ['7 Application', 'Attack websites with malicious input, send phishing and malware', 'A web application firewall, patching, email and web filtering'],
       ],
+    ),
+    p('Two words from that table come up in every lesson from now on. **Phishing** is a fake message that tricks someone into clicking a link, opening a file or typing a password. **Malware** (malicious software) is any program written to harm, spy or take control. Three kinds appear in later labs:'),
+    list(
+      '**Ransomware** encrypts files and demands payment for the key.',
+      'A **worm** copies itself from computer to computer across the network, with nobody clicking anything.',
+      'A **botnet** is many infected devices that one attacker controls together, often to flood a target with traffic.',
     ),
   ],
   check: [

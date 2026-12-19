@@ -373,9 +373,9 @@ const KEYHOME: PickLabDef = {
       { id: 'dbtde', name: 'Database encryption', sub: 'the database files are encrypted on disk' },
       { id: 'dbrecord', name: 'Record-level encryption', sub: 'the salary column is encrypted with keys from the key management system (KMS)' },
     ] },
-    { name: 'Code-signing key', one: true, options: [
+    { name: 'Code-signing key, which signs the company\'s software so customers can check it', one: true, options: [
       { id: 'signfile', name: 'A password-protected file on the build server' },
-      { id: 'signusb', name: 'A USB stick in the IT manager\'s drawer' },
+      { id: 'signusb', name: 'A Universal Serial Bus (USB) stick in the IT manager\'s drawer' },
       { id: 'signhsm', name: 'A hardware security module (HSM)', sub: 'the key cannot be exported; the build server asks the HSM to sign' },
     ] },
     { name: 'Cloud storage in three regions', one: true, options: [
@@ -412,10 +412,10 @@ const KEYHOME: PickLabDef = {
     {
       id: 'dba', when: 'March', what: 'A database admin, who needs full rights to run the database, browses colleagues\' salaries.',
       rules: [
-        { needs: ['dbrecord'], verdict: 'stopped', text: 'The salary column was encrypted with keys the DBA cannot use. Their queries showed ciphertext, while the payroll app, which may use the key, saw real values.' },
-        { needs: ['dbtde'], verdict: 'missed', text: 'Database encryption protects the files on disk, but the database decrypts them for anyone allowed to query it. The DBA saw every salary.' },
+        { needs: ['dbrecord'], verdict: 'stopped', text: 'The salary column was encrypted with keys the database admin cannot use. Their queries showed ciphertext, while the payroll app, which may use the key, saw real values.' },
+        { needs: ['dbtde'], verdict: 'missed', text: 'Database encryption protects the files on disk, but the database decrypts them for anyone allowed to query it. The database admin saw every salary.' },
       ],
-      missed: 'Nothing was encrypted, so the DBA saw every salary.',
+      missed: 'Nothing was encrypted, so the database admin saw every salary.',
     },
     {
       id: 'tapes', when: 'April', what: 'A courier loses a box of backup disks holding copies of the HR database, salaries included.',
@@ -878,7 +878,7 @@ const LAWS: PickLabDef = {
     },
     {
       id: 'cards', when: 'August', what: 'The bank that processes Fernco\'s card payments asks for this year\'s evidence that card data is protected.',
-      rules: [{ needs: ['pci'], verdict: 'stopped', text: 'The self-assessment and quarterly scans were done, and the bank accepted them. PCI DSS is not a law: it is a contract with the card brands that binds anyone who takes cards.' }],
+      rules: [{ needs: ['pci'], verdict: 'stopped', text: 'The self-assessment (the company checking itself against the card rules) and quarterly scans were done, and the bank accepted them. PCI DSS is not a law: it is a contract with the card brands that binds anyone who takes cards.' }],
       missed: 'There was no evidence to send. The bank raised Fernco\'s card fees and gave it 90 days before it would stop processing cards: the contractual cost of non-compliance.',
     },
     {

@@ -169,7 +169,7 @@ export const DEVICES: LessonBody = {
     mcq(
       'Which device decides where to forward a frame by looking at the destination MAC address?',
       'A switch',
-      ['A router', 'A hub', 'A proxy server'],
+      ['A router', 'A hub', 'A wireless access point'],
       'A switch works at Layer 2 and keeps a table of MAC addresses and ports. A router uses IP addresses, and a hub does not look at addresses at all.',
     ),
     mcq(

@@ -84,6 +84,7 @@ export const HELPERS: LessonBody = {
     h('DNS: turning names into addresses', { objective: '2.4', keep: 'DNS turns names into IP addresses (A record for IPv4, AAAA for IPv6, mail exchanger (MX) for mail). DNS poisoning sends users to fake sites; DNSSEC lets answers be checked.' }),
     p('People remember names; computers need numbers. A **domain name** like `www.example.com` is easy to type, but to connect, your device needs the IP address behind it. **DNS** (Domain Name System) is the internet\'s phone book: you give it a name, and it gives you the address.'),
     p('Your device does not search the whole internet itself. It asks one DNS server, called a **resolver** (usually provided by your router or your internet service provider, ISP), and the resolver does the legwork. The resolver keeps recent answers in a **cache** (a short-term memory) so it can answer the same question instantly next time. Each answer comes with a **time to live (TTL)**: how many seconds it may be remembered before it must be looked up again.'),
+    p('Before it asks the resolver at all, a computer checks its own **hosts file**: a short local list of names and addresses (`C:\\Windows\\System32\\drivers\\etc\\hosts` on Windows, `/etc/hosts` on Linux). An entry there wins over DNS, so malware sometimes edits it to send a name to the wrong address.'),
     p('Names are read from right to left, like an address from country down to house: `.com` is the top level, `example.com` is a domain inside it, and `www.example.com` is one name inside that domain. A full lookup walks down that tree:'),
     {
       type: 'sequence',
@@ -131,6 +132,7 @@ export const HELPERS: LessonBody = {
       '**DNS tunneling.** Hiding stolen data or secret commands inside DNS lookups, because firewalls almost always let DNS through.',
       '**Amplification attacks.** The attacker sends small lookups with the victim\'s address faked as the sender. The servers send much larger answers to the victim, flooding them.',
       '**Zone transfer leaks.** A DNS server that hands its whole zone to anyone gives an attacker a list of your systems in one request (next part).',
+      '**Subdomain takeover.** A **dangling** CNAME still points to a cloud service name the company has stopped using. Whoever registers that name next controls what the company\'s subdomain shows.',
       '**Lookalike domains.** **Typosquatting** registers misspellings of real names (`exmaple.com`) to catch typing mistakes, and **pharming** redirects users from the real site to a fake one.',
     ),
     secure('**Domain Name System Security Extensions (DNSSEC)** adds digital signatures to DNS records, so a resolver can tell a forged answer from a real one. **DNS over HTTPS (DoH)**, on port 443, and **DNS over TLS (DoT)**, on port 853, encrypt lookups so others cannot see or change them. Also: allow zone transfers only to your own named servers, do not answer lookups for strangers on the internet (no "open recursion"), patch DNS servers, limit how many answers one source can get, block known malicious domains (**DNS filtering**, or a **sinkhole** that sends them nowhere), and log lookups to spot tunneling.', 'Securing DNS'),
@@ -296,7 +298,7 @@ export const HELPERS: LessonBody = {
     mcq(
       'A home router lets twenty devices share one public IP address by giving each conversation a different port. What is this called?',
       'Port address translation (PAT)',
-      ['Static NAT with a one-to-one mapping', 'Port mirroring', 'VLAN tagging'],
+      ['Static NAT with a one-to-one mapping', 'DHCP snooping', 'VLAN tagging'],
       'PAT, also called NAT overload, maps many private address and port pairs onto one public address.',
     ),
     mcq(

@@ -276,7 +276,7 @@ export const DEVICES_MATCH: MatchQuestion = {
     { group: 'Which defense stops it?', label: 'A stranger plugs a laptop into a lobby wall socket', answer: '802.1X', choices: ['Port security', 'BPDU Guard', '802.1X', 'Dynamic ARP Inspection'], why: '802.1X makes a device log in before it gets any network access.' },
     { group: 'Which defense stops it?', label: 'Fake ARP replies redirect traffic through an attacker', answer: 'Dynamic ARP Inspection', choices: ['Port security', 'BPDU Guard', '802.1X', 'Dynamic ARP Inspection'], why: 'Dynamic ARP Inspection checks ARP replies against the real address assignments and drops fakes.' },
   ],
-  takeaway: 'Hub repeats, switch learns MAC addresses, router forwards by IP address. Port security stops MAC flooding, BPDU Guard stops rogue switches, 802.1X stops unknown devices, and DAI stops ARP poisoning.',
+  takeaway: 'Hub repeats, switch learns MAC addresses, router forwards by IP address. Port security stops MAC flooding, BPDU Guard stops rogue switches, 802.1X stops unknown devices, and Dynamic ARP Inspection stops ARP poisoning.',
 };
 
 // ── Lesson 6: VLANs ─────────────────────────────────────────────────────

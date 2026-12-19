@@ -93,7 +93,7 @@ export class PbqPracticeComponent implements OnChanges {
       next: pool => {
         // The lesson changed while the bank was loading: the new lesson starts on its own.
         if (lesson !== this.fromLesson) return;
-        const mine = pool.filter((q): q is PbqQuestion => isPbq(q) && q.kind !== 'logs' && q.lesson === this.fromLesson);
+        const mine = pool.filter((q): q is PbqQuestion => isPbq(q) && q.kind !== 'logs' && (q.practice ?? q.lesson) === this.fromLesson);
         const byId = new Map(mine.map(q => [q.id, q]));
         const kept = (saved?.ids ?? []).map(id => byId.get(id)).filter((q): q is PbqQuestion => !!q);
         if (kept.length) {

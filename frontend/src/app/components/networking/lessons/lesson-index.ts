@@ -91,7 +91,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'vulnerability-types', minutes: 32, icon: 'bug_report',
+    slug: 'vulnerability-types', minutes: 33, icon: 'bug_report',
     objectives: ['2.3'],
     cia: { goals: ['C', 'I', 'A'], how: 'Each weakness is a way to read, change or stop a system: a race condition lets the same money be spent twice (integrity), and an unpatched flaw can take a service down (availability).' },
     title: 'Explain various types of vulnerabilities',
@@ -101,7 +101,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'malicious-activity', minutes: 124, icon: 'coronavirus',
+    slug: 'malicious-activity', minutes: 127, icon: 'coronavirus',
     objectives: ['2.4'],
     cia: { goals: ['C', 'I', 'A'], how: 'Ransomware and DDoS deny availability, spyware and on-path attacks steal confidential data, and rootkits and forged requests change what they should not (integrity).' },
     title: 'Given a scenario, analyze indicators of malicious activity',
@@ -250,7 +250,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 61, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 64, icon: 'manage_search',
     objectives: ['4.9'],
     cia: { goals: ['C', 'I', 'A'], how: 'Logs show attacks on all three goals and are the accounting in AAA, so the integrity of the logs themselves matters too.' },
     title: 'Given a scenario, use data sources to support an investigation',
@@ -349,7 +349,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 11,
   },
   {
-    slug: 'layers', number: 3, minutes: 33, icon: 'layers',
+    slug: 'layers', number: 3, minutes: 34, icon: 'layers',
     objectives: ['3.2'],
     title: 'The layers: everything in one picture',
     summary: 'The seven-layer model in plain English: what each layer does, which devices and attacks live where, and how data gets wrapped on the way down.',
@@ -389,7 +389,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 17,
   },
   {
-    slug: 'security-devices', number: 8, minutes: 74, icon: 'security',
+    slug: 'security-devices', number: 8, minutes: 76, icon: 'security',
     objectives: ['4.5', '3.2', '2.5', '4.1', '2.4'],
     title: 'Firewalls, zones, VPNs and Wi-Fi',
     summary: 'How firewall rules are read, where firewalls and the screened subnet sit, what proxies and load balancers do, and the basics of VPNs and Wi-Fi security, with hardening for each.',

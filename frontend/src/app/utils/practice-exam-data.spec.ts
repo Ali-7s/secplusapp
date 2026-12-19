@@ -106,9 +106,14 @@ describe('practice exam pool', () => {
     for (const [slug, body] of Object.entries(LESSON_BODIES)) {
       for (const b of body.blocks) {
         if (b.type !== 'pbqs') continue;
-        expect(pool.filter(q => isPbq(q) && q.lesson === b.lesson).length).withContext(`${slug} offers ${b.lesson}`).toBeGreaterThan(0);
+        expect(pool.filter(q => isPbq(q) && (q.practice ?? q.lesson) === b.lesson).length).withContext(`${slug} offers ${b.lesson}`).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('moves a PBQ only to a lesson that offers exam-level PBQ practice', () => {
+    const offered = new Set(Object.values(LESSON_BODIES).flatMap(body => body.blocks.filter(b => b.type === 'pbqs').map(b => b.lesson)));
+    expect(pool.filter(q => isPbq(q) && q.practice && !offered.has(q.practice)).map(q => q.id)).toEqual([]);
   });
 
   it('gives single answer questions four options with one correct, and multi select the count its stem asks for', () => {

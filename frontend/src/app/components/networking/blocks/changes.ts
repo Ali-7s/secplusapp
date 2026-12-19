@@ -119,7 +119,7 @@ export const CHANGES: ChangeRequest[] = [
       asis: { status: 'good', text: 'Added on Tuesday afternoon. Low risk, no downtime and a complete form: there was nothing to wait for.' },
       window: { status: 'slow', text: 'Safe, but the design team waited four days for a change with no downtime. Maintenance windows are for changes that interrupt service.' },
       back: { status: 'slow', text: SLOW_BACK },
-      reject: { status: 'blocked', text: 'With the tool off the allow list, the design team installed a free web version instead: shadow IT nobody controls.' },
+      reject: { status: 'blocked', text: 'With the tool off the allow list, the design team installed a free web version instead: shadow IT, software used without IT\'s approval, that nobody controls.' },
     },
   },
   {

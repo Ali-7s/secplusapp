@@ -35,7 +35,6 @@ export const THREAT_VECTORS: LessonBody = {
         ['**Removable device**', 'Universal Serial Bus (USB) drives left where staff will find and plug them in, which run malware'],
       ],
     ),
-    ...handsOn('phishing', 'Beyond email: a week of reports'),
 
     h('Weak software and networks', { objective: '2.2', keep: 'Unpatched and unsupported software has known holes; agentless and client-based tools differ in what they expose. Unsecure Wi-Fi, wired ports and Bluetooth, open service ports and default credentials all widen the attack surface.' }),
     table(
@@ -95,7 +94,7 @@ export const THREAT_VECTORS: LessonBody = {
       type: 'sequence', title: 'A business email compromise against Fernco',
       steps: [
         { from: 'Attacker', to: 'Supplier', label: 'Phish the supplier\'s accounts clerk',
-          note: 'A fake sign-in page captures the password of a clerk at Fernco\'s packaging supplier. The supplier has no MFA.' },
+          note: 'A fake sign-in page captures the password of a clerk at Fernco\'s packaging supplier. The supplier has no multifactor authentication (MFA).' },
         { from: 'Attacker', to: 'Supplier mailbox', label: 'Read quietly for three weeks',
           note: 'The attacker learns who at Fernco pays invoices, how they write, and that a large invoice is due on the 28th.' },
         { from: 'Supplier mailbox', to: 'Fernco accounts', label: '"Our bank has changed"',
@@ -108,6 +107,7 @@ export const THREAT_VECTORS: LessonBody = {
     },
     trap('**Impersonation** is pretending to be someone; **pretexting** is the story that makes the request believable. Most attacks use both: "Hi, this is Sam from IT (impersonation), we are moving your mailbox tonight and need your code (pretext)".'),
     exam('A message from a supplier\'s **real** mailbox asking to change bank details is **business email compromise**. An attacker who infects a site the victims already visit is a **watering hole**.'),
+    ...handsOn('phishing', 'Beyond email: a week of reports'),
     ...handsOn('phishing', 'Try it: which emails are phishing?'),
 
     h('Name the vector', { objective: '2.2', keep: 'Supplier\'s real mailbox: BEC. Site the victims already visit: watering hole. A trusted provider\'s tools turned on its clients: supply chain through an MSP. Code in a picture: image-based. Found USB: removable device.' }),

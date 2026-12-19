@@ -126,7 +126,7 @@ export const VLANS: LessonBody = {
     mcq(
       'Which port type carries traffic for many VLANs using 802.1Q tags?',
       'A trunk port',
-      ['An access port', 'A console port', 'A mirror port, or Switched Port Analyzer (SPAN) port'],
+      ['An access port', 'A console port', 'A port with port security turned on'],
       'Trunk ports carry multiple VLANs with tags. Access ports carry a single VLAN, untagged.',
     ),
     mcq(
@@ -138,7 +138,7 @@ export const VLANS: LessonBody = {
     mcq(
       'An attacker sends frames with two 802.1Q tags to reach another VLAN. What is this attack?',
       'Double tagging',
-      ['MAC flooding', 'A synchronize (SYN) flood', 'Domain Name System (DNS) poisoning'],
+      ['MAC flooding', 'A synchronize (SYN) flood', 'Switch spoofing'],
       'Double tagging is a form of VLAN hopping. Moving the native VLAN away from the user VLANs defeats it.',
     ),
   ],

@@ -77,7 +77,7 @@ export const PHISHING: LessonBody = {
     hunt('Reports to the security desk', 'records', ['#', 'Channel', 'Report'], REPORTS, [
       { ask: 'Pin the **instant messaging** lure.', answer: ['1'],
         hint: 'Look for a chat message from someone outside the company.',
-        why: 'Chat apps that accept outside contacts carry phishing past the email gateway. Here it is multifactor authentication (MFA) fatigue: approving the prompt hands over the account. Label or block external chat.' },
+        why: 'Chat apps that accept outside contacts carry phishing past the email filter. Here it is multifactor authentication (MFA) fatigue: approving the prompt hands over the account. Label or block external chat.' },
       { ask: 'Pin the **image-based** lure.', answer: ['3'],
         hint: 'Look for a message whose link the gateway could not see.',
         why: 'A QR code is a link drawn as a picture, so link scanners pass it, and it is opened on a phone outside the company\'s protection. Treat QR codes in messages like links.' },

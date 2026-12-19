@@ -105,6 +105,8 @@ interface ExamQuestionBase {
   takeaway: string;
   /** Slug of the lesson that teaches the background. Questions tagged with a Networking Basics lesson make up the networking drill. */
   lesson?: string;
+  /** The lesson whose exam-level practice shows this PBQ, when it is not `lesson`: the question needs words a later lesson teaches. */
+  practice?: string;
 }
 
 export interface ChoiceQuestion extends ExamQuestionBase {

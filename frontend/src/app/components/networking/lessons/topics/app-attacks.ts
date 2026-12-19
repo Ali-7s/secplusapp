@@ -1,5 +1,5 @@
 import { HuntRow, LessonBody } from '../../networking.model';
-import { h, hunt, lab, mcq, pick, recap, trap, words } from '../dsl';
+import { h, hunt, lab, mcq, p, pick, recap, trap, words } from '../dsl';
 
 const ev = (id: string, time: string, source: string, host: string, event: string, detail?: string[]): HuntRow =>
   ({ id, source, cells: [id, time, source, host, event], detail });
@@ -51,9 +51,11 @@ export const APP_ATTACKS: LessonBody = {
     ),
 
     h('Privilege escalation: from jo to root', { objective: '2.4', keep: 'Escalation abuses something privileged that a user can influence: a writable script root runs, a sudo rule on a program that can start a shell, an unpatched kernel, or an application programming interface (API) that does not check ownership. Least privilege, patching, server-side authorization.' }),
+    p('The lab\'s server runs Linux, and its buttons run real commands. **Root** is the all-powerful account. **`sudo`** lets an ordinary user run a command as root when a rule allows it; `sudo -l` lists those rules. **cron** runs scheduled jobs, listed in `/etc/crontab`. `ls -l` shows a file\'s permissions as **r** (read), **w** (write) and **x** (run) for the owner, the group and everyone else, so `-rwxrwxrwx` means anyone may change the file. The **kernel** is the core of the operating system, and `uname -r` shows its version.'),
     lab('privesc'),
 
     h('CSRF: the victim\'s browser sends it', { objective: '2.4', keep: 'CSRF makes a signed-in victim\'s browser send a request the attacker wrote; the cookie goes along automatically. SameSite=Lax stops cross-site POSTs but not clicked links. Anti-CSRF tokens or re-entering the password stop it all.' }),
+    p('The lab offers four ways to send the forged request. The last is a script that sends **JavaScript Object Notation (JSON)**, the text format web apps use to pass data to their servers.'),
     lab('csrf'),
 
     h('SSRF: the server fetches it', { objective: '2.4', keep: 'SSRF makes a server fetch an address the attacker chose, reaching what only the server can: metadata credentials, localhost admin pages, internal hosts. Block lists are spelled around; check the resolved destination on every redirect, or allow-list.' }),
@@ -63,6 +65,7 @@ export const APP_ATTACKS: LessonBody = {
     lab('traversal'),
 
     h('Buffer overflow: overfill the name box', { objective: '2.4', keep: 'A buffer overflow writes past a fixed-size buffer into nearby memory, corrupting data, crashing or running attacker code. Data execution prevention (DEP) and address space layout randomization (ASLR) stop the code running, not the overflow; bounds checking and memory-safe languages stop the overflow itself.' }),
+    p('Two operating system defenses appear in the lab. **Data execution prevention (DEP)** refuses to run code from memory that is meant to hold only data. **Address space layout randomization (ASLR)** loads programs at different memory addresses on every start, so an attacker cannot know where to jump.'),
     lab('overflow'),
 
     h('Harden the order form', { objective: '4.1', keep: 'Validate input server-side against an allow list. Pass input to the database as parameters and encode output, so neither runs as code. Mark session cookies Secure, HttpOnly and SameSite; send HTTP Strict Transport Security (HSTS), Content Security Policy (CSP) and X-Frame-Options; sandbox risky uploads.' }),

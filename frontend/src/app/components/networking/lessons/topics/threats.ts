@@ -206,6 +206,7 @@ export const THREATS: LessonBody = {
 
     h('Race conditions: a check that goes stale', { objective: '2.3', keep: 'A race condition happens when the result depends on timing. Time-of-check to time-of-use (TOCTOU): what was checked has changed by the time it is used. Fix it by making the check and the use one atomic step, or by holding a lock across both.' }),
     p('Code often checks something, then acts on it a moment later. If something else changes it in between, the check is stale.'),
+    p('The lab has two races. The second is on a Linux server: a program running as **root**, the all-powerful account, checks that the user jo may read a file, then opens it. In between, jo swaps the file for a **link**, a shortcut that points to another file, here `/etc/shadow`, which holds every account\'s password hash and which only root may read.'),
     lab('race'),
 
     h('Name the weakness', { objective: '2.3', keep: 'Memory injection runs code inside another process; a malicious update comes through the trusted channel; VM escape reaches the hypervisor; resource reuse leaks the last tenant\'s data; side loading skips the app store; jailbreaking removes phone limits; a zero-day has no patch yet.' }),

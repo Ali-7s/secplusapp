@@ -41,6 +41,7 @@ export const SECURITY_DEVICES: LessonBody = {
       'The **first rule that matches wins**, and the rest are ignored for that packet.',
       'If nothing matches, the packet is **blocked**. This hidden final rule is called **implicit deny**.',
     ),
+    p('So a firewall starts by blocking everything, and each rule opens only what a job truly needs. Giving each person, program or connection only the access it needs is called **least privilege**, and exam questions ask for it in almost every rule table.'),
     table(
       ['#', 'Source', 'Destination', 'Port', 'Action'],
       [
@@ -124,7 +125,7 @@ export const SECURITY_DEVICES: LessonBody = {
     p('Windows Defender Firewall uses exactly the same ideas through a settings screen, with separate inbound and outbound rule lists.'),
 
     h('IDS and IPS, and where devices go', { objective: '3.2', keep: 'An IDS watches and alerts; an IPS sits in the traffic path and blocks. Signatures catch known attacks, anomaly detection catches unusual behavior.' }),
-    p('Related to firewalls are **IDS** and **IPS** (intrusion detection and intrusion prevention systems). They watch traffic for signs of attack, using known attack patterns (**signatures**) or unusual behavior. An IDS only **alerts** someone; an IPS can **block** too. Where you put them depends on that difference:'),
+    p('Related to firewalls are **IDS** and **IPS** (intrusion detection and intrusion prevention systems). They watch traffic for signs of attack, using known attack patterns (**signatures**) or unusual behavior. An IDS only **alerts** someone; an IPS can **block** too. An alert about harmless traffic is a **false positive**; a real attack that raises no alert is a **false negative**. Where you put them depends on that difference:'),
     list(
       'An IPS must be **inline**: the traffic flows **through** it, so it can stop a bad packet. The risk is that if it fails or misjudges, real traffic stops too.',
       'An IDS can be **passive**: it gets a **copy** of the traffic and can never disrupt it. The copy comes from a **network test access point** (TAP, a small device on a cable that copies everything passing through) or a **mirror port** (also called a **Switched Port Analyzer (SPAN)** port: a switch setting that copies another port\'s traffic to it).',
@@ -176,7 +177,7 @@ export const SECURITY_DEVICES: LessonBody = {
       [
         ['Forward proxy', 'Your users', 'Your users reach the internet through it. It can block bad sites, keep copies of popular pages, and log activity'],
         ['Reverse proxy', 'Your servers', 'Visitors from the internet reach the proxy, which passes requests to the real servers behind it. It hides them, can handle their encryption, and can include a WAF'],
-        ['Load balancer', 'A group of identical servers', 'Spreads visitors across the servers and skips any that are unhealthy, so the site stays up even if one server fails'],
+        ['Load balancer', 'A group of identical servers', 'Spreads visitors across the servers and skips any that are unhealthy, so the site stays up even if one server fails. **Persistence** (sticky sessions) keeps each visitor on the same server, for sites that remember a visitor\'s session on one server only'],
         ['Jump server (bastion host)', 'Sensitive systems', 'One locked-down computer that administrators must log in to first, before reaching important servers. One door to guard instead of many'],
       ],
     ),
@@ -225,7 +226,7 @@ export const SECURITY_DEVICES: LessonBody = {
         ['Open (no password)', 'Unsafe', 'Nothing is encrypted'],
         ['Wired Equivalent Privacy (WEP)', 'Broken', 'Can be cracked in minutes'],
         ['Wi-Fi Protected Access (WPA) with Temporal Key Integrity Protocol (TKIP)', 'Outdated', 'A stopgap fix for WEP, now also weak'],
-        ['Wi-Fi Protected Access 2 (WPA2) with Advanced Encryption Standard (AES)', 'Good', 'Strong encryption (AES). Its weakness: an attacker can record the moment a device joins (the **handshake**) and then guess the password offline, trying millions of words without being noticed'],
+        ['Wi-Fi Protected Access 2 (WPA2) with Advanced Encryption Standard (AES)', 'Good', 'Strong encryption (AES). Its weakness: an attacker can record the moment a device joins (the **handshake**) and then guess the password offline, trying millions of likely words (a **dictionary attack**) without being noticed'],
         ['Wi-Fi Protected Access 3 (WPA3) with Simultaneous Authentication of Equals (SAE)', 'Best', 'A new joining method (**SAE**) that stops offline guessing, keeps old traffic safe even if the password leaks later, and protects the control messages Wi-Fi devices send each other'],
       ],
     ),
@@ -240,6 +241,8 @@ export const SECURITY_DEVICES: LessonBody = {
       '**Protected Management Frames (PMF, 802.11w).** Signs the control messages Wi-Fi devices send each other, so fake "disconnect" messages (deauthentication attacks) are ignored. WPA3 requires it.',
       '**Enhanced Open, or Opportunistic Wireless Encryption (OWE).** Encrypts traffic on an open network that has no password, such as guest Wi-Fi, so people nearby cannot read each other\'s traffic.',
       '**Captive portal.** The web page a guest network shows before it lets you online ("accept the terms").',
+      '**Client isolation.** Stops devices on the same Wi-Fi network from reaching each other, so one guest cannot attack another. Standard on guest networks.',
+      '**Site survey and heat map.** A **site survey** walks the building measuring signal strength and interference; its **heat map** is a floor plan colored by signal strength. It shows where to place access points, where the signal leaks outside (lower the access point\'s power or move it), and any unknown access points.',
     ),
     p('The Wi-Fi attacks to know:'),
     list(
@@ -256,7 +259,7 @@ export const SECURITY_DEVICES: LessonBody = {
     tryIt(['computing-resources', 'Survey the office']),
 
     h('Reading security logs: what attacks look like', { objective: '2.4', keep: 'Read logs for a pattern: many ports from one source is a scan, many failed logins on one account is brute force, one password tried on many accounts is spraying.' }),
-    p('Firewalls, IDS sensors, proxies and login servers all write logs, and a common PBQ hands you log excerpts and asks what each one shows. You are reading for a **pattern**. These are the ones to recognize, each with a short example of how it looks:'),
+    p('Firewalls, IDS sensors, proxies and login servers all write logs, and a common PBQ hands you log excerpts and asks what each one shows. You are reading for a **pattern**. A **denial of service (DoS)** attack floods a target until real users cannot reach it; a **distributed denial of service (DDoS)** does it from many machines at once, usually a botnet. These are the patterns to recognize, each with a short example of how it looks:'),
     {
       type: 'logs',
       items: [
