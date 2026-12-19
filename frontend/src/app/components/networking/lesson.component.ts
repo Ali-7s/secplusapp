@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Observable, forkJoin, map, shareReplay } from 'rxjs';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
+import { AppUpdateService } from '../../services/app-update.service';
 import { OBJECTIVE_NAMES } from '../../models/exam.model';
 import { ScrollSpot, readSpot, sameSpot, scrollToSpot } from '../../utils/scroll-spot';
 import { Block, CIA_GOALS, CIA_NAME, CalloutKind, CardRef, Lesson } from './networking.model';
@@ -105,6 +106,7 @@ export class LessonComponent {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private content = inject(ContentService);
   private router = inject(Router);
+  readonly updates = inject(AppUpdateService);
   readonly progress = inject(ProgressService);
   private work = inject(LessonWork);
   private injector = inject(Injector);
@@ -150,6 +152,11 @@ export class LessonComponent {
       }
       this.saveNow();
       this.lesson = getLesson(params.get('slug'));
+      // A link newer than the copy of the site this tab was given: get the newer version and open it there.
+      if (!this.lesson) {
+        const nav = this.router.getCurrentNavigation();
+        this.updates.lookForNewer(nav ? this.router.serializeUrl(nav.finalUrl ?? nav.extractedUrl) : this.router.url);
+      }
       this.work.slug = this.lesson?.slug ?? '';
       this.parts = this.lesson ? lessonParts(this.lesson) : [];
       this.step = 0;
@@ -165,9 +172,10 @@ export class LessonComponent {
     // refresh comes back to wherever you have read to instead.
     route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(query => {
       const raw = query.get('part');
-      if (raw === null) return;
+      // Keep the part in the address of a lesson this version does not know, for the newer version to open.
+      if (raw === null || !this.lesson) return;
       const part = Number(raw);
-      if (this.lesson && Number.isInteger(part)) this.jumpTo(part);
+      if (Number.isInteger(part)) this.jumpTo(part);
       this.router.navigate([], { relativeTo: route, queryParams: { part: null }, queryParamsHandling: 'merge', replaceUrl: true });
     });
 

@@ -1,9 +1,12 @@
+import { TestBed } from '@angular/core/testing';
 import { routes } from './app.routes';
 
 describe('routes', () => {
   it('sends the home page and unknown URLs to the Today plan', () => {
     expect(routes.find(r => r.path === '')?.redirectTo).toBe('/today');
-    expect(routes.find(r => r.path === '**')?.redirectTo).toBe('/today');
+    // Unknown URLs go to Today through a function, which also looks for a newer version that knows the page.
+    const unknown = routes.find(r => r.path === '**')?.redirectTo as () => string;
+    expect(TestBed.runInInjectionContext(() => unknown())).toBe('/today');
     expect(routes.find(r => r.path === 'progress')?.redirectTo).toBe('/today');
   });
 

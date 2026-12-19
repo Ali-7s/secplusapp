@@ -174,10 +174,16 @@
   </div>
 } @else {
   <div class="page-container">
-    <div class="not-found">
-      <mat-icon aria-hidden="true">search_off</mat-icon>
-      <h1>Lesson not found</h1>
-      <p>That lesson does not exist (yet).</p>
+    <div class="not-found" role="status">
+      @if (updates.looking()) {
+        <mat-icon aria-hidden="true">sync</mat-icon>
+        <h1>Getting the newest version of the site…</h1>
+        <p>This tab opened an older saved copy that does not have this lesson yet.</p>
+      } @else {
+        <mat-icon aria-hidden="true">search_off</mat-icon>
+        <h1>Lesson not found</h1>
+        <p>That lesson does not exist (yet).</p>
+      }
       <a class="back" routerLink="/lessons">Back to all lessons</a>
     </div>
   </div>

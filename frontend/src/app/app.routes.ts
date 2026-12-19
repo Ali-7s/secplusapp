@@ -1,4 +1,6 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { AppUpdateService } from './services/app-update.service';
 
 export const routes: Routes = [
   { path: '', redirectTo: '/today', pathMatch: 'full' },
@@ -18,5 +20,14 @@ export const routes: Routes = [
   { path: 'soc/:id', loadComponent: () => import('./components/soc/workstation.component').then(m => m.SocWorkstationComponent) },
   { path: 'ports', loadComponent: () => import('./components/ports/ports-page.component').then(m => m.PortsPageComponent) },
   { path: 'reference', loadComponent: () => import('./components/reference/reference.component').then(m => m.ReferenceComponent) },
-  { path: '**', redirectTo: '/today' }
+  // An address this version does not know may be a page from a newer version: go to Today, and open it there once
+  // the newer version is ready.
+  {
+    path: '**', redirectTo: () => {
+      const router = inject(Router);
+      const nav = router.getCurrentNavigation();
+      if (nav) inject(AppUpdateService).lookForNewer(router.serializeUrl(nav.extractedUrl));
+      return '/today';
+    },
+  }
 ];
