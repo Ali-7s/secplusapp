@@ -143,8 +143,20 @@
 // Fixed columns, so the attack groups line up under one another.
 .attack-table {
   table-layout: fixed;
-  th:nth-child(1) { width: 22%; }
+  th:nth-child(1) { width: 16%; }
+  th:nth-child(2) { width: 22%; }
   .notes-cell { max-width: none; }
+  .via { display: block; & + .via { margin-top: 8px; } }
+  .via-on { display: block; color: var(--c-text); }
+}
+
+// On a phone an attack with no one port drops the empty "Port or protocol" line from its card.
+@media (max-width: 600px) {
+  .attack-table {
+    td.no-via { display: none; }
+    .via-on { display: inline; }
+    .via + .via { margin-top: 4px; }
+  }
 }
 
 .rep-cat-label {

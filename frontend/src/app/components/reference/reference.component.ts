@@ -375,7 +375,8 @@ export class ReferenceComponent {
     if (!q) return ATTACKS;
     return ATTACKS.filter(a =>
       a.name.toLowerCase().includes(q) || a.category.toLowerCase().includes(q) ||
-      a.does.toLowerCase().includes(q) || a.harden.toLowerCase().includes(q)
+      a.does.toLowerCase().includes(q) || a.harden.toLowerCase().includes(q) ||
+      !!a.via?.some(v => v.on.toLowerCase().includes(q) || v.how.toLowerCase().includes(q))
     );
   }
 

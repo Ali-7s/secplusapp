@@ -504,6 +504,7 @@
                   <thead>
                     <tr>
                       <th>Attack</th>
+                      <th>Port or protocol</th>
                       <th>What it does</th>
                       <th>How to harden</th>
                     </tr>
@@ -512,6 +513,11 @@
                     @for (row of attacksIn(cat); track row.name) {
                       <tr>
                         <td class="bold">{{ row.name }}</td>
+                        <td class="notes-cell via-cell" [class.no-via]="!row.via">
+                          @for (v of row.via ?? []; track v.on) {
+                            <span class="via"><span class="mono bold via-on">{{ v.on }}</span> {{ v.how }}</span>
+                          }
+                        </td>
                         <td class="notes-cell">{{ row.does }}</td>
                         <td class="notes-cell">{{ row.harden }}</td>
                       </tr>
