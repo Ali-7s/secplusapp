@@ -101,7 +101,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'malicious-activity', minutes: 127, icon: 'coronavirus',
+    slug: 'malicious-activity', minutes: 133, icon: 'coronavirus',
     objectives: ['2.4'],
     cia: { goals: ['C', 'I', 'A'], how: 'Ransomware and DDoS deny availability, spyware and on-path attacks steal confidential data, and rootkits and forged requests change what they should not (integrity).' },
     title: 'Given a scenario, analyze indicators of malicious activity',
@@ -381,7 +381,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 9,
   },
   {
-    slug: 'helpers', number: 7, minutes: 59, icon: 'dns',
+    slug: 'helpers', number: 7, minutes: 60, icon: 'dns',
     objectives: ['3.2', '2.4', '2.5'],
     title: 'The helpers: DHCP, DNS, ARP, ICMP and NAT',
     summary: 'The quiet protocols every connection depends on: how each works step by step, how each is attacked, and how each is defended.',

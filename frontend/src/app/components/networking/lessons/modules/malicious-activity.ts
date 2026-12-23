@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, examPbqs, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 import { handsOn, wordsFrom } from '../hands-on';
 
 export const MALICIOUS_ACTIVITY: LessonBody = {
@@ -195,6 +195,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ],
       },
     ], 'Name the attack in each alert.'),
+    examPbqs('malicious-activity'),
   ],
   check: [
     mcq('Hundreds of workstations were infected overnight, though nobody opened an attachment or clicked a link. Which malware is most likely?',

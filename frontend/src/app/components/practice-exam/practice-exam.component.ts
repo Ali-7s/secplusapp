@@ -568,6 +568,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   asOrder(q: ExamQuestion): OrderQuestion { return q as OrderQuestion; }
   asLogs(q: ExamQuestion): LogQuestion { return q as LogQuestion; }
   asCli(q: ExamQuestion): CliQuestion { return q as CliQuestion; }
+  /** Whether any task of a command PBQ is answered by picking from a list rather than typing. */
+  cliHasPicks(q: ExamQuestion): boolean { return (q as CliQuestion).tasks.some(t => !!t.options); }
   asInvestigation(q: ExamQuestion): InvestigateQuestion { return q as InvestigateQuestion; }
 
   needed(q: ChoiceQuestion): number { return correctIndexes(q).length; }

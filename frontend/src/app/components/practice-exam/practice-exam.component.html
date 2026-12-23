@@ -234,7 +234,7 @@
               [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
           }
           @case ('cli') {
-            <p class="hint"><mat-icon aria-hidden="true">terminal</mat-icon> Type each command and Run it, or pick one. Any command that does the job counts.</p>
+            <p class="hint"><mat-icon aria-hidden="true">terminal</mat-icon> Type each command and Run it{{ cliHasPicks(q) ? ', or pick one' : '' }}. Any command that does the job counts.</p>
             <app-cli-pbq [question]="asCli(q)" [picks]="picksOf(q.id)" [runs]="runsOf(q.id)" [disabled]="locked(q.id)"
               (picked)="setPick(q.id, $event.index, $event.value)" (ranChange)="setRuns(q.id, '', $event)"
               [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
