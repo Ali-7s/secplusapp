@@ -112,7 +112,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 24,
   },
   {
-    slug: 'mitigation-techniques', minutes: 33, icon: 'healing',
+    slug: 'mitigation-techniques', minutes: 35, icon: 'healing',
     objectives: ['2.5'],
     cia: { goals: ['C', 'I', 'A'], how: 'Segmentation, least privilege and hardening close the ways in that threaten all three goals.' },
     title: 'Explain the purpose of mitigation techniques used to secure the enterprise',

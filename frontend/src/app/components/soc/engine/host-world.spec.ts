@@ -57,6 +57,31 @@ describe('host world', () => {
     expect(checkCommand(world, lock, 'sudo chmod 640 /srv/db.conf')).toBeFalse();
   });
 
+  it('lists open files with lsof: a process\'s folder, program and connections, and who holds an address', () => {
+    const miner: HostWorld = { ...world, procs: [{ ...world.procs![0], cwd: '/tmp' }] };
+    const byPid = runOnHost(miner, 'sudo lsof -p 2231').out;
+    expect(byPid).toMatch(/cwd +DIR .*\/tmp\n/);
+    expect(byPid).toMatch(/txt +REG .*\/tmp\/miner\n/);
+    expect(byPid).toContain('10.0.2.10:51544->192.0.2.66:3333 (ESTABLISHED)');
+    expect(runOnHost(miner, 'sudo lsof -i @192.0.2.66').out.split('\n')[1]).toMatch(/^miner +2231 +www-data/);
+    expect(runOnHost(miner, 'sudo lsof -i @192.0.2.99').out).toBe('');
+    // Without sudo another account's process shows nothing, or "Permission denied" when asked for by PID.
+    expect(runOnHost(miner, 'lsof -i @192.0.2.66').out).toBe('');
+    expect(runOnHost(miner, 'lsof -p 2231').out).toContain('Permission denied');
+    // -t gives PIDs that kill can take.
+    expect(runOnHost(miner, 'sudo kill $(sudo lsof -t -i :3333); sudo ss -tnp').out).not.toContain('192.0.2.66');
+  });
+
+  it('shows chosen processes in full with ps -fp', () => {
+    expect(runOnHost(world, 'ps -fp 2231').out).toMatch(/^UID +PID +PPID .*\nwww-data +2231 +1 .*\/tmp\/miner -o 192\.0\.2\.66:3333\n$/);
+  });
+
+  it('marks a task on the host its earlier commands left behind', () => {
+    const task = { prompt: '', answer: 'sudo ss -tnp', uses: ['ss'], before: ['sudo kill 2231'], why: '' };
+    expect(checkCommand(world, task, 'sudo ss -tnp')).toBeTrue();
+    expect(runOnHost(world, 'sudo ss -tnp', task.before).out).not.toContain('miner');
+  });
+
   it('checks downloads against a list of published hashes', () => {
     const files: HostWorld = { host: 'h', files: { '~/a.txt': 'hello\n' } };
     const hash = runOnHost(files, 'sha256sum a.txt').out.split(' ')[0];

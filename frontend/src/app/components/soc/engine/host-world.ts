@@ -1,7 +1,7 @@
 /**
  * A Linux host for terminal PBQs, built from a HostWorld in the question data: files with owners and modes, processes,
  * sockets, services, firewall rules, scheduled jobs and what a port scan finds, plus the commands that read and change
- * them (ps, kill, ss, netstat, ip, chmod, chown, stat, md5sum, systemctl, crontab, nmap, iptables, usermod, passwd,
+ * them (ps, kill, ss, netstat, lsof, ip, chmod, chown, stat, md5sum, systemctl, crontab, nmap, iptables, usermod, passwd,
  * userdel, gpasswd, last, sudo). Everything else is the SOC Lab's shell. A fresh host is built for every run, so
  * marking a typed command never depends on what the learner tried before.
  */
@@ -118,9 +118,10 @@ export function hostSignature(h: Host): string {
   });
 }
 
-/** Runs a command line on a fresh host. */
-export function runOnHost(world: HostWorld, src: string): { out: string; err: string; signature: string } {
+/** Runs a command line on a fresh host, after the `before` commands (whose output is dropped). */
+export function runOnHost(world: HostWorld, src: string, before: readonly string[] = []): { out: string; err: string; signature: string } {
   const h = buildHost(world);
+  for (const b of before) h.shell.run(b);
   const r = h.shell.run(src);
   return { out: r.out, err: r.err, signature: hostSignature(h) };
 }
@@ -160,9 +161,9 @@ export function checkCommand(world: HostWorld, task: CliTask, typed: string): bo
   if (!typed.trim() || task.options) return false;
   const uses = task.uses ?? commandsIn(task.answer).slice(0, 1);
   if (!commandsIn(typed).some(n => uses.includes(n))) return false;
-  const mine = runOnHost(world, typed);
+  const mine = runOnHost(world, typed, task.before);
   return [task.answer, ...(task.alt ?? [])].some(answer => {
-    const model = runOnHost(world, answer);
+    const model = runOnHost(world, answer, task.before);
     return task.check === 'state' ? mine.signature === model.signature : sameOutput(mine.out, model.out, task.compare);
   });
 }
@@ -205,6 +206,15 @@ const named = (addr: string, numeric: boolean) => {
 const ps: Cmd = c => {
   const s = stateOf(c);
   const words = c.args.join(' ');
+  // -p PID[,PID]: just those processes (ps -fp 4120 for the full line).
+  const pidArg = /(?:^|\s)(?:-\w*p|--pid)(?:=|\s+)?([\d,]+)/.exec(words);
+  if (pidArg) {
+    const want = new Set(pidArg[1].split(',').filter(Boolean).map(Number));
+    const hits = s.procs.filter(p => want.has(p.pid)).sort((a, b) => a.pid - b.pid);
+    const full = /-\w*f/.test(words);
+    const rows = hits.map(p => (full ? [p.user, String(p.pid), String(p.ppid ?? 1), p.start ?? '08:00', p.cmd] : [String(p.pid), '?', '00:00:00', procName(p)]));
+    return { out: table([full ? ['UID', 'PID', 'PPID', 'STIME', 'CMD'] : ['PID', 'TTY', 'TIME', 'CMD'], ...rows]), code: hits.length ? 0 : 1 };
+  }
   const all = /a|e|x/.test(words.replace(/-o\s+\S+/, ''));
   if (!all) {
     return ok(table([['PID', 'TTY', 'TIME', 'CMD'], ['2210', 'pts/0', '00:00:00', 'bash'], ['2291', 'pts/0', '00:00:00', 'ps']]));
@@ -283,6 +293,132 @@ const netstat: Cmd = c => {
   });
   const head = ['Proto', 'Recv-Q', 'Send-Q', 'Local Address', 'Foreign Address', 'State', ...(o.f.has('p') ? ['PID/Program name'] : [])];
   return ok((o.f.has('l') ? 'Active Internet connections (only servers)\n' : 'Active Internet connections (servers and established)\n') + table([head, ...rows]));
+};
+
+// ── Open files ────────────────────────────────────────────────────────────
+
+/** A process's short name, as lsof and ps -p print it: "httpd: worker process" is httpd, "-bash" is bash. */
+function procName(p: HostProc): string {
+  const first = p.cmd.trim().split(/\s+/)[0] ?? '';
+  return first.replace(/:$/, '').replace(/^-/, '').replace(/^.*\//, '');
+}
+
+const KNOWN_EXE: Record<string, string> = { init: '/sbin/init', sshd: '/usr/sbin/sshd', httpd: '/usr/sbin/httpd', cron: '/usr/sbin/cron', inetd: '/usr/sbin/inetd', bash: '/usr/bin/bash', sh: '/usr/bin/dash' };
+
+/** The program file a process runs. */
+function exeOf(p: HostProc): string {
+  if (p.exe) return p.exe;
+  const first = p.cmd.trim().split(/\s+/)[0] ?? '';
+  return first.startsWith('/') ? first : KNOWN_EXE[procName(p)] ?? `/usr/bin/${procName(p)}`;
+}
+
+/** A stable made-up inode number, so the same file always shows the same NODE. */
+const inode = (path: string) => 100000 + ([...path].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % 900000);
+
+const LSOF_STATE: Record<string, string> = { ESTAB: 'ESTABLISHED', LISTEN: 'LISTEN', 'TIME-WAIT': 'TIME_WAIT', 'SYN-SENT': 'SYN_SENT', 'CLOSE-WAIT': 'CLOSE_WAIT' };
+
+interface LsofRow { p: HostProc; fd: string; type: string; device: string; size: string; node: string; name: string; sock?: HostSock }
+
+/** Every open file of a process: its folder, the root folder, its program file and its sockets. */
+function lsofRows(c: CmdCtx, s: HostState, p: HostProc, numericPorts: boolean): LsofRow[] {
+  const { vfs } = c.sh;
+  const exe = exeOf(p), cwd = p.cwd ?? '/';
+  const size = (path: string) => (vfs.isFile(path) ? String((vfs.read(path) ?? '').length) : String(1000000 + (inode(path) % 4000000)));
+  const rows: LsofRow[] = [
+    { p, fd: 'cwd', type: 'DIR', device: '253,0', size: '4096', node: String(inode(cwd)), name: cwd },
+    { p, fd: 'rtd', type: 'DIR', device: '253,0', size: '4096', node: '2', name: '/' },
+    { p, fd: 'txt', type: 'REG', device: '253,0', size: size(exe), node: String(inode(exe)), name: exe },
+  ];
+  const addr = (a: string) => { const host = ipOf(a) === '0.0.0.0' ? '*' : ipOf(a); return `${host}:${named(a, numericPorts).slice(ipOf(a).length + 1)}`; };
+  s.socks.filter(k => k.pid === p.pid).forEach((k, i) => {
+    const state = k.proto === 'udp' ? '' : ` (${LSOF_STATE[k.state] ?? k.state})`;
+    const name = k.state === 'LISTEN' || k.state === 'UNCONN' ? addr(k.local) + state : `${addr(k.local)}->${addr(k.peer)}${state}`;
+    rows.push({ p, fd: `${3 + i}u`, type: k.local.includes('[') ? 'IPv6' : 'IPv4', device: String(40000 + inode(k.local + k.peer) % 50000), size: '0t0', node: k.proto.toUpperCase(), name, sock: k });
+  });
+  return rows;
+}
+
+/** Parses an -i selector: 4, 6, TCP, UDP, :port, @host, @host:port, TCP:port, in any combination. */
+function inetSpec(spec: string): ((k: HostSock) => boolean) | null {
+  const m = /^([46])?(tcp|udp)?(?:@([^:]+))?(?::(\S+))?$/i.exec(spec);
+  if (!m) return null;
+  const [, , proto, host, port] = m;
+  const ports = port === undefined ? null : port.split(',').flatMap(x => {
+    const r = /^(\d+)-(\d+)$/.exec(x);
+    if (r) return [{ lo: +r[1], hi: +r[2] }];
+    const n = /^\d+$/.test(x) ? +x : +(Object.entries(PORT_NAMES).find(([, v]) => v === x)?.[0] ?? NaN);
+    return [{ lo: n, hi: n }];
+  });
+  const portOk = (a: string) => !ports || ports.some(r => +portOf(a) >= r.lo && +portOf(a) <= r.hi);
+  return k => (!proto || k.proto === proto.toLowerCase())
+    && (!host || ipOf(k.local) === host || ipOf(k.peer) === host)
+    && (!ports || portOk(k.local) || (k.state !== 'LISTEN' && portOk(k.peer)));
+}
+
+/**
+ * lsof: list open files. -p PIDs, -u USER, -c NAME, -i [selector] (network files) and file names select; any of them
+ * matches unless -a asks for all. -t prints only PIDs, -n and -P keep addresses and ports as numbers. Without sudo you
+ * see only your own processes, as on a real server.
+ */
+const lsof: Cmd = c => {
+  const s = stateOf(c);
+  const flags = new Set<string>();
+  const inets: ((k: HostSock) => boolean)[] = [];
+  let anyInet = false;
+  const pids: number[] = [], users: string[] = [], names: string[] = [], paths: string[] = [];
+  const args = c.args;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith('-') || a === '-') { paths.push(c.sh.vfs.resolve(c.sh.cwd, a)); continue; }
+    const letters = a.slice(1);
+    for (let j = 0; j < letters.length; j++) {
+      const ch = letters[j];
+      if ('puc'.includes(ch)) {
+        const v = letters.slice(j + 1) || args[++i] || '';
+        if (!v) return fail(c, `-${ch} requires a value`);
+        if (ch === 'p') pids.push(...v.split(',').map(Number));
+        else if (ch === 'u') users.push(...v.split(','));
+        else names.push(v);
+        break;
+      }
+      if (ch === 'i') {
+        let spec = letters.slice(j + 1);
+        if (!spec && args[i + 1] && /^([46]|tcp|udp|@|:)/i.test(args[i + 1])) spec = args[++i];
+        anyInet = true;
+        if (spec) {
+          const test = inetSpec(spec);
+          if (!test) return fail(c, `unacceptable Internet address: ${spec}`);
+          inets.push(test);
+        }
+        break;
+      }
+      if (!'tnPaVl'.includes(ch)) return fail(c, `unknown option: -${ch}\nTry 'man lsof' for the options this server supports.`);
+      flags.add(ch);
+    }
+  }
+  const numeric = flags.has('P');
+  const root = isRoot(c);
+  const out: LsofRow[] = [];
+  for (const p of [...s.procs].sort((x, y) => x.pid - y.pid)) {
+    const mine = root || p.user === 'analyst';
+    const byProc = [pids.length ? pids.includes(p.pid) : null, users.length ? users.includes(p.user) : null, names.length ? names.some(n => procName(p).startsWith(n)) : null];
+    if (!mine) {
+      // Someone else's process: lsof can name it but not read its files.
+      if (byProc[0] && !anyInet) for (const fd of ['cwd', 'rtd', 'txt']) out.push({ p, fd, type: 'unknown', device: '', size: '', node: '', name: `/proc/${p.pid}/${fd === 'txt' ? 'exe' : fd === 'rtd' ? 'root' : fd} (readlink: Permission denied)` });
+      continue;
+    }
+    for (const row of lsofRows(c, s, p, numeric)) {
+      const tests: (boolean | null)[] = [...byProc,
+        anyInet ? !!row.sock && (!inets.length || inets.some(t => t(row.sock!))) : null,
+        paths.length ? paths.includes(row.name) : null];
+      const asked = tests.filter((t): t is boolean => t !== null);
+      if (!asked.length || (flags.has('a') ? asked.every(Boolean) : asked.some(Boolean))) out.push(row);
+    }
+  }
+  if (!out.length) return { out: '', code: 1 };
+  if (flags.has('t')) return ok(joinLines([...new Set(out.filter(r => r.type !== 'unknown').map(r => String(r.p.pid)))]));
+  return ok(table([['COMMAND', 'PID', 'USER', 'FD', 'TYPE', 'DEVICE', 'SIZE/OFF', 'NODE', 'NAME'],
+    ...out.map(r => [procName(r.p).slice(0, 9), String(r.p.pid), r.p.user, r.fd, r.type, r.device, r.size, r.node, r.name])]));
 };
 
 /** The /24 the host's address is in, its gateway (.1) and broadcast (.255). */
@@ -722,10 +858,11 @@ const sudo: Cmd = c => {
 const unavailable = (what: string): Cmd => c => fail(c, `${what} is not needed in this exercise: the evidence is in this host's files, processes and connections`, 127);
 
 const HOST_MAN: Record<string, string> = {
-  ps: 'ps [aux | -ef]\n  Running processes. ps alone: only your terminal. ps aux: every process with its user, CPU and memory. ps -ef: with the parent PID.\n  ps aux | grep nginx',
+  ps: 'ps [aux | -ef | -fp PID]\n  Running processes. ps alone: only your terminal. ps aux: every process with its user, CPU and memory. ps -ef: with the parent PID (PPID).\n  ps -fp 4120 or ps -fp 4120,4121: just those processes, in full.   ps aux | grep nginx',
   kill: 'kill [-9] PID...\n  Ends a process. -9 (SIGKILL) cannot be ignored; the default (SIGTERM) asks it to stop. Other users\' processes need sudo.\n  pkill NAME / killall NAME end processes by name; pkill -f matches the whole command line; pkill -u USER ends all of a user\'s.',
   ss: 'ss [-t] [-u] [-l] [-a] [-n] [-p]\n  Sockets. -t TCP, -u UDP, -l listening only, -a all, -n numbers instead of names, -p the process (needs sudo for others\').\n  ss -tuln: what this host listens on.   sudo ss -tnp: established connections and the programs behind them.',
   netstat: 'netstat [-t] [-u] [-l] [-a] [-n] [-p] [-r]\n  The older tool for the same: netstat -tulnp, netstat -antp. -r prints the routing table.',
+  lsof: 'lsof [-p PID] [-u USER] [-c NAME] [-i [@HOST][:PORT]] [-t] [-n] [-P] [-a] [FILE]\n  List open files: for each process, its folder (cwd), its program file (txt) and its network connections. Needs sudo for other users\' processes.\n  sudo lsof -p 4120: everything process 4120 has open.   sudo lsof -i @203.0.113.9: connections to or from that address.\n  sudo lsof -i :443: connections on port 443.   -t prints only the PIDs: sudo kill $(sudo lsof -t -i @203.0.113.9).\n  Selections are joined with OR; add -a to need all of them. -n and -P keep addresses and ports as numbers.',
   ip: 'ip addr (ip a)   ip route (ip r)   ip -br a\n  This host\'s addresses and routes. ifconfig is the older tool for addresses.',
   chmod: 'chmod MODE FILE...   (-R for a folder and everything in it)\n  Numbers: read 4 + write 2 + execute 1, for owner, group and others: 640 = rw- r-- ---.\n  Letters: u g o a, then + - =, then r w x: chmod go-rwx file, chmod u+x script.sh, chmod o= file.',
   chown: 'chown OWNER[:GROUP] FILE...   chgrp GROUP FILE...\n  Change who owns a file (needs sudo). chown www-data:www-data /var/www/index.html',
@@ -748,7 +885,7 @@ const help: Cmd = c => ok(`Commands on ${stateOf(c).world.host} (try "man <comma
   Files        pwd  ls -l  cd  cat  less  head  tail  wc  find  file  stat  md5sum  sha256sum
   Searching    grep  egrep  cut  awk  sed  sort  uniq  tr  column
   Permissions  chmod  chown  chgrp  sudo  id  whoami
-  Processes    ps  kill  pkill  killall
+  Processes    ps  kill  pkill  killall  lsof
   Services     systemctl  service  crontab
   Network      ip  ifconfig  ss  netstat  nmap  iptables
   Accounts     usermod  passwd  userdel  gpasswd  deluser  last
@@ -770,7 +907,7 @@ const stateOf = (c: CmdCtx): HostState => (c.sh.host as HostShellHost).state;
 
 function hostCommands(state: HostState): Record<string, Cmd> {
   const cmds: Record<string, Cmd> = {
-    ps, kill, pkill, killall: pkill, ss, netstat, ip, ifconfig, chmod, chown, chgrp: chown, stat, md5sum: digest, sha256sum: digest, systemctl, service, crontab, nmap, iptables,
+    ps, kill, pkill, killall: pkill, ss, netstat, lsof, ip, ifconfig, chmod, chown, chgrp: chown, stat, md5sum: digest, sha256sum: digest, systemctl, service, crontab, nmap, iptables,
     usermod, passwd, userdel, gpasswd: leaveGroup, deluser: leaveGroup, sudo, help, man,
     last: () => ok(state.world.last ?? 'wtmp begins Thu Nov  5 08:00:00 2026\n'),
     whoami: () => ok(state.user() + '\n'),

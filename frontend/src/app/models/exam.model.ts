@@ -194,6 +194,10 @@ export interface HostProc {
   mem?: number;
   /** Start time, HH:MM. */
   start?: string;
+  /** The program file it runs (lsof's txt), when the command line does not start with it. */
+  exe?: string;
+  /** The folder it runs in (lsof's cwd); / when not given. */
+  cwd?: string;
 }
 
 /** A socket, as ss and netstat show it. Addresses are "ip:port", with * for any port. */
@@ -271,6 +275,8 @@ export interface CliTask {
   alt?: string[];
   /** Commands a typed answer must use (default: the model's first command), so echoing the result does not count. */
   uses?: string[];
+  /** Commands already run on the host before this task is marked (the kill, for a task that checks it worked). */
+  before?: string[];
   why: string;
 }
 

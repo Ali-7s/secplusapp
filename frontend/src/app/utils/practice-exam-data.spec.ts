@@ -180,8 +180,8 @@ describe('practice exam pool', () => {
         if (!q.source.trim()) problems.push(`${q.id}: no source`);
       } else if (q.kind === 'cli') {
         // Each typed model answer must pass its own check and do something: print output, or change the machine.
-        const untouched = runOnHost(q.world, 'true').signature;
         q.tasks.forEach((t, i) => {
+          const untouched = runOnHost(q.world, 'true', t.before).signature;
           if (words(t.why) < 8) problems.push(`${q.id}: task ${i + 1} why`);
           if (t.options) {
             if (t.options.length !== 4 || new Set(t.options).size !== 4 || !t.options.includes(t.answer)) problems.push(`${q.id}: task ${i + 1} options`);
@@ -189,7 +189,7 @@ describe('practice exam pool', () => {
             if (t.options.some(o => q.tasks.some((u, j) => j !== i && (u.answer === o || u.alt?.includes(o))))) problems.push(`${q.id}: task ${i + 1} gives away another`);
             return;
           }
-          const run = runOnHost(q.world, t.answer);
+          const run = runOnHost(q.world, t.answer, t.before);
           if (!checkCommand(q.world, t, t.answer)) problems.push(`${q.id}: task ${i + 1} model answer fails`);
           for (const alt of t.alt ?? []) if (!checkCommand(q.world, t, alt)) problems.push(`${q.id}: task ${i + 1} alt ${alt} fails`);
           if (t.check === 'state' ? run.signature === untouched : !run.out.trim()) problems.push(`${q.id}: task ${i + 1} does nothing`);
