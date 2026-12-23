@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { CoverComponent } from './cover.component';
 import { ThemeService } from '../../services/theme.service';
+import { APP_TITLE, PageTitleService } from '../../services/page-title.service';
 
 describe('CoverComponent', () => {
   let title: string;
@@ -64,6 +65,21 @@ describe('CoverComponent', () => {
     expect(document.documentElement.hasAttribute('data-title')).toBeFalse();
     press('Escape');
     expect(document.title).toBe('Security+ SY0-701');
+  });
+
+  it('keeps a lesson title off the tab while it is up, and shows it when it comes down', () => {
+    const f = TestBed.createComponent(CoverComponent);
+    f.detectChanges();
+    const titles = TestBed.inject(PageTitleService);
+    titles.set('Lesson 4: The ports and protocols to know');
+    expect(document.title).toBe('Lesson 4: The ports and protocols to know');
+    press('Escape');
+    titles.set('Lesson 5: Hubs, switches and routers');
+    expect(document.title).toBe('New Tab');
+    press('Escape');
+    expect(document.title).toBe('Lesson 5: Hubs, switches and routers');
+    titles.set(null);
+    expect(document.title).toBe(APP_TITLE);
   });
 
   it('takes the app underneath out of reach while it is up', () => {

@@ -1,12 +1,9 @@
 import { Component, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { PageTitleService } from '../../services/page-title.service';
+import { COVER_KEY as KEY, coverIsOn } from './cover-state';
 
-const KEY = 'sp-cover';
-
-/** Whether the cover is up in this tab (it stays up through a reload). */
-export function coverIsOn(): boolean {
-  try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; }
-}
+export { coverIsOn };
 /** A plain magnifier, so the tab's icon gives nothing away (index.html draws the same one before the app starts). */
 const COVER_ICON = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#5f6368" stroke-width="2.4"/><path d="M15 15l6 6" stroke="#5f6368" stroke-width="2.6" stroke-linecap="round"/></svg>');
@@ -36,6 +33,7 @@ const STARS = [[30, 30, 1.6, 0], [92, 70, 1.2, 1.1], [150, 26, 1.8, 0.5], [196, 
 })
 export class CoverComponent implements OnInit {
   private doc = inject(DOCUMENT);
+  private pageTitle = inject(PageTitleService);
   readonly on = signal(false);
   readonly dots = Array.from({ length: 9 }, (_, i) => i);
   readonly shortcuts = SHORTCUTS;
@@ -90,7 +88,8 @@ export class CoverComponent implements OnInit {
     this.on.set(false);
     for (const el of this.underneath()) el.inert = false;
     if (this.saved) {
-      this.doc.title = this.saved.title;
+      // A page may have named the tab while the cover was up (a lesson opened by a reload): show that, not the old one.
+      this.doc.title = this.pageTitle.current ?? this.saved.title;
       for (const [l, href] of this.saved.icons) if (href) l.setAttribute('href', href);
     }
     try { sessionStorage.removeItem(KEY); } catch { /* storage unavailable */ }

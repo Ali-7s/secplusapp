@@ -7,6 +7,7 @@ import { Observable, forkJoin, map, shareReplay } from 'rxjs';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
 import { AppUpdateService } from '../../services/app-update.service';
+import { PageTitleService } from '../../services/page-title.service';
 import { OBJECTIVE_NAMES } from '../../models/exam.model';
 import { ScrollSpot, readSpot, sameSpot, scrollToSpot } from '../../utils/scroll-spot';
 import { Block, CIA_GOALS, CIA_NAME, CalloutKind, CardRef, Lesson } from './networking.model';
@@ -143,6 +144,9 @@ export class LessonComponent {
 
   constructor() {
     const route = inject(ActivatedRoute);
+    // The tab is named after the open lesson, and goes back to the app's name when you leave lessons.
+    const pageTitle = inject(PageTitleService);
+    inject(DestroyRef).onDestroy(() => pageTitle.set(null));
     route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
       // A retired hands-on topic now lives in a module: send old links and bookmarks there.
       const moved = RETIRED_TOPICS[params.get('slug') ?? ''];
@@ -152,6 +156,7 @@ export class LessonComponent {
       }
       this.saveNow();
       this.lesson = getLesson(params.get('slug'));
+      pageTitle.set(this.lesson ? `${TRACKS[this.lesson.track].unit} ${this.lesson.number}: ${this.lesson.title}` : null);
       // A link newer than the copy of the site this tab was given: get the newer version and open it there.
       if (!this.lesson) {
         const nav = this.router.getCurrentNavigation();
