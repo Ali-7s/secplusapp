@@ -101,14 +101,14 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'malicious-activity', minutes: 133, icon: 'coronavirus',
+    slug: 'malicious-activity', minutes: 134, icon: 'coronavirus',
     objectives: ['2.4'],
     cia: { goals: ['C', 'I', 'A'], how: 'Ransomware and DDoS deny availability, spyware and on-path attacks steal confidential data, and rootkits and forged requests change what they should not (integrity).' },
     title: 'Given a scenario, analyze indicators of malicious activity',
     summary: 'The nine kinds of malware and their clues; physical, network, application, cryptographic and password attacks; and the indicators that something is wrong, from impossible travel to missing logs.',
     related: [...term('Ransomware', 'Trojan horse', 'Worm', 'Spyware', 'Bloatware', 'Virus', 'Keylogger', 'Logic bomb', 'Rootkit', 'RFID cloning', 'Amplification attack', 'Replay attack', 'Privilege escalation', 'Directory traversal', 'Downgrade attack', 'Collision attack', 'Birthday attack', 'Password spraying', 'Brute force attack', 'Impossible travel', 'Indicators of malicious activity'),
       ...acr('RAT', 'DDoS', 'CSRF'), ...term('Evil twin', 'Deauthentication attack', 'Wireless jamming', 'Man-in-the-middle attack', 'Pass-the-hash', 'Fileless malware', 'Command injection', 'Memory injection', 'Buffer overflow', 'Server-side request forgery', 'Dictionary attack', 'Account lockout', 'Concurrent session usage', 'Out-of-cycle logging', 'Missing logs'), ...acr('HVAC', 'SQLi'),
-      ...term('Backdoor', 'Botnet', 'Cryptojacking', 'Adware', 'Nonce'), ...acr('PUP', 'DoS', 'RFID', 'ASLR', 'DEP')],
+      ...term('Backdoor', 'Botnet', 'Cryptojacking', 'Adware', 'Nonce'), ...acr('PUP', 'DoS', 'RFID', 'ASLR', 'DEP', 'CAPTCHA')],
     focus: 24,
   },
   {

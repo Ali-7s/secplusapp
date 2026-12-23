@@ -123,6 +123,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
     ),
     p('Brute force sets off a lockout almost at once. Spraying stays under the lockout limit on every account, so the only clue is one source trying many accounts, and the one success at the end.'),
     exam('Many failed sign-ins on **one** account is brute force and usually triggers lockouts. A few failures on **many** accounts from one source, with no lockouts, is spraying.'),
+    p('Both are usually run by scripts, so a login page can slow them with a **Completely Automated Public Turing Test to Tell Computers and Humans Apart (CAPTCHA)**: a puzzle, such as picking the pictures that show traffic lights, that a person solves easily and a script cannot. Shown after a failed sign-in, it stops bots without locking real users out. It only proves a human is typing, not who, so it adds to multifactor authentication (MFA) rather than replacing it.'),
     tryIt(['identity-access', 'Passwords that hold up']),
     ...handsOn('attacks', 'Birthday attack: two contracts, one fingerprint'),
 

@@ -46,6 +46,7 @@ export const ACRONYM_NAMES: Record<string, string[]> = {
   'CAM': ['content addressable memory'],
   'CAR': ['corrective action report'],
   'CASB': ['cloud access security broker'],
+  'CAPTCHA': ['Completely Automated Public Turing Test to Tell Computers and Humans Apart'],
   'CBC': ['Cipher Block Chaining'],
   'CCMP': ['Counter Mode Cipher Block Chaining Message Authentication Code Protocol'],
   'CCPA': ['California Consumer Privacy Act'],
