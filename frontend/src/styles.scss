@@ -509,3 +509,7 @@ a.lesson-link {
 .fw-700 { font-weight: 700; }
 .gap-8  { gap: 8px; }
 .flex-center { display: flex; align-items: center; }
+
+// A wrong typed command in a review: what went wrong with it, then why the answer is right (exam-engine GradedPart.miss).
+.why .miss, .why .miss-why { display: block; }
+.why .miss { margin-bottom: 6px; }

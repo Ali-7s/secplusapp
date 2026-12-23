@@ -50,7 +50,7 @@ interface Saved { a: ExamAnswer; checked?: boolean }
               <p class="pa"><span class="lbl">You:</span> <span [class.code]="p.mono">{{ p.given }}</span></p>
               <p class="pa"><span class="lbl">Correct:</span> <span [class.code]="p.mono">{{ p.expected }}</span></p>
             }
-            <p class="why" [class.good]="p.ok" [class.bad]="!p.ok">{{ p.why }}</p>
+            <p class="why" [class.good]="p.ok" [class.bad]="!p.ok">@if (p.miss) { <span class="miss"><strong>What went wrong:</strong> {{ p.miss }}</span><span class="miss-why"><strong>Why this answer:</strong> {{ p.why }}</span> } @else { {{ p.why }} }</p>
           </li>
         }
       </ul>

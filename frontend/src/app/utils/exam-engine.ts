@@ -108,6 +108,8 @@ export interface GradedPart {
   code?: boolean;
   /** The answers are commands, shown in code type. */
   mono?: boolean;
+  /** For a wrong typed command: what was wrong with it, worked out from the command itself. */
+  miss?: string;
 }
 
 export interface GradedQuestion {
@@ -285,7 +287,23 @@ export const classified = (q: InvestigateQuestion) => q.hosts.flatMap((h, i) => 
  */
 let commandCheck: ((q: CliQuestion, task: number, typed: string) => boolean) | null = null;
 const checked = new Map<string, boolean>();
-export function useCommandCheck(fn: (q: CliQuestion, task: number, typed: string) => boolean) { commandCheck = fn; }
+export function useCommandCheck(fn: (q: CliQuestion, task: number, typed: string) => boolean,
+  diagnose?: (q: CliQuestion, task: number, typed: string) => string) { commandCheck = fn; commandDiagnose = diagnose ?? null; }
+let commandDiagnose: ((q: CliQuestion, task: number, typed: string) => string) | null = null;
+const diagnosed = new Map<string, string>();
+
+/** What was wrong with a typed command, kept so the review does not rerun it on every redraw. */
+function typedMiss(q: CliQuestion, task: number, typed: string): string {
+  if (!commandDiagnose) return '';
+  const key = `${q.id}\u0000${task}\u0000${typed}`;
+  let miss = diagnosed.get(key);
+  if (miss === undefined) {
+    miss = commandDiagnose(q, task, typed);
+    if (diagnosed.size > 2000) diagnosed.clear();
+    diagnosed.set(key, miss);
+  }
+  return miss;
+}
 
 /** A typed command's mark, remembered: change detection asks for grades many times. */
 function typedOk(q: CliQuestion, task: number, typed: string): boolean {
@@ -407,7 +425,8 @@ function gradeCli(q: CliQuestion, a: ExamAnswer | undefined, answered: boolean):
     const ok = !!given && (t.options ? given === t.answer : typedOk(q, i, given));
     // A different command that does the same job is right: show theirs, and the model answer with the reason.
     const other = ok && !t.options && given !== t.answer;
-    return { label: t.prompt, given: given || '(blank)', expected: other ? given : t.answer, ok, mono: true, why: other ? `${t.why} The model answer was ${t.answer}` : t.why };
+    const miss = !ok && given && !t.options ? typedMiss(q, i, given) : '';
+    return { label: t.prompt, given: given || '(blank)', expected: other ? given : t.answer, ok, mono: true, why: other ? `${t.why} The model answer was ${t.answer}` : t.why, ...(miss ? { miss } : {}) };
   });
   return finish(q.id, parts.filter(p => p.ok).length / parts.length, parts, answered);
 }

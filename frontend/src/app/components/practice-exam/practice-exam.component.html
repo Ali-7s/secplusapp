@@ -507,7 +507,7 @@
               <p class="part-ans"><span class="lbl">You:</span> <span [class.code]="p.mono">{{ p.given }}</span></p>
               <p class="part-ans"><span class="lbl">Correct:</span> <span [class.code]="p.mono">{{ p.expected }}</span></p>
             }
-            <p class="why">{{ p.why }}</p>
+            <p class="why">@if (p.miss) { <span class="miss"><strong>What went wrong:</strong> {{ p.miss }}</span><span class="miss-why"><strong>Why this answer:</strong> {{ p.why }}</span> } @else { {{ p.why }} }</p>
           </li>
         }
       </ul>

@@ -168,6 +168,70 @@ export function checkCommand(world: HostWorld, task: CliTask, typed: string): bo
   });
 }
 
+/**
+ * Why a typed command did not do the task, for the review: the first differences from the closest accepted answer
+ * (wrong capitals, a different value, a missing or extra part, no sudo, the wrong command) and the error it printed.
+ * Empty when there is nothing useful to add.
+ */
+export function diagnoseCommand(world: HostWorld, task: CliTask, typed: string): string {
+  if (!typed.trim() || task.options) return '';
+  const uses = task.uses ?? commandsIn(task.answer).slice(0, 1);
+  const ran = commandsIn(typed);
+  const notes: string[] = [];
+  if (!ran.some(n => uses.includes(n))) {
+    notes.push(`This task needs ${uses.map(quoted).join(' or ')}, and your command runs ${ran.length ? ran.map(quoted).join(' and ') : 'nothing'}.`);
+  } else {
+    const mine = words(typed);
+    const diffs = [task.answer, ...(task.alt ?? [])].map(a => wordDiff(mine, words(a)));
+    const best = diffs.reduce((x, y) => (y.size < x.size ? y : x));
+    notes.push(...best.notes);
+  }
+  const mine = runOnHost(world, typed, task.before);
+  const error = lines(mine.err)[0]?.trim();
+  if (error) notes.push(`Your command printed an error: "${error}".`);
+  else if (!notes.length) notes.push(task.check === 'state'
+    ? 'It ran, but it did not leave the server the way the task asks.'
+    : 'It ran, but it printed something different from what the task asks for.');
+  return notes.join(' ');
+}
+
+const quoted = (w: string) => `"${w}"`;
+/** A command's words, with quoted strings kept together. */
+const words = (src: string) => (src.match(/"[^"]*"|'[^']*'|\S+/g) ?? []);
+const kindOf = (w: string) =>
+  /^\d{1,3}(\.\d{1,3}){3}(\/\d+)?(:\d+)?$/.test(w) ? 'address' : /^\d+$/.test(w) ? 'number' : w.startsWith('-') ? 'option' : w.includes('/') ? 'path' : 'word';
+
+/** What separates a typed command from one answer, as at most two short notes, and how many words differ. */
+function wordDiff(mine: string[], answer: string[]): { size: number; notes: string[] } {
+  const extra = [...mine];
+  const missing: string[] = [];
+  for (const w of answer) {
+    const i = extra.indexOf(w);
+    if (i >= 0) extra.splice(i, 1); else missing.push(w);
+  }
+  const size = extra.length + missing.length;
+  const notes: string[] = [];
+  if (!size) {
+    if (mine.join(' ') !== answer.join(' ')) notes.push(`The parts are right but in a different order: the answer is "${answer.join(' ')}".`);
+    return { size, notes };
+  }
+  const take = (pred: (m: string, e: string) => boolean, say: (e: string, m: string) => string) => {
+    for (let i = 0; i < missing.length; i++) {
+      const j = extra.findIndex(e => pred(missing[i], e));
+      if (j < 0) continue;
+      notes.push(say(extra[j], missing[i]));
+      extra.splice(j, 1);
+      missing.splice(i--, 1);
+    }
+  };
+  if (missing.includes('sudo')) { notes.push('It needs sudo in front: without it the server refuses the change.'); missing.splice(missing.indexOf('sudo'), 1); }
+  take((m, e) => m.toLowerCase() === e.toLowerCase(), (e, m) => `Linux is case-sensitive: you typed "${e}" where the answer has "${m}".`);
+  take((m, e) => kindOf(m) === kindOf(e), (e, m) => `You typed "${e}" where the answer has "${m}".`);
+  if (missing.length) notes.push(`Missing: ${missing.map(quoted).join(' ')}.`);
+  if (extra.length) notes.push(`Not in the answer: ${extra.map(quoted).join(' ')}.`);
+  return { size, notes: notes.slice(0, 2) };
+}
+
 // ── Options ───────────────────────────────────────────────────────────────
 
 /** Short flags (-tulnp), long flags kept whole, and values for the letters in `withVal`. */
@@ -701,6 +765,8 @@ function parseRule(words: string[], chain: string): Rule | string {
     }
   }
   if (!r.target) return 'a rule needs a target: -j ACCEPT, DROP or REJECT';
+  // Targets are case-sensitive, as on a real server: -j drop is refused.
+  if (!['ACCEPT', 'DROP', 'REJECT', 'LOG'].includes(r.target)) return `Couldn't load target \`${r.target}': targets are uppercase: ACCEPT, DROP or REJECT`;
   if ((r.dport || r.sport) && r.proto === 'all') return 'unknown option "--dport": a port needs -p tcp or -p udp';
   return r;
 }

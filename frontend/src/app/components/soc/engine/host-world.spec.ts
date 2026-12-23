@@ -1,6 +1,6 @@
 import { CliQuestion, HostWorld } from '../../../models/exam.model';
 import { LESSON_BODIES } from '../../networking/lessons/lessons';
-import { checkCommand, runOnHost } from './host-world';
+import { checkCommand, diagnoseCommand, runOnHost } from './host-world';
 
 /** The Linux machines behind the terminal PBQs and labs: what needs sudo, what changes the machine, how answers are judged. */
 describe('host world', () => {
@@ -90,6 +90,24 @@ describe('host world', () => {
     const r = runOnHost(sums, 'sha256sum -c SUMS');
     expect(r.out).toBe('a.txt: OK\nb.txt: FAILED\n');
     expect(r.err).toContain('did NOT match');
+  });
+
+  it('refuses a lowercase iptables target, as a real server does', () => {
+    expect(runOnHost(world, 'sudo iptables -I INPUT -s 203.0.113.77 -j drop').err).toContain("Couldn't load target `drop'");
+    expect(runOnHost(world, 'sudo iptables -I INPUT -s 203.0.113.77 -j DROP').err).toBe('');
+  });
+
+  it('says what was wrong with a typed command, not only why the answer is right', () => {
+    const task = { prompt: 'Block 203.0.113.77 first', answer: 'sudo iptables -I INPUT -s 203.0.113.77 -j DROP', check: 'state' as const, why: 'First match wins.' };
+    const miss = (typed: string) => diagnoseCommand(world, task, typed);
+    expect(miss('sudo iptables -I INPUT -s 203.0.113.77 -j drop')).toContain('Linux is case-sensitive: you typed "drop" where the answer has "DROP".');
+    expect(miss('sudo iptables -I INPUT -s 203.0.113.77 -j drop')).toContain("Couldn't load target");
+    expect(miss('iptables -I INPUT -s 203.0.113.77 -j DROP')).toContain('It needs sudo');
+    expect(miss('sudo iptables -I INPUT -s 203.0.113.7 -j DROP')).toContain('You typed "203.0.113.7" where the answer has "203.0.113.77".');
+    expect(miss('sudo iptables -A INPUT -s 203.0.113.77 -j DROP')).toContain('You typed "-A" where the answer has "-I".');
+    expect(miss('sudo iptables -I INPUT -j DROP')).toContain('Missing: "-s" "203.0.113.77".');
+    expect(miss('sudo ufw deny from 203.0.113.77')).toContain('This task needs "iptables"');
+    expect(miss(task.answer.replace('-j DROP', '-j DROP -p tcp --dport 22'))).toContain('Not in the answer');
   });
 
   it('gives every Linux lab a model answer that passes its own check', () => {
