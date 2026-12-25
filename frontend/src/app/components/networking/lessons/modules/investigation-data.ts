@@ -43,19 +43,111 @@ export const INVESTIGATION_DATA: LessonBody = {
     exam('Questions give you one fact and ask for the source that adds the **next** fact. "The alert names a laptop; what ran on it?" is the **endpoint** log. "We know the laptop connected; how much left?" is **NetFlow**.'),
 
     h('What each log looks like', { objective: '4.9', keep: 'Firewall logs: allowed and blocked connections. Application logs: what users did in an app. Endpoint logs: processes, files and alerts on a device. OS-specific security logs: sign-ins and privilege use. IDS/IPS logs: matched attacks. Network logs: device events and traffic records.' }),
-    table(
-      ['Log', 'A real line', 'Answers'],
-      [
-        ['**Firewall**', '10:02:44 DENY TCP 198.51.100.61:50433 -> 10.0.2.10:3389', 'Did the traffic get through, to where, on which port?'],
-        ['**Application**', '2026-11-18 09:50:12 user=rgarcia action=export report=payroll rows=4120', 'What did the user do inside the app?'],
-        ['**Endpoint**', 'process=invoice_0412.pdf.exe parent=mailclient.exe path=C:\\Users\\rgarcia\\Downloads', 'What ran on this machine, and what started it?'],
-        ['**OS-specific security** (Windows)', 'EventID 4625 Account: admin Source: 203.0.113.50 Failure: bad password', 'Who signed in or failed, and who gained admin rights?'],
-        ['**OS-specific security** (Linux)', 'sshd[5388]: Accepted password for mlee from 198.51.100.23', 'The same question on a Linux server (/var/log/auth.log)'],
-        ['**IDS/IPS**', '[1:2019401] Structured Query Language (SQL) injection attempt 203.0.113.77 -> 10.0.2.10:443 action=blocked', 'Which attack was tried, and was it stopped?'],
-        ['**Network** (Dynamic Host Configuration Protocol, DHCP, and Domain Name System, DNS)', 'DHCPACK 10.0.4.14 to aa:bb:cc:12:34:56 (pc-14)', 'Which device had this address at that time?'],
+    p('Log lines look cryptic, but most carry the same few pieces: **when**, **what happened**, **who or what** did it, **from where** and **to where**. Each line below is taken apart piece by piece.'),
+    {
+      type: 'logs',
+      items: [
+        {
+          pattern: '**Firewall log**: did the traffic get through, to where, and on which port?',
+          source: 'Perimeter firewall',
+          log: ['10:02:44 DENY TCP 198.51.100.61:50433 -> 10.0.2.10:3389'],
+          parts: [
+            { log: '10:02:44', means: 'When, to the second. Matching times across different logs is how you follow one event through all of them.' },
+            { log: 'DENY', means: 'What the firewall did: **blocked** it. A line for traffic let through says ALLOW (some firewalls write ACCEPT).' },
+            { log: 'TCP', means: 'The transport: this was a TCP connection attempt.' },
+            { log: '198.51.100.61:50433', means: 'The **source**, who sent it: a public internet address, then the random high port its computer picked for this one connection.' },
+            { log: '->', means: 'Toward.' },
+            { log: '10.0.2.10:3389', means: 'The **destination**: a server on the inside network (10. addresses are private), on port **3389**, Remote Desktop Protocol (RDP).' },
+          ],
+          is: '**So:** someone on the internet tried to open a Remote Desktop session on an inside server, and the firewall blocked it.',
+        },
+        {
+          pattern: '**Application log**: what did the user do inside the app?',
+          source: 'Payroll app log',
+          log: ['2026-11-18 09:50:12 user=rgarcia action=export report=payroll rows=4120'],
+          parts: [
+            { log: '2026-11-18 09:50:12', means: 'When: the date, then the time.' },
+            { log: 'user=rgarcia', means: 'Who: the account that did it. Many logs write **name=value** pairs: the word before the = says what the value after it is.' },
+            { log: 'action=export', means: 'What they did: **exported**, that is, downloaded a copy out of the app.' },
+            { log: 'report=payroll', means: 'What they exported: the payroll report.' },
+            { log: 'rows=4120', means: 'How much: 4,120 rows, about one per employee.' },
+          ],
+          is: '**So:** rgarcia downloaded the whole payroll report. Normal for someone who runs payroll; a sign of data theft for anyone else.',
+        },
+        {
+          pattern: '**Endpoint log**: what ran on this machine, and what started it?',
+          source: 'Endpoint agent on pc-14',
+          log: ['process=invoice_0412.pdf.exe parent=mailclient.exe path=C:\\Users\\rgarcia\\Downloads'],
+          parts: [
+            { log: 'process=invoice_0412.pdf.exe', means: 'What ran. The name **ends in `.exe`**, so it is a program, not a document: the `.pdf` in the middle is a disguise.' },
+            { log: 'parent=mailclient.exe', means: 'What started it, called the **parent** process: here the email app. So it was opened straight from an email attachment.' },
+            { log: 'path=C:\\Users\\rgarcia\\Downloads', means: 'Where the file sat on disk: rgarcia\'s Downloads folder.' },
+          ],
+          is: '**So:** rgarcia opened an email attachment that was a program dressed up as an invoice. A program started by the email app is a classic sign of phishing.',
+        },
+        {
+          pattern: '**OS-specific security log** (Windows): who signed in or failed, and who gained admin rights?',
+          source: 'Windows Security log',
+          log: ['EventID 4625 Account: admin Source: 203.0.113.50 Failure: bad password'],
+          parts: [
+            { log: 'EventID 4625', means: 'Windows gives each kind of event a number. **4625 is a failed sign-in**; the table below lists the numbers worth knowing.' },
+            { log: 'Account: admin', means: 'The account someone tried to sign in as.' },
+            { log: 'Source: 203.0.113.50', means: 'The address the attempt came from.' },
+            { log: 'Failure: bad password', means: 'Why it failed: the account exists, but the password was wrong.' },
+          ],
+          is: '**So:** someone at 203.0.113.50 tried to sign in as admin with the wrong password. One is a typo; hundreds in a few minutes is a brute-force attack.',
+        },
+        {
+          pattern: '**OS-specific security log** (Linux): the same question on a Linux server.',
+          source: '/var/log/auth.log',
+          log: ['sshd[5388]: Accepted password for mlee from 198.51.100.23'],
+          parts: [
+            { log: 'sshd', means: 'The program that wrote the line: the Secure Shell (SSH) server, which handles remote sign-ins. The d stands for daemon, the Linux word for a background service.' },
+            { log: '[5388]', means: 'Its process ID (PID): the number Linux gave this running copy of sshd.' },
+            { log: 'Accepted password', means: 'The sign-in **worked**, using a password rather than a key. A wrong password writes `Failed password` instead.' },
+            { log: 'for mlee', means: 'The account.' },
+            { log: 'from 198.51.100.23', means: 'The address it came from.' },
+          ],
+          is: '**So:** someone signed in to this server as mlee, with mlee\'s password, from 198.51.100.23. If mlee never connects from there, the password may be stolen.',
+        },
+        {
+          pattern: '**IDS/IPS log**: which attack was tried, and was it stopped?',
+          source: 'IPS alert',
+          log: ['[1:2019401] SQL injection attempt 203.0.113.77 -> 10.0.2.10:443 action=blocked'],
+          parts: [
+            { log: '[1:2019401]', means: 'The **signature** (rule) that matched, by number, so you can look up exactly what it checks for.' },
+            { log: 'SQL injection attempt', means: 'The signature\'s name, which is the attack it recognized: Structured Query Language (SQL) injection, database commands hidden in what someone types into a website.' },
+            { log: '203.0.113.77 -> 10.0.2.10:443', means: 'From an internet address to the inside server on port 443: its Hypertext Transfer Protocol Secure (HTTPS) website.' },
+            { log: 'action=blocked', means: 'What happened: **blocked**. Only an IPS can block, because it sits in the path of the traffic. An IDS only watches, so its line would say alert.' },
+          ],
+          is: '**So:** an internet address tried SQL injection on the company website, and the IPS stopped it. Still check whether the same address tried anything the signatures missed.',
+        },
+        {
+          pattern: '**Network log** from the Dynamic Host Configuration Protocol (DHCP) server: which device had this address at that time?',
+          source: 'DHCP server log',
+          log: ['DHCPACK 10.0.4.14 to aa:bb:cc:12:34:56 (pc-14)'],
+          parts: [
+            { log: 'DHCPACK', means: 'DHCP Acknowledge, the last step of Discover, Offer, Request, Acknowledge (DORA): the server confirms the address is now this device\'s.' },
+            { log: '10.0.4.14', means: 'The Internet Protocol (IP) address handed out.' },
+            { log: 'to aa:bb:cc:12:34:56', means: 'Who got it: the device\'s media access control (MAC) address, the fixed hardware address of its network card.' },
+            { log: '(pc-14)', means: 'The name the device gave itself.' },
+          ],
+          is: '**So:** from this moment, 10.0.4.14 was pc-14. Addresses change hands, so when another log shows only an IP address, the DHCP log for that time says which machine it was.',
+        },
+        {
+          pattern: '**Network log** from the Domain Name System (DNS) server: which names did a device look up?',
+          source: 'DNS server query log',
+          log: ['client 10.0.4.14#53211: query: update-check.example.net IN A'],
+          parts: [
+            { log: 'client 10.0.4.14', means: 'Who asked: 10.0.4.14, which the DHCP line above says is pc-14.' },
+            { log: '#53211', means: 'The random high port it asked from.' },
+            { log: 'query: update-check.example.net', means: 'The name it looked up.' },
+            { log: 'IN A', means: '`IN` means internet, and is on almost every lookup. `A` asks for the name\'s Internet Protocol version 4 (IPv4) address (an A record).' },
+          ],
+          is: '**So:** pc-14, the machine that ran the fake invoice, asked where update-check.example.net is. Malware finds its attacker\'s server by name, so a name nobody knows, looked up by an infected machine, is worth blocking even when the traffic after it is encrypted.',
+        },
       ],
-      { mono: [1] },
-    ),
+    },
     table(
       ['Windows event ID', 'Means', 'Watch for'],
       [

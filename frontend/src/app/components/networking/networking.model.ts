@@ -191,6 +191,14 @@ export interface LogPattern {
   is: string;
   source: string;
   log: string[];
+  /** The line taken apart, for learning to read a kind of log: each piece of it and what that piece says. */
+  parts?: LogPart[];
+}
+
+/** A piece of a log line, written as it appears in the line, and what it means. */
+export interface LogPart {
+  log: string;
+  means: string;
 }
 
 /** The "choose, then run" labs that share one engine (blocks/picklab.ts), each with its own content. */

@@ -250,7 +250,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 64, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 72, icon: 'manage_search',
     objectives: ['4.9'],
     cia: { goals: ['C', 'I', 'A'], how: 'Logs show attacks on all three goals and are the accounting in AAA, so the integrity of the logs themselves matters too.' },
     title: 'Given a scenario, use data sources to support an investigation',

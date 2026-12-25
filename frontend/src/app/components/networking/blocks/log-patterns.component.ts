@@ -4,7 +4,10 @@ import { ExhibitComponent, ExhibitSource } from '../../practice-exam/exhibit.com
 import { LogPattern } from '../networking.model';
 import { MdPipe } from './md.pipe';
 
-/** Attack patterns to recognize in logs: what to look for, an example excerpt shown as the exam shows logs, and what it is. */
+/**
+ * Logs to learn: what to look for, an example excerpt shown as the exam shows logs, optionally the line taken apart
+ * piece by piece, and what it is.
+ */
 @Component({
   selector: 'app-log-patterns',
   standalone: true,
@@ -16,6 +19,14 @@ import { MdPipe } from './md.pipe';
         <li>
           <p class="pattern" [innerHTML]="x.pattern | md"></p>
           <app-exhibit [source]="sources()[$index]" />
+          @if (x.parts?.length) {
+            <dl class="parts">
+              @for (piece of x.parts; track $index) {
+                <dt>{{ breakable(piece.log) }}</dt>
+                <dd [innerHTML]="piece.means | md"></dd>
+              }
+            </dl>
+          }
           <p class="is"><mat-icon aria-hidden="true">arrow_forward</mat-icon><span [innerHTML]="x.is | md"></span></p>
         </li>
       }
@@ -28,11 +39,20 @@ import { MdPipe } from './md.pipe';
     .pattern { margin: 0 0 8px; font-size: 14.5px; line-height: 1.5; color: var(--c-text); }
     .is { margin: 8px 0 0; display: flex; gap: 6px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; color: var(--c-text); }
     .is mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; margin-top: 2px; color: var(--c-accent); }
-    @media (max-width: 600px) { li { padding: 10px; } }
+    .parts { margin: 10px 0 0; display: grid; grid-template-columns: fit-content(42%) 1fr; gap: 6px 14px; font-size: 14px; line-height: 1.5; }
+    .parts dt { font-family: 'Courier New', monospace; font-weight: 700; color: var(--c-accent-solid); overflow-wrap: break-word; }
+    .parts dd { margin: 0; color: var(--c-text); }
+    @media (max-width: 600px) {
+      li { padding: 10px; }
+      .parts { grid-template-columns: 1fr; gap: 0; }
+      .parts dd { margin-bottom: 8px; }
+    }
   `],
 })
 export class LogPatternsComponent {
   readonly items = input.required<LogPattern[]>();
+  /** Lets a long path wrap after a folder instead of in the middle of a name. */
+  breakable(piece: string): string { return piece.replace(/[\\/]/g, '$&\u200B'); }
   readonly sources = computed<ExhibitSource[]>(() =>
     this.items().map(x => ({ blocks: [{ kind: 'text', style: 'log', title: x.source, text: x.log.join('\n') }] })));
 }
