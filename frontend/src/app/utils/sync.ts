@@ -9,7 +9,7 @@
 
 import { SrsCard, dayKey } from './srs';
 import {
-  CARD_KINDS, CardKind, CardRecord, ExamRecord, LessonRecord, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, capReviews, liveMixups, liveRemovals,
+  CARD_KINDS, CardKind, CardRecord, ExamRecord, LessonRecord, LessonTiming, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, capReviews, liveMixups, liveRemovals,
   parseProgress,
 } from './progress';
 
@@ -40,6 +40,21 @@ const newerCard = (x: SrsCard | undefined, y: SrsCard): SrsCard => (!x || y.at >
 
 const lessonTime = (l: LessonRecord) => l.at ?? Math.max(l.completedAt ?? 0, l.check?.at ?? 0);
 
+/**
+ * Time spent on each part of a lesson. Each device's count only grows, so the larger is the newer; a part finished
+ * on either device is finished.
+ */
+function mergeTiming(a: Record<string, LessonTiming> = {}, b: Record<string, LessonTiming> = {}): Record<string, LessonTiming> {
+  const out: Record<string, LessonTiming> = { ...a };
+  for (const [key, y] of Object.entries(b)) {
+    const x = out[key];
+    if (!x) { out[key] = y; continue; }
+    const [seconds, minutes] = y[0] > x[0] ? y : x;
+    out[key] = x[2] || y[2] ? [seconds, minutes, 1] : [seconds, minutes];
+  }
+  return out;
+}
+
 function mergeLesson(a: LessonRecord | undefined, b: LessonRecord | undefined): LessonRecord {
   if (!a || !b) return (a ?? b)!;
   const [older, latest] = lessonTime(b) > lessonTime(a) ? [a, b] : [b, a];
@@ -48,6 +63,7 @@ function mergeLesson(a: LessonRecord | undefined, b: LessonRecord | undefined): 
   const done = [a.completedAt, b.completedAt].filter((t): t is number => t !== undefined);
   const out: LessonRecord = { ...older, ...latest, pbqs };
   if (a.work || b.work) out.work = mergeByTime(older.work ?? {}, latest.work ?? {});
+  if (a.timing || b.timing) out.timing = mergeTiming(a.timing, b.timing);
   const check = newer(a.check, b.check);
   if (check) out.check = check;
   if (done.length) out.completedAt = Math.min(...done);

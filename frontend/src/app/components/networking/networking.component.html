@@ -24,7 +24,7 @@
             <span class="title">{{ l.title }}</span>
             <span class="summary">{{ l.summary }}</span>
             <span class="meta">
-              <span><mat-icon aria-hidden="true">{{ l.icon }}</mat-icon> {{ l.minutes }} min</span>
+              <span><mat-icon aria-hidden="true">{{ l.icon }}</mat-icon> {{ mins(l.minutes) }} min</span>
               @if (l.objectives.length) { <span class="objs" [title]="'Exam objectives ' + l.objectives.join(', ')">Obj {{ l.objectives.join(' · ') }}</span> }
               @if (l.cia; as c) {
                 <span class="cia" [title]="'CIA triad: protects ' + ciaLabel(c.goals)">

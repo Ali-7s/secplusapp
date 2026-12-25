@@ -1,9 +1,10 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import {
-  CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, ProgressData, QuestionRecord, capDues, capReviews, liveMixups, countPortDay,
+  CardKind, CardRecord, DAYS_KEPT, ExamRecord, LessonRecord, LessonTiming, ProgressData, QuestionRecord, capDues, capReviews, liveMixups, countPortDay,
   countedQuestions, mixupWaiting, newCardsLeft, noNewToday, parseProgress, portAnswersBetween, recordQuestion, studyPrefs,
 } from '../utils/progress';
 import { cardTime } from '../utils/budget';
+import { lessonPace } from '../utils/pace';
 import { Rating, answerOutsideQueue, bringForward, clampRetention, dayKey, newCardsPausedFor, schedule } from '../utils/srs';
 import { ScrollSpot, sameSpot } from '../utils/scroll-spot';
 import { mergeProgress, stableStringify } from '../utils/sync';
@@ -28,6 +29,8 @@ export class ProgressService {
     const d = this.state();
     return d.exams.length > 0 || Object.keys(d.questions).length > 0 || Object.keys(d.cards).length > 0 || Object.keys(d.lessons).length > 0;
   });
+  /** How many times the lesson estimates you take (see pace.ts), for showing estimates that fit you. */
+  readonly pace = computed(() => lessonPace(this.state().lessons));
   /** Practice exam question records, without the ones only a blank attempt made (see countedQuestions). */
   readonly questions = computed<Record<string, QuestionRecord>>(() => countedQuestions(this.state()));
   private askedToPersist = false;
@@ -306,6 +309,26 @@ export class ProgressService {
       const work = (this.lesson(d, slug).work ??= {});
       for (const [key, value] of Object.entries(values)) work[key] = { v: value == null ? null : structuredClone(value), at };
       if (answers) this.studied(d, at, answers);
+    });
+  }
+
+  /**
+   * Adds active time to a part of a lesson ("check" for the self-check) and, when you moved on to part `passed`, marks
+   * the timed parts before it finished. Time spent is not study activity on its own, so it does not count toward streaks.
+   */
+  recordLessonTime(slug: string, add: { key: string; seconds: number; minutes: number } | null, passed?: number) {
+    const seconds = add && add.minutes > 0 ? Math.round(add.seconds) : 0;
+    const timing: Record<string, LessonTiming> = { ...this.state().lessons[slug]?.timing };
+    if (add && seconds > 0) timing[add.key] ??= [0, add.minutes];
+    const finish = passed === undefined ? [] : Object.keys(timing).filter(k => !timing[k][2] && Number(k) < passed);
+    if (seconds <= 0 && !finish.length) return;
+    this.update(d => {
+      const t = (this.lesson(d, slug).timing ??= {});
+      if (add && seconds > 0) {
+        const had = t[add.key];
+        t[add.key] = had?.[2] ? [had[0] + seconds, add.minutes, 1] : [(had?.[0] ?? 0) + seconds, add.minutes];
+      }
+      for (const k of finish) t[k] = [t[k][0], t[k][1], 1];
     });
   }
 

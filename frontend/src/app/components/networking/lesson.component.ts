@@ -16,6 +16,8 @@ import { TryLink, getLesson, tryLinks } from './lessons/lessons';
 import { LessonPart, checkMinutes, lessonParts } from './lessons/parts';
 import { MdPipe } from './blocks/md.pipe';
 import { LessonWork } from './lesson-work.service';
+import { ClockTarget, LessonClock } from './lesson-clock';
+import { pacedMinutes } from '../../utils/pace';
 import { LessonQuizComponent } from './blocks/lesson-quiz.component';
 import { SequenceComponent } from './blocks/sequence.component';
 import { LayerExplorerComponent } from './blocks/layer-explorer.component';
@@ -101,7 +103,7 @@ const CALLOUT_ICONS: Record<CalloutKind, string> = {
   ],
   templateUrl: './lesson.component.html',
   styleUrl: './lesson.component.scss',
-  providers: [LessonWork],
+  providers: [LessonWork, LessonClock],
 })
 export class LessonComponent {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -110,6 +112,7 @@ export class LessonComponent {
   readonly updates = inject(AppUpdateService);
   readonly progress = inject(ProgressService);
   private work = inject(LessonWork);
+  private clock = inject(LessonClock);
   private injector = inject(Injector);
   private destroyRef = inject(DestroyRef);
   @ViewChild('related') private relatedSection?: ElementRef<HTMLElement>;
@@ -141,8 +144,11 @@ export class LessonComponent {
   /** The position last scrolled to on opening, so the same one is not applied twice. */
   private applied?: ScrollSpot;
   private saveTimer?: ReturnType<typeof setTimeout>;
+  /** The part last seen at the reading line in the whole-lesson view, for while the line is below every part. */
+  private partInView = 0;
 
   constructor() {
+    this.clock.follow(() => this.partOnScreen());
     const route = inject(ActivatedRoute);
     // The tab is named after the open lesson, and goes back to the app's name when you leave lessons.
     const pageTitle = inject(PageTitleService);
@@ -170,6 +176,7 @@ export class LessonComponent {
       this.applied = undefined;
       this.preview = null;
       this.scrollToTop();
+      this.partInView = 0;
       this.slug.set(this.lesson?.slug ?? '');
     });
 
@@ -223,6 +230,25 @@ export class LessonComponent {
       });
     });
   }
+
+  /** The part being read, for timing your pace: the open step, or the part at the reading line in the whole lesson. */
+  private partOnScreen(): ClockTarget | null {
+    const l = this.lesson;
+    if (!l || !this.parts.length) return null;
+    let part = this.step;
+    if (this.view === 'all') {
+      const scroller = this.scroller();
+      const spot = scroller ? readSpot(this.host.nativeElement, scroller) : null;
+      if (spot) this.partInView = spot.part;
+      part = spot ? spot.part : this.partInView;
+    }
+    part = Math.min(Math.max(part, 0), this.parts.length);
+    const check = part === this.parts.length;
+    return { slug: l.slug, part, check, minutes: check ? checkMinutes(l) : this.parts[part].minutes };
+  }
+
+  /** An estimate fitted to how long lessons take you. */
+  mins(minutes: number): number { return pacedMinutes(minutes, this.progress.pace()); }
 
   /** The saved position, if it belongs to the saved part; otherwise the start of that part. */
   private spotFor(part: number, scroll: ScrollSpot | undefined): ScrollSpot {
@@ -353,7 +379,9 @@ export class LessonComponent {
   get record() { return this.lesson ? this.progress.lessonRecord(this.lesson.slug) : undefined; }
 
   checkFinished(result: { score: number; total: number }) {
-    if (this.lesson) this.progress.recordLessonCheck(this.lesson.slug, result.score, result.total);
+    if (!this.lesson) return;
+    this.clock.save();
+    this.progress.recordLessonCheck(this.lesson.slug, result.score, result.total);
   }
 
   pbqChecked(result: { id: string; fraction: number }) {

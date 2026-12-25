@@ -150,7 +150,15 @@ export interface LessonRecord {
    * exercise, so it survives a refresh and moves between devices. A value of null means the exercise was reset.
    */
   work?: Record<string, LessonWork>;
+  /**
+   * Active time spent on each part while the lesson was not yet complete, keyed by part number ("check" for the
+   * self-check). Never shown: it only fits the time estimates to your pace (see pace.ts).
+   */
+  timing?: Record<string, LessonTiming>;
 }
+
+/** Seconds spent on a part, the part's estimated minutes, and 1 once you moved on past it. */
+export type LessonTiming = [seconds: number, minutes: number, done?: 1];
 
 /** One exercise's saved state and when it was saved. */
 export interface LessonWork {

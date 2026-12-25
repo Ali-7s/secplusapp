@@ -6,6 +6,7 @@ import { TRACKS, TRACK_ORDER, trackLessons } from './lessons/lesson-index';
 import { CIA_GOALS, CIA_NAME, CiaGoal, LessonMeta } from './networking.model';
 import { ProgressService } from '../../services/progress.service';
 import { formatMinutes } from '../../utils/budget';
+import { pacedMinutes } from '../../utils/pace';
 
 /**
  * The lesson list: Networking Basics, a guided path through the networking Security+ takes for granted, then the
@@ -34,10 +35,12 @@ export class NetworkingComponent {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  /** A track's total reading time, to the nearest ten minutes: "about 7 h 10 min". */
+  /** A track's total time, fitted to your pace, to the nearest ten minutes: "about 7 h 10 min". */
   minutes(lessons: { minutes: number }[]): string {
-    return formatMinutes(Math.round(lessons.reduce((sum, l) => sum + l.minutes, 0) / 10) * 10);
+    return formatMinutes(Math.round(lessons.reduce((sum, l) => sum + l.minutes, 0) * this.progress.pace() / 10) * 10);
   }
+  /** A lesson's estimate fitted to how long lessons take you. */
+  mins(minutes: number): number { return pacedMinutes(minutes, this.progress.pace()); }
   done(slug: string): boolean { return !!this.progress.lessonRecord(slug)?.completedAt; }
   doneCount(lessons: { slug: string }[]): number { return lessons.filter(l => this.done(l.slug)).length; }
 }
