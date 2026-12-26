@@ -15,6 +15,11 @@ describe('progress storage', () => {
     expect(parseProgress('{"exams":[]}').review.newPerDay).toBe(DEFAULT_NEW_PER_DAY);
   });
 
+  it('deletes the lesson times an earlier build saved and keeps the rest of the lesson', () => {
+    const saved = JSON.stringify({ lessons: { dns: { at: 5, pbqs: { p1: 1 }, completedAt: 4, timing: { 0: [30, 1, 1] } } } });
+    expect(parseProgress(saved).lessons).toEqual({ dns: { at: 5, pbqs: { p1: 1 }, completedAt: 4 } } as any);
+  });
+
   it('gives a deck added since the last save a zero count of new cards today', () => {
     const saved = JSON.stringify({ review: { newPerDay: 15, day: '2026-10-28', newToday: { acr: 4, term: 2 } } });
     expect(parseProgress(saved).review).toEqual({ newPerDay: 15, day: '2026-10-28', newToday: { acr: 4, term: 2, ref: 0 } });

@@ -150,15 +150,7 @@ export interface LessonRecord {
    * exercise, so it survives a refresh and moves between devices. A value of null means the exercise was reset.
    */
   work?: Record<string, LessonWork>;
-  /**
-   * Active time spent on each part while the lesson was not yet complete, keyed by part number ("check" for the
-   * self-check). Never shown: it only fits the time estimates to your pace (see pace.ts).
-   */
-  timing?: Record<string, LessonTiming>;
 }
-
-/** Seconds spent on a part, the part's estimated minutes, and 1 once you moved on past it. */
-export type LessonTiming = [seconds: number, minutes: number, done?: 1];
 
 /** One exercise's saved state and when it was saved. */
 export interface LessonWork {
@@ -253,7 +245,7 @@ export function parseProgress(raw: string | null): ProgressData {
       exams: Array.isArray(d.exams) ? d.exams : [],
       questions: d.questions && typeof d.questions === 'object' ? d.questions : {},
       cards: d.cards && typeof d.cards === 'object' ? validCards(d.cards) : {},
-      lessons: d.lessons && typeof d.lessons === 'object' ? d.lessons : {},
+      lessons: d.lessons && typeof d.lessons === 'object' ? withoutTiming(d.lessons) : {},
       review: parseReview(d.review),
       plan: d.plan && typeof d.plan === 'object' ? d.plan : {},
       days: d.days && typeof d.days === 'object' ? d.days : {},
@@ -266,6 +258,18 @@ export function parseProgress(raw: string | null): ProgressData {
   } catch {
     return emptyProgress();
   }
+}
+
+/** Drops the per-part lesson times an earlier build recorded, so they are deleted here and on synced copies at the next save. */
+function withoutTiming(lessons: Record<string, LessonRecord>): Record<string, LessonRecord> {
+  const out: Record<string, LessonRecord> = {};
+  for (const [slug, lesson] of Object.entries(lessons)) {
+    if (lesson && typeof lesson === 'object' && 'timing' in lesson) {
+      const { timing: _, ...rest } = lesson as LessonRecord & { timing?: unknown };
+      out[slug] = rest;
+    } else out[slug] = lesson;
+  }
+  return out;
 }
 
 /** Review settings, with a zero count for any deck added since they were saved. */

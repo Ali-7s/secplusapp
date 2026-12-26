@@ -17,7 +17,7 @@
         <div class="kicker">{{ kicker }}</div>
         <h1>{{ l.title }}</h1>
         <div class="meta">
-          <span><mat-icon aria-hidden="true">schedule</mat-icon> About {{ mins(l.minutes) }} minutes{{ l.optionalMinutes ? ', plus ' + mins(l.optionalMinutes) + ' optional' : '' }}</span>
+          <span><mat-icon aria-hidden="true">schedule</mat-icon> About {{ l.minutes }} minutes{{ l.optionalMinutes ? ', plus ' + l.optionalMinutes + ' optional' : '' }}</span>
           <span><mat-icon aria-hidden="true">view_agenda</mat-icon> {{ parts.length }} short parts, then a self-check</span>
           @if (coversSecurity) {
             <span class="sec"><mat-icon aria-hidden="true">shield</mat-icon> Includes how to secure it</span>
@@ -69,8 +69,8 @@
               aria-label="Check yourself" title="Check yourself" (click)="goTo(parts.length)"></button>
           </div>
           <div class="step-label">
-            @if (onCheck) { Last step: check yourself · about {{ mins(checkMinutes) }} min }
-            @else { Part {{ step + 1 }} of {{ parts.length }} · about {{ mins(part!.minutes) }} min }
+            @if (onCheck) { Last step: check yourself · about {{ checkMinutes }} min }
+            @else { Part {{ step + 1 }} of {{ parts.length }} · about {{ part!.minutes }} min }
           </div>
         </nav>
 
@@ -308,7 +308,7 @@
         @for (t of tries(b); track t.slug + t.part) {
           <a class="cta try" [routerLink]="['/lessons', t.slug]" [queryParams]="{ part: t.part }">
             <mat-icon aria-hidden="true">touch_app</mat-icon>
-            <span class="cta-text"><strong>{{ t.title }}</strong><small>Try it now · {{ t.label }} · about {{ mins(t.minutes) }} min</small></span>
+            <span class="cta-text"><strong>{{ t.title }}</strong><small>Try it now · {{ t.label }} · about {{ t.minutes }} min</small></span>
             <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
           </a>
         }

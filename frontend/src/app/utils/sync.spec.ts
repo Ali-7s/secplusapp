@@ -95,13 +95,6 @@ describe('mergeProgress', () => {
     expect(l.scroll).toEqual({ part: 2, i: 7, f: 0.4 });
   });
 
-  it('keeps the larger time on each lesson part, and a part finished on either device finished', () => {
-    const a = progress(d => { d.lessons['vlans'] = { pbqs: {}, at: 100, timing: { '1': [300, 5, 1], '2': [40, 6], check: [90, 3] } }; });
-    const b = progress(d => { d.lessons['vlans'] = { pbqs: {}, at: 200, timing: { '1': [200, 5], '2': [120, 6], '3': [10, 4] } }; });
-    expect(mergeProgress(a, b).lessons['vlans'].timing).toEqual({ '1': [300, 5, 1], '2': [120, 6], '3': [10, 4], check: [90, 3] });
-    expect(mergeProgress(b, a).lessons['vlans'].timing).toEqual({ '1': [300, 5, 1], '2': [120, 6], '3': [10, 4], check: [90, 3] });
-  });
-
   it('keeps the latest saved work on each lesson exercise from either device', () => {
     const a = progress(d => { d.lessons['vlans'] = { pbqs: {}, at: 100, work: { check: { v: [0, null], at: 100 }, 'harden:Switch': { v: [1], at: 300 } } }; });
     const b = progress(d => { d.lessons['vlans'] = { pbqs: {}, at: 200, work: { check: { v: [0, 2], at: 200 } } }; });

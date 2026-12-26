@@ -15,7 +15,6 @@ import { EXAM_SPECS, ExamLength, PASSING_SCALED, lowerLabel } from '../../utils/
 import { CardRecord, ExamRecord, countsAsScore, isBenchmark, isBlankAttempt, objectiveScores, weakSpots } from '../../utils/progress';
 import { conceptIndex, conceptParts, recentMixups } from '../../utils/mixups';
 import { MINUTE_CHOICES, cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
-import { pacedMinutes } from '../../utils/pace';
 import { examStart, isDueCard, isLearning, isMature } from '../../utils/srs';
 import { DeckState, Plan, averageScore, buildPlan, localDate } from '../../utils/plan';
 import { SY0_701_RETIRES } from '../../content/objectives';
@@ -161,7 +160,7 @@ export class ProgressComponent implements OnInit {
         this.deckState('ref', this.refIds, 'Reference', '/reference'),
       ],
       newPerDay: d.review.newPerDay,
-      nextLesson: next && { slug: next.slug, label: lessonLabel(next), section: TRACKS[next.track].title, title: next.title, minutes: pacedMinutes(next.minutes, this.progress.pace()) },
+      nextLesson: next && { slug: next.slug, label: lessonLabel(next), section: TRACKS[next.track].title, title: next.title, minutes: next.minutes },
       otherLesson: other && { slug: other.slug, label: lessonLabel(other), title: other.title },
       exams: d.exams,
       weakObjectives: this.weakObjectives().map(o => o.objective),
