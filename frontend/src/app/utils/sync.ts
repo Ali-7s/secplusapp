@@ -12,8 +12,9 @@ import {
   CARD_KINDS, CardKind, CardRecord, ExamRecord, LessonRecord, PORT_ANSWER_KINDS, PortDay, ProgressData, capDues, capReviews, liveMixups, liveRemovals,
   parseProgress,
 } from './progress';
+import { mergeUnfinished } from './exam-attempt';
 
-/** Everything that syncs. Device preferences (theme, lesson view) and an exam in progress stay on each device. */
+/** Everything that syncs, an exam in progress included. Device preferences (theme, lesson view) stay on each device. */
 export interface SyncPayload {
   progress: ProgressData;
 }
@@ -67,6 +68,7 @@ function sinceReset(d: ProgressData, resetAt: number): ProgressData {
     lessons: Object.fromEntries(Object.entries(d.lessons).filter(([, l]) => lessonTime(l) >= resetAt)),
     ...(d.mixups ? { mixups: Object.fromEntries(Object.entries(d.mixups).filter(([, at]) => at >= resetAt)) } : {}),
     ...(d.removed ? { removed: Object.fromEntries(Object.entries(d.removed).filter(([, at]) => at >= resetAt)) } : {}),
+    unfinished: d.unfinished && d.unfinished.at >= resetAt ? d.unfinished : undefined,
     days: Object.fromEntries(Object.entries(d.days).filter(([day]) => day >= resetDay)),
     ...(d.portDays ? { portDays: Object.fromEntries(Object.entries(d.portDays).filter(([day]) => day >= resetDay)) } : {}),
   };
@@ -156,6 +158,8 @@ export function mergeProgress(a: ProgressData, b: ProgressData): ProgressData {
   if (Object.keys(mixups).length) out.mixups = mixups;
   const removed = liveRemovals(removedAt, out.cards);
   if (Object.keys(removed).length) out.removed = removed;
+  const unfinished = mergeUnfinished(x.unfinished, y.unfinished);
+  if (unfinished) out.unfinished = unfinished;
   // Either copy may have been scheduled under an older exam date, or before the longest wait existed.
   return capDues(out);
 }

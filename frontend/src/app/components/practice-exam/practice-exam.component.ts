@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnDestroy, OnInit, effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,6 +12,8 @@ import { InvestigateComponent } from './investigate.component';
 import '../../utils/cli-check';
 import { ContentService } from '../../services/content.service';
 import { ProgressService } from '../../services/progress.service';
+import { SyncService } from '../../services/sync.service';
+import { ExamMode, SavedAttempt, UnfinishedExam, mergeAttempt } from '../../utils/exam-attempt';
 import { ExamRecord, isBenchmark, isBlankAttempt, studyPrefs, weakSpots } from '../../utils/progress';
 import { MAX_SAVED_REVIEWS, openReview, packReview } from '../../utils/exam-review';
 import { portOutcomes } from '../ports/firewall-scenarios';
@@ -34,35 +36,11 @@ import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SLUG, DrillCounts, DrillFamily, dril
 import { SrsCard } from '../../utils/srs';
 import { drillMemory, drillRating, generatedQuestion, mixGenerated, rateFact } from './drills/drills';
 
-export type ExamMode = 'exam' | 'study';
 type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'guessed';
 const FILTERS: readonly ReviewFilter[] = ['all', 'wrong', 'flagged', 'guessed'];
 
-/** What is saved so a refresh mid-exam does not lose the attempt. */
-interface SavedAttempt {
-  length: ExamLength;
-  mode: ExamMode;
-  seed: number;
-  /** The drawn questions. Older saves lack it and are rebuilt from the seed. */
-  items?: ExamItem[];
-  answers: Record<string, ExamAnswer>;
-  flagged: string[];
-  /** The objective of an objective drill. */
-  objective?: string;
-  /** The domain of a domain exam. */
-  domain?: ExamDomain;
-  /** Questions marked "I'm guessing". Older saves lack it. */
-  guessed?: string[];
-  /** Parts of questions marked "I'm guessing" (see hasGuessParts), by question id. Older saves lack it. */
-  guessedParts?: Record<string, number[]>;
-  checked: string[];
-  index: number;
-  deadline: number | null;
-  /** A stopwatch-timed attempt (the PBQ pack): milliseconds spent on each question so far, by question id. */
-  spent?: Record<string, number>;
-}
-
-const STORAGE_KEY = 'sp-exam';
+/** How long answering waits before saving, so typing a port is not a save per key. Leaving the page saves at once. */
+const SAVE_DELAY = 800;
 /** Times each question has appeared in a graded attempt, so new attempts draw unseen questions first. */
 const SEEN_KEY = 'sp-exam-seen';
 
@@ -81,6 +59,7 @@ const NO_RUNS: Record<string, string[]> = {};
 export class PracticeExamComponent implements OnInit, OnDestroy {
   private content = inject(ContentService);
   readonly progress = inject(ProgressService);
+  private sync = inject(SyncService);
   private document = inject(DOCUMENT);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -110,7 +89,17 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   length: ExamLength = 'full';
   mode: ExamMode = 'exam';
-  saved: SavedAttempt | null = null;
+  /** The attempt as this page last saved or took it in, to tell a copy from another device or tab apart from its own. */
+  private savedJson = '';
+  private saveTimer?: ReturnType<typeof setTimeout>;
+  /** The exam on screen was finished or discarded on another device (or tab). */
+  endedElsewhere = false;
+
+  /** The exam in progress, which may have been started on another device. */
+  get saved(): SavedAttempt | null {
+    const a = this.progress.unfinishedExam()?.attempt;
+    return a && Object.hasOwn(this.specs, a.length) ? a : null;
+  }
 
   seed = 0;
   items: ExamItem[] = [];
@@ -143,6 +132,14 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   private teach?: typeof import('../networking/lessons/teach');
   private timer?: ReturnType<typeof setInterval>;
 
+  constructor() {
+    // The exam in progress changed in another tab, or came in from another device.
+    effect(() => {
+      const u = this.progress.unfinishedExam();
+      untracked(() => this.follow(u));
+    });
+  }
+
   ngOnInit() {
     import('../networking/lessons/teach').then(m => (this.teach = m));
     const asked = this.route.snapshot.queryParamMap.get('length');
@@ -160,7 +157,6 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         if (this.length === 'weak' && !this.weakReady) this.length = 'quick';
         // A domain asked for in the address ("?length=domain&domain=4"), else the one with the weakest objective.
         this.focusDomain = this.domains.find(d => d === domain) ?? (this.weakObjectives[0]?.domain as ExamDomain | undefined) ?? 1;
-        this.saved = this.loadSaved();
         this.seen = this.loadSeen();
         this.state = 'intro';
         forkJoin([this.content.getAcronyms(), this.content.getTerms()]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -182,7 +178,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     clearInterval(this.timer);
     // Leaving the page pauses the stopwatch; the attempt keeps the time spent so far.
     this.stopClock();
-    this.save();
+    this.flush();
   }
 
   // ── Stopwatch (PBQ pack: timed without a clock on screen, shown only on the result) ──
@@ -216,11 +212,11 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   /** Another tab or app in front, or the screen locked: the time away does not count. */
   @HostListener('document:visibilitychange')
   onVisibility() {
-    if (this.document.hidden) { this.stopClock(); this.save(); } else this.startClock();
+    if (this.document.hidden) { this.stopClock(); this.flush(); } else this.startClock();
   }
 
   @HostListener('window:pagehide')
-  onPageHide() { this.stopClock(); this.save(); }
+  onPageHide() { this.stopClock(); this.flush(); }
 
   /** "12:04", or "1:02:09" past an hour. */
   clockText(seconds: number): string {
@@ -402,19 +398,22 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   get savedExpired(): boolean { return !!this.saved?.deadline && this.saved.deadline <= Date.now(); }
 
   discardSaved() {
-    this.saved = null;
     this.confirmStart = false;
-    try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage unavailable */ }
+    const saved = this.saved;
+    if (saved) this.progress.endExam(saved.seed);
   }
 
-  private begin(a: SavedAttempt) {
+  private begin(saved: SavedAttempt) {
+    // A copy, so answering never changes the stored progress behind its back.
+    const a = structuredClone(saved);
+    this.endedElsewhere = false;
     this.length = a.length;
     this.mode = a.mode;
     this.seed = a.seed;
     // A question removed from the bank since is dropped; the rest of the attempt and its answers stay.
     const kept = a.items?.filter(it => !!this.questionFor(it.id));
     this.items = kept?.length ? kept : buildExam(this.pool, a.length, a.seed);
-    if (!this.items.length) { this.discardSaved(); this.showIntro(); return; }
+    if (!this.items.length) { this.progress.endExam(a.seed); this.showIntro(); return; }
     this.answers = a.answers;
     this.flagged = new Set(a.flagged);
     this.drillObjective = a.objective;
@@ -431,7 +430,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.reviewGone = false;
     this.state = 'running';
     this.startClock();
-    this.save();
+    this.savedJson = '';
+    this.flush();
     clearInterval(this.timer);
     this.tick();
     // An attempt whose time already ran out was graded by tick().
@@ -441,29 +441,86 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   private tick() {
     if (!this.deadline) return;
     this.secondsLeft = Math.max(0, Math.round((this.deadline - Date.now()) / 1000));
-    if (this.secondsLeft === 0) this.submit();
+    // A page left open in the background waits until it is looked at: the exam may be going on on another device.
+    if (this.secondsLeft === 0 && !this.document.hidden) void this.timeUp();
   }
 
+  private grading = false;
+
+  /** Time is up. Takes in the answers made on another device first, so the grade is of the whole attempt. */
+  private async timeUp() {
+    if (this.grading) return;
+    this.grading = true;
+    try {
+      this.flush();
+      await this.sync.syncNow();
+      this.follow(this.progress.unfinishedExam());
+      if (this.state === 'running') this.submit();
+    } finally {
+      this.grading = false;
+    }
+  }
+
+  /** Saves after a short pause, so a burst of changes is one save. */
   private save() {
     if (this.state !== 'running') return;
-    const attempt: SavedAttempt = {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.flush(), SAVE_DELAY);
+  }
+
+  /** Saves now, with the progress, so the attempt survives a refresh and can be finished on another device. */
+  private flush() {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
+    if (this.state !== 'running') return;
+    const attempt = this.snapshot();
+    const json = JSON.stringify(attempt);
+    if (json === this.savedJson) return;
+    this.savedJson = json;
+    this.progress.saveExam(attempt);
+  }
+
+  private snapshot(): SavedAttempt {
+    return {
       length: this.length, mode: this.mode, seed: this.seed, items: this.items, answers: this.answers, flagged: [...this.flagged],
       objective: this.drillObjective, domain: this.drillDomain, guessed: [...this.guessed], guessedParts: this.guessedParts, checked: [...this.checked], index: this.index, deadline: this.deadline,
       spent: this.usesStopwatch(this.length) ? this.spentNow() : undefined,
     };
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt)); } catch { /* storage unavailable */ }
   }
 
-  private loadSaved(): SavedAttempt | null {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return null;
-      const a = JSON.parse(raw) as SavedAttempt;
-      if (!Object.hasOwn(this.specs, a.length) || typeof a.seed !== 'number') return null;
-      return a;
-    } catch {
-      return null;
+  /**
+   * Keeps the exam on screen in step with the saved one. Another device (or tab) may have moved it on: take that in,
+   * with any change made here and not saved yet on top. If it was finished or discarded there, leave it.
+   */
+  private follow(u: UnfinishedExam | undefined) {
+    if (this.state !== 'running') return;
+    const a = u?.attempt;
+    if (!a || a.seed !== this.seed) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = undefined;
+      this.stopClock();
+      this.showIntro();
+      this.endedElsewhere = true;
+      return;
     }
+    if (JSON.stringify(a) === this.savedJson) return;
+    const pending = this.saveTimer !== undefined;
+    const next = structuredClone(pending ? mergeAttempt(a, this.snapshot()) : a);
+    this.stopClock();
+    const spent = this.spent;
+    this.answers = next.answers;
+    this.flagged = new Set(next.flagged);
+    this.guessed = new Set(next.guessed ?? []);
+    this.guessedParts = { ...(next.guessedParts ?? {}) };
+    this.checked = new Set(next.checked);
+    const index = Math.max(0, Math.min(next.index, this.items.length - 1));
+    if (index !== this.index) this.document.querySelector('mat-sidenav-content')?.scrollTo({ top: 0 });
+    this.index = index;
+    this.spent = { ...next.spent };
+    for (const [id, ms] of Object.entries(spent)) this.spent[id] = Math.max(this.spent[id] ?? 0, ms);
+    this.startClock();
+    this.savedJson = JSON.stringify(a);
+    if (pending) this.flush();
   }
 
   // ── Navigation ─────────────────────────────────────────────────────────
@@ -497,7 +554,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.index = next;
     this.startClock();
     this.showNavigator = false;
-    this.save();
+    this.flush();
   }
 
   toggleFlag(id: string) {
@@ -681,7 +738,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.checked.add(q.id);
     // Reading the explanations is not time the real exam would take.
     if (q.id === this.item.id) this.stopClock();
-    this.save();
+    this.flush();
   }
 
   graded(q: ExamQuestion, item?: ExamItem): GradedQuestion {
@@ -691,6 +748,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   submit() {
     if (this.state !== 'running') return;
     clearInterval(this.timer);
+    clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
     this.stopClock();
     const seconds = this.usesStopwatch(this.length) ? this.items.map(it => Math.round((this.spent[it.id] ?? 0) / 1000)) : undefined;
     this.deadline = null;
@@ -729,7 +788,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     }
     this.state = 'result';
     this.reviewFilter = this.grade.correctCount === this.items.length ? 'all' : 'wrong';
-    this.discardSaved();
+    this.confirmStart = false;
+    this.progress.endExam(this.seed);
     this.shown = this.progress.data().exams.find(e => e.at === at) ?? null;
     this.router.navigate([], { relativeTo: this.route, queryParams: { review: at }, replaceUrl: true });
   }
@@ -830,7 +890,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.grade = null;
     this.items = [];
     this.shown = null;
-    this.saved = this.loadSaved();
+    this.endedElsewhere = false;
     // An attempt opened from the Progress page may have been a drill that is not on offer here.
     if (!this.shownLengths.includes(this.length)) this.length = 'full';
     if (this.length === 'weak' && !this.weakReady) this.length = 'quick';

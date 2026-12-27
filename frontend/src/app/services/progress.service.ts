@@ -7,8 +7,11 @@ import { cardTime } from '../utils/budget';
 import { Rating, answerOutsideQueue, bringForward, clampRetention, dayKey, newCardsPausedFor, schedule } from '../utils/srs';
 import { ScrollSpot, sameSpot } from '../utils/scroll-spot';
 import { mergeProgress, stableStringify } from '../utils/sync';
+import { SavedAttempt, UnfinishedExam, endAttempt, keepAttempt, parseAttempt } from '../utils/exam-attempt';
 
 const KEY = 'sp-progress';
+/** Where earlier builds kept the exam in progress, on this device only. */
+const OLD_EXAM_KEY = 'sp-exam';
 
 export type { CardKind };
 export const cardKey = (kind: CardKind, name: string) => `${kind}:${name}`;
@@ -35,11 +38,37 @@ export class ProgressService {
   readonly changes = signal(0);
   /** A save to this browser's storage failed (storage full or blocked): progress made now is lost on a refresh. */
   readonly saveFailed = signal(false);
+  /** The practice exam in progress, on this device or another. */
+  readonly unfinishedExam = computed<UnfinishedExam | undefined>(() => this.state().unfinished);
 
   constructor() {
     const onStorage = (e: StorageEvent) => this.fromOtherTab(e);
     window.addEventListener('storage', onStorage);
     inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', onStorage));
+    this.moveOldExam();
+  }
+
+  // ── The practice exam in progress ─────────────────────────────────────
+
+  /** Saves the exam in progress, so a refresh or another device carries on with it. Starting another ends this one. */
+  saveExam(attempt: SavedAttempt) {
+    const copy = structuredClone(attempt);
+    this.update(d => { d.unfinished = keepAttempt(d.unfinished, copy, Date.now()); });
+  }
+
+  /** Ends an exam in progress, finished or discarded, on every device. */
+  endExam(seed: number) {
+    this.update(d => { d.unfinished = endAttempt(d.unfinished, seed, Date.now()); });
+  }
+
+  /** Earlier builds kept the exam in progress on this device only, under "sp-exam": move it to the synced progress. */
+  private moveOldExam() {
+    const raw = this.read(OLD_EXAM_KEY);
+    if (raw === null) return;
+    let old: SavedAttempt | undefined;
+    try { old = parseAttempt(JSON.parse(raw)); } catch { /* unreadable: dropped */ }
+    if (old && !this.state().unfinished?.attempt) this.saveExam(old);
+    try { localStorage.removeItem(OLD_EXAM_KEY); } catch { /* storage unavailable */ }
   }
 
   // ── Recording ─────────────────────────────────────────────────────────
@@ -328,6 +357,7 @@ export class ProgressService {
       delete d.portDays;
       delete d.mixups;
       delete d.removed;
+      delete d.unfinished;
       // Settings are reset too, so they count as changed now and win over other devices' older choices.
       d.resetAt = d.settingsAt = Date.now();
     });

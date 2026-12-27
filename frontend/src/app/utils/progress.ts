@@ -8,6 +8,7 @@ import { SrsCard, StudyPrefs, capDue, clampRetention, examStart, isSrsCard } fro
 import { ScrollSpot } from './scroll-spot';
 import { MAX_SAVED_REVIEWS, SavedReview } from './exam-review';
 import { generatedObjective } from './drill-cards';
+import { UnfinishedExam, parseUnfinished } from './exam-attempt';
 import { RETIRED_TOPICS } from '../components/networking/lessons/retired-topics';
 
 export type ExamDomainKey = 1 | 2 | 3 | 4 | 5;
@@ -198,6 +199,8 @@ export interface ProgressData {
    * before then, so another device or tab does not bring it back.
    */
   removed?: Record<string, number>;
+  /** The practice exam in progress, so it can be finished on another device (see exam-attempt.ts). */
+  unfinished?: UnfinishedExam;
 }
 
 /** The most card deletions remembered for sync; the oldest give way. */
@@ -254,10 +257,16 @@ export function parseProgress(raw: string | null): ProgressData {
       ...(typeof d.resetAt === 'number' ? { resetAt: d.resetAt } : {}),
       ...(d.mixups && typeof d.mixups === 'object' ? { mixups: liveMixups(d.mixups, {}) } : {}),
       ...(d.removed && typeof d.removed === 'object' ? { removed: liveRemovals(d.removed, {}) } : {}),
+      ...unfinishedOf(d.unfinished),
     };
   } catch {
     return emptyProgress();
   }
+}
+
+function unfinishedOf(v: unknown): { unfinished?: UnfinishedExam } {
+  const unfinished = parseUnfinished(v);
+  return unfinished ? { unfinished } : {};
 }
 
 /** Drops the per-part lesson times an earlier build recorded, so they are deleted here and on synced copies at the next save. */

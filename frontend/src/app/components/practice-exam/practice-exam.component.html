@@ -19,6 +19,10 @@
         <p class="gone">That attempt's answers are no longer saved: only the newest {{ maxSavedReviews }} attempts keep them.</p>
       }
 
+      @if (endedElsewhere) {
+        <p class="gone">The exam you had open was finished, discarded or replaced on another device.</p>
+      }
+
       @if (saved) {
         <div class="resume">
           <mat-icon aria-hidden="true">history</mat-icon>
