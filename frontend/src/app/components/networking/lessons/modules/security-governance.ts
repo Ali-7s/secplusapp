@@ -138,7 +138,7 @@ export const SECURITY_GOVERNANCE: LessonBody = {
       ['Structure', 'Its part in governance'],
       [
         ['**Board of directors**', 'Accountable for the company, security included. Sets how much risk is acceptable, approves the top policies, and receives regular reports'],
-        ['**Committees**', 'Smaller groups that oversee one area for the board or management, such as a risk committee, an audit committee or a security steering committee'],
+        ['**Committees**', 'Smaller groups that oversee one area for the board or management, such as a risk committee, an audit committee, a security steering committee, or the change advisory board that meets each week to review and approve major changes'],
         ['**Government entities**', 'Lawmakers and regulators that write and enforce the rules a company must follow. Government bodies also govern their own security the same way'],
       ],
     ),

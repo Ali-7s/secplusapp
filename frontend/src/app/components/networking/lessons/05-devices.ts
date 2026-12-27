@@ -95,6 +95,7 @@ export const DEVICES: LessonBody = {
       ],
       { caption: 'A tiny routing table. The most specific match wins, and the default route (0.0.0.0/0, "everything else") catches whatever is left.', mono: [0, 1] },
     ),
+    p('When several routes match, the router uses the **longest prefix match**: the route with the biggest number after the slash. For 10.50.3.7, a /24 route beats a /16, which beats a /8, which beats the default route; the order of the table does not matter. That is why an attacker who slips a more specific route into the routers can pull traffic through their own device, and why routing updates should be authenticated.'),
     p('The **default route** is the router\'s version of a default gateway: "if I do not know a better path, send it here", usually toward the internet. A router learns its routes in three ways: networks it is **directly connected** to, **static routes** an administrator types in, and **dynamic routing protocols**, where routers tell each other which networks they can reach (examples: **Open Shortest Path First (OSPF)** inside a company, **Border Gateway Protocol (BGP)** between internet providers).'),
 
     h('The key idea: MAC addresses change at every hop, IP addresses do not', { keep: 'Switch = MAC, router = IP. MAC addresses change at every hop; IP addresses stay the same from end to end.' }),

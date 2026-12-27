@@ -24,7 +24,7 @@ export const ATTACKS: LessonBody = {
     h('DDoS: take it down, then keep it up', { objective: '2.4', keep: 'Volumetric floods (amplified, reflected) fill your link, so only upstream scrubbing helps. A synchronize (SYN) flood fills the connection table: SYN cookies. An HTTP flood looks like visitors: rate limiting. Amplification needs spoofed sources and open servers.' }),
     lab('ddos'),
 
-    h('DNS attacks: find where the lie comes from', { objective: '2.4', keep: 'One PC wrong: its hosts file. Everyone on one network wrong: the resolver cache. Everyone everywhere wrong: the domain itself was hijacked at the registrar. A slightly different name: typosquatting. Nothing resolving at all: an outage, not an attack.' }),
+    h('DNS attacks: find where the lie comes from', { objective: '2.4', keep: 'One PC wrong: its hosts file. Everyone on one network wrong: the resolver cache. Everyone everywhere wrong: the domain itself was hijacked at the registrar (domain hijacking). A slightly different name: typosquatting. Nothing resolving at all: an outage, not an attack.' }),
     malwareLab('dns'),
 
     h('On-path: ARP poisoning on the office LAN', { objective: '2.4', keep: 'Forged ARP replies put you between victim and gateway; forward traffic or they notice. Plain HTTP shows passwords. Secure Sockets Layer (SSL) stripping downgrades HTTPS unless the site uses HSTS. Dynamic ARP Inspection stops the poisoning itself.' }),

@@ -107,7 +107,7 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
       [
         ['**Legal hold**', 'An order to keep all data that might be relevant, overriding normal deletion schedules'],
         ['**Acquisition**', 'Collecting evidence in **order of volatility**: central processing unit (CPU) and memory first, then running processes and network connections, then disk, then backups and logs stored elsewhere'],
-        ['**Preservation**', 'Copying evidence bit for bit, hashing the original and the copy to prove they match, and working only on the copy'],
+        ['**Preservation**', 'Copying evidence bit for bit, hashing the original and the copy to prove they match, and working only on the copy. In the cloud, automation can destroy evidence first: turn on termination protection or detach the server from auto-scaling, isolate it, then capture its memory and snapshot its disks'],
         ['**Chain of custody**', 'Recording every person who handled the evidence, when, where and why, so nobody can claim it was tampered with'],
         ['**Reporting**', 'A clear account of what was found, how, and what it shows, written for managers, lawyers or a court'],
         ['**E-discovery**', 'Finding, collecting and handing over electronic information as part of a legal case'],

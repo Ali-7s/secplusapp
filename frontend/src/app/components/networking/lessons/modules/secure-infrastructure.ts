@@ -51,7 +51,7 @@ export const SECURE_INFRASTRUCTURE: LessonBody = {
       [
         ['**Failure mode**', '**Fail-open**: traffic flows unprotected. **Fail-closed**: traffic stops, nothing unsafe gets through', 'A firewall usually fails closed; a fire exit door lock fails open for safety'],
         ['**Active or passive**', 'Active devices change or block traffic; passive ones only watch and alert', 'IPS is active; IDS is passive'],
-        ['**Inline or tap/monitor**', 'Inline sits in the traffic path; a tap or a switch\'s mirror port gives a monitor a copy', 'An IPS must be inline; an IDS or a sensor can use a tap'],
+        ['**Inline or tap/monitor**', 'Inline sits in the traffic path; a tap or a switch\'s mirror port gives a monitor a copy. Moving a device inline makes every packet depend on it: a single point of failure that also adds delay, so plan its failure mode, a bypass or a second unit', 'An IPS must be inline; an IDS or a sensor can use a tap'],
       ],
     ),
     trap('An **inline** device that fails can cut the network off if it fails closed. A **tap** or monitor device cannot block anything, but its failure never stops traffic.'),

@@ -3,7 +3,11 @@
     <article class="lesson">
       <div class="top-row">
         <nav class="crumbs" aria-label="Breadcrumb">
-          <a routerLink="/lessons"><mat-icon aria-hidden="true">chevron_left</mat-icon> All lessons</a>
+          @if (review; as r) {
+            <a routerLink="/exam" [queryParams]="{ review: r.at }"><mat-icon aria-hidden="true">chevron_left</mat-icon> Exam results</a>
+          } @else {
+            <a routerLink="/lessons"><mat-icon aria-hidden="true">chevron_left</mat-icon> All lessons</a>
+          }
         </nav>
         <div class="view-toggle" role="group" aria-label="How to show the lesson">
           <button type="button" [class.on]="view === 'steps'" [attr.aria-pressed]="view === 'steps'" (click)="setView('steps')">Part by part</button>
@@ -18,7 +22,11 @@
         <h1>{{ l.title }}</h1>
         <div class="meta">
           <span><mat-icon aria-hidden="true">schedule</mat-icon> About {{ l.minutes }} minutes{{ l.optionalMinutes ? ', plus ' + l.optionalMinutes + ' optional' : '' }}</span>
-          <span><mat-icon aria-hidden="true">view_agenda</mat-icon> {{ parts.length }} short parts, then a self-check</span>
+          @if (review; as r) {
+            <span><mat-icon aria-hidden="true">view_agenda</mat-icon> {{ r.parts.length }} part{{ r.parts.length === 1 ? '' : 's' }} for {{ r.questions }} question{{ r.questions === 1 ? '' : 's' }}</span>
+          } @else {
+            <span><mat-icon aria-hidden="true">view_agenda</mat-icon> {{ parts.length }} short parts, then a self-check</span>
+          }
           @if (coversSecurity) {
             <span class="sec"><mat-icon aria-hidden="true">shield</mat-icon> Includes how to secure it</span>
           }
@@ -66,10 +74,11 @@
                 (click)="goTo($index)"></button>
             }
             <button type="button" class="seg check" [class.current]="onCheck" [attr.aria-current]="onCheck ? 'step' : null"
-              aria-label="Check yourself" title="Check yourself" (click)="goTo(parts.length)"></button>
+              [attr.aria-label]="review ? 'Finish' : 'Check yourself'" [title]="review ? 'Finish' : 'Check yourself'" (click)="goTo(parts.length)"></button>
           </div>
           <div class="step-label">
-            @if (onCheck) { Last step: check yourself · about {{ checkMinutes }} min }
+            @if (onCheck && review) { Done }
+            @else if (onCheck) { Last step: check yourself · about {{ checkMinutes }} min }
             @else { Part {{ step + 1 }} of {{ parts.length }} · about {{ part!.minutes }} min }
           </div>
         </nav>
@@ -96,7 +105,11 @@
           </section>
         } @else {
           <div [attr.data-part]="parts.length">
-            <app-lesson-quiz [questions]="l.check" (finished)="checkFinished($event)" />
+            @if (review) {
+              <ng-container [ngTemplateOutlet]="reviewDone"></ng-container>
+            } @else {
+              <app-lesson-quiz [questions]="l.check" (finished)="checkFinished($event)" />
+            }
           </div>
           <div class="part-nav">
             <button type="button" class="back" (click)="goTo(step - 1)"><mat-icon aria-hidden="true">chevron_left</mat-icon> Back</button>
@@ -110,11 +123,15 @@
           </div>
         }
         <div [attr.data-part]="parts.length">
-          <app-lesson-quiz [questions]="l.check" (finished)="checkFinished($event)" />
+          @if (review) {
+            <ng-container [ngTemplateOutlet]="reviewDone"></ng-container>
+          } @else {
+            <app-lesson-quiz [questions]="l.check" (finished)="checkFinished($event)" />
+          }
         </div>
       }
 
-      @if (view === 'all' || onCheck) {
+      @if ((view === 'all' || onCheck) && !review) {
       <section class="related" aria-labelledby="related-title" #related>
         <h2 id="related-title"><mat-icon aria-hidden="true">style</mat-icon> Flashcards for this lesson</h2>
         <p>{{ touch ? 'Tap a card to preview its definition, then tap it again to open the full card and its quiz.' : 'Hover over a card to preview its definition. Click it to open the full card and its quiz.' }}</p>
@@ -175,7 +192,12 @@
 } @else {
   <div class="page-container">
     <div class="not-found" role="status">
-      @if (updates.looking()) {
+      @if (reviewMissing) {
+        <mat-icon aria-hidden="true">quiz</mat-icon>
+        <h1>No exam review yet</h1>
+        <p>Finish a practice exam, then open its Exam Review from the results.</p>
+        <a class="back" routerLink="/exam">Go to the practice exam</a>
+      } @else if (updates.looking()) {
         <mat-icon aria-hidden="true">sync</mat-icon>
         <h1>Getting the newest version of the site…</h1>
         <p>This tab opened an older saved copy that does not have this lesson yet.</p>
@@ -184,7 +206,7 @@
         <h1>Lesson not found</h1>
         <p>That lesson does not exist (yet).</p>
       }
-      <a class="back" routerLink="/lessons">Back to all lessons</a>
+      @if (!reviewMissing) { <a class="back" routerLink="/lessons">Back to all lessons</a> }
     </div>
   </div>
 }
@@ -323,7 +345,7 @@
         <app-spot-issues [title]="b.title" [intro]="b.intro" [lines]="b.lines" />
       }
       @case ('pbq') {
-        <app-pbq-practice [title]="b.title" [intro]="b.intro ?? ''" [questions]="[b.question]" [given]="b.given ?? 0" (checkedResult)="pbqChecked($event)" />
+        <app-pbq-practice [title]="b.title" [intro]="b.intro ?? ''" [questions]="[b.question]" [given]="b.given ?? 0" (checkedResult)="pbqChecked($event, b)" />
       }
       @case ('hashlab') {
         <app-hash-lab [show]="b.show" />
@@ -458,7 +480,7 @@
         <app-capture-lab />
       }
       @case ('pbqs') {
-        <app-pbq-practice [title]="b.title" [intro]="b.intro ?? ''" [fromLesson]="b.lesson" (checkedResult)="pbqChecked($event)" />
+        <app-pbq-practice [title]="b.title" [intro]="b.intro ?? ''" [fromLesson]="b.lesson" (checkedResult)="pbqChecked($event, b)" />
       }
     }
   }
@@ -466,7 +488,20 @@
 
 <ng-template #partBody let-p>
   @let pt = partOf(p);
-  @if (pt.intro) {
+  @if (pt.intro && review; as r) {
+    <h2 class="blk-h first">Before you start</h2>
+    <p class="blk-p">The lesson parts that teach what you missed or only guessed in your practice exam on {{ r.at | date: 'MMM d' }}, in teaching order.</p>
+    <ol class="review-list">
+      @for (x of r.parts; track $index) {
+        <li>
+          <button type="button" (click)="openPart($index + 1)">
+            <span class="rl-t"><strong>{{ x.part.title }}</strong><small>{{ x.from.label }}: {{ x.from.lessonTitle }}</small></span>
+            <span class="rl-n">{{ x.questions }} question{{ x.questions === 1 ? '' : 's' }}</span>
+          </button>
+        </li>
+      }
+    </ol>
+  } @else if (pt.intro) {
     <h2 class="blk-h first">Before you start</h2>
     <div class="goals">
       <h3>After this lesson you can</h3>
@@ -483,6 +518,12 @@
           [attr.aria-label]="'Exam objective ' + pt.objective + ': ' + objectiveNames[pt.objective]">{{ pt.objective }}</a>
       }
     </h2>
+    @if (reviewPart(pt); as r) {
+      <p class="review-from">
+        From <a [routerLink]="['/lessons', r.from.slug]" [queryParams]="{ part: r.from.part }">{{ r.from.label }}: {{ r.from.lessonTitle }}</a>
+        · {{ r.questions }} question{{ r.questions === 1 ? '' : 's' }} in your exam
+      </p>
+    }
     @if (pt.optional) {
       <aside class="optional-note">
         <mat-icon aria-hidden="true">fast_forward</mat-icon>
@@ -495,11 +536,26 @@
       </aside>
     }
   }
-  <ng-container [ngTemplateOutlet]="blockList" [ngTemplateOutletContext]="{ $implicit: pt.blocks }"></ng-container>
+  <!-- In the Exam Review, the part's exercises keep their work in the lesson the part comes from. -->
+  <ng-container [ngTemplateOutlet]="blockList" [ngTemplateOutletContext]="{ $implicit: pt.blocks }" [ngTemplateOutletInjector]="workFor(pt)"></ng-container>
   @if (pt.keep) {
     <aside class="keep">
       <div class="keep-title"><mat-icon aria-hidden="true">push_pin</mat-icon> Remember this</div>
       <p [innerHTML]="pt.keep | md"></p>
     </aside>
   }
+</ng-template>
+
+<ng-template #reviewDone>
+  <div class="review-done">
+    <mat-icon aria-hidden="true">task_alt</mat-icon>
+    <h2>That is every part from this exam</h2>
+    @if (review; as r) {
+      <a class="cta" routerLink="/exam" [queryParams]="{ review: r.at }">
+        <mat-icon aria-hidden="true">quiz</mat-icon>
+        <span class="cta-text"><strong>Back to the exam results</strong></span>
+        <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    }
+  </div>
 </ng-template>

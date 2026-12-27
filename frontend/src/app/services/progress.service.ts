@@ -8,6 +8,7 @@ import { Rating, answerOutsideQueue, bringForward, clampRetention, dayKey, newCa
 import { ScrollSpot, sameSpot } from '../utils/scroll-spot';
 import { mergeProgress, stableStringify } from '../utils/sync';
 import { SavedAttempt, UnfinishedExam, endAttempt, keepAttempt, parseAttempt } from '../utils/exam-attempt';
+import { EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY, ReviewPlan, isReviewPlan } from '../utils/review-module';
 
 const KEY = 'sp-progress';
 /** Where earlier builds kept the exam in progress, on this device only. */
@@ -335,6 +336,21 @@ export class ProgressService {
       const work = (this.lesson(d, slug).work ??= {});
       for (const [key, value] of Object.entries(values)) work[key] = { v: value == null ? null : structuredClone(value), at };
       if (answers) this.studied(d, at, answers);
+    });
+  }
+
+  /**
+   * Saves the Exam Review module's plan. A different plan (another attempt, or the same one after more parts were
+   * linked) starts the module from the top; reopening the same plan keeps your place.
+   */
+  openExamReview(plan: ReviewPlan) {
+    const old = this.lessonWork(EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY);
+    if (isReviewPlan(old) && old.at === plan.at && JSON.stringify(old.parts) === JSON.stringify(plan.parts)) return;
+    this.update(d => {
+      const lesson = this.lesson(d, EXAM_REVIEW_SLUG);
+      (lesson.work ??= {})[REVIEW_PLAN_KEY] = { v: structuredClone(plan), at: Date.now() };
+      lesson.part = 0;
+      lesson.scroll = { part: 0, i: -1, f: 0 };
     });
   }
 

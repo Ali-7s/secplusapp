@@ -48,7 +48,7 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
         ['**Content categorization**', 'Sorts sites into categories, such as gambling or malware, so whole categories can be blocked'],
         ['**Block rules**', 'Specific sites or patterns an administrator always blocks or allows'],
         ['**Reputation**', 'Scores sites and domains by past behavior, blocking new or known-bad ones'],
-        ['**DNS filtering**', 'The DNS resolver refuses to answer for bad domains, protecting every device that uses it, whatever the app'],
+        ['**DNS filtering**', 'The DNS resolver refuses to answer for bad domains, protecting every device that uses it, whatever the app. A **DNS sinkhole** answers for known-bad domains with an address the company controls, so malware whose servers keep moving to new addresses is still cut off, and every lookup that lands there names an infected machine'],
       ],
     ),
     exam('Laptops that leave the office need an **agent-based** filter. Phones, printers and Internet of Things (IoT) devices that cannot run an agent are covered by **DNS filtering**.'),
@@ -58,7 +58,7 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       ['Item', 'What it means'],
       [
         ['**Group Policy**', 'Central Windows settings: password rules, disabling Universal Serial Bus (USB) storage, locking screens, applied to every computer in the domain'],
-        ['**SELinux**', 'Labels every file and process and allows only what the policy permits, so a hacked web server cannot read files outside its role'],
+        ['**SELinux**', 'Labels every file and process and allows only what the policy permits, so a hacked web server cannot read files outside its role. In **permissive** mode it only logs what it would block (`avc: denied`) and enforces nothing, so production runs in **enforcing** mode. A denial when the file permissions look right usually means a wrong label (security context), such as on files moved with `mv` from a home folder: relabel them with `restorecon` instead of turning SELinux off'],
         ['**Secure protocol selection**', 'Pick the secure protocol: SSH not Telnet, SSH File Transfer Protocol (SFTP) not File Transfer Protocol (FTP), Hypertext Transfer Protocol Secure (HTTPS) not Hypertext Transfer Protocol (HTTP), Lightweight Directory Access Protocol Secure (LDAPS) not Lightweight Directory Access Protocol (LDAP)'],
         ['**Port selection**', 'Use and allow the secure protocol\'s port, such as TCP 22 or 443, and close the insecure one'],
         ['**Transport method**', 'Encrypt the connection itself, with Transport Layer Security (TLS) for applications or Internet Protocol Security (IPsec) for whole networks'],
@@ -218,8 +218,8 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       ['Tool', 'What it adds'],
       [
         ['**File integrity monitoring (FIM)**', 'Alerts when system or important files change, such as a modified web page or system binary'],
-        ['**DLP**', 'Spots sensitive data leaving by email, upload or USB, and blocks or reports it'],
-        ['**NAC**', 'Checks each device\'s identity and health, such as patches and antivirus, before giving it access; unhealthy devices go to a quarantine network'],
+        ['**DLP**', 'Spots sensitive data leaving by email, upload or USB, and blocks or reports it. It can only match content it can read, so decide what happens to encrypted archives and other files it cannot inspect, such as holding them for review'],
+        ['**NAC**', 'Checks each device\'s identity and health, such as patches and antivirus, before giving it access; unhealthy devices go to a quarantine network. The check runs through a **persistent** agent installed on company devices, a **dissolvable** agent that runs once and removes itself (for visitors), or **agentless** checks from the network'],
         ['**EDR**', 'Endpoint detection and response: records activity on each device, detects attacks and can isolate the device'],
         ['**XDR**', 'Extended detection and response: links EDR with network, email and cloud data to see a whole attack'],
         ['**User behavior analytics**', 'Learns each user\'s normal behavior and flags changes, such as a clerk downloading the whole customer database. **User and entity behavior analytics (UEBA)** does the same for devices and service accounts too'],

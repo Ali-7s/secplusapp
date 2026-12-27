@@ -31,6 +31,8 @@ export const RESILIENCE: LessonBody = {
 
     h('High availability', { objective: '3.4', keep: 'Load balancing spreads requests across several active servers. Clustering joins servers into one system: active-active shares the work, active-passive keeps a standby that takes over. Both remove single points of failure.' }),
     p('A **single point of failure** is any one part whose failure stops the whole service: one server, one disk, one network link, one power feed. **High availability (HA)** removes them by having more than one of everything that matters, so the service keeps running through a failure without anyone having to restore anything. Two designs do most of the work:'),
+    p('Availability is quoted in **nines** over a year of 525,600 minutes: 99.9% allows about 8.8 hours of downtime, 99.99% about 53 minutes and 99.999% about 5 minutes. Each extra nine cuts the allowance by ten, and every outage in the period counts toward it.'),
+    p('Redundancy multiplies the chances of failure. Two independent links that are each up 99% of the time are both down only 1% × 1% = 0.01% of the time, so access is up 99.99%. Parts in **series**, where both must work, multiply their availabilities instead: 99% × 99% = 98.01%, lower than either one.'),
     table(
       ['', 'Load balancing', 'Clustering'],
       [
@@ -100,6 +102,7 @@ export const RESILIENCE: LessonBody = {
       ],
     ),
     p('These forms of **resilience testing** each prove more and risk more than the last. A tabletop finds gaps in the plan itself, such as nobody knowing who may declare a disaster. A simulation tests people under pressure. Parallel processing proves the recovery systems give the right answers. Only a failover proves the whole switch works, which is why it is done in a planned window with a way back.'),
+    p('A real failover follows a fixed order: declare the disaster, bring up the data tier first (promote the replica database), then the application servers, test them, then redirect users and announce it. Failing back reverses it: resynchronize the primary site from the recovery site first, then switch back in a planned window.'),
     exam('"Cheapest test", "discussion-based" or "walk through the plan" is a **tabletop**. "Prove the recovery site can actually take over" is a **failover** test. "Check the backup system\'s results without affecting users" is **parallel processing**.'),
 
     h('Backups', { objective: '3.4', keep: 'Keep copies on site for speed and off site for disasters. Back up as often as the RPO demands, encrypt backups, and test restores against the RTO. Snapshots copy a system at a moment; replication copies continuously; journaling logs every change.' }),

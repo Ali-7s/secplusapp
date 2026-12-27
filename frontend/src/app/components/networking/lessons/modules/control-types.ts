@@ -60,7 +60,7 @@ export const CONTROL_TYPES: LessonBody = {
         ['Security guard', 'Operational', 'Preventive (stops entry), deterrent and detective'],
         ['Acceptable use policy', 'Managerial', 'Directive'],
         ['Firewall', 'Technical', 'Preventive'],
-        ['Intrusion prevention system', 'Technical', 'Preventive and detective (it spots the attack and blocks it)'],
+        ['Intrusion prevention system', 'Technical', 'Preventive and detective (it spots the attack and blocks it). Set to alert only, the same product is just detective; classify a control by what it does as configured today, as with data loss prevention left in monitor mode while it is tuned'],
         ['Login banner', 'Technical', 'Deterrent'],
         ['Backups', 'Technical', 'Corrective (they restore data after the damage)'],
         ['Fire extinguisher', 'Physical', 'Corrective'],

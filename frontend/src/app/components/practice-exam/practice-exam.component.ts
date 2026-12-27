@@ -364,7 +364,6 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(this.seen)); } catch { /* storage unavailable */ }
   }
 
-  /** The lesson behind a question, for the "review the lesson" link in feedback. */
   /** The lesson part that teaches a question's background. */
   lessonFor(q: ExamQuestion): TeachLink | null { return this.teach?.teachQuestion(q) ?? null; }
 
@@ -960,10 +959,16 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     return list;
   }
   private studyCache?: { grade: ExamGrade; list: { link: TeachLink; questions: string[] }[] };
-  /** How many of the study list show before "Show all". */
-  readonly studyShown = 6;
-  /** The attempt whose whole study list is open, so opening another attempt starts short again. */
-  studyOpenFor: ExamGrade | null = null;
+
+  /** How many questions the study list covers. */
+  get studyCount(): number { return this.studyList.reduce((n, s) => n + s.questions.length, 0); }
+
+  /** Saves this attempt's parts as the Exam Review module, just before the link opens it. */
+  startExamReview() {
+    // An attempt with nothing answered is not saved, so its review has no results to go back to.
+    const at = this.shown?.at ?? Date.now();
+    this.progress.openExamReview({ at, parts: this.studyList.map(s => [`${s.link.slug}#${s.link.partTitle}`, s.questions.length]) });
+  }
 
   /** The lesson part that teaches a concept, for a mix-up. */
   conceptLesson(key: string): TeachLink | null { return this.teach?.teachCard(conceptParts(key)) ?? null; }

@@ -28,7 +28,7 @@ export const COMPUTING_RESOURCES: LessonBody = {
       ['Step', 'What happens'],
       [
         ['**Establish**', 'Write the **baseline configuration**, the approved secure settings, usually starting from a published benchmark such as Center for Internet Security (CIS), and test it'],
-        ['**Deploy**', 'Apply it to every system automatically, with Group Policy, MDM or infrastructure as code'],
+        ['**Deploy**', 'Apply it to every system automatically, with Group Policy, MDM or infrastructure as code. Many teams bake it into a **golden image**, a hardened, approved image every new system is built from, so each one starts in a known secure state (it still needs patching and drift checks)'],
         ['**Maintain**', 'Scan regularly for drift, fix it, and update the baseline as threats and software change'],
       ],
     ),
@@ -36,11 +36,11 @@ export const COMPUTING_RESOURCES: LessonBody = {
       ['Target', 'Key hardening steps'],
       [
         ['**Mobile devices**', 'Passcode, encryption, MDM, updates, apps only from approved stores'],
-        ['**Workstations and servers**', 'Patching, endpoint protection, host firewall, remove unneeded software and services'],
+        ['**Workstations and servers**', 'Patching, endpoint protection, host firewall, remove unneeded software and services, and turn off **autorun** so nothing on a plugged-in Universal Serial Bus (USB) drive runs by itself'],
         ['**Switches and routers**', 'Change defaults, manage over Secure Shell (SSH) only, disable unused ports, port security'],
-        ['**Cloud infrastructure**', 'Least privilege accounts, multifactor authentication (MFA), no public storage, logging on, follow the responsibility matrix'],
+        ['**Cloud infrastructure**', 'Least privilege accounts, multifactor authentication (MFA), no public storage, logging on, follow the responsibility matrix. The provider\'s **root account** can do anything: give it MFA, lock it away for rare emergencies, and give each admin their own named, least-privilege identity for daily work'],
         ['**Printers**', 'A **multifunction printer (MFP)**, or **multifunction device (MFD)**, scans, copies, prints and emails, and stores copies on its own disk. Change its defaults, update its firmware, encrypt or wipe its disk'],
-        ['**Industrial control systems (ICS) and supervisory control and data acquisition (SCADA), embedded, real-time operating system (RTOS), Internet of Things (IoT)**', 'Segment them, change default passwords, update firmware where possible, compensating controls where not'],
+        ['**Industrial control systems (ICS) and supervisory control and data acquisition (SCADA), embedded, real-time operating system (RTOS), Internet of Things (IoT)**', 'Segment them, change default passwords, update firmware where possible, compensating controls where not. Never run an aggressive scan against controllers during production, because it can crash them; use passive monitoring or a maintenance window'],
       ],
     ),
     {
@@ -66,10 +66,10 @@ export const COMPUTING_RESOURCES: LessonBody = {
     table(
       ['Setting', 'What it means'],
       [
-        ['**WPA3**', 'The current Wi-Fi security standard. Personal mode uses Simultaneous Authentication of Equals (SAE), which resists password guessing; it replaces Wi-Fi Protected Access 2 (WPA2)\'s weaker handshake'],
+        ['**WPA3**', 'The current Wi-Fi security standard. Personal mode uses Simultaneous Authentication of Equals (SAE), which resists password guessing; it replaces Wi-Fi Protected Access 2 (WPA2)\'s weaker handshake. WPA2/WPA3 **transition mode** lets older devices join, but it keeps WPA2 alive for an attacker to downgrade clients to, so switch to WPA3 only once every device supports it'],
         ['**Cryptographic protocols**', 'What encrypts the traffic: AES-based Counter Mode Cipher Block Chaining Message Authentication Code Protocol (CCMP) for WPA2, and stronger Galois/Counter Mode Protocol (GCMP) options in WPA3'],
-        ['**Authentication protocols**', 'How users prove who they are in enterprise mode: 802.1X with an Extensible Authentication Protocol (EAP) type such as EAP-TLS (certificates) or Protected Extensible Authentication Protocol (PEAP, password inside a Transport Layer Security (TLS) tunnel). An old vendor-specific method, the **Lightweight Extensible Authentication Protocol (LEAP)**, is broken'],
-        ['**Authentication, authorization and accounting (AAA) / RADIUS**', 'A central RADIUS server authenticates each user, authorizes them and records their sessions, so access is per person, not one shared password'],
+        ['**Authentication protocols**', 'How users prove who they are in enterprise mode: 802.1X with an Extensible Authentication Protocol (EAP) type such as EAP-TLS (certificates) or Protected Extensible Authentication Protocol (PEAP, password inside a Transport Layer Security (TLS) tunnel). An old vendor-specific method, the **Lightweight Extensible Authentication Protocol (LEAP)**, is broken. PEAP and EAP-TTLS protect the password only if each device checks the RADIUS server\'s certificate; a device that accepts any certificate hands its login to an evil twin'],
+        ['**Authentication, authorization and accounting (AAA) / RADIUS**', 'A central RADIUS server authenticates each user, authorizes them and records their sessions, so access is per person, not one shared password. In 802.1X terms the device is the **supplicant**, the access point or switch the **authenticator**, and the RADIUS server the **authentication server**'],
       ],
     ),
     table(

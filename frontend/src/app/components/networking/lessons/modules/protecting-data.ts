@@ -60,9 +60,10 @@ export const PROTECTING_DATA: LessonBody = {
       [
         ['**At rest**', 'Stored on a disk, in a database, in a backup', 'Full-disk, database or file encryption; permissions'],
         ['**In transit**', 'Moving across a network', 'Transport Layer Security (TLS), Internet Protocol Security (IPsec) virtual private networks (VPNs), Secure Shell (SSH)'],
-        ['**In use**', 'Being processed in memory by an application', 'Access control, least privilege, secure enclaves that keep it isolated while it is processed'],
+        ['**In use**', 'Being processed in memory by an application', 'Access control, least privilege, and **confidential computing**: hardware secure enclaves that keep it encrypted and isolated in memory, even from the host\'s administrators'],
       ],
     ),
+    p('Data in use sits decrypted in memory, where memory-scraping malware reads it. That is how card numbers are stolen from shop registers even when the database and the network link are encrypted. **Point-to-point encryption (P2PE)** fixes it: the card is encrypted inside the card reader, so the register only ever handles ciphertext.'),
     p('**Data sovereignty** means data is subject to the laws of the country where it is physically stored. A company that keeps EU customers\' data on servers in another country can break EU privacy law, and the other country\'s authorities may be able to demand it. That is why cloud services let customers choose the **region** where data is stored.'),
     p('**Geolocation** works out where a user or device is, from its Internet Protocol (IP) address or global positioning system (GPS). It feeds **geographic restrictions**: blocking sign-ins from countries where the company has no staff, or allowing an app only inside the office (a geofence).'),
     p('Cloud storage has its own switches for these jobs. A **block public access** setting overrides any policy that would make files public. **Replication** keeps a copy in a second region of your choice, so the data survives a region failing without leaving the country. **Object lock** makes files impossible to delete or change for a set time: in **compliance mode** nobody can shorten the lock, not even the account\'s all-powerful **root** user, while **governance mode** lets specially permitted admins override it.'),

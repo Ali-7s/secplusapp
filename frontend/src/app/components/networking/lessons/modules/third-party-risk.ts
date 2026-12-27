@@ -50,8 +50,8 @@ export const THIRD_PARTY_RISK: LessonBody = {
         ['**Penetration testing**', 'Proof of how the vendor\'s systems stand up to a real attack, run by them or, with permission, by you'],
         ['**Right-to-audit clause**', 'The contractual right to inspect the vendor\'s security yourself, during the contract'],
         ['**Evidence of internal audits**', 'The vendor\'s own audit reports and the fixes they made'],
-        ['**Independent assessments**', 'Reports by an outside auditor, such as a certification against a security standard'],
-        ['**Supply chain analysis**', 'Checking the vendor\'s own suppliers and where its hardware and software come from, looking for weak or untrusted links'],
+        ['**Independent assessments**', 'Reports by an outside auditor, such as a certification against a security standard. The usual ones are **System and Organization Controls (SOC) reports**: SOC 1 covers financial reporting controls, SOC 2 security controls (Type I: designed right on one day; Type II: tested and working over months), and SOC 3 is a short public summary of a SOC 2'],
+        ['**Supply chain analysis**', 'Checking the vendor\'s own suppliers and where its hardware and software come from, looking for weak or untrusted links. The contract should make the vendor get approval before handing work to a **subcontractor**, and **flow down** the same security and audit terms to it'],
       ],
     ),
     table(

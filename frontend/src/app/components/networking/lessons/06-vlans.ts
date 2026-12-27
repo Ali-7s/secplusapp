@@ -95,6 +95,7 @@ export const VLANS: LessonBody = {
         ['Microsegmentation', 'Rules for each individual server or workload, often in virtual or cloud environments', 'A database only accepts connections from its own application server'],
       ],
     ),
+    p('Devices in one VLAN talk to each other directly through the switch, so the firewall never sees that traffic. **Private VLANs** fix that without re-addressing: **isolated** ports can reach only the shared gateway port (the **promiscuous** port), never each other, and **community** ports reach only their own group.'),
     p('Microsegmentation is part of a wider approach called **zero trust**: never trust a device just because it is inside the network, and check every connection.'),
     exam('"Which control limits **lateral movement** after a breach?" Segmentation. "Which attack lets a user reach another VLAN by negotiating a trunk?" Switch spoofing (VLAN hopping).'),
 

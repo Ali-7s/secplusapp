@@ -53,6 +53,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
         ['**How they are authorized**', 'Usually by **role** (role-based access control: what your job needs) or by **attributes** (attribute-based access control: rules on department, location, time and more)', 'The same models, applied to service accounts and devices'],
       ],
     ),
+    p('Accounting only works if every account belongs to one person. When five engineers share one admin login, the log shows the account but never who acted, however good the logging is. Systems need their own credentials too: each smart meter or server gets its own certificate, and both ends check each other\'s over **mutual Transport Layer Security (TLS)**, so one stolen device can be revoked without touching the rest.'),
     p('The outline calls the two columns **authenticating people** and **authenticating systems**. Role-based and attribute-based access control are two of the **authorization models**; the 4.6 module covers them all.'),
     trap('Authentication answers "who are you?". Authorization answers "what may you do?". A user who signs in successfully but is refused a file passed authentication and failed authorization.'),
     ...handsOn('cia', 'Non-repudiation and AAA'),
@@ -132,6 +133,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
         ['**Honeytoken**', 'A piece of fake data, such as a fake account, application programming interface (API) key or customer record, that alerts when used or appears where it should not'],
       ],
     ),
+    p('A decoy is meant to be attacked, so contain it: keep it apart from production systems and real accounts, and restrict its outbound traffic so a compromised honeypot cannot be used to attack anything else.'),
     ...handsOn('physical', 'Secure the site'),
 
     h('Concept calls', { objective: '1.2', keep: 'Changed data: integrity. Proof a person cannot deny: a digital signature. Following someone through a door: a vestibule. Fake data that alerts when used: a honeytoken. Signed in but refused: authorization failed.' }),

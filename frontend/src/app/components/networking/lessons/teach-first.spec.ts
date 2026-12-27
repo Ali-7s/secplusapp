@@ -66,7 +66,7 @@ function labData(b: Record<string, unknown>): unknown {
 }
 
 /** Keys that hold no words a learner reads as text: ids, tags and code. */
-const SKIP = new Set(['type', 'id', 'icon', 'tone', 'kind', 'objective', 'domain', 'lesson', 'practice', 'code']);
+const SKIP = new Set(['type', 'id', 'icon', 'tone', 'kind', 'objective', 'domain', 'lesson', 'practice', 'teach', 'code']);
 function walk(v: unknown, out: string[], key = ''): string[] {
   if (typeof v === 'string') { if (!SKIP.has(key)) out.push(v); }
   else if (Array.isArray(v)) v.forEach(x => walk(x, out, key));

@@ -160,7 +160,7 @@ export const CRYPTOGRAPHY: LessonBody = {
       ['Technique', 'What it does', 'Example'],
       [
         ['**Tokenization**', 'Replaces a sensitive value with a random token that has no mathematical link to it. The real value is kept in a secure vault', 'A shop stores a token instead of the card number, so a breach of the shop leaks nothing usable'],
-        ['**Data masking**', 'Hides part or all of a value when it is shown or copied', 'A support agent sees `****-****-****-4821`; a test database gets fake names'],
+        ['**Data masking**', 'Hides part or all of a value when it is shown or copied. **Static** masking permanently swaps real values for realistic fakes in a copy, with no way back; **dynamic** masking hides values on the fly as they are shown, while the stored data stays real', 'A support agent sees `****-****-****-4821` (dynamic); a test database gets fake names (static)'],
         ['**Steganography**', 'Hides data inside another file so nobody knows it is there', 'A message hidden in the pixels of a photo'],
       ],
     ),
@@ -195,7 +195,7 @@ export const CRYPTOGRAPHY: LessonBody = {
         ['**Serial number**', '`04:A3:9F:6C`: unique within that CA. Revocation lists name certificates by it'],
         ['**Valid from / to**', '1 Sep 2026 to 30 Nov 2026. Outside these dates the browser refuses it'],
         ['**Public key**', 'ECDSA P-256: the key that matches the server\'s private key'],
-        ['**Key usage**', 'Digital signature, server authentication: what the key may be used for. This one may not sign code or other certificates'],
+        ['**Key usage**', 'Digital signature, server authentication: what the key may be used for. This one may not sign code or other certificates. The **Extended Key Usage (EKU)** field names the purposes: server authentication for a website, client authentication for a user or device, code signing for software. A browser refuses a site certificate whose EKU lacks server authentication'],
         ['**CRL distribution point**', 'Where to download the CA\'s revocation list'],
         ['**Authority information access**', 'Where to ask the CA\'s OCSP responder whether this one certificate is still good'],
         ['**Signature**', 'SHA-256 with ECDSA, made by Example Issuing CA 2 over every field above'],

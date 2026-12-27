@@ -53,6 +53,7 @@ export const SECURITY_DEVICES: LessonBody = {
     ),
     analogy('A bouncer with a list, reading from the top. "Rule 1: anyone with a ticket for the concert hall, let in. Rule 2: the manager, let in anywhere." The bouncer stops at the first line that fits the person in front of them. If no line fits, they do not get in.'),
     trap('**Order matters.** If an "allow everything" rule sits above a more specific "block Telnet" rule, the block never happens, because the first match wins. Specific rules go **first** and broad rules go **last**.'),
+    p('Rules on traffic leaving the network (**egress filtering**) matter as much as rules on traffic coming in. Allow name lookups, mail and time sync only to the company\'s own servers, so malware on a workstation cannot hide data in lookups to an outside server or send spam straight to the internet.'),
 
     pbq('Try it: write your first firewall rules', FIREWALL_GUIDED, {
       given: 1,
@@ -89,7 +90,7 @@ export const SECURITY_DEVICES: LessonBody = {
     list(
       'A **packet filter** (also called **stateless**) judges each packet on its own, by addresses, ports and protocol, with no memory. It is fast and simple, but it does not know whether a packet is a reply to something you asked for, so you have to write extra rules for replies.',
       'A **stateful** firewall also keeps a **state table**: a list of the conversations currently open. When your laptop starts a connection to a website, the firewall notes it, and the website\'s replies are recognized as part of that conversation and let back in automatically. Traffic from the internet that nobody asked for has no entry, so it is blocked.',
-      'A **next-generation firewall (NGFW)** is stateful and also understands **which application** the traffic belongs to (not just which port), **which user** sent it, and what the content is. It usually includes an **IPS** (below) and can decrypt and inspect encrypted traffic (**Transport Layer Security (TLS) inspection**).',
+      'A **next-generation firewall (NGFW)** is stateful and also understands **which application** the traffic belongs to (not just which port), **which user** sent it, and what the content is. It usually includes an **IPS** (below) and can decrypt and inspect encrypted traffic (**Transport Layer Security (TLS) inspection**). Without that, any firewall sees only the outside of an HTTPS session: the addresses, port 443 and the site\'s name, which the browser sends unencrypted as the **Server Name Indication (SNI)**. The page address, cookies and file contents stay hidden.',
       'A **web application firewall (WAF)** sits in front of a website and reads the actual web requests, blocking attacks aimed at the website itself, such as **Structured Query Language (SQL) injection** (sneaking database commands into a form) and **cross-site scripting** (sneaking malicious script into a page).',
       'A **host-based firewall** runs on one device and protects just that device, even when it is on an untrusted network like hotel Wi-Fi.',
     ),
@@ -127,7 +128,7 @@ export const SECURITY_DEVICES: LessonBody = {
     h('IDS and IPS, and where devices go', { objective: '3.2', keep: 'An IDS watches and alerts; an IPS sits in the traffic path and blocks. Signatures catch known attacks, anomaly detection catches unusual behavior.' }),
     p('Related to firewalls are **IDS** and **IPS** (intrusion detection and intrusion prevention systems). They watch traffic for signs of attack, using known attack patterns (**signatures**) or unusual behavior. An IDS only **alerts** someone; an IPS can **block** too. An alert about harmless traffic is a **false positive**; a real attack that raises no alert is a **false negative**. Where you put them depends on that difference:'),
     list(
-      'An IPS must be **inline**: the traffic flows **through** it, so it can stop a bad packet. The risk is that if it fails or misjudges, real traffic stops too.',
+      'An IPS must be **inline**: the traffic flows **through** it, so it can stop a bad packet. The risk is that if it fails or misjudges, real traffic stops too. So a new IPS usually starts in **detect-only** mode, acting as an IDS, while its signatures are tuned to stop false positives, and blocking is turned on afterward.',
       'An IDS can be **passive**: it gets a **copy** of the traffic and can never disrupt it. The copy comes from a **network test access point** (TAP, a small device on a cable that copies everything passing through) or a **mirror port** (also called a **Switched Port Analyzer (SPAN)** port: a switch setting that copies another port\'s traffic to it).',
     ),
     p('A few more devices often appear in "where does it go?" questions:'),
@@ -177,7 +178,7 @@ export const SECURITY_DEVICES: LessonBody = {
       [
         ['Forward proxy', 'Your users', 'Your users reach the internet through it. It can block bad sites, keep copies of popular pages, and log activity'],
         ['Reverse proxy', 'Your servers', 'Visitors from the internet reach the proxy, which passes requests to the real servers behind it. It hides them, can handle their encryption, and can include a WAF'],
-        ['Load balancer', 'A group of identical servers', 'Spreads visitors across the servers and skips any that are unhealthy, so the site stays up even if one server fails. **Persistence** (sticky sessions) keeps each visitor on the same server, for sites that remember a visitor\'s session on one server only'],
+        ['Load balancer', 'A group of identical servers', 'Spreads visitors across the servers and skips any that are unhealthy, so the site stays up even if one server fails. **Persistence** (sticky sessions) keeps each visitor on the same server, for sites that remember a visitor\'s session on one server only. A load balancer that decrypts traffic to inspect it is doing **TLS offloading**; sending it on to the servers unencrypted leaves that hop exposed, so **TLS bridging** re-encrypts it. **Passthrough** never decrypts at all, so nothing in the middle can inspect it'],
         ['Jump server (bastion host)', 'Sensitive systems', 'One locked-down computer that administrators must log in to first, before reaching important servers. One door to guard instead of many'],
       ],
     ),
@@ -193,7 +194,8 @@ export const SECURITY_DEVICES: LessonBody = {
       ],
     ),
     list(
-      '**IPsec** is a common VPN technology that encrypts whole packets. It uses a setup protocol called **Internet Key Exchange** (IKE, UDP 500) to agree on encryption keys, and a protocol called **Encapsulating Security Payload (ESP)** to carry the encrypted data. **TLS VPNs** use the same encryption as HTTPS on port 443, so they get through almost any firewall. **Layer 2 Tunneling Protocol (L2TP)** needs IPsec added for encryption, and **Point-to-Point Tunneling Protocol (PPTP)** is old and broken.',
+      '**IPsec** is a common VPN technology that encrypts whole packets. It uses a setup protocol called **Internet Key Exchange** (IKE, UDP 500) to agree on encryption keys, and a protocol called **Encapsulating Security Payload (ESP)** to carry the encrypted data. **TLS VPNs** use the same encryption as HTTPS on port 443, so they get through almost any firewall. A **clientless** TLS VPN runs in the browser: nothing is installed, and it publishes only chosen web applications, not the network, which suits laptops the company does not own. **Layer 2 Tunneling Protocol (L2TP)** needs IPsec added for encryption, and **Point-to-Point Tunneling Protocol (PPTP)** is old and broken.',
+      'Match the layer to what must be protected. **Media Access Control Security (MACsec)** encrypts one layer 2 link between two directly connected devices, so it cannot cross routers. IPsec, at layer 3, protects every IP packet between two sites, whatever the protocol: UDP, ping, or old TCP applications that cannot be changed. TLS protects one application\'s sessions, and only if the application supports it.',
       'A **full tunnel** sends **all** of the user\'s traffic through the VPN, so the company\'s security checks still apply to everything. A **split tunnel** sends only company traffic through the VPN and everything else straight to the internet. That saves bandwidth, but that other traffic skips the company\'s protections.',
     ),
     p('Four practical details for firewall rules around VPNs:'),

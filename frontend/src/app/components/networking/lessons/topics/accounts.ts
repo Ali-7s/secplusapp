@@ -98,7 +98,7 @@ export const ACCOUNTS: LessonBody = {
     passwordPolicy(),
     trap('Lockout stops **brute force** against one account but not **password spraying**, which tries each account only once or twice. Spraying is stopped by rejecting common and breached passwords, and above all by MFA.'),
 
-    h('Multifactor authentication', { objective: '4.6', keep: 'Factors: something you know (password, PIN), have (phone, token, smart card), are (fingerprint, face) and somewhere you are (location). MFA needs two different kinds. Security keys and authenticator apps beat SMS codes; two passwords are still one factor.' }),
+    h('Strong and weak factors', { objective: '4.6', keep: 'Factors: something you know (password, PIN), have (phone, token, smart card), are (fingerprint, face) and somewhere you are (location). MFA needs two different kinds. Security keys and authenticator apps beat SMS codes; two passwords are still one factor.' }),
     table(
       ['Factor', 'Examples'],
       [

@@ -80,7 +80,8 @@ export class ObjectivesComponent implements OnInit {
           ...terms.map(t => ({ kind: 'term' as const, name: t.term })),
         ];
         const index = glossaryIndex(cards);
-        const questions: CoverageQuestion[] = pool.map(q => ({ id: q.id, objective: q.objective, text: normalize(collectText(q)) }));
+        // A question's teach link names a lesson part: words the question itself does not use.
+        const questions: CoverageQuestion[] = pool.map(q => ({ id: q.id, objective: q.objective, text: normalize(collectText({ ...q, teach: undefined })) }));
         const ids: Record<string, string[]> = {};
         for (const q of pool) (ids[q.objective] ??= []).push(q.id);
         this.questionIds.set(ids);

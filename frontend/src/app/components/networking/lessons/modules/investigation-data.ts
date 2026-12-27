@@ -159,6 +159,17 @@ export const INVESTIGATION_DATA: LessonBody = {
       ],
       { mono: [0] },
     ),
+    p('A cloud provider\'s **control plane** audit log records every change to the account itself: who created, changed or deleted what. After an access key leaks, watch it for:'),
+    table(
+      ['Cloud audit log entry', 'What it may mean'],
+      [
+        ['Logging turned off, or a log trail deleted', 'An intruder hiding what comes next'],
+        ['A storage or access policy with a `*` principal', 'Data opened to anyone on the internet'],
+        ['An identity granting itself admin rights, or a new user or access key', 'Privilege escalation and a way back in'],
+        ['Servers launched in a region the company never uses, or in unusual numbers', 'Cryptomining on the company\'s bill'],
+        ['Any sign-in to the root account', 'It should almost never be used'],
+      ],
+    ),
     p('The hunt and the practice questions below name attacker techniques by the marks they leave. Most come from the 2.4 module; these are new, or look different in a log:'),
     table(
       ['Technique', 'What it does and leaves'],

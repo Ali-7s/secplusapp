@@ -23,7 +23,8 @@ describe('exam objectives outline', () => {
       ...acronyms.map((a: { acronym: string; expansion: string }) => ({ kind: 'acr', name: a.acronym, expansion: a.expansion })),
       ...terms.map((t: { term: string }) => ({ kind: 'term', name: t.term })),
     ];
-    questions = pool.map((q: { id: string; objective: string }) => ({ id: q.id, objective: q.objective, text: normalize(collectText(q)) }));
+    // A question's teach link names a lesson part: words the question itself does not use.
+    questions = pool.map((q: { id: string; objective: string }) => ({ id: q.id, objective: q.objective, text: normalize(collectText({ ...q, teach: undefined })) }));
   });
 
   it('lists all 28 SY0-701 objectives in order', () => {

@@ -64,7 +64,7 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
         ['**Monitoring**', 'Attacks going unnoticed: logs, alerts and a security information and event management (SIEM) catch what other controls miss'],
         ['**Least privilege**', 'One stolen account reaching everything: each account has only what its job needs'],
         ['**Configuration enforcement**', 'Drift: settings changed by hand, by mistake or by an attacker are spotted and put back'],
-        ['**Decommissioning**', 'Forgotten, unpatched systems still on the network; retired systems are removed and their data wiped'],
+        ['**Decommissioning**', 'Forgotten, unpatched systems still on the network; retired systems are removed and their data wiped. Every reference goes too: Domain Name System (DNS) records, firewall rules, accounts and certificates. A DNS name left pointing at a deleted cloud resource lets anyone who claims that resource\'s name take over the subdomain'],
       ],
     ),
 
@@ -81,6 +81,7 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
         ['**Removal of unnecessary software**', 'Unused programs, including bloatware, are extra code to attack and to patch'],
       ],
     ),
+    p('Protect admin credentials as well as devices. In pass-the-hash, an attacker dumps password hashes from a workstation\'s memory and reuses them without cracking them, so password length and rotation do not help. Admins sign in only from **privileged access workstations**: dedicated, locked-down computers used for nothing else. Windows **Credential Guard** walls off the memory that holds the hashes, and restricting **New Technology LAN Manager (NTLM)** removes the protocol that accepts a hash as proof.'),
     exam('"Reduce the attack surface" points to **disabling ports and protocols** and **removing unnecessary software**. "Only approved programs may run" is an **application allow list**.'),
     tryIt(['hardening', 'A checklist that works for any device'], ['hardening', 'Exercise: spot the weaknesses']),
     ...handsOn('endpoints', 'Hardening servers and workstations'),
@@ -103,6 +104,7 @@ export const MITIGATION_TECHNIQUES: LessonBody = {
           note: '**Monitoring** raises the alert; the laptop is **isolated** on the quarantine network. The attacker had to beat every layer; one held.' },
       ],
     },
+    p('Most crews now copy the data out before they encrypt it (**double extortion**), so paying is not the only pressure. Offline backups answer the encryption; only egress monitoring and **data loss prevention (DLP)** that catch the bulk upload answer the theft.'),
 
     h('Pick the mitigation', { objective: '2.5', keep: 'Run only one app: allow list. Infected machine: isolate. New device with factory password: change it and segment it. Server replaced: decommission it. Settings drifting: configuration enforcement.' }),
     decide('Fernco\'s mitigation requests', [

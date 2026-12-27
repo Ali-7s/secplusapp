@@ -403,6 +403,7 @@ export const LINUX: LessonBody = {
         ['nmap 10.0.9.5', 'Checks the 1,000 most common TCP ports on that host and lists the open ones'],
         ['nmap -sV 10.0.9.5', 'The same, and asks each open port which software and version answers'],
         ['nmap -sn 10.0.9.0/24', 'Only finds which hosts in the range are up, without scanning their ports'],
+        ['nmap -sU 10.0.9.5', 'Scans User Datagram Protocol (UDP) ports. UDP has no handshake, so read the replies: data back means open, an Internet Control Message Protocol (ICMP) "port unreachable" means closed, and silence means open or filtered, because a firewall may be dropping the probe'],
         ['sudo iptables -L INPUT -n --line-numbers', 'Lists the firewall rules for traffic coming in (the INPUT chain), numbered, with addresses shown as numbers'],
         ['sudo iptables -A INPUT -s 198.51.100.7 -j DROP', 'Adds a rule: packets from the source (`-s`) 198.51.100.7 jump (`-j`) to DROP and are thrown away. `-A` adds the rule at the end; `-I` inserts it at the top'],
       ],

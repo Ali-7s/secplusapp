@@ -37,7 +37,7 @@ export const IDENTITY_ACCESS: LessonBody = {
       ['Step', 'What happens'],
       [
         ['**Identity proofing**', 'Confirming someone is who they claim before giving them an account, such as checking ID documents or a human resources (HR) record'],
-        ['**Provisioning**', 'Creating the account and giving it the access the role needs, ideally automatically from the HR system'],
+        ['**Provisioning**', 'Creating the account and giving it the access the role needs, ideally automatically from the HR system. Single sign-on does not create accounts in each app; apps that support a provisioning standard such as **System for Cross-domain Identity Management (SCIM)** let the identity system create and remove their accounts automatically'],
         ['**Permission assignments**', 'Following least privilege. People who change jobs often keep their old access as well as the new, which builds up as **privilege creep**'],
         ['**Attestation**', 'Regular access reviews where managers confirm each person still needs every permission they have'],
         ['**Deprovisioning**', 'Disabling the account and removing access when someone leaves, on their last day'],
@@ -110,7 +110,7 @@ export const IDENTITY_ACCESS: LessonBody = {
       [
         ['**Discretionary (DAC)**', 'The **owner** of each object, at their discretion', '"The owner grants", "the user shares"'],
         ['**Mandatory (MAC)**', 'The **system**, comparing the data\'s **label** with the user\'s **clearance**. Only administrators set them', '"Labels", "classification", "clearance", government or military'],
-        ['**Role-based**', 'The **job role**. People get the permissions of the roles they hold', '"Job function", "role", "group of employees"'],
+        ['**Role-based**', 'The **job role**. People get the permissions of the roles they hold. Hundreds of narrow roles that differ by one permission (**role explosion**) defeat the point; attributes can replace many of them', '"Job function", "role", "group of employees"'],
         ['**Rule-based**', 'Administrator **rules** that apply to everyone, whoever they are', '"Time of day", "rule", "regardless of user"'],
         ['**Attribute-based (ABAC)**', 'A policy combining **attributes** of the user, the resource and the situation', '"Combination of", "device", "location", "department and"'],
       ],
@@ -169,7 +169,7 @@ export const IDENTITY_ACCESS: LessonBody = {
     ),
     p('Each of these devices is an **authentication token**: something that generates or holds a credential to prove who you are.'),
     exam('Two things from the **same** factor are not MFA: a password plus a security question is still only "something you know".'),
-    ...handsOn('accounts', 'Multifactor authentication'),
+    ...handsOn('accounts', 'Strong and weak factors'),
 
     h('Passwords and privileged access', { objective: '4.6', keep: 'Long passwords beat complex ones; block reuse and breached passwords. Minimum age stops instant cycling back. Give admins separate accounts. PAM: just-in-time access, password vaulting and ephemeral credentials. Avoid shared accounts: nobody is accountable.' }),
     table(

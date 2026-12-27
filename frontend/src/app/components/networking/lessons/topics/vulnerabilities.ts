@@ -64,6 +64,7 @@ export const VULNERABILITIES: LessonBody = {
 
     h('CVSS: scoring how bad a flaw is', { objective: '4.3', keep: 'CVSS 3.1 scores a flaw from 0 to 10 from eight base metrics: how it is reached, how hard it is, privileges, user interaction, scope, and impact on confidentiality, integrity and availability. 9.0 and above is critical.' }),
     p('A **CVSS base score** describes a flaw the same way for everyone. The **exploitability** metrics say how easy the attack is; the **impact** metrics say how much damage it does; **scope** says whether it reaches beyond the vulnerable component. The result comes with a **vector string** that records every choice, such as `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` (9.8, critical).'),
+    p('The base score stays as the vendor published it. **Environmental metrics** adjust it for your own systems, such as a tool reachable from only two admin workstations and holding no confidential data, and **temporal metrics** (called threat metrics in CVSS 4.0) track whether exploits and fixes exist yet. Prioritize on your environmental result.'),
     cvssCalc(),
     exam('Know the bands: **0.1 to 3.9 low, 4.0 to 6.9 medium, 7.0 to 8.9 high, 9.0 to 10.0 critical**. Network vector, low complexity, no privileges and no user interaction push a score up.'),
 

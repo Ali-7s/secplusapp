@@ -37,7 +37,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'security-concepts', minutes: 71, icon: 'lightbulb',
+    slug: 'security-concepts', minutes: 72, icon: 'lightbulb',
     objectives: ['1.2'],
     cia: { goals: ['C', 'I', 'A'], how: 'This is the triad itself: every other module protects one or more of these three goals. Zero trust guards confidentiality and integrity by checking every request.' },
     title: 'Summarize fundamental security concepts',
@@ -70,7 +70,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 29,
   },
   {
-    slug: 'threat-actors', minutes: 40, icon: 'groups',
+    slug: 'threat-actors', minutes: 41, icon: 'groups',
     objectives: ['2.1'],
     cia: { goals: ['C', 'I', 'A'], how: 'Each actor goes after a different goal: spies and insiders after confidentiality, hacktivists and chaos seekers after availability, and fraudsters after integrity.' },
     title: 'Compare and contrast common threat actors and motivations',
@@ -80,7 +80,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'threat-vectors', minutes: 48, icon: 'call_split',
+    slug: 'threat-vectors', minutes: 50, icon: 'call_split',
     objectives: ['2.2'],
     cia: { goals: ['C', 'I'], how: 'Phishing and the other vectors steal passwords and data (confidentiality) and plant malware that changes systems (integrity).' },
     title: 'Explain common threat vectors and attack surfaces',
@@ -91,7 +91,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'vulnerability-types', minutes: 33, icon: 'bug_report',
+    slug: 'vulnerability-types', minutes: 36, icon: 'bug_report',
     objectives: ['2.3'],
     cia: { goals: ['C', 'I', 'A'], how: 'Each weakness is a way to read, change or stop a system: a race condition lets the same money be spent twice (integrity), and an unpatched flaw can take a service down (availability).' },
     title: 'Explain various types of vulnerabilities',
@@ -101,7 +101,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'malicious-activity', minutes: 134, icon: 'coronavirus',
+    slug: 'malicious-activity', minutes: 136, icon: 'coronavirus',
     objectives: ['2.4'],
     cia: { goals: ['C', 'I', 'A'], how: 'Ransomware and DDoS deny availability, spyware and on-path attacks steal confidential data, and rootkits and forged requests change what they should not (integrity).' },
     title: 'Given a scenario, analyze indicators of malicious activity',
@@ -112,7 +112,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 24,
   },
   {
-    slug: 'mitigation-techniques', minutes: 35, icon: 'healing',
+    slug: 'mitigation-techniques', minutes: 37, icon: 'healing',
     objectives: ['2.5'],
     cia: { goals: ['C', 'I', 'A'], how: 'Segmentation, least privilege and hardening close the ways in that threaten all three goals.' },
     title: 'Explain the purpose of mitigation techniques used to secure the enterprise',
@@ -122,7 +122,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 6,
   },
   {
-    slug: 'architecture-models', minutes: 39, icon: 'cloud',
+    slug: 'architecture-models', minutes: 40, icon: 'cloud',
     objectives: ['3.1'],
     cia: { goals: ['C', 'A'], how: 'Where a system runs decides who patches it, how it scales and how fast it can be rebuilt; misreading the split of responsibilities leaves data exposed.' },
     title: 'Compare and contrast security implications of different architecture models',
@@ -144,7 +144,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'protecting-data', minutes: 43, icon: 'shield_lock',
+    slug: 'protecting-data', minutes: 44, icon: 'shield_lock',
     objectives: ['3.3'],
     cia: { goals: ['C', 'I'], how: 'Hashing, tokenization and masking leave stolen data useless, while classification and location rules decide who can read it at all.' },
     title: 'Compare and contrast concepts and strategies to protect data',
@@ -154,7 +154,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'resilience', minutes: 53, icon: 'restart_alt',
+    slug: 'resilience', minutes: 54, icon: 'restart_alt',
     objectives: ['3.4'],
     cia: { goals: ['A', 'I'], how: 'Backups, replication and recovery sites keep systems running (availability), and a known-good copy undoes tampering (integrity).' },
     title: 'Explain the importance of resilience and recovery in security architecture',
@@ -165,7 +165,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 20,
   },
   {
-    slug: 'computing-resources', minutes: 62, icon: 'devices',
+    slug: 'computing-resources', minutes: 64, icon: 'devices',
     objectives: ['4.1'],
     cia: { goals: ['C', 'I', 'A'], how: 'Baselines and hardening close ways in that threaten all three goals, a site survey keeps Wi-Fi usable only where it is needed, and MDM can wipe a lost phone.' },
     title: 'Given a scenario, apply common security techniques to computing resources',
@@ -206,7 +206,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'enterprise-capabilities', minutes: 61, icon: 'tune',
+    slug: 'enterprise-capabilities', minutes: 62, icon: 'tune',
     objectives: ['4.5'],
     cia: { goals: ['C', 'I', 'A'], how: 'Firewalls, filters and endpoint tools stop attacks on all three goals, and SPF, DKIM and DMARC prove an email is genuine and unaltered (integrity).' },
     title: 'Given a scenario, modify enterprise capabilities to enhance security',
@@ -217,7 +217,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'identity-access', minutes: 122, icon: 'badge',
+    slug: 'identity-access', minutes: 124, icon: 'badge',
     objectives: ['4.6'],
     cia: { goals: ['C', 'I'], how: 'Authentication, authorization and permissions decide who can read data (confidentiality) and who can change it (integrity).' },
     title: 'Given a scenario, implement and maintain identity and access management',
@@ -250,7 +250,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 72, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 73, icon: 'manage_search',
     objectives: ['4.9'],
     cia: { goals: ['C', 'I', 'A'], how: 'Logs show attacks on all three goals and are the accounting in AAA, so the integrity of the logs themselves matters too.' },
     title: 'Given a scenario, use data sources to support an investigation',
@@ -281,7 +281,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 19,
   },
   {
-    slug: 'third-party-risk', minutes: 44, icon: 'handshake',
+    slug: 'third-party-risk', minutes: 45, icon: 'handshake',
     objectives: ['5.3'],
     cia: { goals: ['C', 'A'], how: 'A vendor that holds your data can leak it or lose it, so you check it before signing and write a contract that lets you keep checking.' },
     title: 'Explain the processes associated with third-party risk assessment and management',
@@ -303,7 +303,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'audits-assessments', minutes: 34, icon: 'fact_check',
+    slug: 'audits-assessments', minutes: 35, icon: 'fact_check',
     objectives: ['5.5'],
     cia: { goals: ['C', 'I', 'A'], how: 'Audits and penetration tests check that the controls protecting all three goals really work, before an attacker checks for you.' },
     title: 'Explain types and purposes of audits and assessments',
@@ -313,7 +313,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'awareness-program', minutes: 40, icon: 'school',
+    slug: 'awareness-program', minutes: 41, icon: 'school',
     objectives: ['5.6'],
     cia: { goals: ['C', 'I', 'A'], how: 'Staff who spot and report attacks protect every goal: they stop the phish that steals data, the USB stick that plants malware and the stranger who walks out with a laptop.' },
     title: 'Given a scenario, implement security awareness practices',
@@ -389,7 +389,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 17,
   },
   {
-    slug: 'security-devices', number: 8, minutes: 76, icon: 'security',
+    slug: 'security-devices', number: 8, minutes: 77, icon: 'security',
     objectives: ['4.5', '3.2', '2.5', '4.1', '2.4'],
     title: 'Firewalls, zones, VPNs and Wi-Fi',
     summary: 'How firewall rules are read, where firewalls and the screened subnet sit, what proxies and load balancers do, and the basics of VPNs and Wi-Fi security, with hardening for each.',
@@ -424,7 +424,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 0,
   },
   {
-    slug: 'captures', number: 12, minutes: 38, icon: 'troubleshoot',
+    slug: 'captures', number: 12, minutes: 39, icon: 'troubleshoot',
     objectives: ['4.9', '2.4'],
     title: 'Lab: read a packet capture',
     summary: 'Open five captures packet by packet: a laptop joining, cleartext logins, a port scan, ARP poisoning and a firewall drop. Filter them in both filter languages and explain every field.',

@@ -93,6 +93,7 @@ export const CAPTURES_LESSON: LessonBody = {
         ['Beaconing', 'Small connections from one host to the same address at a steady interval, all day, even when nobody is at the desk.'],
         ['Brute force', 'Hundreds of short connections to one service port (22, 3389) from one source, each closed after a refusal.'],
         ['A firewall drop', 'The same SYN sent again after 1, then 2, then 4 seconds, with no answer at all.'],
+        ['FIN, NULL and Xmas scans', 'Probes with odd flags and no handshake first: FIN alone, no flags at all (NULL), or FIN, PSH (push) and URG (urgent) together (Xmas). A closed port answers RST; an open or filtered port stays silent. Windows answers RST either way, so these scans mislead against it.'],
       ],
       { caption: 'Attack and fault patterns in packets' },
     ),

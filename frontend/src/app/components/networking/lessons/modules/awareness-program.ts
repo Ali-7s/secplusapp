@@ -81,7 +81,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
         ['**Situational awareness**', 'Noticing tailgaters, people reading screens over shoulders, and strangers asking questions'],
         ['**Insider threat**', 'Warning signs in colleagues, such as copying large amounts of data before leaving, and how to report them confidentially'],
         ['**Password management**', 'Long, unique passwords kept in a password manager, and never sharing them'],
-        ['**Removable media and cables**', 'Never plugging in found USB drives or unknown charging cables, which can carry malware'],
+        ['**Removable media and cables**', 'Never plugging in found USB drives or unknown charging cables, which can carry malware. At public charging points, use your own charger in a power outlet, or a **data blocker** that passes power but not data'],
         ['**Social engineering**', 'Pretexting, impersonation and pressure tactics, by email, phone, text or in person'],
         ['**Operational security**', 'Not posting badge photos, travel plans or project names that attackers can piece together'],
         ['**Hybrid and remote work**', 'Securing home Wi-Fi, using the virtual private network (VPN), locking screens and keeping work data off personal devices'],
@@ -100,6 +100,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
         { label: 'Recurring monitoring', sub: 'Track the same measures every month and adjust the program', tone: 'safe' },
       ],
     },
+    p('Respond to mistakes with help, not punishment. A **no-blame** policy that thanks people for reporting fast, real mistakes included, gets a click reported in minutes instead of after the weekend.'),
     p('The numbers that matter are the **click rate** (how many fall for a simulated phish) going down and the **report rate** (how many report it) going up. Recurring reports show management whether the program is working.'),
     table(
       ['Measure', 'Baseline (January)', 'June', 'December'],

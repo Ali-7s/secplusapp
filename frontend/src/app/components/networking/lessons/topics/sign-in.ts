@@ -80,6 +80,7 @@ export const SIGN_IN: LessonBody = {
         { from: 'Browser', to: 'Payroll site', label: 'Post the assertion', note: 'Your browser carries the assertion to the payroll site. The site checks the signature with the IdP\'s public key from the certificate it was given at setup, checks it is meant for this site and not expired, and signs you in.' },
       ],
     },
+    p('Because each assertion is valid only for a few minutes, both sides need the right time. If the identity provider\'s clock runs fast, its assertions arrive "before" they are valid and every app refuses them, even though the signature checks out. Keep both sides on Network Time Protocol (NTP).'),
 
     h('OAuth 2.0: letting an app act for you', { objective: '4.6', keep: 'OAuth is about authorization: you let one app use your data at another service, limited to certain scopes, without giving it your password. The app gets an access token that says what it may do, not who you are.' }),
     p('**OAuth 2.0** answers a different question. Not "who are you?" but "may this app do something with my stuff?". A photo printing site wants to read your cloud photo album. You should not give it your cloud password, which would let it do anything, forever. Instead you grant it a limited **access token**:'),

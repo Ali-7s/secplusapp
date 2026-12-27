@@ -107,6 +107,12 @@ interface ExamQuestionBase {
   lesson?: string;
   /** The lesson whose exam-level practice shows this PBQ, when it is not `lesson`: the question needs words a later lesson teaches. */
   practice?: string;
+  /**
+   * The lesson part that teaches what the question tests, as "slug#Part title". Missed questions link there, and the
+   * Exam Review module is built from these parts. Every bank question has one (teach.spec.ts); generated drill
+   * questions are linked by family in teach.ts instead.
+   */
+  teach?: string;
 }
 
 export interface ChoiceQuestion extends ExamQuestionBase {

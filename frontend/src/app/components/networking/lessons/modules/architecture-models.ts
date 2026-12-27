@@ -65,8 +65,8 @@ export const ARCHITECTURE_MODELS: LessonBody = {
       [
         ['**On-premises**', 'Full control of every layer, and full responsibility for it, including the building and the power'],
         ['**Virtualization**', 'Many VMs share one host. A flaw that lets one VM break out and reach the host or others (VM escape) is the big risk, and forgotten VMs pile up unpatched (VM sprawl)'],
-        ['**Containerization**', 'Containers share the host\'s operating system kernel, so isolation is weaker than between VMs. Images must come from trusted sources and be scanned'],
-        ['**Serverless computing**', 'The provider runs everything except your functions. Less to patch, but you still secure the code, permissions and inputs'],
+        ['**Containerization**', 'Containers share the host\'s operating system kernel, so isolation is weaker than between VMs. Images must come from trusted sources and be scanned. Running containers are treated as **immutable**: to patch one, rebuild the image from a patched base and redeploy, because changes made inside a running container vanish when it is recreated'],
+        ['**Serverless computing**', 'The provider runs everything except your functions. Less to patch, but you still secure the code, permissions and inputs. The hosts are recycled minutes after each run and are never yours to examine, so investigations depend on central logs and traces set up in advance'],
         ['**Microservices**', 'An application split into many small services that talk over the network. Each connection must be authenticated, which widens the attack surface'],
         ['**Infrastructure as code (IaC)**', 'Systems are built from files, so they are consistent and reviewable, but a mistake or a leaked secret in the code is copied everywhere'],
       ],
@@ -115,7 +115,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
       ['System', 'What it is', 'Security challenge'],
       [
         ['**IoT**', 'Internet-connected devices such as cameras, sensors and smart TVs', 'Weak defaults, rare updates, often on the same network as everything else'],
-        ['**ICS and SCADA**', 'Industrial control systems run machines; SCADA monitors and controls them across a wide area, such as a power grid', 'Availability and safety come first, systems run for decades, and patching means stopping production'],
+        ['**ICS and SCADA**', 'Industrial control systems run machines; SCADA monitors and controls them across a wide area, such as a power grid', 'Availability and safety come first, systems run for decades, and patching means stopping production. Vendor remote access goes through a jump host in an industrial demilitarized zone (DMZ), switched on per session with multifactor authentication (MFA), never straight onto the control network'],
         ['**RTOS**', 'A real-time operating system that must respond within strict time limits, such as in a car\'s brakes', 'Little room for security software that adds delay'],
         ['**Embedded systems**', 'Computers built into devices to do one job, often a **system on chip (SoC)** with the whole computer on one chip, or a **field programmable gate array (FPGA)**: a chip whose circuits are set after manufacture', 'Often impossible to patch or update at all'],
       ],
@@ -133,7 +133,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         ['**Ease of deployment and of recovery**', 'How fast can it be built, and rebuilt after a disaster?'],
         ['**Risk transference**', 'Does moving it to a provider shift some risk to them by contract?'],
         ['**Patch availability and inability to patch**', 'Will the vendor supply fixes, and can we apply them?'],
-        ['**Power and compute**', 'Does it have the electricity and processing it needs, especially at the edge or in small devices?'],
+        ['**Power and compute**', 'Does it have the electricity and processing it needs, especially at the edge or in small devices? A battery sensor uses **lightweight cryptography**: small symmetric authenticated ciphers and elliptic curve cryptography (ECC) keys instead of large Rivest-Shamir-Adleman (RSA) keys'],
       ],
     ),
 

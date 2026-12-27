@@ -1,6 +1,6 @@
 import { MatchQuestion } from '../../../../models/exam.model';
 import { HuntRow, LessonBody } from '../../networking.model';
-import { emailInspector, exam, examPbqs, h, hunt, mcq, pbq, recap, words } from '../dsl';
+import { emailInspector, exam, examPbqs, h, hunt, mcq, p, pbq, recap, words } from '../dsl';
 
 const MAIL_AUTH: MatchQuestion = {
   id: 'topic-phishing-mail-auth', domain: 4, objective: '4.5', kind: 'match',
@@ -71,6 +71,7 @@ export const PHISHING: LessonBody = {
     ),
 
     h('Try it: which emails are phishing?', { objective: '2.2', keep: 'Check the sender\'s real address and the reply address, where links really go, the attachment\'s real type, the authentication results, and whether the message rushes you to sign in, pay or open something.' }),
+    p('Every mail server adds a **Received** line at the top of the header, so the oldest hop is at the bottom. Read them from the bottom up and trust only the lines your own servers wrote.'),
     emailInspector(),
 
     h('Beyond email: a week of reports', { objective: '2.2', keep: 'Lures come by chat, QR code images, phone and fake websites too. Impersonation pretends to be a person; brand impersonation copies a company. Misinformation is false but believed; disinformation is false on purpose.' }),

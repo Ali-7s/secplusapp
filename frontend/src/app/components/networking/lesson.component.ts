@@ -1,5 +1,5 @@
 import { Component, DestroyRef, ElementRef, HostListener, Injector, ViewChild, afterNextRender, effect, inject, signal, untracked } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,10 +10,12 @@ import { AppUpdateService } from '../../services/app-update.service';
 import { PageTitleService } from '../../services/page-title.service';
 import { OBJECTIVE_NAMES } from '../../models/exam.model';
 import { ScrollSpot, readSpot, sameSpot, scrollToSpot } from '../../utils/scroll-spot';
+import { EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY, isReviewPlan } from '../../utils/review-module';
 import { Block, CIA_GOALS, CIA_NAME, CalloutKind, CardRef, Lesson } from './networking.model';
 import { RETIRED_TOPICS, TRACKS, trackLessons } from './lessons/lesson-index';
 import { TryLink, getLesson, tryLinks } from './lessons/lessons';
 import { LessonPart, checkMinutes, lessonParts } from './lessons/parts';
+import { ReviewPart, examReviewParts } from './lessons/teach';
 import { MdPipe } from './blocks/md.pipe';
 import { LessonWork } from './lesson-work.service';
 import { LessonQuizComponent } from './blocks/lesson-quiz.component';
@@ -93,7 +95,7 @@ const CALLOUT_ICONS: Record<CalloutKind, string> = {
   selector: 'app-lesson',
   standalone: true,
   imports: [
-    RouterLink, NgTemplateOutlet, MatIconModule, MdPipe, LessonQuizComponent, SequenceComponent, LayerExplorerComponent,
+    RouterLink, NgTemplateOutlet, DatePipe, MatIconModule, MdPipe, LessonQuizComponent, SequenceComponent, LayerExplorerComponent,
     CidrReaderComponent, ByteSwitchesComponent, HardenListComponent, LogPatternsComponent, SpotIssuesComponent, PbqPracticeComponent, FlowComponent, NestedBoxesComponent, PortStripComponent,
     HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, RaceComponent, DisposalComponent, SoarComponent, ContractComponent, ReconComponent, AwarenessComponent, ChangesComponent, SiteComponent, CloudComponent, DataprotComponent, DrtestComponent, TuningComponent, RegisterComponent, PicklabComponent, TermLabComponent, SurveyComponent, BirthdayComponent, OverflowComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
     BackupWeekComponent, EvidenceHuntComponent, PasswordPolicyComponent, PermsLabComponent, MdmConsoleComponent,
@@ -134,6 +136,19 @@ export class LessonComponent {
   resumed = false;
   view: LessonView = this.loadView();
 
+  /**
+   * Set when the page is the Exam Review: the lesson parts that teach what a practice exam got wrong, gathered from
+   * their lessons (see review-module.ts). Each part's exercises save their work in the lesson the part comes from.
+   */
+  review: { at: number; questions: number; parts: ReviewPart[] } | null = null;
+  /** Set on the Exam Review's address when there is no review to show. */
+  reviewMissing = false;
+  /** Each Exam Review part's origin, by the part this page split out (`parts`). */
+  private reviewOf = new WeakMap<LessonPart, ReviewPart>();
+  /** The lesson each Exam Review block comes from, so a PBQ's score is kept in that lesson. */
+  private blockSlug = new WeakMap<Block, string>();
+  private workInjectors = new Map<string, Injector>();
+
   /** The open lesson's slug, as a signal so a reading position arriving from another device can be followed. */
   private slug = signal('');
   /** Set once you scroll, click or press a key; from then on your own position wins over one arriving by sync. */
@@ -155,15 +170,20 @@ export class LessonComponent {
         return;
       }
       this.saveNow();
-      this.lesson = getLesson(params.get('slug'));
-      pageTitle.set(this.lesson ? `${TRACKS[this.lesson.track].unit} ${this.lesson.number}: ${this.lesson.title}` : null);
+      const reviewing = params.get('slug') === EXAM_REVIEW_SLUG;
+      this.review = null;
+      this.lesson = reviewing ? this.examReview() : getLesson(params.get('slug'));
+      pageTitle.set(this.review ? 'Exam Review' : this.lesson ? `${TRACKS[this.lesson.track].unit} ${this.lesson.number}: ${this.lesson.title}` : null);
       // A link newer than the copy of the site this tab was given: get the newer version and open it there.
-      if (!this.lesson) {
+      this.reviewMissing = reviewing && !this.lesson;
+      if (!this.lesson && !reviewing) {
         const nav = this.router.getCurrentNavigation();
         this.updates.lookForNewer(nav ? this.router.serializeUrl(nav.finalUrl ?? nav.extractedUrl) : this.router.url);
       }
       this.work.slug = this.lesson?.slug ?? '';
       this.parts = this.lesson ? lessonParts(this.lesson) : [];
+      this.reviewOf = new WeakMap();
+      if (this.review) this.parts.forEach((p, i) => i > 0 && this.reviewOf.set(p, this.review!.parts[i - 1]));
       this.step = 0;
       this.resumed = false;
       this.moved = false;
@@ -224,6 +244,48 @@ export class LessonComponent {
     });
   }
 
+  /**
+   * The Exam Review as a lesson: each saved part under its own heading, in teaching order. None when no exam review
+   * has been opened yet, or none of its parts are in this version of the site.
+   */
+  private examReview(): Lesson | undefined {
+    this.blockSlug = new WeakMap();
+    const plan = this.progress.lessonWork(EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY);
+    const parts = isReviewPlan(plan) ? examReviewParts(plan) : [];
+    if (!parts.length) return undefined;
+    this.review = { at: (plan as { at: number }).at, questions: parts.reduce((n, r) => n + r.questions, 0), parts };
+    for (const r of parts) for (const b of r.part.blocks) this.blockSlug.set(b, r.from.slug);
+    // Optional notes are dropped: a part you missed a question on is not one to skip.
+    const blocks: Block[] = parts.flatMap(({ part }) => [
+      { type: 'h' as const, text: part.title, tone: part.tone, keep: part.keep, objective: part.objective }, ...part.blocks,
+    ]);
+    return {
+      slug: EXAM_REVIEW_SLUG, track: 'modules', number: 0, title: 'Exam Review', summary: '', icon: 'school', related: [], focus: 0,
+      objectives: [], minutes: parts.reduce((n, r) => n + r.part.minutes, 0), goals: [], blocks, check: [],
+    };
+  }
+
+  /** The Exam Review part a part of this page comes from. */
+  reviewPart(pt: LessonPart): ReviewPart | undefined { return this.reviewOf.get(pt); }
+
+  /** In the Exam Review, an injector whose LessonWork saves into the part's own lesson; elsewhere none, so the page's own is used. */
+  workFor(pt: LessonPart): Injector | null {
+    const slug = this.reviewOf.get(pt)?.from.slug;
+    if (!slug) return null;
+    let injector = this.workInjectors.get(slug);
+    if (!injector) {
+      injector = Injector.create({
+        providers: [{ provide: LessonWork, useFactory: () => Object.assign(new LessonWork(), { slug }), deps: [] }],
+        parent: this.injector,
+      });
+      this.workInjectors.set(slug, injector);
+    }
+    return injector;
+  }
+
+  /** Opens a part from the Exam Review's list, in either view. */
+  openPart(part: number) { this.jumpTo(part); }
+
   /** The saved position, if it belongs to the saved part; otherwise the start of that part. */
   private spotFor(part: number, scroll: ScrollSpot | undefined): ScrollSpot {
     const p = Math.min(Math.max(part, 0), this.parts.length);
@@ -254,7 +316,7 @@ export class LessonComponent {
   /** Title of whatever comes after the current step, for the Next button. */
   get nextTitle(): string {
     const next = this.parts[this.step + 1];
-    return next ? next.title : 'Check yourself';
+    return next ? next.title : this.review ? 'Finish' : 'Check yourself';
   }
 
   /** Skips the current optional part and any optional parts right after it. */
@@ -330,6 +392,7 @@ export class LessonComponent {
 
   /** "Networking Basics · Lesson 3 of 12". */
   get kicker(): string {
+    if (this.review) return 'Practice exam · Exam Review';
     const l = this.lesson;
     return l ? `${TRACKS[l.track].title} · ${TRACKS[l.track].unit} ${l.number} of ${this.siblings.length}` : '';
   }
@@ -356,8 +419,10 @@ export class LessonComponent {
     if (this.lesson) this.progress.recordLessonCheck(this.lesson.slug, result.score, result.total);
   }
 
-  pbqChecked(result: { id: string; fraction: number }) {
-    if (this.lesson) this.progress.recordLessonPbq(this.lesson.slug, result.id, result.fraction);
+  /** A PBQ's best score, kept in its own lesson (in the Exam Review, the lesson its part comes from). */
+  pbqChecked(result: { id: string; fraction: number }, block: Block) {
+    const slug = this.blockSlug.get(block) ?? this.lesson?.slug;
+    if (slug) this.progress.recordLessonPbq(slug, result.id, result.fraction);
   }
 
   linkFor(kind: 'acr' | 'term'): string {

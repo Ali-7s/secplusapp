@@ -26,7 +26,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
     table(
       ['Malware', 'What it does', 'Clue'],
       [
-        ['**Ransomware**', 'Encrypts files and demands payment for the key', 'Files renamed with a new extension, a ransom note, mass file changes'],
+        ['**Ransomware**', 'Encrypts files and demands payment for the key. First it usually deletes the volume shadow copies (the snapshots Windows keeps) and the backup catalog, and stops database services so their files are free to encrypt', 'Shadow copies deleted, then thousands of files renamed with a new extension, a ransom note'],
         ['**Trojan** (Trojan horse)', 'Pretends to be useful software while doing harm. A remote access Trojan (RAT) gives the attacker control', 'A "free" tool, then outbound connections to an unknown server'],
         ['**Worm**', 'Spreads across the network by itself, with no one opening anything', 'Many hosts infected fast, scanning traffic between them'],
         ['**Virus**', 'Attaches to a file or program and spreads when a person runs it', 'Infection follows someone opening a file'],
@@ -84,10 +84,10 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
     table(
       ['Attack', 'What happens', 'Clue'],
       [
-        ['**Injection**', 'Input is run as a command: Structured Query Language (SQL) injection against a database, command injection against the operating system, memory injection into a running program', '\' OR 1=1 or ; rm in a form field or log'],
+        ['**Injection**', 'Input is run as a command: Structured Query Language (SQL) injection against a database, command injection against the operating system, memory injection into a running program. When the page shows no errors, **blind** SQL injection asks the database yes or no questions and reads each answer from a delay (time-based) or a change in the page', '\' OR 1=1 or ; rm in a form field or log; requests that take exactly five seconds'],
         ['**Buffer overflow**', 'Input longer than the program expects overwrites nearby memory, to crash it or run code', 'Very long strings of the same character, crashes'],
         ['**Replay attack**', 'A captured valid request or session token is sent again to repeat an action or take over a session (**session hijacking**)', 'The same request or token used twice, from a new place'],
-        ['**Privilege escalation**', 'Gaining higher rights than granted: **vertical** (user to admin) or **horizontal** (into another user\'s account)', 'A normal account suddenly running admin commands'],
+        ['**Privilege escalation**', 'Gaining higher rights than granted: **vertical** (user to admin) or **horizontal** (into another user\'s account or data at the same level). Changing the invoice number in an address to read another customer\'s invoice is horizontal escalation through an **insecure direct object reference (IDOR)**: the server never checks who owns the record', 'A normal account suddenly running admin commands; one account reading many other accounts\' records'],
         ['**Forgery**', '**Cross-site request forgery (CSRF)**, also written XSRF, makes the victim\'s browser send a request to a site they are signed in to; **server-side request forgery (SSRF)** makes a server fetch an address the attacker chooses', 'Requests the user never meant to make; a server fetching internal addresses'],
         ['**Directory traversal**', 'Using ../ in a file path to climb out of the allowed folder and read other files', '../../etc/passwd in a web log'],
       ],
@@ -107,6 +107,8 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ['**Birthday**', 'Uses the math of the birthday problem: finding any matching pair takes far fewer tries than matching one given hash, so short hashes are unsafe'],
         ['**Password spraying**', 'One or two common passwords tried against many accounts, slowly, to stay under lockout limits'],
         ['**Brute force**', 'Many passwords tried against one account, every combination or a list of likely words (a dictionary attack)'],
+        ['**Rainbow table**', 'A precomputed list of hashes and the passwords behind them. It cracks stolen unsalted hashes offline in minutes; a unique salt per password defeats it'],
+        ['**Credential stuffing**', 'Username and password pairs leaked from one site tried on other sites, betting that people reuse passwords. Unique passwords and multifactor authentication (MFA) defeat it'],
       ],
     ),
     p('The same security information and event management (SIEM) system, two different attacks. Read the account column first:'),
@@ -140,6 +142,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ['**Out-of-cycle logging**', 'Log entries at times nothing should run, such as 3 a.m. admin activity', 'An attacker working while staff sleep'],
         ['**Missing logs**', 'Gaps in logs, or logs cleared', 'An attacker covering their tracks'],
         ['**Published or documented**', 'Your data, flaw or breach described online or in a threat report', 'A breach you have not found yet'],
+        ['**Account takeover signs**', 'The owners cannot sign in; the recovery email or phone has changed and a new MFA device was registered', 'An attacker took the account and locked the owners out'],
       ],
     ),
     table(
