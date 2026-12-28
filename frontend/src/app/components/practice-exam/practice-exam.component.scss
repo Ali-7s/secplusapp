@@ -96,6 +96,7 @@
   &.kind.pbq { background: var(--c-warning-light); color: var(--c-text); }
   &.guessed { background: var(--c-warning-light); color: var(--c-text); }
   &.pts { background: var(--c-surface-3); }
+  &.blank { background: var(--c-surface-3); color: var(--c-text); }
 }
 .scenario { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r-sm); line-height: 1.6;
   border-left: 3px solid var(--c-accent); background: var(--c-surface-2); color: var(--c-text-2); }
@@ -244,7 +245,10 @@ li.picked-wrong .part-head mat-icon { color: var(--c-error); }
     &.on { background: var(--c-accent-solid); border-color: var(--c-accent-solid); color: var(--c-on-accent); } } }
 .qcard.review { margin-bottom: 12px;
   &.right .mark { color: var(--c-success); }
-  &.wrong .mark { color: var(--c-error); } }
+  &.wrong .mark { color: var(--c-error); }
+  &.blank .mark { color: var(--c-text-2); } }
+// A question left blank in the exam: answered here before its answer shows.
+.retry-note { margin: 0 0 12px; font-size: 14px; color: var(--c-text-2); }
 
 // PBQ pack: time per PBQ.
 .times { display: flex; flex-direction: column; gap: 6px; }

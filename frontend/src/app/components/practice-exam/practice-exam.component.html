@@ -190,107 +190,7 @@
 
         <ng-container [ngTemplateOutlet]="prompt" [ngTemplateOutletContext]="{ q: q }"></ng-container>
 
-        <!-- Answer area -->
-        @switch (q.kind) {
-          @case ('firewall') {
-            @let f = asFirewall(q);
-            <ol class="reqs">
-              @for (r of f.requirements; track $index) { <li>{{ r }}</li> }
-            </ol>
-            <p class="hint"><mat-icon aria-hidden="true">shield</mat-icon> Rule N carries out requirement N. Port: a number, a range with a dash, Any, or N/A.</p>
-            <div class="fw-wrap">
-              <table class="fw">
-                <thead><tr><th>#</th>@for (c of f.columns; track c) { <th>{{ c }}</th> }</tr></thead>
-                <tbody>
-                  @for (row of f.rows; track $index; let r = $index) {
-                    <tr [class.guess]="partGuessed(q.id, r)">
-                      <td class="rn"><span class="rn-in">{{ r + 1 }}
-                        @if (showsPartGuess(q)) { <app-guess-toggle compact [on]="partGuessed(q.id, r)" [disabled]="locked(q.id)" [part]="'rule ' + (r + 1)" (toggled)="togglePartGuess(q.id, r)" /> }
-                      </span></td>
-                      @for (c of f.columns; track c) {
-                        <td>
-                          @if (isTypedColumn(c)) {
-                            <input class="port-input" type="text" [value]="cell(q.id, r, c)" [disabled]="locked(q.id)" [attr.aria-label]="'Rule ' + (r + 1) + ' ' + c"
-                              placeholder="Type port" maxlength="24" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
-                              (input)="setCell(q.id, r, c, $any($event.target).value)" />
-                          } @else {
-                            <select [value]="cell(q.id, r, c)" [disabled]="locked(q.id)" [attr.aria-label]="'Rule ' + (r + 1) + ' ' + c"
-                              (change)="setCell(q.id, r, c, $any($event.target).value)">
-                              <option value="" disabled [selected]="!cell(q.id, r, c)">Select</option>
-                              @for (o of f.choices[c]; track o) { <option [value]="o" [selected]="cell(q.id, r, c) === o">{{ o }}</option> }
-                            </select>
-                          }
-                        </td>
-                      }
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-          @case ('match') {
-            <app-match-board [question]="asMatch(q)" [picks]="picksOf(q.id)" [disabled]="locked(q.id)" (picked)="setPick(q.id, $event.index, $event.value)"
-              [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
-          }
-          @case ('logs') {
-            <app-log-pick [question]="asLogs(q)" [selected]="linesOf(q.id)" [attack]="attackOf(q.id)" [order]="item.optionOrder ?? []"
-              [disabled]="locked(q.id)" (toggled)="toggleLine(q.id, $event)" (attackPicked)="setAttack(q.id, $event)"
-              [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
-          }
-          @case ('cli') {
-            <p class="hint"><mat-icon aria-hidden="true">terminal</mat-icon> Type each command and Run it{{ cliHasPicks(q) ? ', or pick one' : '' }}. Any command that does the job counts.</p>
-            <app-cli-pbq [question]="asCli(q)" [picks]="picksOf(q.id)" [runs]="runsOf(q.id)" [disabled]="locked(q.id)"
-              (picked)="setPick(q.id, $event.index, $event.value)" (ranChange)="setRuns(q.id, '', $event)"
-              [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
-          }
-          @case ('investigate') {
-            <p class="hint"><mat-icon aria-hidden="true">touch_app</mat-icon> Select a host for its details. Hosts marked with a terminal icon open a terminal, two at a time.</p>
-            <app-investigate [question]="asInvestigation(q)" [picks]="picksOf(q.id)" [lines]="linesOf(q.id)" [runs]="allRunsOf(q.id)"
-              [open]="openOf(q.id)" [view]="viewOf(q.id)" [disabled]="locked(q.id)"
-              (picked)="setPick(q.id, $event.index, $event.value)" (flowToggled)="toggleFlow(asInvestigation(q), $event)"
-              (ranChange)="setRuns(q.id, $event.host, $event.runs)" (openChange)="setOpen(q.id, $event)" (viewChange)="setView(q.id, $event)"
-              [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
-          }
-          @case ('order') {
-            @let o = asOrder(q);
-            <p class="hint"><mat-icon aria-hidden="true">swap_vert</mat-icon> Drag or use the arrows. First at the top.</p>
-            <div class="order" cdkDropList [cdkDropListDisabled]="locked(q.id)" (cdkDropListDropped)="dropOrder(o, $event)">
-              @for (idx of orderOf(o); track idx; let pos = $index) {
-                <div class="oitem" cdkDrag>
-                  <mat-icon class="grip" cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
-                  <span class="opos">{{ pos + 1 }}</span>
-                  <span class="otext">{{ o.items[idx].text }}</span>
-                  <span class="oarrows">
-                    <button mat-icon-button [disabled]="locked(q.id) || pos === 0" (click)="move(o, pos, -1)" [attr.aria-label]="'Move up: ' + o.items[idx].text"><mat-icon>arrow_upward</mat-icon></button>
-                    <button mat-icon-button [disabled]="locked(q.id) || pos === o.items.length - 1" (click)="move(o, pos, 1)" [attr.aria-label]="'Move down: ' + o.items[idx].text"><mat-icon>arrow_downward</mat-icon></button>
-                  </span>
-                </div>
-              }
-            </div>
-            @if (!hasOrder(q.id) && !locked(q.id)) {
-              <button mat-button class="keep" (click)="keepOrder(o)">This order is my answer</button>
-            }
-          }
-          @default {
-            @let c = asChoice(q);
-            <div class="options" [attr.role]="c.kind === 'single' ? 'radiogroup' : 'group'">
-              @for (oi of item.optionOrder; track oi; let n = $index) {
-                <div class="opt-row">
-                  <button class="opt" [class.on]="chosen(q.id, oi)" [class.guess]="partGuessed(q.id, oi)" [disabled]="locked(q.id)"
-                    [attr.role]="c.kind === 'single' ? 'radio' : 'checkbox'" [attr.aria-checked]="chosen(q.id, oi)" (click)="choose(c, oi)">
-                    <span class="oletter" [class.square]="c.kind === 'multi'">{{ letters[n] }}</span>
-                    <span class="otxt">{{ c.options[oi].text }}</span>
-                  </button>
-                  @if (showsPartGuess(q)) {
-                    <span class="opt-guess">
-                      @if (chosen(q.id, oi)) { <app-guess-toggle compact [on]="partGuessed(q.id, oi)" [disabled]="locked(q.id)" [part]="'answer ' + letters[n]" (toggled)="togglePartGuess(q.id, oi)" /> }
-                    </span>
-                  }
-                </div>
-              }
-            </div>
-          }
-        }
+        <ng-container [ngTemplateOutlet]="answerArea" [ngTemplateOutletContext]="{ q: q, item: item }"></ng-container>
 
         @if (mode === 'study') {
           @if (locked(q.id)) {
@@ -423,7 +323,10 @@
 
       <h2>Review</h2>
       <div class="filters" role="group" aria-label="Show">
-        <button [attr.aria-pressed]="reviewFilter === 'wrong'" [class.on]="reviewFilter === 'wrong'" (click)="setFilter('wrong')">Missed ({{ wrongCount }})</button>
+        <button [attr.aria-pressed]="reviewFilter === 'wrong'" [class.on]="reviewFilter === 'wrong'" (click)="setFilter('wrong')">Wrong ({{ wrongCount }})</button>
+        @if (blankCount) {
+          <button [attr.aria-pressed]="reviewFilter === 'blank'" [class.on]="reviewFilter === 'blank'" (click)="setFilter('blank')">Not answered ({{ blankCount }})</button>
+        }
         <button [attr.aria-pressed]="reviewFilter === 'flagged'" [class.on]="reviewFilter === 'flagged'" (click)="setFilter('flagged')">Flagged ({{ flagged.size }})</button>
         @if (guessedCount) {
           <button [attr.aria-pressed]="reviewFilter === 'guessed'" [class.on]="reviewFilter === 'guessed'" (click)="setFilter('guessed')">Guessed ({{ guessedCount }})</button>
@@ -432,18 +335,29 @@
       </div>
 
       @for (r of reviewList; track r.q.id) {
-        <article class="qcard review" [class.right]="r.g.correct" [class.wrong]="!r.g.correct">
+        @let left = isBlank(r.q.id);
+        <!-- A question left blank keeps its answer hidden until it is answered here. -->
+        @let open = left && !retryChecked.has(r.q.id);
+        @let g = left && !open ? graded(r.q, r.item) : r.g;
+        <article class="qcard review" [class.right]="!open && g.correct" [class.wrong]="!open && !g.correct" [class.blank]="open">
           <div class="qhead">
-            <mat-icon class="mark" aria-hidden="true">{{ r.g.correct ? 'check_circle' : r.g.earned > 0 ? 'timelapse' : 'cancel' }}</mat-icon>
+            <mat-icon class="mark" aria-hidden="true">{{ open ? 'help_outline' : g.correct ? 'check_circle' : g.earned > 0 ? 'timelapse' : 'cancel' }}</mat-icon>
             <span class="qnum">Question {{ r.n }}</span>
             <span class="chip kind" [class.pbq]="r.q.kind !== 'single' && r.q.kind !== 'multi'">{{ kindLabel(r.q) }}</span>
             <span class="chip">Domain {{ r.q.domain }} · {{ r.q.objective }}</span>
-            @if (r.g.max > 1) { <span class="chip pts">{{ r.g.earned }} / {{ r.g.max }} points</span> }
+            @if (left) { <span class="chip blank">Not answered</span> }
+            @else if (r.g.max > 1) { <span class="chip pts">{{ r.g.earned }} / {{ r.g.max }} points</span> }
             @if (isGuessed(r.q.id)) { <span class="chip guessed">{{ luckyGuess(r.q, r.g) ? 'Lucky guess' : 'Guessed' }}</span> }
             @if (flagged.has(r.q.id)) { <mat-icon class="flagged" aria-label="Flagged">flag</mat-icon> }
           </div>
           <ng-container [ngTemplateOutlet]="prompt" [ngTemplateOutletContext]="{ q: r.q }"></ng-container>
-          <ng-container [ngTemplateOutlet]="feedback" [ngTemplateOutletContext]="{ q: r.q, item: r.item, g: r.g }"></ng-container>
+          @if (open) {
+            <p class="retry-note">You left this blank in the exam. Answer it here to see the answer; your score stays the same.</p>
+            <ng-container [ngTemplateOutlet]="answerArea" [ngTemplateOutletContext]="{ q: r.q, item: r.item }"></ng-container>
+            <button mat-flat-button color="primary" class="check-btn" [disabled]="!answered(r.q) && r.q.kind !== 'order'" (click)="checkRetry(r.q)">Check answer</button>
+          } @else {
+            <ng-container [ngTemplateOutlet]="feedback" [ngTemplateOutletContext]="{ q: r.q, item: r.item, g: g }"></ng-container>
+          }
         </article>
       } @empty {
         <p class="status">Nothing in this list.</p>
@@ -511,4 +425,108 @@
       </a>
     }
   </div>
+</ng-template>
+
+<!-- The answer area of a question: in the exam, and in the review for a question left blank -->
+<ng-template #answerArea let-q="q" let-item="item">
+  @switch (q.kind) {
+    @case ('firewall') {
+      @let f = asFirewall(q);
+      <ol class="reqs">
+        @for (r of f.requirements; track $index) { <li>{{ r }}</li> }
+      </ol>
+      <p class="hint"><mat-icon aria-hidden="true">shield</mat-icon> Rule N carries out requirement N. Port: a number, a range with a dash, Any, or N/A.</p>
+      <div class="fw-wrap">
+        <table class="fw">
+          <thead><tr><th>#</th>@for (c of f.columns; track c) { <th>{{ c }}</th> }</tr></thead>
+          <tbody>
+            @for (row of f.rows; track $index; let r = $index) {
+              <tr [class.guess]="partGuessed(q.id, r)">
+                <td class="rn"><span class="rn-in">{{ r + 1 }}
+                  @if (showsPartGuess(q)) { <app-guess-toggle compact [on]="partGuessed(q.id, r)" [disabled]="locked(q.id)" [part]="'rule ' + (r + 1)" (toggled)="togglePartGuess(q.id, r)" /> }
+                </span></td>
+                @for (c of f.columns; track c) {
+                  <td>
+                    @if (isTypedColumn(c)) {
+                      <input class="port-input" type="text" [value]="cell(q.id, r, c)" [disabled]="locked(q.id)" [attr.aria-label]="'Rule ' + (r + 1) + ' ' + c"
+                        placeholder="Type port" maxlength="24" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+                        (input)="setCell(q.id, r, c, $any($event.target).value)" />
+                    } @else {
+                      <select [value]="cell(q.id, r, c)" [disabled]="locked(q.id)" [attr.aria-label]="'Rule ' + (r + 1) + ' ' + c"
+                        (change)="setCell(q.id, r, c, $any($event.target).value)">
+                        <option value="" disabled [selected]="!cell(q.id, r, c)">Select</option>
+                        @for (o of f.choices[c]; track o) { <option [value]="o" [selected]="cell(q.id, r, c) === o">{{ o }}</option> }
+                      </select>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @case ('match') {
+      <app-match-board [question]="asMatch(q)" [picks]="picksOf(q.id)" [disabled]="locked(q.id)" (picked)="setPick(q.id, $event.index, $event.value)"
+        [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
+    }
+    @case ('logs') {
+      <app-log-pick [question]="asLogs(q)" [selected]="linesOf(q.id)" [attack]="attackOf(q.id)" [order]="item.optionOrder ?? []"
+        [disabled]="locked(q.id)" (toggled)="toggleLine(q.id, $event)" (attackPicked)="setAttack(q.id, $event)"
+        [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
+    }
+    @case ('cli') {
+      <p class="hint"><mat-icon aria-hidden="true">terminal</mat-icon> Type each command and Run it{{ cliHasPicks(q) ? ', or pick one' : '' }}. Any command that does the job counts.</p>
+      <app-cli-pbq [question]="asCli(q)" [picks]="picksOf(q.id)" [runs]="runsOf(q.id)" [disabled]="locked(q.id)"
+        (picked)="setPick(q.id, $event.index, $event.value)" (ranChange)="setRuns(q.id, '', $event)"
+        [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
+    }
+    @case ('investigate') {
+      <p class="hint"><mat-icon aria-hidden="true">touch_app</mat-icon> Select a host for its details. Hosts marked with a terminal icon open a terminal, two at a time.</p>
+      <app-investigate [question]="asInvestigation(q)" [picks]="picksOf(q.id)" [lines]="linesOf(q.id)" [runs]="allRunsOf(q.id)"
+        [open]="openOf(q.id)" [view]="viewOf(q.id)" [disabled]="locked(q.id)"
+        (picked)="setPick(q.id, $event.index, $event.value)" (flowToggled)="toggleFlow(asInvestigation(q), $event)"
+        (ranChange)="setRuns(q.id, $event.host, $event.runs)" (openChange)="setOpen(q.id, $event)" (viewChange)="setView(q.id, $event)"
+        [guessable]="showsPartGuess(q)" [guessed]="partsGuessed(q.id)" (guessToggled)="togglePartGuess(q.id, $event)" />
+    }
+    @case ('order') {
+      @let o = asOrder(q);
+      <p class="hint"><mat-icon aria-hidden="true">swap_vert</mat-icon> Drag or use the arrows. First at the top.</p>
+      <div class="order" cdkDropList [cdkDropListDisabled]="locked(q.id)" (cdkDropListDropped)="dropOrder(o, $event)">
+        @for (idx of orderOf(o); track idx; let pos = $index) {
+          <div class="oitem" cdkDrag>
+            <mat-icon class="grip" cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
+            <span class="opos">{{ pos + 1 }}</span>
+            <span class="otext">{{ o.items[idx].text }}</span>
+            <span class="oarrows">
+              <button mat-icon-button [disabled]="locked(q.id) || pos === 0" (click)="move(o, pos, -1)" [attr.aria-label]="'Move up: ' + o.items[idx].text"><mat-icon>arrow_upward</mat-icon></button>
+              <button mat-icon-button [disabled]="locked(q.id) || pos === o.items.length - 1" (click)="move(o, pos, 1)" [attr.aria-label]="'Move down: ' + o.items[idx].text"><mat-icon>arrow_downward</mat-icon></button>
+            </span>
+          </div>
+        }
+      </div>
+      @if (!hasOrder(q.id) && !locked(q.id)) {
+        <button mat-button class="keep" (click)="keepOrder(o)">This order is my answer</button>
+      }
+    }
+    @default {
+      @let c = asChoice(q);
+      <div class="options" [attr.role]="c.kind === 'single' ? 'radiogroup' : 'group'">
+        @for (oi of item.optionOrder; track oi; let n = $index) {
+          <div class="opt-row">
+            <button class="opt" [class.on]="chosen(q.id, oi)" [class.guess]="partGuessed(q.id, oi)" [disabled]="locked(q.id)"
+              [attr.role]="c.kind === 'single' ? 'radio' : 'checkbox'" [attr.aria-checked]="chosen(q.id, oi)" (click)="choose(c, oi)">
+              <span class="oletter" [class.square]="c.kind === 'multi'">{{ letters[n] }}</span>
+              <span class="otxt">{{ c.options[oi].text }}</span>
+            </button>
+            @if (showsPartGuess(q)) {
+              <span class="opt-guess">
+                @if (chosen(q.id, oi)) { <app-guess-toggle compact [on]="partGuessed(q.id, oi)" [disabled]="locked(q.id)" [part]="'answer ' + letters[n]" (toggled)="togglePartGuess(q.id, oi)" /> }
+              </span>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
 </ng-template>

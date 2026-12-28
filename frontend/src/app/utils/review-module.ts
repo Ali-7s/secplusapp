@@ -1,3 +1,5 @@
+import type { ExamAnswer } from './exam-engine';
+
 /**
  * The Exam Review module: every lesson part that teaches what one practice exam got wrong or only guessed right,
  * gathered on one page at /lessons/exam-review. The exam results page saves the plan when you open it; the lesson
@@ -21,4 +23,22 @@ export function isReviewPlan(v: unknown): v is ReviewPlan {
   const p = v as ReviewPlan | null;
   return !!p && typeof p.at === 'number' && Array.isArray(p.parts)
     && p.parts.every(x => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'number');
+}
+
+/**
+ * Answers given in an exam's results review to questions left blank in the exam: kept apart from the attempt, so the
+ * score never changes, and saved by attempt (`retryKey`) in the same record as the plan.
+ */
+export interface ExamRetry {
+  answers: Record<string, ExamAnswer>;
+  /** Questions whose answer has been checked, so their answer and explanations show. */
+  checked: string[];
+}
+
+export const RETRY_PREFIX = 'try:';
+export const retryKey = (at: number) => `${RETRY_PREFIX}${at}`;
+
+export function isExamRetry(v: unknown): v is ExamRetry {
+  const r = v as ExamRetry | null;
+  return !!r && typeof r.answers === 'object' && r.answers !== null && Array.isArray(r.checked) && r.checked.every(id => typeof id === 'string');
 }

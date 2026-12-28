@@ -8,7 +8,7 @@ import { Rating, answerOutsideQueue, bringForward, clampRetention, dayKey, newCa
 import { ScrollSpot, sameSpot } from '../utils/scroll-spot';
 import { mergeProgress, stableStringify } from '../utils/sync';
 import { SavedAttempt, UnfinishedExam, endAttempt, keepAttempt, parseAttempt } from '../utils/exam-attempt';
-import { EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY, ReviewPlan, isReviewPlan } from '../utils/review-module';
+import { EXAM_REVIEW_SLUG, ExamRetry, REVIEW_PLAN_KEY, RETRY_PREFIX, ReviewPlan, isExamRetry, isReviewPlan, retryKey } from '../utils/review-module';
 
 const KEY = 'sp-progress';
 /** Where earlier builds kept the exam in progress, on this device only. */
@@ -352,6 +352,22 @@ export class ProgressService {
       lesson.part = 0;
       lesson.scroll = { part: 0, i: -1, f: 0 };
     });
+  }
+
+  /** What has been answered in an attempt's review to the questions left blank in it. */
+  examRetry(at: number): ExamRetry | undefined {
+    const v = this.lessonWork(EXAM_REVIEW_SLUG, retryKey(at));
+    return isExamRetry(v) ? v : undefined;
+  }
+
+  /** Saves those answers. Answers for attempts whose review is no longer kept are dropped at the same time. */
+  saveExamRetry(at: number, retry: ExamRetry) {
+    const kept = new Set(this.state().exams.filter(e => e.review).map(e => retryKey(e.at)));
+    const values: Record<string, unknown> = { [retryKey(at)]: retry };
+    for (const [key, saved] of Object.entries(this.state().lessons[EXAM_REVIEW_SLUG]?.work ?? {})) {
+      if (key.startsWith(RETRY_PREFIX) && saved?.v != null && !kept.has(key) && key !== retryKey(at)) values[key] = null;
+    }
+    this.setLessonWorks(EXAM_REVIEW_SLUG, values);
   }
 
   lessonRecord(slug: string): LessonRecord | undefined {

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ProgressService } from './progress.service';
 import { ProgressData, emptyProgress } from '../utils/progress';
+import { EXAM_REVIEW_SLUG, retryKey } from '../utils/review-module';
 
 describe('ProgressService with the app open in two tabs', () => {
   const KEY = 'sp-progress';
@@ -171,5 +172,43 @@ describe('ProgressService with the app open in two tabs', () => {
     progress.resetAll();
     expect(progress.data().mixups).toBeUndefined();
     expect(progress.data().removed).toBeUndefined();
+  });
+});
+
+describe('ProgressService and the exam results review', () => {
+  const KEY = 'sp-progress';
+  let progress: ProgressService;
+
+  beforeEach(() => {
+    localStorage.removeItem(KEY);
+    progress = TestBed.inject(ProgressService);
+  });
+
+  afterEach(() => localStorage.removeItem(KEY));
+
+  it('keeps answers given in a review to questions left blank, by attempt', () => {
+    expect(progress.examRetry(5)).toBeUndefined();
+    progress.saveExamRetry(5, { answers: { q1: { choices: [2] } }, checked: ['q1'] });
+    expect(progress.examRetry(5)).toEqual({ answers: { q1: { choices: [2] } }, checked: ['q1'] });
+    expect(progress.examRetry(6)).toBeUndefined();
+  });
+
+  it('drops review answers for attempts whose review is no longer saved', () => {
+    progress.saveExamRetry(5, { answers: {}, checked: [] });
+    // No attempt 5 is saved, so saving attempt 6's answers clears it.
+    progress.saveExamRetry(6, { answers: {}, checked: [] });
+    expect(progress.examRetry(5)).toBeUndefined();
+    expect(progress.lessonWork(EXAM_REVIEW_SLUG, retryKey(5))).toBeUndefined();
+    expect(progress.examRetry(6)).toBeDefined();
+  });
+
+  it('starts the Exam Review from the top for a new plan, and keeps your place for the same one', () => {
+    const plan = { at: 1, parts: [['addresses#Carving a network into subnets', 2]] as [string, number][] };
+    progress.openExamReview(plan);
+    progress.setLessonPart(EXAM_REVIEW_SLUG, 1);
+    progress.openExamReview({ ...plan });
+    expect(progress.lessonRecord(EXAM_REVIEW_SLUG)?.part).toBe(1);
+    progress.openExamReview({ at: 2, parts: plan.parts });
+    expect(progress.lessonRecord(EXAM_REVIEW_SLUG)?.part).toBe(0);
   });
 });

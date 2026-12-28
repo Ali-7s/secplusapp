@@ -36,8 +36,9 @@ import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SLUG, DrillCounts, DrillFamily, dril
 import { SrsCard } from '../../utils/srs';
 import { drillMemory, drillRating, generatedQuestion, mixGenerated, rateFact } from './drills/drills';
 
-type ReviewFilter = 'all' | 'wrong' | 'flagged' | 'guessed';
-const FILTERS: readonly ReviewFilter[] = ['all', 'wrong', 'flagged', 'guessed'];
+/** `wrong` is answered and wrong; `blank` is left unanswered, whose answers stay hidden until answered in the review. */
+type ReviewFilter = 'all' | 'wrong' | 'blank' | 'flagged' | 'guessed';
+const FILTERS: readonly ReviewFilter[] = ['all', 'wrong', 'blank', 'flagged', 'guessed'];
 
 /** How long answering waits before saving, so typing a port is not a save per key. Leaving the page saves at once. */
 const SAVE_DELAY = 800;
@@ -111,6 +112,16 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   guessedParts: Record<string, number[]> = {};
   /** Study mode: questions whose answer has been checked (and is now locked). */
   checked = new Set<string>();
+
+  /**
+   * The results review. A question left blank in the exam (often for want of time) shows no answer: you can answer it
+   * there first. Those answers are kept apart from the attempt's, so the score never changes, and saved by attempt.
+   */
+  private blankIds = new Set<string>();
+  private retry: Record<string, ExamAnswer> = {};
+  retryChecked = new Set<string>();
+  private retryDirty = false;
+  private retryTimer?: ReturnType<typeof setTimeout>;
   index = 0;
   deadline: number | null = null;
   secondsLeft = 0;
@@ -462,6 +473,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   /** Saves after a short pause, so a burst of changes is one save. */
   private save() {
+    if (this.state === 'result') { this.saveRetry(); return; }
     if (this.state !== 'running') return;
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.flush(), SAVE_DELAY);
@@ -471,6 +483,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   private flush() {
     clearTimeout(this.saveTimer);
     this.saveTimer = undefined;
+    this.flushRetry();
     if (this.state !== 'running') return;
     const attempt = this.snapshot();
     const json = JSON.stringify(attempt);
@@ -569,7 +582,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   /** Part toggles show while the whole question is not marked as a guess, which already covers every part. */
-  showsPartGuess(q: ExamQuestion): boolean { return hasGuessParts(q) && !this.guessed.has(q.id); }
+  showsPartGuess(q: ExamQuestion): boolean { return this.state !== 'result' && hasGuessParts(q) && !this.guessed.has(q.id); }
   partGuessed(id: string, part: number): boolean { return !this.guessed.has(id) && (this.guessedParts[id]?.includes(part) ?? false); }
   partsGuessed(id: string): number[] { return this.guessed.has(id) ? NO_LINES : this.guessedParts[id] ?? NO_LINES; }
 
@@ -615,8 +628,15 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   // ── Answering ──────────────────────────────────────────────────────────
 
-  locked(id: string): boolean { return this.checked.has(id); }
-  private answerFor(id: string): ExamAnswer { return (this.answers[id] ??= {}); }
+  locked(id: string): boolean {
+    // In the results review, only a question left blank can be answered, until it is checked.
+    if (this.state === 'result') return !this.blankIds.has(id) || this.retryChecked.has(id);
+    return this.checked.has(id);
+  }
+  /** Where a question's answer lives: the review's own for one left blank in the exam, otherwise the attempt's. */
+  private slot(id: string): Record<string, ExamAnswer> { return this.state === 'result' && this.blankIds.has(id) ? this.retry : this.answers; }
+  private ans(id: string): ExamAnswer | undefined { return this.slot(id)[id]; }
+  private answerFor(id: string): ExamAnswer { return (this.slot(id)[id] ??= {}); }
 
   asChoice(q: ExamQuestion): ChoiceQuestion { return q as ChoiceQuestion; }
   asFirewall(q: ExamQuestion): FirewallQuestion { return q as FirewallQuestion; }
@@ -630,7 +650,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   needed(q: ChoiceQuestion): number { return correctIndexes(q).length; }
 
-  chosen(id: string, option: number): boolean { return this.answers[id]?.choices?.includes(option) ?? false; }
+  chosen(id: string, option: number): boolean { return this.ans(id)?.choices?.includes(option) ?? false; }
 
   choose(q: ChoiceQuestion, option: number) {
     if (this.locked(q.id)) return;
@@ -645,7 +665,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.save();
   }
 
-  cell(id: string, row: number, col: string): string { return this.answers[id]?.cells?.[row]?.[col] ?? ''; }
+  cell(id: string, row: number, col: string): string { return this.ans(id)?.cells?.[row]?.[col] ?? ''; }
   setCell(id: string, row: number, col: string, value: string) {
     if (this.locked(id)) return;
     const a = this.answerFor(id);
@@ -654,7 +674,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.save();
   }
 
-  picksOf(id: string): string[] { return this.answers[id]?.picks ?? NO_PICKS; }
+  picksOf(id: string): string[] { return this.ans(id)?.picks ?? NO_PICKS; }
   setPick(id: string, i: number, value: string) {
     if (this.locked(id)) return;
     const a = this.answerFor(id);
@@ -663,7 +683,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.save();
   }
 
-  linesOf(id: string): number[] { return this.answers[id]?.lines ?? NO_LINES; }
+  linesOf(id: string): number[] { return this.ans(id)?.lines ?? NO_LINES; }
   toggleLine(id: string, i: number) {
     if (this.locked(id)) return;
     const a = this.answerFor(id);
@@ -685,19 +705,19 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   /** Terminal commands are kept even once a question is checked: exploring does not change the answer. */
-  runsOf(id: string, host = ''): string[] { return this.answers[id]?.runs?.[host] ?? NO_PICKS; }
-  allRunsOf(id: string): Record<string, string[]> { return this.answers[id]?.runs ?? NO_RUNS; }
+  runsOf(id: string, host = ''): string[] { return this.ans(id)?.runs?.[host] ?? NO_PICKS; }
+  allRunsOf(id: string): Record<string, string[]> { return this.ans(id)?.runs ?? NO_RUNS; }
   setRuns(id: string, host: string, runs: string[]) {
     const a = this.answerFor(id);
     a.runs = { ...(a.runs ?? {}), [host]: runs };
     this.save();
   }
-  openOf(id: string): string[] { return this.answers[id]?.open ?? NO_PICKS; }
+  openOf(id: string): string[] { return this.ans(id)?.open ?? NO_PICKS; }
   setOpen(id: string, open: string[]) { this.answerFor(id).open = open; this.save(); }
-  viewOf(id: string): string { return this.answers[id]?.view ?? ''; }
+  viewOf(id: string): string { return this.ans(id)?.view ?? ''; }
   setView(id: string, view: string) { this.answerFor(id).view = view; this.save(); }
 
-  attackOf(id: string): number | undefined { return this.answers[id]?.choices?.[0]; }
+  attackOf(id: string): number | undefined { return this.ans(id)?.choices?.[0]; }
   setAttack(id: string, option: number) {
     if (this.locked(id)) return;
     this.answerFor(id).choices = [option];
@@ -705,7 +725,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   orderOf(q: OrderQuestion): number[] {
-    return this.answers[q.id]?.order ?? this.item.itemOrder ?? q.items.map((_, i) => i);
+    // By id, not the question on screen: the results review shows many.
+    return this.ans(q.id)?.order ?? this.items.find(it => it.id === q.id)?.itemOrder ?? q.items.map((_, i) => i);
   }
   private setOrder(q: OrderQuestion, order: number[]) {
     if (this.locked(q.id)) return;
@@ -726,14 +747,14 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   /** An untouched ordering PBQ counts as answered once the learner confirms the starting order is their answer. */
   keepOrder(q: OrderQuestion) { this.setOrder(q, [...this.orderOf(q)]); }
 
-  hasOrder(id: string): boolean { return !!this.answers[id]?.order; }
+  hasOrder(id: string): boolean { return !!this.ans(id)?.order; }
 
-  answered(q: ExamQuestion): boolean { return isAnswered(q, this.answers[q.id]); }
+  answered(q: ExamQuestion): boolean { return isAnswered(q, this.ans(q.id)); }
 
   // ── Study mode checking and grading ─────────────────────────────────────
 
   check(q: ExamQuestion) {
-    if (q.kind === 'order' && !this.answers[q.id]?.order) this.keepOrder(q);
+    if (q.kind === 'order' && !this.ans(q.id)?.order) this.keepOrder(q);
     this.checked.add(q.id);
     // Reading the explanations is not time the real exam would take.
     if (q.id === this.item.id) this.stopClock();
@@ -741,7 +762,43 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   graded(q: ExamQuestion, item?: ExamItem): GradedQuestion {
-    return gradeQuestion(q, this.answers[q.id], item);
+    return gradeQuestion(q, this.ans(q.id), item);
+  }
+
+  // ── Answering a blank question in the results review ──────────────────
+
+  isBlank(id: string): boolean { return this.blankIds.has(id); }
+  get blankCount(): number { return this.blankIds.size; }
+
+  /** Shows the answer and explanations of a question left blank, once it has been answered in the review. */
+  checkRetry(q: ExamQuestion) {
+    if (q.kind === 'order' && !this.ans(q.id)?.order) this.keepOrder(q);
+    this.retryChecked = new Set(this.retryChecked).add(q.id);
+    this.saveRetry();
+    this.flushRetry();
+  }
+
+  private saveRetry() {
+    this.retryDirty = true;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => this.flushRetry(), SAVE_DELAY);
+  }
+
+  private flushRetry() {
+    clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
+    if (!this.retryDirty || !this.shown) return;
+    this.retryDirty = false;
+    this.progress.saveExamRetry(this.shown.at, { answers: this.retry, checked: [...this.retryChecked] });
+  }
+
+  /** Sets up the review of a graded attempt: which questions were left blank, and what has been answered here since. */
+  private startReview(filter: ReviewFilter | null) {
+    this.blankIds = new Set(this.items.filter(it => !isStarted(this.question(it), this.answers[it.id])).map(it => it.id));
+    const saved = this.shown ? this.progress.examRetry(this.shown.at) : undefined;
+    this.retry = structuredClone(saved?.answers ?? {});
+    this.retryChecked = new Set((saved?.checked ?? []).filter(id => this.blankIds.has(id)));
+    this.reviewFilter = filter ?? (this.wrongCount ? 'wrong' : this.blankCount ? 'blank' : 'all');
   }
 
   submit() {
@@ -786,10 +843,10 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       this.progress.recordMixups([...new Set(this.items.flatMap(it => questionMixup(this.question(it), this.answers[it.id], index).cards))]);
     }
     this.state = 'result';
-    this.reviewFilter = this.grade.correctCount === this.items.length ? 'all' : 'wrong';
     this.confirmStart = false;
     this.progress.endExam(this.seed);
     this.shown = this.progress.data().exams.find(e => e.at === at) ?? null;
+    this.startReview(null);
     this.router.navigate([], { relativeTo: this.route, queryParams: { review: at }, replaceUrl: true });
   }
 
@@ -820,6 +877,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   /** Opens a finished attempt again from its saved answers, graded against today's questions. */
   private openPast(at: number, filter: ReviewFilter | null) {
+    // Answers given in the review open now belong to it, so they are saved before another attempt opens.
+    this.flushRetry();
     const record = this.progress.data().exams.find(e => e.at === at);
     const opened = record?.review ? openReview(record.review, id => this.questionFor(id)) : null;
     if (!record || !opened) {
@@ -840,7 +899,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.guessedParts = opened.guessedParts;
     this.checked = new Set();
     this.grade = gradeExam(this.gradePool, this.items, this.answers);
-    this.reviewFilter = filter ?? (this.grade.correctCount === this.items.length ? 'all' : 'wrong');
+    this.startReview(filter);
     this.reviewGone = false;
     this.state = 'result';
     this.document.querySelector('mat-sidenav-content')?.scrollTo({ top: 0 });
@@ -882,6 +941,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   private showIntro() {
+    this.flushRetry();
     clearInterval(this.timer);
     this.since = null;
     this.confirmStart = false;
@@ -906,7 +966,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       .map((item, i) => ({ item, q: this.question(item), g: this.grade!.results[i], n: i + 1 }))
       .filter(r => {
         switch (this.reviewFilter) {
-          case 'wrong': return !r.g.correct;
+          case 'wrong': return !r.g.correct && !this.blankIds.has(r.q.id);
+          case 'blank': return this.blankIds.has(r.q.id);
           case 'flagged': return this.flagged.has(r.q.id);
           case 'guessed': return this.isGuessed(r.q.id);
           default: return true;
@@ -949,16 +1010,17 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
    */
   get studyList(): { link: TeachLink; questions: string[] }[] {
     if (!this.grade || !this.teach) return [];
-    if (this.studyCache?.grade === this.grade) return this.studyCache.list;
+    if (this.studyCache?.grade === this.grade && this.studyCache.checked === this.retryChecked) return this.studyCache.list;
     const missed = this.items
-      .map((it, i) => ({ q: this.question(it), g: this.grade!.results[i] }))
-      .filter(({ q, g }) => !g.correct || this.luckyGuess(q, g))
+      .map((it, i) => ({ it, q: this.question(it), g: this.grade!.results[i] }))
+      // A question left blank counts once it has been answered wrong in the review.
+      .filter(({ it, q, g }) => this.blankIds.has(q.id) ? this.retryChecked.has(q.id) && !this.graded(q, it).correct : !g.correct || this.luckyGuess(q, g))
       .map(({ q }) => q);
     const list = this.teach.teachMissed(missed);
-    this.studyCache = { grade: this.grade, list };
+    this.studyCache = { grade: this.grade, checked: this.retryChecked, list };
     return list;
   }
-  private studyCache?: { grade: ExamGrade; list: { link: TeachLink; questions: string[] }[] };
+  private studyCache?: { grade: ExamGrade; checked: Set<string>; list: { link: TeachLink; questions: string[] }[] };
 
   /** How many questions the study list covers. */
   get studyCount(): number { return this.studyList.reduce((n, s) => n + s.questions.length, 0); }
@@ -980,7 +1042,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
 
-  get wrongCount(): number { return this.grade ? this.grade.results.filter(r => !r.correct).length : 0; }
+  /** Answered and wrong: a question left blank is counted apart (`blankCount`). */
+  get wrongCount(): number { return this.grade ? this.items.filter((it, i) => !this.grade!.results[i].correct && !this.blankIds.has(it.id)).length : 0; }
 
   kindLabel(q: ExamQuestion): string {
     switch (q.kind) {
