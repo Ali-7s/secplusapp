@@ -277,7 +277,7 @@ export const CRYPTOGRAPHY: LessonBody = {
     table(
       ['Reason', 'When it is used'],
       [
-        ['**Key compromise**', 'The private key leaked or may have leaked, such as a key found in a public code repository'],
+        ['**Key compromise**', 'The private key leaked or may have leaked, such as a key found in a public code repository. Revoke first: if a stolen code-signing key was used to sign malware, revoking its certificate makes systems stop trusting everything signed with it'],
         ['**CA compromise**', 'The CA that signed it was itself broken into, so nothing it signed can be trusted'],
         ['**Superseded**', 'A replacement certificate was issued, for example with a new key or new names'],
         ['**Cessation of operation**', 'The site or service closed and no longer needs it'],
