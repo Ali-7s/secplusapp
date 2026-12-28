@@ -217,7 +217,7 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
     table(
       ['Tool', 'What it adds'],
       [
-        ['**File integrity monitoring (FIM)**', 'Alerts when system or important files change, such as a modified web page or system binary'],
+        ['**File integrity monitoring (FIM)**', 'Alerts when system or important files change, such as a modified web page or system binary. It compares each file\'s hash with a **baseline** taken when the system was known to be good: on Linux, `sha256sum -c` against a baseline list prints FAILED for every changed file. Keep the baseline where an attacker cannot rewrite it'],
         ['**DLP**', 'Spots sensitive data leaving by email, upload or USB, and blocks or reports it. It can only match content it can read, so decide what happens to encrypted archives and other files it cannot inspect, such as holding them for review'],
         ['**NAC**', 'Checks each device\'s identity and health, such as patches and antivirus, before giving it access; unhealthy devices go to a quarantine network. The check runs through a **persistent** agent installed on company devices, a **dissolvable** agent that runs once and removes itself (for visitors), or **agentless** checks from the network'],
         ['**EDR**', 'Endpoint detection and response: records activity on each device, detects attacks and can isolate the device'],

@@ -134,6 +134,22 @@ export const COMPUTING_RESOURCES: LessonBody = {
       { mono: [0] },
     ),
     exam('"Make sure the update really came from the vendor and was not altered" is **code signing**. "Stop devices running unauthorized firmware images" is **secure boot** with signature verification, which checks that signature on the device itself. "Open the suspicious attachment safely to see what it does" is a **sandbox**.'),
+
+    h('Hardening a web server: TLS settings and headers', { objective: '4.1', keep: 'Allow TLS 1.2 and 1.3 only, with ECDHE key exchange and AEAD ciphers. Send HSTS for a year with includeSubDomains, a Content-Security-Policy without unsafe-inline, X-Frame-Options DENY, nosniff and Secure, HttpOnly, SameSite cookies, and hide the server version.' }),
+    p('A web server is hardened in two places: the Transport Layer Security (TLS) settings that protect the connection, and the response headers that tell the browser how to treat each page. A configuration question gives the requirements and asks for the value of each setting:'),
+    table(
+      ['Setting', 'Secure value', 'Why'],
+      [
+        ['TLS versions', 'TLS 1.2 and 1.3 only', 'Secure Sockets Layer (SSL) 3.0, TLS 1.0 and TLS 1.1 are deprecated. Keep 1.2 only while older clients still need it'],
+        ['Cipher suites', 'Elliptic Curve Diffie-Hellman Ephemeral (ECDHE) key exchange, with Advanced Encryption Standard (AES) in Galois/Counter Mode (GCM) or ChaCha20-Poly1305', 'ECDHE gives **forward secrecy**: a stolen server key cannot decrypt past sessions. GCM and ChaCha20-Poly1305 are **authenticated encryption with associated data (AEAD)**, which also detects tampering. Suites without ECDHE, or with Cipher Block Chaining (CBC) mode, Rivest Cipher 4 (RC4) or Triple Data Encryption Standard (3DES), fail one test or the other'],
+        ['**Strict-Transport-Security**', 'max-age=31536000; includeSubDomains', 'HTTP Strict Transport Security (HSTS): after one visit, the browser refuses plain HTTP for a year (31,536,000 seconds), on every subdomain too. max-age=0 switches the rule off'],
+        ['**Content-Security-Policy**', 'script-src \'self\'', 'Scripts may load only from the site\'s own origin. Leaving out \'unsafe-inline\' also blocks scripts written into the page, which is where most injected cross-site scripting (XSS) lives'],
+        ['**X-Frame-Options**', 'DENY', 'No site may show the page inside a frame, which stops **clickjacking**: a hidden copy of the page laid under a fake one, so the victim\'s clicks land on it. SAMEORIGIN still lets the site frame its own pages'],
+        ['**X-Content-Type-Options**', 'nosniff', 'The browser must not guess a file\'s type, so an uploaded "image" cannot be run as a script'],
+        ['Session cookie', 'Secure; HttpOnly; SameSite=Strict', 'Sent only over HTTPS, hidden from scripts, and never sent with requests started by other sites (see the cookie table above)'],
+        ['Version banner', 'Hidden, such as server_tokens off', 'Responses stop naming the server software and its version, which would tell an attacker which flaws to try'],
+      ],
+    ),
     ...handsOn('app-attacks', 'Harden the order form'),
 
     h('Hardening calls', { objective: '4.1', keep: 'Lost BYOD phone: wipe the work container. Signal in the parking lot: survey and adjust the access points. Shared Wi-Fi password: move to 802.1X with RADIUS. Untrusted attachment: sandbox. Altered update: code signing.' }),

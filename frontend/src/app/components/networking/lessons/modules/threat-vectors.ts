@@ -53,11 +53,11 @@ export const THREAT_VECTORS: LessonBody = {
 
     h('Supply chain', { objective: '2.2', keep: 'Managed service providers, vendors and suppliers all have access or deliver code and hardware. Attackers breach the weakest one to reach many customers at once.' }),
     table(
-      ['Vector', 'Example'],
+      ['Vector', 'Example', 'What limits the risk'],
       [
-        ['**Managed service providers (MSPs)**', 'An attacker breaks into an IT provider and uses its remote access tools to reach all its clients. A **managed security service provider (MSSP)**, which runs a customer\'s security monitoring, is an even richer target'],
-        ['**Vendors**', 'A software update from a trusted vendor is tampered with, so every customer installs the malware'],
-        ['**Suppliers**', 'Hardware arrives with altered firmware or a hidden component added before delivery'],
+        ['**Managed service providers (MSPs)**', 'An attacker breaks into an IT provider and uses its remote access tools to reach all its clients. A **managed security service provider (MSSP)**, which runs a customer\'s security monitoring, is an even richer target', 'Give each provider only the access its job needs: its own account with multifactor authentication (MFA), reaching only the systems it looks after (a cooling vendor reaches the cooling network, nothing else), with every session logged'],
+        ['**Vendors**', 'A software update from a trusted vendor is tampered with, so every customer installs the malware', 'Check the update\'s signature, roll it out to a few systems first, and watch what new versions do'],
+        ['**Suppliers**', 'Hardware arrives with altered firmware or a hidden component added before delivery', 'Buy through authorized channels from vetted suppliers, verify firmware signatures, and inspect what arrives. Testing that the device works proves nothing about what else it does'],
       ],
     ),
 

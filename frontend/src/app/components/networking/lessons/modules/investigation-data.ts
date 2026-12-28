@@ -207,6 +207,7 @@ export const INVESTIGATION_DATA: LessonBody = {
       ],
       { mono: [0] },
     ),
+    p('The attachment and the target add two more clues. A file named **invoice.pdf.exe** has a **double extension**: Windows hides the last part by default, so it looks like a document but runs as a program. A message sent only to the chief executive is **whaling**, phishing aimed at the most senior people.'),
     p('Files carry metadata too. The invoice\'s ZIP listed an author of **admin**, a creation time two hours before the email, and a document template from another company. Photos can carry the global positioning system (GPS) location where they were taken.'),
     exam('"Trace the email to the server that sent it" means **email headers**, the metadata. "Was the sender\'s domain authorized?" means the **Sender Policy Framework (SPF)** result in those headers.'),
 
@@ -231,6 +232,18 @@ export const INVESTIGATION_DATA: LessonBody = {
     ),
     trap('A packet capture only holds what crossed **that point** while it was **recording**. For older events or other segments, rely on logs and NetFlow.'),
     tryIt(['captures', 'Try it: five captures']),
+
+    h('Tracing an attack from host to host', { objective: '4.9', keep: 'Source of infection: the attack\'s first step. Infected: the same thing, after a connection from the source. Clean: blocked it, never got it, or just busy. Follow one address or account through every hop; judge other flows by size, time and destination.' }),
+    p('An investigation hands you several hosts and their logs, and asks where the attack began, where it spread and which traffic was part of it. Every host gets one of three verdicts:'),
+    table(
+      ['Verdict', 'What you find on the host', 'Example'],
+      [
+        ['**Source of infection**', 'The attack\'s first step, before it shows up anywhere else: the exploit request, the macro, the first download. Often next to an old, unpatched version that explains how it got in', 'A web server running an old plugin version, with the exploit request in its log at 01:12'],
+        ['**Infected**', 'The same thing the source has (the same cryptocurrency miner, beacon or dropped file), appearing after a connection or sign-in from the source or another infected host', 'A server running the same miner a few minutes after the shared deploy account signed in from the source'],
+        ['**Clean**', 'No sign of the attack: endpoint protection blocked the file, or the connection never arrived, for example because the host has its own key or a firewall rule stopped it. A busy host doing its normal job is still clean', 'A build server at 100% processor every night because that is when builds run'],
+      ],
+    ),
+    p('Flows are judged the same way. Start from the one fact you are sure of, such as the attacker\'s address or a stolen account, and follow it: where the account normally signs in from, where it signed in from this time, and everywhere it went next. Then judge the remaining flows by size, time and destination. A normal port proves nothing: 18 GB leaving a database server for the internet at 03:00 is theft even on port 443.'),
     ...handsOn('linux', 'Investigate a network'),
 
     h('Choose the source', { objective: '4.9', keep: 'Ask what the next question is, then go to the one source that records it: content needs a capture, volume needs NetFlow, a process needs the endpoint, a sign-in needs the OS security log, a sender needs the headers.' }),

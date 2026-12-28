@@ -109,7 +109,7 @@ export const COMPLIANCE: LessonBody = {
         { from: 'Fernco', to: 'Email processor', label: 'Delete from the newsletter list',
           note: 'The processor acts on the controller\'s instruction and confirms in writing. Fernco stays accountable if it does not.' },
         { from: 'Fernco', to: 'Data subject', label: 'Done, with one exception',
-          note: 'CRM, tickets and the newsletter entry are erased. Invoices stay, because tax law requires keeping them for years: **retention** law outranks the request. Backups age out on schedule.' },
+          note: 'CRM, tickets and the newsletter entry are erased. Invoices stay, because tax law requires keeping them for years: **retention** law outranks the request. Backups that cannot be edited keep the data **beyond use**: never restored for normal work, deleted when they expire on schedule, and if one is ever restored, the erasure is run again.' },
       ],
     },
     ...handsOn('governance', 'A right-to-be-forgotten request'),

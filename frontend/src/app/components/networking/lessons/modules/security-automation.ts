@@ -39,6 +39,23 @@ export const SECURITY_AUTOMATION: LessonBody = {
         ['**Integrations and APIs**', 'Tools talk to each other: the SIEM asks the firewall, through its API, to block an address'],
       ],
     ),
+
+    h('Each use case, done well', { objective: '4.7', keep: 'Provision from HR records and role templates. Build from versioned templates. Block or undo unsafe settings. Attach security groups by role. Group and enrich tickets. Escalate by time and risk. Switch access off fast, on only when approved. Fail the build on critical findings.' }),
+    p('Exam questions name a problem and ask which automation fixes it. Each use case has a right way to do it:'),
+    table(
+      ['Use case', 'Done well', 'The failure it prevents'],
+      [
+        ['**User provisioning**', 'The HR system is the source. A start date creates the account from a **role template**; a move rebuilds access from the new role, removing the old rights rather than only adding new ones; a leaving date or contract end date disables the account by itself', 'New hires waiting days with the wrong groups; movers piling up rights (**privilege creep**); leavers and contractors keeping access for weeks'],
+        ['**Resource provisioning**', 'Servers, and whole environments, are built from versioned templates. Changes go into the template and are redeployed, never made by hand. Every resource carries an owner and an end date, and is removed automatically once that date passes', 'Servers drifting apart after hand fixes; a recovery region that takes days to build; forgotten test servers left running unpatched'],
+        ['**Guard rails**', 'Preventive rules reject an unsafe change as it is made: an unencrypted volume, a database in an unapproved region, a database port open to the internet. Corrective rules undo one within minutes: a bucket made public is set private again and its owner is told', 'Unsafe settings found only at the next audit, weeks later'],
+        ['**Security groups**', 'Rules are attached by role tag when a server launches, not written for its Internet Protocol (IP) address. A quarantine group cuts a compromised server off from everything except the forensics workstation while it keeps running, so its memory survives. A regular job removes rules that point at servers no longer running', '"Allow any" rules on new servers; whole subnets opened because addresses keep changing; hundreds of stale rules'],
+        ['**Ticket creation**', 'One ticket per problem, updated as related alerts arrive, and filled in on creation with the host\'s owner, how critical it is and its other alerts. Each scan finding becomes an assigned ticket due by severity. A ticket the automation closes records every action and its evidence, so it can be audited', 'Thousands of duplicate tickets; analysts looking things up by hand; scan reports nobody tracks; automated work nobody can check'],
+        ['**Escalation**', 'By time: an unanswered page goes to the backup, then to the manager. By risk: a privileged user, sensitive data or a crossed threshold (600 failed sign-ins, not 6) raises the priority and pages a person at once', 'A critical alert waiting all night; an attack sitting in the low-priority queue'],
+        ['**Enabling and disabling services and access**', 'Off fast, everywhere: a likely compromised account has its sessions revoked and sign-in blocked, and a risky service is disabled across the fleet with approved exceptions. On only when approved, and only for as long as needed: admin rights for a planned change, a vendor\'s remote access for its maintenance window', 'An attacker keeping a session; standing admin rights; a vendor account left on all the time'],
+        ['**Continuous integration and testing**', 'Every change runs static application security testing (SAST), dependency scans, secret scans, checks on infrastructure templates and tests in a staging copy. A critical finding **fails the build**, so the change cannot deploy', 'Flaws found only at the yearly penetration test; warnings nobody reads; an API key committed to the code and used weeks later'],
+        ['**Scaling securely**', 'New servers receive short-lived secrets when they launch, never a password built into the server image. Removed servers have their Domain Name System (DNS) records deleted and their keys revoked', 'One password copied into every image; old DNS names pointing at addresses someone else now owns'],
+      ],
+    ),
     ...handsOn('automation', 'Build a phishing playbook'),
     table(
       ['', 'Automation', 'Orchestration'],

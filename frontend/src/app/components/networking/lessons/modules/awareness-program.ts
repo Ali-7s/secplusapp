@@ -62,15 +62,17 @@ export const AWARENESS_PROGRAM: LessonBody = {
     trap('Shaming people who click makes them hide mistakes. The goal is fast **reporting**: a user who clicks and reports at once is far more useful than one who clicks and stays silent.'),
     tryIt(['threat-vectors', 'Try it: which emails are phishing?']),
 
-    h('Recognizing anomalous behavior', { objective: '5.6', keep: 'Train staff to notice risky behavior (deliberately unsafe), unexpected behavior (out of the ordinary) and unintentional behavior (honest mistakes), and to report it.' }),
+    h('Recognizing anomalous behavior', { objective: '5.6', keep: 'Risky: knowingly breaking a rule for convenience. Unexpected: outside the person\'s normal pattern of time, place, data or role. Unintentional: an honest mistake. Report all three at once; coach risky and unintentional behavior and fix the defaults; never investigate on your own.' }),
+    p('Training teaches staff to sort what they notice into three kinds, because each calls for a different response:'),
     table(
-      ['Kind', 'Example'],
+      ['Kind', 'How to tell', 'The right response'],
       [
-        ['**Risky**', 'A colleague disabling antivirus to install unapproved software, or sharing their password'],
-        ['**Unexpected**', 'A sign-in prompt nobody asked for, a coworker asking for files outside their job, a visitor in a restricted area'],
-        ['**Unintentional**', 'Sending a spreadsheet of customer data to the wrong person, or leaving a laptop unlocked'],
+        ['**Risky**', 'Someone knowingly breaks a rule for convenience, even meaning no harm: turning off antivirus or the virtual private network (VPN), sharing a password or writing it on a note, holding a door for a stranger, copying customer files to a personal cloud account', 'Report it. The fix is coaching plus a proper way to do the job, such as delegated approval instead of a shared password'],
+        ['**Unexpected**', 'Activity that does not fit the person\'s normal pattern of time, place, data or role: a payroll clerk opening engineering files at 2 a.m., a facilities worker asking for supplier bank details, a visitor in a restricted area. On your own account: multifactor authentication (MFA) prompts or sent emails you did not start, which mean someone else has your password', 'Deny the prompt or decline the request, and report it to security at once. Do not confront the person or dig into it yourself'],
+        ['**Unintentional**', 'An honest mistake: the wrong attachment, the wrong address from autocomplete, a link shared with "anyone with the link", deleting the team\'s shared folder instead of a copy, leaving a laptop unlocked', 'Report it right away, so the damage can be contained. Respond with coaching and safer defaults, such as a warning for outside recipients or links shared inside the company only, not punishment'],
       ],
     ),
+    p('**Insider threat** training covers the same signs. A deliberate insider, such as a disgruntled employee, may probe systems unrelated to their job, ask colleagues for their passwords, or send company data to a personal email account. An **unwitting** insider means no harm but is manipulated into helping, such as the employee who plugs a friendly "consultant\'s" laptop into a meeting room network port. Either way, staff report what they saw through the proper channel.'),
     ...handsOn('awareness', 'Spot the anomalous behavior'),
 
     h('What to train people on', { objective: '5.6', keep: 'Cover policies and handbooks, situational awareness, insider threats, password management, removable media and cables, social engineering, operational security, and safe hybrid and remote work.' }),

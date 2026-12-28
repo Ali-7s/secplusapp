@@ -101,7 +101,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'malicious-activity', minutes: 136, icon: 'coronavirus',
+    slug: 'malicious-activity', minutes: 142, icon: 'coronavirus',
     objectives: ['2.4'],
     cia: { goals: ['C', 'I', 'A'], how: 'Ransomware and DDoS deny availability, spyware and on-path attacks steal confidential data, and rootkits and forged requests change what they should not (integrity).' },
     title: 'Given a scenario, analyze indicators of malicious activity',
@@ -165,7 +165,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 20,
   },
   {
-    slug: 'computing-resources', minutes: 64, icon: 'devices',
+    slug: 'computing-resources', minutes: 67, icon: 'devices',
     objectives: ['4.1'],
     cia: { goals: ['C', 'I', 'A'], how: 'Baselines and hardening close ways in that threaten all three goals, a site survey keeps Wi-Fi usable only where it is needed, and MDM can wipe a lost phone.' },
     title: 'Given a scenario, apply common security techniques to computing resources',
@@ -229,7 +229,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 25,
   },
   {
-    slug: 'security-automation', minutes: 42, icon: 'smart_toy',
+    slug: 'security-automation', minutes: 47, icon: 'smart_toy',
     objectives: ['4.7'],
     cia: { goals: ['C', 'I', 'A'], how: 'Automation contains attacks in seconds and keeps every system on the same secure baseline, but a playbook with no guard rail can take down a service by itself.' },
     title: 'Explain the importance of automation and orchestration related to secure operations',
@@ -250,7 +250,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 73, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 75, icon: 'manage_search',
     objectives: ['4.9'],
     cia: { goals: ['C', 'I', 'A'], how: 'Logs show attacks on all three goals and are the accounting in AAA, so the integrity of the logs themselves matters too.' },
     title: 'Given a scenario, use data sources to support an investigation',
@@ -292,7 +292,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'compliance', minutes: 46, icon: 'gavel',
+    slug: 'compliance', minutes: 47, icon: 'gavel',
     objectives: ['5.4'],
     cia: { goals: ['C', 'I'], how: 'Privacy law gives people control over their own data (confidentiality), and compliance reporting proves the rules are really followed.' },
     title: 'Summarize elements of effective security compliance',
@@ -303,7 +303,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'audits-assessments', minutes: 35, icon: 'fact_check',
+    slug: 'audits-assessments', minutes: 36, icon: 'fact_check',
     objectives: ['5.5'],
     cia: { goals: ['C', 'I', 'A'], how: 'Audits and penetration tests check that the controls protecting all three goals really work, before an attacker checks for you.' },
     title: 'Explain types and purposes of audits and assessments',
@@ -313,7 +313,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 13,
   },
   {
-    slug: 'awareness-program', minutes: 41, icon: 'school',
+    slug: 'awareness-program', minutes: 43, icon: 'school',
     objectives: ['5.6'],
     cia: { goals: ['C', 'I', 'A'], how: 'Staff who spot and report attacks protect every goal: they stop the phish that steals data, the USB stick that plants malware and the stranger who walks out with a laptop.' },
     title: 'Given a scenario, implement security awareness practices',

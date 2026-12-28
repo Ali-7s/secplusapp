@@ -7,7 +7,7 @@ import { DRILL_FACTS, DRILL_FAMILIES, generatedRecordId } from '../../../utils/d
 import { LESSON_META } from './lesson-index';
 import { LESSON_BODIES } from './lessons';
 import { lessonParts } from './parts';
-import { examReviewParts, teachCard, teachMissed, teachObjective, teachQuestion, teachRef, teachRefOf } from './teach';
+import { MIN_TEACHING_WORDS, examReviewParts, teachCard, teachMissed, teachObjective, teachQuestion, teachRef, teachRefOf, teachingWords } from './teach';
 
 describe('lesson links for weak points', () => {
   let pool: ExamQuestion[] = [];
@@ -27,6 +27,15 @@ describe('lesson links for weak points', () => {
       expect(link.part).withContext(q.id).toBeGreaterThan(0);
       expect(partTitle(link.slug, link.part)).withContext(q.id).toBe(link.partTitle);
     }
+  });
+
+  it('links every question and drill fact to a part that explains it in writing, not only an exercise', () => {
+    const refs = new Set(pool.map(q => q.teach!));
+    for (const family of DRILL_FAMILIES) for (const fact of DRILL_FACTS[family]) refs.add(teachRefOf({ id: generatedRecordId(family, fact) })!);
+    const thin = [...refs].map(ref => ({ ref, link: teachRef(ref) })).filter(x => x.link)
+      .map(({ ref, link }) => ({ ref, words: teachingWords(lessonParts(LESSON_BODIES[link!.slug])[link!.part]) }))
+      .filter(x => x.words < MIN_TEACHING_WORDS).map(x => `${x.ref} (${x.words} words)`);
+    expect(thin).toEqual([]);
   });
 
   it('keeps part titles unique within each lesson, so a link names one part', () => {
@@ -79,9 +88,13 @@ describe('lesson links for weak points', () => {
     expect(parts.every(p => p.part.blocks.length > 0)).toBeTrue();
   });
 
-  it('has a part for every objective a lesson covers', () => {
+  it('has a written part for every objective a lesson covers', () => {
     const covered = new Set(LESSON_META.flatMap(m => m.objectives));
-    for (const o of covered) expect(teachObjective(o)).withContext(o).not.toBeNull();
+    for (const o of covered) {
+      const link = teachObjective(o);
+      expect(link).withContext(o).not.toBeNull();
+      expect(teachingWords(lessonParts(LESSON_BODIES[link!.slug])[link!.part])).withContext(o).toBeGreaterThanOrEqual(MIN_TEACHING_WORDS);
+    }
     expect(teachObjective('9.9')).toBeNull();
   });
 

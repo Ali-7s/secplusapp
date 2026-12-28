@@ -68,7 +68,7 @@ export const HARDENING: LessonBody = {
         ['**DNS server**', 'Do not answer lookups for strangers on the internet, allow zone transfers only to your own servers, Domain Name System Security Extensions (DNSSEC), limit answer rates, patch, log lookups (lesson 7)'],
         ['**DHCP server**', 'Approve only your real DHCP servers, DHCP snooping on switches, fixed addresses for important devices, alerts when an unknown DHCP server appears (lesson 7)'],
         ['**Servers and computers**', 'Patch, remove unneeded software, a host-based firewall, endpoint protection (**endpoint detection and response (EDR)**, software that watches the device for attacks), full disk encryption, least privilege, and **application allow listing** (only approved programs may run)'],
-        ['**IoT and embedded devices**', 'Change defaults, update firmware, put them in their own VLAN with limited access, turn off features such as Universal Plug and Play (UPnP), and monitor them'],
+        ['**IoT and embedded devices**', 'Replace default passwords with unique ones, update firmware, turn off Telnet and features such as Universal Plug and Play (UPnP), put them in their own VLAN allowed only the connections they need (often just HTTPS to the vendor\'s cloud), and monitor them'],
       ],
     ),
 

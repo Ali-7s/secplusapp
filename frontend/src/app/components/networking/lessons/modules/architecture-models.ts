@@ -67,7 +67,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         ['**Virtualization**', 'Many VMs share one host. A flaw that lets one VM break out and reach the host or others (VM escape) is the big risk, and forgotten VMs pile up unpatched (VM sprawl)'],
         ['**Containerization**', 'Containers share the host\'s operating system kernel, so isolation is weaker than between VMs. Images must come from trusted sources and be scanned. Running containers are treated as **immutable**: to patch one, rebuild the image from a patched base and redeploy, because changes made inside a running container vanish when it is recreated'],
         ['**Serverless computing**', 'The provider runs everything except your functions. Less to patch, but you still secure the code, permissions and inputs. The hosts are recycled minutes after each run and are never yours to examine, so investigations depend on central logs and traces set up in advance'],
-        ['**Microservices**', 'An application split into many small services that talk over the network. Each connection must be authenticated, which widens the attack surface'],
+        ['**Microservices**', 'An application split into many small services that talk over the network, which widens the attack surface. Trusting a call because it comes from inside the network lets one compromised service reach all the others, so every call is authenticated, usually with **mutual TLS (mTLS)**, where both services present certificates, and then authorized: may this service make this call?'],
         ['**Infrastructure as code (IaC)**', 'Systems are built from files, so they are consistent and reviewable, but a mistake or a leaked secret in the code is copied everywhere'],
       ],
     ),

@@ -68,12 +68,12 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
 
     h('Penetration testing teams', { objective: '5.5', keep: 'Red team: attackers (offensive). Blue team: defenders (defensive). Purple team: both working together and sharing what they learn (integrated). Physical testing tries doors, badges and people.' }),
     table(
-      ['Kind', 'What it does'],
+      ['Kind', 'What it does', 'What it produces'],
       [
-        ['**Offensive (red team)**', 'Plays the attacker, trying to break in and reach a goal without being caught'],
-        ['**Defensive (blue team)**', 'Defends: detects the attack, responds and blocks it'],
-        ['**Integrated (purple team)**', 'Red and blue work together, sharing each technique and whether it was caught, so defenses improve quickly'],
-        ['**Physical**', 'Tests buildings and people: tailgating through doors, cloning badges, talking past reception'],
+        ['**Offensive (red team)**', 'Plays a real attacker, often quietly, trying to reach a goal such as the customer database without being caught. The point is to test whether detection and response work, not only to find holes', 'A report of attack paths, above all the ones nobody detected'],
+        ['**Defensive (blue team)**', 'Defends: monitors, investigates, detects the attack, responds and contains it. Defensive testing replays known attacks, such as a malware sample or a technique the red team used, to check that the alerts fire', 'New and improved detection rules, each tested again, and hardening of whatever the exercise exposed'],
+        ['**Integrated (purple team)**', 'Red and blue work side by side: red runs one technique, both check together whether it was caught, and blue fixes the gap before the next one', 'Gaps fixed during the exercise itself. The best value for a small team on a tight budget, because every attack doubles as coaching'],
+        ['**Physical**', 'Tests buildings and people: tailgating through doors, cloning badges, talking past reception, and dumpster diving to see whether sensitive papers are shredded', 'Proof of where people, doors and disposal, rather than networks, let an attacker in'],
       ],
     ),
 
@@ -90,7 +90,7 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
     table(
       ['Reconnaissance', 'How', 'Example'],
       [
-        ['**Passive**', 'Gathers information without touching the target\'s systems', 'Searching public records, job ads, social media, DNS records'],
+        ['**Passive**', 'Gathers information without touching the target\'s systems', 'Searching public records, job ads, social media, DNS records, and **certificate transparency logs**: public lists of every certificate issued for a domain, which reveal its subdomains'],
         ['**Active**', 'Interacts with the target directly, which can be logged', 'Port scans, ping sweeps, probing a web server'],
       ],
     ),

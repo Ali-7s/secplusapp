@@ -2,8 +2,9 @@
  * Points a missed exam question, a weak objective or a mixed-up card at the lesson part that teaches it.
  *
  * Every bank question names its part in `teach` ("slug#Part title"), chosen by hand so the part really teaches what
- * the question tests (teach.spec.ts checks each one resolves). Generated drill questions are linked by family and
- * fact below. The same links build the Exam Review module. Lives in the lessons chunk, so pages load it on demand.
+ * the question tests. teach.spec.ts checks each one resolves to a part that explains in writing, not only an
+ * exercise. Generated drill questions are linked by family and fact below. The same links build the Exam Review
+ * module. Lives in the lessons chunk, so pages load it on demand.
  */
 import { ExamQuestion } from '../../../models/exam.model';
 import { collectText, normalize } from '../../../utils/coverage';
@@ -25,6 +26,17 @@ export interface TeachLink {
   partTitle: string;
   objective: string | null;
   handsOn: boolean;
+}
+
+/** The blocks that explain in writing. Everything else (labs, drills, practice questions, links) is something to do. */
+const TEACHING_BLOCKS = new Set(['p', 'table', 'list', 'logs', 'callout', 'flow', 'sequence', 'nested']);
+
+/** A part with fewer words of explanation than this is an exercise, and does not count as teaching an idea. */
+export const MIN_TEACHING_WORDS = 80;
+
+/** Words of written explanation in a part, leaving out its exercises. */
+export function teachingWords(part: LessonPart): number {
+  return collectText(part.blocks.filter(b => TEACHING_BLOCKS.has(b.type))).split(/\s+/).filter(Boolean).length;
 }
 
 interface PartInfo extends TeachLink {
@@ -106,10 +118,10 @@ export function teachRefOf(q: Pick<ExamQuestion, 'id' | 'teach'>): string | null
   return g ? DRILL_TEACH[`${g.family}:${g.fact}`] ?? DRILL_TEACH[g.family] ?? null : null;
 }
 
-/** The lesson part that teaches a question, or, for one with no link, the objective's first hands-on part. */
+/** The lesson part that teaches a question. Every bank question and drill fact has one (teach.spec.ts). */
 export function teachQuestion(q: ExamQuestion): TeachLink | null {
   const ref = teachRefOf(q);
-  return (ref ? teachRef(ref) : null) ?? teachObjective(q.objective);
+  return ref ? teachRef(ref) : null;
 }
 
 /** Lesson parts for a set of missed questions, most-missed first, with the questions each one teaches. */
@@ -127,10 +139,14 @@ export function teachMissed(questions: ExamQuestion[]): { link: TeachLink; quest
     .map(({ link, questions: ids }) => ({ link, questions: ids }));
 }
 
-/** The first hands-on part tagged with an objective (or its first part), for an objective with no missed questions to go on. */
+/**
+ * The first part tagged with an objective that explains it in writing, for a weak objective with no missed questions
+ * to go on. With none long enough, the one with the most explanation.
+ */
 export function teachObjective(objective: string): TeachLink | null {
   const parts = allParts().filter(p => p.objective === objective);
-  const p = parts.find(x => x.handsOn) ?? parts[0];
+  const p = parts.find(x => teachingWords(x.source) >= MIN_TEACHING_WORDS)
+    ?? [...parts].sort((a, b) => teachingWords(b.source) - teachingWords(a.source))[0];
   return p ? toLink(p) : null;
 }
 

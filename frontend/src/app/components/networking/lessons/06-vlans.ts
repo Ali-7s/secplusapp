@@ -68,6 +68,7 @@ export const VLANS: LessonBody = {
     ),
     p('A trunk has a problem to solve: if frames from many VLANs share one cable, how does the switch at the other end know which VLAN each frame belongs to? The answer is a small label added to each frame, called an **802.1Q tag** (802.1Q is the name of the standard). The tag holds the **VLAN ID**, a number from 1 to 4094. The receiving switch reads the tag, keeps the frame inside the right VLAN, and removes the tag before delivering it to a normal device.'),
     p('One VLAN on a trunk is allowed to travel **without** a tag. That is the **native VLAN**, and by default it is VLAN 1. Remember that: it matters for an attack below.'),
+    p('A trunk also carries **every** VLAN unless told otherwise. **Pruning** sets the trunk\'s allowed VLAN list to only the VLANs the switch at the other end needs. Set it on the upstream switch too: if a lobby switch is tampered with, the core switch still refuses to send it any VLAN it was not given.'),
 
     h('How VLANs talk to each other', { objective: '3.2', keep: 'VLANs separate traffic but do not filter it. The router or firewall between them is where the rules (ACLs) go.' }),
     p('Since each VLAN is a separate network, getting from one to another needs a router, just like getting between any two networks. A router or **Layer 3 switch** (a switch that can also route, lesson 5) has a connection in each VLAN and passes traffic between them. This is called **inter-VLAN routing**.'),

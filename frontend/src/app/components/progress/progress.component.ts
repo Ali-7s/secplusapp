@@ -266,7 +266,7 @@ export class ProgressComponent implements OnInit {
 
   /**
    * For each weak objective, the lesson part that teaches most of the questions you last missed there, or its first
-   * hands-on part when none are missed (see teach.ts).
+   * part that explains it in writing when none are missed (see teach.ts).
    */
   readonly weakLessons = computed(() => {
     const teach = this.teach(), records = this.progress.questions();
