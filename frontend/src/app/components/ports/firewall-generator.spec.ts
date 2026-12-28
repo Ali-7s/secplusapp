@@ -11,8 +11,7 @@ import { seededRandom } from '../../utils/exam-engine';
 
 const SETS = [...GROUPS.map(g => g.id), MIXED];
 const SEEDS = Array.from({ length: 60 }, (_, i) => 1000 + i * 7919);
-const NEW = { level: () => 0 };
-const KNOWN = { level: () => 4 };
+const NEW: TableContext = {};
 const flow = (id: string) => FLOWS.find(f => f.id === id)!;
 const MIN = 60_000, DAY = 86_400_000;
 const NOW = Date.UTC(2026, 10, 10, 9);
@@ -33,7 +32,7 @@ const partway = (seed: number): TableContext => {
     if (r < 0.3) memory[fact] = learned(2 + rand() * 5, 8 + rand() * 20);
     else if (r < 0.6) memory[fact] = learned(30, rand() * 5);
   }
-  return { level: () => Math.floor(rand() * 5), memory, now: NOW };
+  return { memory, now: NOW };
 };
 /** New learners and learners partway through, so the checks below meet many different tables. */
 const table = (set: string, seed: number) => buildTable(newTable(set, seed % 2 ? partway(seed) : NEW, seed));
@@ -41,26 +40,25 @@ const factsOf = (set: string, ctx: TableContext, seed: number) => newTable(set, 
 const transports = (proto: string) => (proto === 'TCP and UDP' ? ['TCP', 'UDP'] : [proto]);
 
 describe('firewall table generator', () => {
-  it('has a unique id and at least five wordings for every rule: two that name the protocol, three that describe the job', () => {
+  it('has a unique id and at least two wordings for every rule, each naming the service', () => {
     expect(new Set(FLOWS.map(f => f.id)).size).toBe(FLOWS.length);
     for (const f of FLOWS) {
       expect(f.plain.length).withContext(f.id).toBeGreaterThanOrEqual(2);
-      expect(f.job.length).withContext(f.id).toBeGreaterThanOrEqual(3);
-      expect(new Set([...f.plain, ...f.job]).size).withContext(f.id).toBe(f.plain.length + f.job.length);
+      expect(new Set(f.plain).size).withContext(f.id).toBe(f.plain.length);
       expect(f.why.length).withContext(f.id).toBeGreaterThan(20);
-      for (const text of [...f.plain, ...f.job]) {
+      for (const text of f.plain) {
         // Both ends are named (a few rules about "any device" name only the server), and nothing else is left to fill in.
         expect(text.includes('{from}') || text.includes('{to}')).withContext(text).toBeTrue();
         expect(text.replace(/\{from\}|\{to\}/g, '')).withContext(text).not.toMatch(/[{}]/);
         expect(text).withContext(text).not.toMatch(/\.$/);
       }
       // A block has to read as one, whichever wording is drawn.
-      if (f.action === 'Deny') for (const text of [...f.plain, ...f.job]) expect(text).withContext(text).toMatch(/^(Block|Deny|Stop)|must not|may |must be (kept away|refused)|must stay silent/);
+      if (f.action === 'Deny') for (const text of f.plain) expect(text).withContext(text).toMatch(/^(Block|Deny|Stop)|must not|may |must be (kept away|refused)|must stay silent/);
     }
   });
 
   it('never words a rule the way the samples the learner asked to have removed did', () => {
-    for (const f of FLOWS) for (const text of [...f.plain, ...f.job]) expect(text).withContext(text).not.toMatch(/IMAP email retrieval|IPsec VPN connections|Block all RDP connections|Windows print protocol/i);
+    for (const f of FLOWS) for (const text of f.plain) expect(text).withContext(text).not.toMatch(/IMAP email retrieval|IPsec VPN connections|Block all RDP connections|Windows print protocol/i);
   });
 
   it('can ask about every port number and transport in the trainer', () => {
@@ -94,35 +92,23 @@ describe('firewall table generator', () => {
     }
   });
 
-  it('uses both exam-style wording and vague wording, and gets vaguer as the ports are learned', () => {
-    const named = (ctx: { level: () => number }) => {
-      const vague = SETS.flatMap(set => SEEDS.flatMap(seed => newTable(set, ctx, seed).vague!));
-      return vague.filter(v => !v).length / vague.length;
-    };
-    expect(named(NEW)).toBeGreaterThan(0.5);
-    expect(named(NEW)).toBeLessThan(0.7);
-    expect(named(KNOWN)).toBeGreaterThan(0.12);
-    expect(named(KNOWN)).toBeLessThan(0.3);
-  });
-
-  it('words a rule by naming its protocol or by describing the job, as its ref says', () => {
+  it('words every rule by naming its service', () => {
     for (const f of FLOWS) {
       const fill = (t: string) => t.replace(/[+']/g, '.').replace(/\{from\}|\{to\}/g, '(.+)');
-      for (const vague of [true, false]) {
-        const allowed = (vague ? f.job : f.plain).map(t => new RegExp(`^${fill(t)}\\.$`, 'i'));
-        for (const seed of SEEDS.slice(0, 12)) {
-          const text = buildTable({ set: f.set, seed, flows: [f.id], vague: [vague] }).requirements[0];
-          expect(allowed.some(rx => rx.test(text))).withContext(`${f.id}: ${text}`).toBeTrue();
-        }
+      const allowed = f.plain.map(t => new RegExp(`^${fill(t)}\\.$`, 'i'));
+      for (const seed of SEEDS.slice(0, 12)) {
+        const text = buildTable({ set: f.set, seed, flows: [f.id] }).requirements[0];
+        expect(allowed.some(rx => rx.test(text))).withContext(`${f.id}: ${text}`).toBeTrue();
       }
     }
   });
 
-  it('still rebuilds a table saved before the wording was stored with it', () => {
-    const { vague, ...old } = newTable('mail', NEW, 4242);
-    expect(vague?.length).toBe(old.flows.length);
-    expect(buildTable(old)).toEqual(buildTable(JSON.parse(JSON.stringify(old))));
-    expect(buildTable(old).rows.length).toBe(old.flows.length);
+  it('rebuilds a table saved when some rules were worded vaguely with the same rules, now naming each service', () => {
+    const ref = newTable('mail', NEW, 4242);
+    const old = { ...ref, vague: ref.flows.map(() => true) };
+    const now = buildTable(ref), saved = buildTable(JSON.parse(JSON.stringify(old)));
+    expect(saved.rows).toEqual(now.rows);
+    expect(saved.requirements).toEqual(now.requirements);
   });
 
   it('stays mostly on the chosen set', () => {
@@ -322,7 +308,7 @@ describe('firewall table generator', () => {
         expect(fitsHostTable(f)).withContext(f.id).toBeTrue();
         const seen = new Set<string>();
         for (const seed of SEEDS.slice(0, 30)) {
-          const q = buildTable({ set: f.set, seed, flows: [f.id], vague: [seed % 2 === 0], host: true });
+          const q = buildTable({ set: f.set, seed, flows: [f.id], host: true });
           const server = q.diagram!.zones[0].hosts[0].name;
           expect(q.rows.length).withContext(f.id).toBe(1);
           expect(q.requirements[0]).withContext(f.id).not.toMatch(/[{}]|undefined/);

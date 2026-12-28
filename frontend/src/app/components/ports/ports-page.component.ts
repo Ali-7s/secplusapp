@@ -236,7 +236,7 @@ export class PortsPageComponent {
     if (!ref || fresh || !this.randomUnfinished(set)) {
       const now = Date.now();
       const newLeft = newRulesLeft(this.memory, this.progress.data().review.newPerDay, now);
-      ref = newTable(set, { level: port => this.level(port), memory: this.memory, now, newLeft }, now % 2 ** 31);
+      ref = newTable(set, { memory: this.memory, now, newLeft }, now % 2 ** 31);
       this.progress.setLessonWork(SLUG, `fw:gen:${set}`, ref);
       this.work.clear(`pbq:gen-${set}`);
     }

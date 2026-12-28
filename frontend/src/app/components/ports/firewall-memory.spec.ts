@@ -74,7 +74,7 @@ describe('firewall rule memory', () => {
   });
 
   it('counts a rule as known when the protocol and port are right, whatever else is wrong', () => {
-    const q = buildTable(newTable(MIXED, { level: () => 0, now: NOW }, 11));
+    const q = buildTable(newTable(MIXED, { now: NOW }, 11));
     const cells = q.rows.map(r => ({ ...r.answer }));
     cells[0] = { ...cells[0], Source: 'Any', Action: cells[0]['Action'] === 'Allow' ? 'Deny' : 'Allow' };
     cells[1] = { ...cells[1], Port: '1' };
