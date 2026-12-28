@@ -94,6 +94,30 @@ describe('exam engine', () => {
     expect(new Set(drawn.flat()).size).toBe(15);
   });
 
+  it('puts at most two long PBQs (firewall, Linux commands, investigation) in a full exam, and one when there are two', () => {
+    const bank: ExamQuestion[] = [
+      ...Array.from({ length: 6 }, (_, i) => ({ ...firewall, id: `fw${i}` })),
+      ...Array.from({ length: 6 }, (_, i) => ({ ...cli, id: `cl${i}` })),
+      ...Array.from({ length: 6 }, (_, i) => ({ ...investigate, id: `iv${i}` })),
+      ...Array.from({ length: 3 }, (_, i) => ({ ...order, id: `or${i}` })),
+      ...Array.from({ length: 3 }, (_, i) => ({ ...match, id: `mt${i}` })),
+      ...([1, 2, 3, 4, 5] as const).flatMap(d => Array.from({ length: 30 }, (_, i) => single(`mc${d}-${i}`, d))),
+    ];
+    const pbqsOf = (length: 'full' | 'quick', b: ExamQuestion[], seed: number) => buildExam(b, length, seed).map(it => it.id).filter(id => !id.startsWith('mc'));
+    const long = (ids: string[]) => ids.filter(id => /^(fw|cl|iv)/.test(id)).length;
+    for (let seed = 1; seed <= 40; seed++) {
+      const full = pbqsOf('full', bank, seed);
+      expect(full.length).toBe(5);
+      expect(long(full)).withContext(full.join()).toBe(2);
+      expect(full.some(id => id.startsWith('fw'))).toBeTrue();
+      const quick = pbqsOf('quick', bank, seed);
+      expect(quick.length).toBe(2);
+      expect(long(quick)).withContext(quick.join()).toBe(1);
+    }
+    // With no short PBQs left to draw, the slots are still filled.
+    expect(pbqsOf('full', bank.filter(q => !/^(or|mt)/.test(q.id)), 7).length).toBe(5);
+  });
+
   it('rotates a PBQ pack through all six kinds, the least seen kinds first', () => {
     const bank: ExamQuestion[] = [firewall, order, logs, match, cli, investigate].flatMap(q => [0, 1, 2].map(i => ({ ...q, id: `${q.id}${i}` }) as ExamQuestion));
     const kindOf = new Map(bank.map(q => [q.id, q.kind]));

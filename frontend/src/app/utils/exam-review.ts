@@ -1,5 +1,6 @@
 import { ExamQuestion } from '../models/exam.model';
 import { ExamAnswer, ExamItem } from './exam-engine';
+import { ANSWERS_VERSION, alignOldAnswer, alignOldParts } from './trimmed-parts';
 
 /** How many finished attempts keep their answers for review. Older attempts keep only their scores. */
 export const MAX_SAVED_REVIEWS = 20;
@@ -28,6 +29,8 @@ export interface SavedReview {
   g?: number[];
   /** Parts marked "I'm guessing", by position. */
   p?: Record<string, number[]>;
+  /** ANSWERS_VERSION when saved. Older saves number some PBQs' parts the old way (see trimmed-parts.ts). */
+  v?: number;
 }
 
 /** What a saved review opens back into: the exam as it was answered. */
@@ -90,7 +93,7 @@ export function packReview(
   items: readonly ExamItem[], question: (id: string) => ExamQuestion | undefined, answers: Record<string, ExamAnswer>,
   flagged: ReadonlySet<string>, guessed: ReadonlySet<string>, guessedParts: Record<string, number[]>,
 ): SavedReview {
-  const r: SavedReview = { q: [], o: [], a: [] };
+  const r: SavedReview = { q: [], o: [], a: [], v: ANSWERS_VERSION };
   const f: number[] = [], g: number[] = [], p: Record<string, number[]> = {};
   items.forEach((item, i) => {
     const q = question(item.id);
@@ -117,6 +120,7 @@ export function openReview(saved: unknown, question: (id: string) => ExamQuestio
   const out: OpenedReview = { items: [], answers: {}, flagged: new Set(), guessed: new Set(), guessedParts: {} };
   const at = (list: unknown) => new Set(Array.isArray(list) ? list : []);
   const flagged = at(r.f), guessed = at(r.g), seen = new Set<string>();
+  const old = (typeof r.v === 'number' ? r.v : 1) < ANSWERS_VERSION;
   r.q.forEach((id, i) => {
     const q = question(id);
     if (!q || seen.has(id)) return;
@@ -128,11 +132,12 @@ export function openReview(saved: unknown, question: (id: string) => ExamQuestio
     if (q.kind === 'order') item.itemOrder = validOrder(shown, q.items.length);
     out.items.push(item);
     const a = unpackAnswer(q, Array.isArray(r.a) ? r.a[i] : undefined);
-    if (a) out.answers[id] = a;
+    if (a) out.answers[id] = old ? alignOldAnswer(q, a) : a;
     if (flagged.has(i)) out.flagged.add(id);
     if (guessed.has(i)) out.guessed.add(id);
     const parts = r.p?.[i];
-    if (Array.isArray(parts) && parts.length && parts.every(n => typeof n === 'number')) out.guessedParts[id] = parts;
+    const valid = Array.isArray(parts) && parts.every(n => typeof n === 'number') ? (old ? alignOldParts(q, parts) : parts) : [];
+    if (valid.length) out.guessedParts[id] = valid;
   });
   return out.items.length ? out : null;
 }

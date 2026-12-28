@@ -160,6 +160,16 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 /** How many past attempts each question appeared in, keyed by question id. */
 export type SeenCounts = Record<string, number>;
 
+/** The PBQs that take longest to answer, at about real-exam pace 7 to 12 minutes each. */
+export const LONG_PBQ_KINDS: ReadonlySet<ExamQuestion['kind']> = new Set(['firewall', 'cli', 'investigate']);
+
+/**
+ * At most this many long PBQs in one exam, so the PBQs never use up most of the time before the first multiple choice
+ * question: two in a full exam (the firewall table and one more), one when an exam has one or two PBQs. The PBQ pack
+ * is exempt: it exists to time one of every kind.
+ */
+export const maxLongPbqs = (pbqs: number) => Math.ceil(pbqs / 3);
+
 /**
  * Draws an exam from the pool: PBQs first, then multiple choice spread by domain weight, every objective of a domain
  * at least once when it has the slots (full exam, quick set and domain exam), in random order. `rank`, for a weak-spots exam, puts questions with a lower rank first (see
@@ -190,7 +200,17 @@ export function buildExam(
       .map(k => k.q)
     : [...(firewall ? [firewall] : []), ...(ordering ? [ordering] : [])];
   const picked = [...first, ...allPbqs.filter(q => !first.includes(q))];
-  const pbqs = shuffled(picked.slice(0, spec.pbqs), rand);
+  const cap = spec.everyKind ? Infinity : maxLongPbqs(spec.pbqs);
+  const chosen: ExamQuestion[] = [];
+  let long = 0;
+  for (const q of picked) {
+    if (chosen.length >= spec.pbqs) break;
+    if (LONG_PBQ_KINDS.has(q.kind) && long++ >= cap) continue;
+    chosen.push(q);
+  }
+  // Too few short PBQs to fill the slots (a small pool): take long ones after all.
+  for (const q of picked) if (chosen.length < spec.pbqs && !chosen.includes(q)) chosen.push(q);
+  const pbqs = shuffled(chosen, rand);
   // The least-seen question of every objective first, so an objective with few questions is never crowded out by one
   // with many (2.4 has seven times the questions of 4.7); the rest of the slots are least-seen.
   const everyObjectiveFirst = (fresh: ExamQuestion[]) => {

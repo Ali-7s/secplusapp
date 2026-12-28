@@ -30,7 +30,8 @@ export interface SavedAttempt {
   index: number;
   deadline: number | null;
   /** A stopwatch-timed attempt (the PBQ pack): milliseconds spent on each question so far, by question id. */
-  spent?: Record<string, number>;
+  spent?: Record<string, number>;  /** ANSWERS_VERSION when saved. Older saves number some PBQs' parts the old way (see trimmed-parts.ts). */
+  v?: number;
 }
 
 export interface UnfinishedExam {

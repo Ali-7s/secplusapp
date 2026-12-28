@@ -233,6 +233,20 @@ describe('practice exam pool', () => {
     }
   });
 
+  it('keeps every PBQ to real-exam size', () => {
+    // Real firewall tables have five or six rules; the Linux PBQ reported from the real exam took four commands.
+    // An investigation asks one thing: pick the flows, or classify the hosts (each is a whole PBQ on the real exam).
+    const problems: string[] = [];
+    for (const q of pool) {
+      if (q.kind === 'firewall' && q.rows.length > 6) problems.push(`${q.id}: ${q.rows.length} rules`);
+      if (q.kind === 'cli' && q.tasks.length > 5) problems.push(`${q.id}: ${q.tasks.length} commands`);
+      if (q.kind === 'investigate' && !!q.flows === q.hosts.some(h => h.answer)) problems.push(`${q.id}: asks for flows and classes, or neither`);
+      if (q.kind === 'match' && q.prompts.length > 10) problems.push(`${q.id}: ${q.prompts.length} prompts`);
+      if (q.kind === 'order' && q.items.length > 7) problems.push(`${q.id}: ${q.items.length} steps`);
+    }
+    expect(problems).toEqual([]);
+  });
+
   it('gives nothing away by option length', () => {
     // Where the correct answer ranks by length: 0 when every distractor is shorter, 3 when none is. Each rank should
     // come up about a quarter of the time, so neither "pick the longest" nor "never the longest" pays.

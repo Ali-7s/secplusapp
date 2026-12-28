@@ -3,6 +3,7 @@ import { ExamAnswer, ExamItem, buildExam, gradeQuestion } from './exam-engine';
 import './cli-check';
 import { MAX_SAVED_REVIEWS, openReview, packReview } from './exam-review';
 import { ExamRecord, capReviews } from './progress';
+import { ANSWERS_VERSION, CUT_PARTS, alignOldAnswer, alignOldParts } from './trimmed-parts';
 
 /** An answer of every shape: some picks right, some wrong, some parts left blank. */
 function answerFor(q: ExamQuestion, n: number): ExamAnswer | undefined {
@@ -42,6 +43,51 @@ describe('saved exam reviews', () => {
     pool.forEach((q, n) => { const a = answerFor(q, n); if (a) answers[q.id] = a; });
     return { items, answers };
   }
+
+  describe('answers saved before PBQs were cut to real-exam size', () => {
+    it('lists only questions in the bank, at their new size', () => {
+      for (const [id, cut] of Object.entries(CUT_PARTS)) {
+        const q = byId.get(id);
+        expect(q).withContext(id).toBeDefined();
+        const parts = q!.kind === 'firewall' ? q!.rows.length : q!.kind === 'cli' ? q!.tasks.length : -1;
+        expect(parts).withContext(id).toBe(q!.kind === 'firewall' ? 6 : 5);
+        expect(Math.max(...cut)).withContext(id).toBeLessThan(parts + cut.length);
+      }
+    });
+
+    it('moves an old review onto the new rules, tasks and guessed parts; a new review is left alone', () => {
+      const fw = byId.get('pbq3-fw-mail-gateway')!, cli = byId.get('pbq-cli-ioc')!, inv = byId.get('pbq-inv-miner')!;
+      if (fw.kind !== 'firewall' || cli.kind !== 'cli' || inv.kind !== 'investigate') throw new Error('wrong kinds');
+      const oldRow = (n: number) => ({ Source: `s${n}`, Destination: 'Any', Protocol: 'TCP', Port: String(n), Action: 'Allow' });
+      // Eight rules answered the old way; rules 6 and 7 (indexes 5 and 6) were cut.
+      const cells = [0, 1, 2, 3, 4, 5, 6, 7].map(oldRow);
+      const picks = ['t0', 't1', 't2', 't3', 't4', 't5', 't6'];
+      const hosts = inv.hosts.flatMap(h => (h.answer ? [h.answer] : []));
+      const answers: Record<string, ExamAnswer> = { [fw.id]: { cells }, [cli.id]: { picks }, [inv.id]: { lines: [0, 2], picks: hosts } };
+      const items: ExamItem[] = [{ id: fw.id }, { id: cli.id }, { id: inv.id }];
+      const parts = { [fw.id]: [4, 5, 7], [cli.id]: [1, 2], [inv.id]: [0, hosts.length] };
+      const packed = JSON.parse(JSON.stringify(packReview(items, question, answers, new Set(), new Set(), parts)));
+      expect(packed.v).toBe(ANSWERS_VERSION);
+      delete packed.v;
+      const old = openReview(packed, question)!;
+      expect(old.answers[fw.id].cells!.map(r => r['Port'])).toEqual(['0', '1', '2', '3', '4', '7']);
+      expect(old.answers[cli.id].picks).toEqual(['t0', 't2', 't3', 't4', 't5']);
+      expect(old.answers[inv.id].lines).toBeUndefined();
+      expect(old.answers[inv.id].picks).toEqual(hosts);
+      expect(old.guessedParts).toEqual({ [fw.id]: [4, 5], [cli.id]: [1], [inv.id]: [0] });
+      // Saved since the cut: nothing moves.
+      const fresh = openReview(JSON.parse(JSON.stringify(packReview(items, question, answers, new Set(), new Set(), parts))), question)!;
+      expect(fresh.answers[cli.id].picks).toEqual(picks);
+      expect(fresh.guessedParts[fw.id]).toEqual([4, 5, 7]);
+    });
+
+    it('leaves questions that were not cut as they were', () => {
+      const q = pool.find(x => x.kind === 'firewall' && !CUT_PARTS[x.id])!;
+      const a: ExamAnswer = { cells: [{ Port: '1' }, { Port: '2' }] };
+      expect(alignOldAnswer(q, a)).toEqual(a);
+      expect(alignOldParts(q, [0, 1, 5])).toEqual([0, 1, 5]);
+    });
+  });
 
   it('opens every kind of question with the same orders, answers and grades it was saved with', () => {
     const { items, answers } = everyQuestion();

@@ -16,6 +16,7 @@ import { SyncService } from '../../services/sync.service';
 import { ExamMode, SavedAttempt, UnfinishedExam, mergeAttempt } from '../../utils/exam-attempt';
 import { ExamRecord, isBenchmark, isBlankAttempt, studyPrefs, weakSpots } from '../../utils/progress';
 import { MAX_SAVED_REVIEWS, openReview, packReview } from '../../utils/exam-review';
+import { ANSWERS_VERSION, alignOldAnswers } from '../../utils/trimmed-parts';
 import { portOutcomes } from '../ports/firewall-scenarios';
 import { reviewCardOf } from '../ports/port-links';
 import { ConceptIndex, MixupCount, conceptIndex, conceptParts, countMixups, questionMixup } from '../../utils/mixups';
@@ -415,7 +416,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   private begin(saved: SavedAttempt) {
     // A copy, so answering never changes the stored progress behind its back.
-    const a = structuredClone(saved);
+    const a = this.withNewParts(structuredClone(saved));
     this.endedElsewhere = false;
     this.length = a.length;
     this.mode = a.mode;
@@ -492,9 +493,15 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.progress.saveExam(attempt);
   }
 
+  /** An attempt saved before some PBQs were cut to real-exam size, with its answers moved to their new parts. */
+  private withNewParts(a: SavedAttempt): SavedAttempt {
+    if ((a.v ?? 1) >= ANSWERS_VERSION) return a;
+    return { ...a, ...alignOldAnswers(a.answers, a.guessedParts, id => this.questionFor(id)), v: ANSWERS_VERSION };
+  }
+
   private snapshot(): SavedAttempt {
     return {
-      length: this.length, mode: this.mode, seed: this.seed, items: this.items, answers: this.answers, flagged: [...this.flagged],
+      v: ANSWERS_VERSION, length: this.length, mode: this.mode, seed: this.seed, items: this.items, answers: this.answers, flagged: [...this.flagged],
       objective: this.drillObjective, domain: this.drillDomain, guessed: [...this.guessed], guessedParts: this.guessedParts, checked: [...this.checked], index: this.index, deadline: this.deadline,
       spent: this.usesStopwatch(this.length) ? this.spentNow() : undefined,
     };
@@ -517,7 +524,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     }
     if (JSON.stringify(a) === this.savedJson) return;
     const pending = this.saveTimer !== undefined;
-    const next = structuredClone(pending ? mergeAttempt(a, this.snapshot()) : a);
+    const next = structuredClone(pending ? mergeAttempt(this.withNewParts(a), this.snapshot()) : this.withNewParts(a));
     this.stopClock();
     const spent = this.spent;
     this.answers = next.answers;
@@ -789,14 +796,15 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     this.retryTimer = undefined;
     if (!this.retryDirty || !this.shown) return;
     this.retryDirty = false;
-    this.progress.saveExamRetry(this.shown.at, { answers: this.retry, checked: [...this.retryChecked] });
+    this.progress.saveExamRetry(this.shown.at, { answers: this.retry, checked: [...this.retryChecked], v: ANSWERS_VERSION });
   }
 
   /** Sets up the review of a graded attempt: which questions were left blank, and what has been answered here since. */
   private startReview(filter: ReviewFilter | null) {
     this.blankIds = new Set(this.items.filter(it => !isStarted(this.question(it), this.answers[it.id])).map(it => it.id));
     const saved = this.shown ? this.progress.examRetry(this.shown.at) : undefined;
-    this.retry = structuredClone(saved?.answers ?? {});
+    const answers = structuredClone(saved?.answers ?? {});
+    this.retry = saved && (saved.v ?? 1) < ANSWERS_VERSION ? alignOldAnswers(answers, {}, id => this.questionFor(id)).answers : answers;
     this.retryChecked = new Set((saved?.checked ?? []).filter(id => this.blankIds.has(id)));
     this.reviewFilter = filter ?? (this.wrongCount ? 'wrong' : this.blankCount ? 'blank' : 'all');
   }

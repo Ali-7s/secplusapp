@@ -32,7 +32,8 @@ export function isReviewPlan(v: unknown): v is ReviewPlan {
 export interface ExamRetry {
   answers: Record<string, ExamAnswer>;
   /** Questions whose answer has been checked, so their answer and explanations show. */
-  checked: string[];
+  checked: string[];  /** ANSWERS_VERSION when saved. Older saves number some PBQs' parts the old way (see trimmed-parts.ts). */
+  v?: number;
 }
 
 export const RETRY_PREFIX = 'try:';

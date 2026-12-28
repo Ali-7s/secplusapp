@@ -7,12 +7,14 @@ import { FirewallQuestion, MatchQuestion, OrderQuestion, isPbq } from '../../../
 import { ExamAnswer, GradedQuestion, gradeQuestion, isAnswered, isTypedColumn, seededRandom, shuffled } from '../../../utils/exam-engine';
 import { PbqQuestion } from '../networking.model';
 import { MdPipe } from './md.pipe';
+import { ANSWERS_VERSION, alignOldAnswer } from '../../../utils/trimmed-parts';
 import { LessonWork } from '../lesson-work.service';
 import { ExhibitComponent } from '../../practice-exam/exhibit.component';
 import { MatchBoardComponent } from '../../practice-exam/match-board.component';
 
 /** A question's saved answer, and whether it was checked. */
-interface SavedPbq { answer: ExamAnswer; checked: boolean }
+/** `v` is ANSWERS_VERSION when saved; older saves number some PBQs' parts the old way (see trimmed-parts.ts). */
+interface SavedPbq { answer: ExamAnswer; checked: boolean; v?: number }
 /** Which exam questions were drawn for practice, in their order, and which one is open. */
 interface SavedBank { ids: string[]; index: number }
 
@@ -117,7 +119,8 @@ export class PbqPracticeComponent implements OnChanges {
     const q = this.q;
     const saved = q ? this.work?.get<SavedPbq>(`pbq:${q.id}`) : undefined;
     if (saved?.answer) {
-      this.answer = structuredClone(saved.answer);
+      const answer = structuredClone(saved.answer);
+      this.answer = (saved.v ?? 1) < ANSWERS_VERSION ? alignOldAnswer(q!, answer) : answer;
       this.checked = !!saved.checked;
     }
     if (this.exam) this.work?.set(this.bankKey, { ids: this.list.map(x => x.id), index: i } satisfies SavedBank);
@@ -191,7 +194,7 @@ export class PbqPracticeComponent implements OnChanges {
   }
 
   private save() {
-    if (this.q) this.work?.set(`pbq:${this.q.id}`, { answer: this.answer, checked: this.checked } satisfies SavedPbq);
+    if (this.q) this.work?.set(`pbq:${this.q.id}`, { answer: this.answer, checked: this.checked, v: ANSWERS_VERSION } satisfies SavedPbq);
   }
 
   get graded(): GradedQuestion | null {
