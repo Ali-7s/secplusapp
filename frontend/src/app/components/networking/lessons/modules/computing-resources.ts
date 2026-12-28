@@ -133,7 +133,7 @@ export const COMPUTING_RESOURCES: LessonBody = {
       ],
       { mono: [0] },
     ),
-    exam('"Make sure the update really came from the vendor and was not altered" is **code signing**. "Open the suspicious attachment safely to see what it does" is a **sandbox**.'),
+    exam('"Make sure the update really came from the vendor and was not altered" is **code signing**. "Stop devices running unauthorized firmware images" is **secure boot** with signature verification, which checks that signature on the device itself. "Open the suspicious attachment safely to see what it does" is a **sandbox**.'),
     ...handsOn('app-attacks', 'Harden the order form'),
 
     h('Hardening calls', { objective: '4.1', keep: 'Lost BYOD phone: wipe the work container. Signal in the parking lot: survey and adjust the access points. Shared Wi-Fi password: move to 802.1X with RADIUS. Untrusted attachment: sandbox. Altered update: code signing.' }),

@@ -96,7 +96,7 @@ export const ASSET_MANAGEMENT: LessonBody = {
         ['Paper', 'Not reused', 'Cross-cut shred, pulp or burn'],
       ],
     ),
-    trap('**Degaussing** works only on magnetic media such as hard disks and tapes. It does nothing to SSDs and flash drives, which must be securely erased or physically destroyed. And deleting files or quick formatting a drive removes only the index: the data is still there.'),
+    trap('**Degaussing** works only on magnetic media such as hard disks and tapes. It does nothing to SSDs and flash drives, which must be securely erased or physically destroyed. So when a question asks for the method that leaves data **completely unrecoverable**, pick thorough physical destruction such as pulverizing or fine shredding: a hammer or coarse shredding leaves readable pieces. And deleting files or quick formatting a drive removes only the index: the data is still there.'),
     p('**Data retention** decides when data may be destroyed. Laws and policies set how long records must be kept (such as financial records for several years), and keeping data longer than needed only adds risk. A **legal hold** overrides the schedule: data relevant to a lawsuit or investigation must not be destroyed until the hold is lifted.'),
     ...handsOn('assets', 'Dispose of it safely'),
 

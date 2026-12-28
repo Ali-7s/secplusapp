@@ -32,12 +32,12 @@ export const THREAT_ACTORS: LessonBody = {
         ['**Hacktivist**: people attacking for a cause', 'Publicity for their beliefs: defacing sites, leaking data, distributed denial of service (DDoS)', 'Low to medium, sometimes many volunteers'],
         ['**Insider threat**: staff, contractors or partners with legitimate access', 'Revenge, money, or simple mistakes', 'Varies, but they start inside with access and knowledge'],
         ['**Unskilled attacker**: someone running tools others wrote', 'Thrills, bragging rights, chaos', 'Low: cannot write their own attacks'],
-        ['**Shadow IT**: staff using unapproved apps, cloud services or devices', 'Getting work done faster, with no harm intended', 'Not an attacker, but creates systems nobody secures or watches'],
+        ['**Shadow IT**: staff using unapproved apps, cloud services, devices or code they wrote themselves', 'Getting work done faster, with no harm intended', 'Not an attacker, but creates systems nobody secures or watches'],
       ],
     ),
     p('A skilled, well-funded group that gets in quietly and keeps hidden access for months or years is called an **advanced persistent threat (APT)**. Most APTs are nation-states or groups they sponsor.'),
     p('Organized crime splits an attack into specialist jobs, like a business. **Initial access brokers** break into networks and sell the way in. Ransomware developers rent their malware to affiliates who run the attacks and share the ransom, which is called **ransomware as a service (RaaS)**.'),
-    trap('An **insider threat** does not have to be malicious. An employee who emails customer data to a personal account by mistake is an unintentional insider threat. Insiders are the hardest to stop with perimeter controls, because they are already inside.'),
+    trap('An **insider threat** does not have to be malicious. An employee who emails customer data to a personal account by mistake is an unintentional insider threat. Insiders are the hardest to stop with perimeter controls, because they are already inside. But when the clue is technology IT never approved, such as a personal cloud account or a script an engineer wrote and ran against production, the answer is **shadow IT**, even if it causes an outage.'),
 
     h('Comparing actors: attributes', { objective: '2.1', keep: 'Three attributes compare actors: internal or external, resources and funding, and sophistication. More resources and skill mean more patient, targeted and hard-to-detect attacks.' }),
     table(
@@ -65,7 +65,7 @@ export const THREAT_ACTORS: LessonBody = {
     p('Resources change over time. A crime group that reinvests its profits in bought exploits and full-time developers grows more capable every year.'),
     exam('Clues in a question: "well funded, stayed undetected for months, stole designs" points to a **nation-state** or **APT**. "Encrypted files and demanded payment" points to **organized crime**. "Defaced the website with a political message" points to a **hacktivist**. "Used a publicly available tool, caused little damage" points to an **unskilled attacker**.'),
 
-    h('Motivations', { objective: '2.1', keep: 'Money: organized crime. Espionage and war: nation-states. Beliefs: hacktivists. Revenge: insiders. Chaos: unskilled attackers. Ethical hackers report flaws through bug bounties and responsible disclosure.' }),
+    h('Motivations', { objective: '2.1', keep: 'Money: organized crime. Espionage and war: nation-states. Beliefs: hacktivists. Revenge: insiders. Chaos: unskilled attackers. Ethical: researchers reporting flaws through bug bounties, and whistleblowers reporting wrongdoing to a regulator.' }),
     table(
       ['Motivation', 'Looks like', 'Likely actor'],
       [
@@ -74,13 +74,14 @@ export const THREAT_ACTORS: LessonBody = {
         ['**Service disruption**', 'Taking systems offline, often with DDoS', 'Hacktivists, nation-states'],
         ['**Blackmail**', 'Threatening to leak or destroy data unless paid. **Double extortion** ransomware encrypts the files and threatens to publish stolen copies: financial gain plus blackmail', 'Organized crime (ransomware)'],
         ['**Financial gain**', 'Ransom, fraud, selling stolen data or access, or **cryptomining** on someone else\'s servers', 'Organized crime, some insiders'],
-        ['**Philosophical or political beliefs**', 'Making a statement or punishing an organization for its actions', 'Hacktivists'],
-        ['**Ethical**', 'Finding flaws in order to report them so they get fixed', 'Security researchers, through bug bounty programs and responsible disclosure'],
+        ['**Philosophical or political beliefs**', 'Pushing a cause in public: defacing sites, leaking to the press, stirring unrest before an election', 'Hacktivists; nation-states when the target is an election'],
+        ['**Ethical**', 'Doing what they believe is right: reporting a flaw so it gets fixed, or reporting wrongdoing to the authority that can act on it', 'Security researchers, through bug bounty programs and responsible disclosure; a **whistleblower** inside the company'],
         ['**Revenge**', 'Getting back at an employer, often after being fired or passed over', 'Insiders'],
         ['**Disruption or chaos**', 'Causing damage for its own sake', 'Unskilled attackers, hacktivists'],
         ['**War**', 'Attacking another country\'s infrastructure as part of a conflict, often with a **wiper** (malware that destroys data), sometimes dressed up as ransomware that cannot be decrypted', 'Nation-states'],
       ],
     ),
+    trap('**Ethical** or **political**? An employee who hands proof of the company\'s misconduct to a regulator is a whistleblower: an insider threat with an ethical motive. An activist group leaking the same emails to the public to shame the company is a hacktivist with a political motive.'),
     p('War spills over. A wiper aimed at one country can spread through a shared software supplier and destroy data at companies that have nothing to do with the conflict (collateral damage).'),
     p('**Shadow IT** has none of these motives, which is why it is easy to miss. A team that signs up for a free file sharing service to swap files with a client has created a store of company data that IT does not know exists, cannot protect and will not include in backups or audits.'),
     ...handsOn('threats', 'Who is behind it? Read the evidence'),

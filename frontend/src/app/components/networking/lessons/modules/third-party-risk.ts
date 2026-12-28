@@ -69,19 +69,19 @@ export const THIRD_PARTY_RISK: LessonBody = {
 
     h('Selecting vendors', { objective: '5.3', keep: 'Due diligence researches a vendor before signing: finances, security record, breaches, certifications and references. Anyone choosing a vendor must declare any conflict of interest.' }),
     p('**Due diligence** is the research done before choosing a vendor: is it financially stable, what is its security record, has it been breached, what certifications does it hold, and what do other customers say? Skipping it means the risks are only discovered after the contract is signed.'),
-    p('A **conflict of interest** arises when the person choosing a vendor benefits personally, such as a manager whose relative owns the vendor. Selection processes require people to declare conflicts and step back from the decision.'),
+    p('A **conflict of interest** arises when the person choosing a vendor benefits personally. It takes two common forms: **personal relationships**, such as a manager whose relative or close friend runs the vendor, and **financial interests**, such as shares in a bidder or gifts from it. Selection processes require people to declare conflicts and step back from the decision.'),
 
     h('Agreement types', { objective: '5.3', keep: 'SLA: measurable service levels. MSA: the general terms for all future work. SOW or work order: one specific job. MOU: an informal intent. MOA: a more formal agreement of duties. NDA: keep information secret. BPA: how partners share a business.' }),
     table(
       ['Agreement', 'What it does'],
       [
-        ['**SLA (service-level agreement)**', 'Sets measurable service levels, such as 99.9% uptime or a four-hour response time, and penalties if they are missed'],
+        ['**SLA (service-level agreement)**', 'Sets what a provider must deliver to a customer: measurable service levels, such as 99.9% uptime or a four-hour response time, often the security and confidentiality it must keep, and penalties if they are missed'],
         ['**MSA (master service agreement)**', 'The general terms for an ongoing relationship, so each new job does not need a whole new contract'],
         ['**SOW (statement of work) or work order (WO)**', 'Describes one specific job under the MSA: tasks, deliverables, timeline and price'],
         ['**MOU (memorandum of understanding)**', 'A statement of shared intent between parties, usually not legally binding'],
         ['**MOA (memorandum of agreement)**', 'More formal than an MOU: it sets out each party\'s duties, and may be binding'],
         ['**NDA (non-disclosure agreement)**', 'Requires the parties to keep shared information confidential'],
-        ['**BPA (business partners agreement)**', 'Sets how partners share a business: who owns what, how profits and losses are split, who makes decisions'],
+        ['**BPA (business partners agreement)**', 'Sets how partners share a business: who owns what, how profits and losses are split, who makes decisions. A vendor selling a service to you is not a partner, so its terms go in an SLA'],
       ],
     ),
     p('An SLA is only useful if its numbers are measurable. **99.9% uptime** allows about 43 minutes of downtime in a 30-day month; **99.99%** allows about 4. Missing the target usually earns **service credits** (money off the bill), which is why an SLA transfers some, but never all, of the cost of an outage.'),

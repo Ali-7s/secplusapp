@@ -92,6 +92,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ['**Directory traversal**', 'Using ../ in a file path to climb out of the allowed folder and read other files', '../../etc/passwd in a web log'],
       ],
     ),
+    exam('**CSRF** or **session hijacking**? In CSRF the attacker never holds the cookie: the victim\'s own browser sends the forged request with its valid cookie, usually just after the victim visited another site. In session hijacking the attacker has stolen the cookie and uses it from their own device, so one session suddenly shows a new address.'),
     ...handsOn('app-attacks', 'Privilege escalation: from jo to root'),
     ...handsOn('app-attacks', 'CSRF: the victim\'s browser sends it'),
     ...handsOn('app-attacks', 'SSRF: the server fetches it'),
@@ -104,7 +105,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
       [
         ['**Downgrade**', 'Forcing a connection to use an older, weaker protocol or cipher it can still fall back to, then breaking that'],
         ['**Collision**', 'Finding two different inputs with the same hash, so a forged document can carry a genuine signature'],
-        ['**Birthday**', 'Uses the math of the birthday problem: finding any matching pair takes far fewer tries than matching one given hash, so short hashes are unsafe'],
+        ['**Birthday**', 'How collisions are found: by the math of the birthday problem, any matching pair takes far fewer tries than matching one given hash, so short hashes are unsafe. Two different files with the same hash or signature point here when "collision" is not an option'],
         ['**Password spraying**', 'One or two common passwords tried against many accounts, slowly, to stay under lockout limits'],
         ['**Brute force**', 'Many passwords tried against one account, every combination or a list of likely words (a dictionary attack)'],
         ['**Rainbow table**', 'A precomputed list of hashes and the passwords behind them. It cracks stolen unsalted hashes offline in minutes; a unique salt per password defeats it'],
@@ -135,7 +136,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
       [
         ['**Account lockout**', 'Accounts locked after too many failed sign-ins', 'Brute force against those accounts'],
         ['**Concurrent session usage**', 'One account signed in from two places at once', 'Stolen credentials or token in use'],
-        ['**Blocked content**', 'Filters stopping downloads or sites for a user, or **data loss prevention (DLP)** stopping sensitive files from leaving', 'Malware trying to fetch more tools, a phishing click, or data being stolen'],
+        ['**Blocked content**', 'A site or download refused with "access denied by policy" (the content filter is the control; the refusal is the blocked content), or **data loss prevention (DLP)** stopping sensitive files from leaving', 'Malware trying to fetch more tools, a phishing click, or data being stolen'],
         ['**Impossible travel**', 'Sign-ins from two countries minutes apart', 'Someone else using the account'],
         ['**Resource consumption**', 'Processor (CPU), memory, disk or bandwidth suddenly maxed out', '**Cryptojacking** (malware secretly using your computers to mine cryptocurrency), data theft or a DDoS'],
         ['**Resource inaccessibility**', 'Files or services that suddenly cannot be reached', 'Ransomware encrypting them, or a DDoS'],

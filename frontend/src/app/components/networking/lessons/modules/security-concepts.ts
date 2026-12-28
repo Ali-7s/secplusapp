@@ -46,6 +46,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
     h('Authentication, authorization and accounting (AAA)', { objective: '1.2', keep: 'Authentication proves identity; authorization decides what that identity may do; accounting records what it did. People authenticate with passwords, MFA and biometrics; systems with certificates and 802.1X.' }),
     p('**AAA** is the order every access request follows. First you prove who you are (**authentication**), then the system decides what you may do (**authorization**), and everything you do is recorded (**accounting**).'),
     analogy('A hotel. Showing your ID at the front desk is authentication. The key card that opens only your room and the gym is authorization. The door log that records each time your card opened a door is accounting.'),
+    trap('**Accounting** records what an account did; it does not prove which person did it, since a log entry can be disputed ("someone used my account"). "Cannot deny sending or receiving" is **non-repudiation**, which needs a digital signature.'),
     table(
       ['', 'People', 'Systems'],
       [
@@ -121,6 +122,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
     ),
     p('**Physical security sensors** detect intruders. **Infrared** sensors detect body heat, **pressure** sensors detect weight on a floor or mat, and **microwave** and **ultrasonic** sensors send out signals and detect movement from the changes in what bounces back.'),
     p('Drones, or **unmanned aerial vehicles (UAV)**, cut both ways: a guard team can fly one to patrol a large site, and an attacker can fly one over the fence to film screens or carry a wireless attack tool close to the building.'),
+    p('Cables need protecting along their whole length, not just where they enter a building. A link between two buildings is safest in a **conduit buried underground**, out of reach of weather, accidents and anyone trying to cut or tap it; overhead poles and pipes on the ground leave it exposed.'),
 
     h('Deception and disruption', { objective: '1.2', keep: 'Honeypot: a decoy system. Honeynet: a network of them. Honeyfile: a decoy file that alerts when opened. Honeytoken: fake data, such as a fake account or key, that alerts when used.' }),
     p('Decoys waste an attacker\'s time and raise an alert, because nobody legitimate should ever touch them:'),

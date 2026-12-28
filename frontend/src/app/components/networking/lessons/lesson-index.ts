@@ -70,7 +70,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 29,
   },
   {
-    slug: 'threat-actors', minutes: 41, icon: 'groups',
+    slug: 'threat-actors', minutes: 43, icon: 'groups',
     objectives: ['2.1'],
     cia: { goals: ['C', 'I', 'A'], how: 'Each actor goes after a different goal: spies and insiders after confidentiality, hacktivists and chaos seekers after availability, and fraudsters after integrity.' },
     title: 'Compare and contrast common threat actors and motivations',
@@ -260,7 +260,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 1,
   },
   {
-    slug: 'security-governance', minutes: 42, icon: 'account_balance',
+    slug: 'security-governance', minutes: 43, icon: 'account_balance',
     objectives: ['5.1'],
     cia: { goals: ['C', 'I'], how: 'Policies and standards say how data must be protected and who is responsible for it, so every team protects it the same way.' },
     title: 'Summarize elements of effective security governance',

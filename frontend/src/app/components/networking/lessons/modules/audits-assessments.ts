@@ -32,7 +32,7 @@ export const AUDITS_ASSESSMENTS: LessonBody = {
         ['**Strength**', 'Frequent, cheap and knows the business', 'Independent, so others trust the result'],
       ],
     ),
-    p('**Attestation** is the formal result: a signed statement that controls are in place and working. Customers often ask a vendor for an outside auditor\'s attestation report instead of auditing the vendor themselves. A **bridge letter** covering the months since the last report is signed by the vendor\'s own management: an assertion, not an attestation, because no auditor tested it.'),
+    p('**Attestation** is the formal result: a signed statement confirming that controls are in place and working, or that a compliance report is accurate and complete. It is the statement, not the inspection: a regulator\'s inspection is an **examination**. Customers often ask a vendor for an outside auditor\'s attestation report instead of auditing the vendor themselves. A **bridge letter** covering the months since the last report is signed by the vendor\'s own management: an assertion, not an attestation, because no auditor tested it.'),
     exam('If others outside the company must **trust** the result, such as customers or a regulator, the answer is an **independent third-party** or **external** audit. If the aim is to prepare or improve, an **internal** audit or **self-assessment** fits.'),
 
     h('An audit, step by step', { objective: '5.5', keep: 'Agree the scope and standard, collect evidence, test a sample, write findings (condition, criteria, cause, effect, recommendation), get management\'s plan, track it at the audit committee, then attest.' }),

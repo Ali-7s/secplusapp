@@ -18,7 +18,7 @@ export const ENDPOINTS: LessonBody = {
       ['HIPS', 'Host-based intrusion prevention: blocks attacks on the device itself'],
       ['Host-based firewall', 'A firewall running on the device, controlling its own traffic'],
       ['Full-disk encryption (FDE)', 'The whole drive is unreadable without the key'],
-      ['Secure boot', 'Firmware that only starts an operating system signed by a trusted maker'],
+      ['Secure boot', 'A startup check of digital signatures: the device runs only firmware and operating systems signed by a trusted maker, so a tampered or unauthorized image is refused'],
       ['Application allow list', 'Only approved programs may run'],
       ['MDM', 'Mobile device management: central control of phones and tablets'],
       ['Bring your own device (BYOD)', 'Staff use their own phones for work'],

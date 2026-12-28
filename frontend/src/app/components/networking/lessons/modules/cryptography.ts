@@ -62,7 +62,7 @@ export const CRYPTOGRAPHY: LessonBody = {
         ['**Algorithms**', '**AES** (128, 192 or 256-bit keys) is the standard. Data Encryption Standard (DES) and 3DES are old and weak', '**RSA** (2048 bits or more) and **elliptic curve cryptography** (ECC, elliptic curve: much shorter keys for the same strength)'],
       ],
     ),
-    p('Symmetric ciphers come in two styles. A **block cipher** such as AES encrypts fixed-size blocks, 128 bits at a time. A **stream cipher** such as ChaCha20 makes a stream of random-looking key bytes and combines it with the data using **exclusive or (XOR)**, a bit operation that doing a second time undoes. A block cipher needs a **mode** for data longer than one block:'),
+    p('Symmetric ciphers come in two styles. A **block cipher** such as AES encrypts fixed-size blocks, 128 bits at a time, and pads the last block to fill it. A **stream cipher** such as ChaCha20 makes a stream of random-looking key bytes and combines it with the data a bit or byte at a time using **exclusive or (XOR)**, a bit operation that doing a second time undoes. It needs no padding, so it suits data whose total length is not known in advance, such as a live call. A block cipher needs a **mode** for data longer than one block:'),
     table(
       ['Mode', 'How it works', 'Verdict'],
       [

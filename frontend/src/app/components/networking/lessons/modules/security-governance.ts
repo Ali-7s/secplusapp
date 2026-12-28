@@ -130,6 +130,7 @@ export const SECURITY_GOVERNANCE: LessonBody = {
         ['**Global**', 'Rules that reach across borders', 'General Data Protection Regulation (GDPR), the EU privacy law, which applies to any company handling EU residents\' data, wherever it is based'],
       ],
     ),
+    p('Privacy laws come in two shapes. A **horizontal** law covers personal data in every sector: GDPR, and in the US the **California Consumer Privacy Act (CCPA)**, a state law. A **sectoral** (vertical) law covers one industry: HIPAA for health care, the **Gramm-Leach-Bliley Act (GLBA)** for banks and other financial firms, and FISMA for federal agencies.'),
     p('**Monitoring and revision** keep the rules alive. Monitoring checks that people really follow them, through audits, compliance reports and automated checks. Revision means reviewing each policy on a schedule, usually every year, and also whenever something big changes: a new law, a lesson from an incident, an audit finding, new technology or a merger.'),
     tryIt(['compliance', 'Which rules apply?']),
 

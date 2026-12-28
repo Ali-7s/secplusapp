@@ -156,6 +156,7 @@ export const ACRONYM_NAMES: Record<string, string[]> = {
   'GCM': ['Galois/Counter Mode', 'Galois Counter Mode'],
   'GCMP': ['Galois/Counter Mode Protocol'],
   'GDPR': ['General Data Protection Regulation'],
+  'GLBA': ['Gramm-Leach-Bliley Act'],
   'GPG': ['GNU privacy guard'],
   'GPO': ['Group Policy Object'],
   'GPS': ['global positioning system'],
