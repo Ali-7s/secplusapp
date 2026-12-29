@@ -9,6 +9,7 @@
 import { ExamQuestion } from '../../../models/exam.model';
 import { collectText, normalize } from '../../../utils/coverage';
 import { parseGeneratedId } from '../../../utils/drill-cards';
+import { OUTSIDE_MISSES, OutsideMiss } from '../../../content/outside-misses';
 import { ReviewPlan } from '../../../utils/review-module';
 import { PICKLABS } from '../blocks/picklabs';
 import { CardRef } from '../networking.model';
@@ -150,20 +151,35 @@ export function teachObjective(objective: string): TeachLink | null {
   return p ? toLink(p) : null;
 }
 
-/** One part of the Exam Review module: the lesson part itself, where it comes from, and how many questions it covers. */
+/** One part of the Exam Review module: the lesson part itself, where it comes from, and what it covers. */
 export interface ReviewPart {
   part: LessonPart;
   from: TeachLink;
+  /** Questions it teaches from the exam here. */
   questions: number;
+  /** What it teaches that was missed in practice exams elsewhere (OUTSIDE_MISSES), one idea per question. */
+  outside: string[];
 }
 
-/** The Exam Review module's parts, in teaching order. Parts a newer version of the site renamed or removed are left out. */
-export function examReviewParts(plan: ReviewPlan): ReviewPart[] {
-  return plan.parts
-    .map(([ref, questions]) => ({ p: partFor(ref), questions }))
-    .filter((x): x is { p: PartInfo; questions: number } => !!x.p)
+/**
+ * The Exam Review module's parts, in teaching order: those for an exam here (none without a plan) and those for
+ * questions missed elsewhere, a part both name shown once. Parts a newer version of the site renamed or removed are
+ * left out.
+ */
+export function examReviewParts(plan: ReviewPlan | null, outside: OutsideMiss[] = OUTSIDE_MISSES): ReviewPart[] {
+  const byPart = new Map<string, { p: PartInfo; questions: number; outside: string[] }>();
+  const entry = (ref: string) => {
+    const p = partFor(ref);
+    if (!p) return undefined;
+    const e = byPart.get(ref) ?? { p, questions: 0, outside: [] };
+    byPart.set(ref, e);
+    return e;
+  };
+  for (const [ref, questions] of plan?.parts ?? []) { const e = entry(ref); if (e) e.questions += questions; }
+  for (const miss of outside) for (const [ref, idea] of miss) entry(ref)?.outside.push(idea);
+  return [...byPart.values()]
     .sort((a, b) => a.p.order - b.p.order || a.p.part - b.p.part)
-    .map(({ p, questions }) => ({ part: p.source, from: toLink(p), questions }));
+    .map(({ p, questions, outside: ideas }) => ({ part: p.source, from: toLink(p), questions, outside: ideas }));
 }
 
 /**

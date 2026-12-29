@@ -10,6 +10,7 @@ import { AppUpdateService } from '../../services/app-update.service';
 import { PageTitleService } from '../../services/page-title.service';
 import { OBJECTIVE_NAMES } from '../../models/exam.model';
 import { ScrollSpot, readSpot, sameSpot, scrollToSpot } from '../../utils/scroll-spot';
+import { OUTSIDE_MISSES } from '../../content/outside-misses';
 import { EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY, isReviewPlan } from '../../utils/review-module';
 import { Block, CIA_GOALS, CIA_NAME, CalloutKind, CardRef, Lesson } from './networking.model';
 import { RETIRED_TOPICS, TRACKS, trackLessons } from './lessons/lesson-index';
@@ -140,7 +141,8 @@ export class LessonComponent {
    * Set when the page is the Exam Review: the lesson parts that teach what a practice exam got wrong, gathered from
    * their lessons (see review-module.ts). Each part's exercises save their work in the lesson the part comes from.
    */
-  review: { at: number; questions: number; parts: ReviewPart[] } | null = null;
+  /** The Exam Review: the exam here it was made from (none when it has only misses from elsewhere), and its parts. */
+  review: { at: number | null; questions: number; outside: number; parts: ReviewPart[] } | null = null;
   /** Set on the Exam Review's address when there is no review to show. */
   reviewMissing = false;
   /** Each Exam Review part's origin, by the part this page split out (`parts`). */
@@ -251,9 +253,12 @@ export class LessonComponent {
   private examReview(): Lesson | undefined {
     this.blockSlug = new WeakMap();
     const plan = this.progress.lessonWork(EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY);
-    const parts = isReviewPlan(plan) ? examReviewParts(plan) : [];
+    const parts = examReviewParts(isReviewPlan(plan) ? plan : null);
     if (!parts.length) return undefined;
-    this.review = { at: (plan as { at: number }).at, questions: parts.reduce((n, r) => n + r.questions, 0), parts };
+    this.review = {
+      at: isReviewPlan(plan) ? plan.at : null, questions: parts.reduce((n, r) => n + r.questions, 0),
+      outside: parts.some(r => r.outside.length) ? OUTSIDE_MISSES.length : 0, parts,
+    };
     for (const r of parts) for (const b of r.part.blocks) this.blockSlug.set(b, r.from.slug);
     // Optional notes are dropped: a part you missed a question on is not one to skip.
     const blocks: Block[] = parts.flatMap(({ part }) => [
@@ -263,6 +268,16 @@ export class LessonComponent {
       slug: EXAM_REVIEW_SLUG, track: 'modules', number: 0, title: 'Exam Review', summary: '', icon: 'school', related: [], focus: 0,
       objectives: [], minutes: parts.reduce((n, r) => n + r.part.minutes, 0), goals: [], blocks, check: [],
     };
+  }
+
+  /** What the Exam Review covers, for its header: "9 questions from your exam and 16 from other practice exams". */
+  get reviewCovers(): string {
+    const r = this.review;
+    if (!r) return '';
+    const n = (k: number, what: string) => `${k} ${what}${k === 1 ? '' : 's'}`;
+    const here = r.questions ? `${n(r.questions, 'question')} from your exam` : '';
+    const elsewhere = r.outside ? `${r.questions ? r.outside : n(r.outside, 'question')} from other practice exams` : '';
+    return [here, elsewhere].filter(Boolean).join(' and ');
   }
 
   /** The Exam Review part a part of this page comes from. */

@@ -3,8 +3,10 @@
     <article class="lesson">
       <div class="top-row">
         <nav class="crumbs" aria-label="Breadcrumb">
-          @if (review; as r) {
-            <a routerLink="/exam" [queryParams]="{ review: r.at }"><mat-icon aria-hidden="true">chevron_left</mat-icon> Exam results</a>
+          @if (review?.at; as at) {
+            <a routerLink="/exam" [queryParams]="{ review: at }"><mat-icon aria-hidden="true">chevron_left</mat-icon> Exam results</a>
+          } @else if (review) {
+            <a routerLink="/exam"><mat-icon aria-hidden="true">chevron_left</mat-icon> Practice exam</a>
           } @else {
             <a routerLink="/lessons"><mat-icon aria-hidden="true">chevron_left</mat-icon> All lessons</a>
           }
@@ -23,7 +25,7 @@
         <div class="meta">
           <span><mat-icon aria-hidden="true">schedule</mat-icon> About {{ l.minutes }} minutes{{ l.optionalMinutes ? ', plus ' + l.optionalMinutes + ' optional' : '' }}</span>
           @if (review; as r) {
-            <span><mat-icon aria-hidden="true">view_agenda</mat-icon> {{ r.parts.length }} part{{ r.parts.length === 1 ? '' : 's' }} for {{ r.questions }} question{{ r.questions === 1 ? '' : 's' }}</span>
+            <span><mat-icon aria-hidden="true">view_agenda</mat-icon> {{ r.parts.length }} part{{ r.parts.length === 1 ? '' : 's' }} for {{ reviewCovers }}</span>
           } @else {
             <span><mat-icon aria-hidden="true">view_agenda</mat-icon> {{ parts.length }} short parts, then a self-check</span>
           }
@@ -490,13 +492,14 @@
   @let pt = partOf(p);
   @if (pt.intro && review; as r) {
     <h2 class="blk-h first">Before you start</h2>
-    <p class="blk-p">The lesson parts that teach what you missed or only guessed in your practice exam on {{ r.at | date: 'MMM d' }}, in teaching order.</p>
+    <p class="blk-p">The lesson parts that teach what you {{ r.at !== null ? 'missed or only guessed in your practice exam on ' + (r.at | date: 'MMM d') + (r.outside ? ' and missed in other practice exams' : '') : 'missed in other practice exams' }}, in teaching order.</p>
     <ol class="review-list">
       @for (x of r.parts; track $index) {
         <li>
           <button type="button" (click)="openPart($index + 1)">
             <span class="rl-t"><strong>{{ x.part.title }}</strong><small>{{ x.from.label }}: {{ x.from.lessonTitle }}</small></span>
-            <span class="rl-n">{{ x.questions }} question{{ x.questions === 1 ? '' : 's' }}</span>
+            @let n = x.questions + x.outside.length;
+            <span class="rl-n">{{ n }} question{{ n === 1 ? '' : 's' }}</span>
           </button>
         </li>
       }
@@ -521,8 +524,16 @@
     @if (reviewPart(pt); as r) {
       <p class="review-from">
         From <a [routerLink]="['/lessons', r.from.slug]" [queryParams]="{ part: r.from.part }">{{ r.from.label }}: {{ r.from.lessonTitle }}</a>
-        · {{ r.questions }} question{{ r.questions === 1 ? '' : 's' }} in your exam
+        @if (r.questions) { · {{ r.questions }} question{{ r.questions === 1 ? '' : 's' }} in your exam }
       </p>
+      @if (r.outside.length) {
+        <div class="review-ideas">
+          <span class="ri-l">Missed in another practice exam</span>
+          <ul>
+            @for (idea of r.outside; track $index) { <li>{{ idea }}</li> }
+          </ul>
+        </div>
+      }
     }
     @if (pt.optional) {
       <aside class="optional-note">
@@ -549,9 +560,9 @@
 <ng-template #reviewDone>
   <div class="review-done">
     <mat-icon aria-hidden="true">task_alt</mat-icon>
-    <h2>That is every part from this exam</h2>
-    @if (review; as r) {
-      <a class="cta" routerLink="/exam" [queryParams]="{ review: r.at }">
+    <h2>That is every part to review</h2>
+    @if (review?.at; as at) {
+      <a class="cta" routerLink="/exam" [queryParams]="{ review: at }">
         <mat-icon aria-hidden="true">quiz</mat-icon>
         <span class="cta-text"><strong>Back to the exam results</strong></span>
         <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>

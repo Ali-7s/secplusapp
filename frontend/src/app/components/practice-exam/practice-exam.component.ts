@@ -17,6 +17,7 @@ import { ExamMode, SavedAttempt, UnfinishedExam, mergeAttempt } from '../../util
 import { ExamRecord, isBenchmark, isBlankAttempt, studyPrefs, weakSpots } from '../../utils/progress';
 import { MAX_SAVED_REVIEWS, openReview, packReview } from '../../utils/exam-review';
 import { ANSWERS_VERSION, alignOldAnswers } from '../../utils/trimmed-parts';
+import { OUTSIDE_MISSES } from '../../content/outside-misses';
 import { portOutcomes } from '../ports/firewall-scenarios';
 import { reviewCardOf } from '../ports/port-links';
 import { ConceptIndex, MixupCount, conceptIndex, conceptParts, countMixups, questionMixup } from '../../utils/mixups';
@@ -1032,6 +1033,9 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
 
   /** How many questions the study list covers. */
   get studyCount(): number { return this.studyList.reduce((n, s) => n + s.questions.length, 0); }
+
+  /** Questions missed in practice exams elsewhere, which the Exam Review teaches as well. */
+  readonly outsideMisses = OUTSIDE_MISSES.length;
 
   /** Saves this attempt's parts as the Exam Review module, just before the link opens it. */
   startExamReview() {
