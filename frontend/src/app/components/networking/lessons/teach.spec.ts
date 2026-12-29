@@ -7,7 +7,6 @@ import { DRILL_FACTS, DRILL_FAMILIES, generatedRecordId } from '../../../utils/d
 import { LESSON_META } from './lesson-index';
 import { LESSON_BODIES } from './lessons';
 import { lessonParts } from './parts';
-import { OUTSIDE_MISSES } from '../../../content/outside-misses';
 import { MIN_TEACHING_WORDS, examReviewParts, teachCard, teachMissed, teachObjective, teachQuestion, teachRef, teachRefOf, teachingWords } from './teach';
 
 describe('lesson links for weak points', () => {
@@ -79,7 +78,7 @@ describe('lesson links for weak points', () => {
       ['addresses#Carving a network into subnets', 1],
       ['cryptography#No such part', 4],
       ['cryptography#Keeping keys safe', 3],
-    ] }, []);
+    ] });
     expect(parts.map(p => `${p.from.slug}#${p.part.title}`)).toEqual([
       'addresses#Carving a network into subnets',
       'cryptography#Keeping keys safe',
@@ -87,31 +86,6 @@ describe('lesson links for weak points', () => {
     ]);
     expect(parts.map(p => p.questions)).toEqual([1, 3, 2]);
     expect(parts.every(p => p.part.blocks.length > 0)).toBeTrue();
-  });
-
-  it('adds what was missed elsewhere to the Exam Review, a part both name shown once', () => {
-    const parts = examReviewParts({ at: 1, parts: [['cryptography#Keeping keys safe', 3]] }, [
-      [['cryptography#Keeping keys safe', 'Escrow'], ['addresses#Carving a network into subnets', 'Subnets']],
-      [['cryptography#No such part', 'Gone']],
-    ]);
-    expect(parts.map(p => [p.part.title, p.questions, p.outside])).toEqual([
-      ['Carving a network into subnets', 0, ['Subnets']],
-      ['Keeping keys safe', 3, ['Escrow']],
-    ]);
-    expect(examReviewParts(null, []).length).toBe(0);
-    expect(examReviewParts(null).length).toBeGreaterThan(0);
-  });
-
-  it('links every miss from another practice exam to a part that explains it in writing', () => {
-    for (const miss of OUTSIDE_MISSES) {
-      expect(miss.length).toBeGreaterThan(0);
-      for (const [ref, idea] of miss) {
-        const link = teachRef(ref);
-        expect(link).withContext(ref).not.toBeNull();
-        expect(teachingWords(lessonParts(LESSON_BODIES[link!.slug])[link!.part])).withContext(ref).toBeGreaterThanOrEqual(MIN_TEACHING_WORDS);
-        expect(idea.trim().split(/\s+/).length).withContext(idea).toBeLessThanOrEqual(16);
-      }
-    }
   });
 
   it('has a written part for every objective a lesson covers', () => {
