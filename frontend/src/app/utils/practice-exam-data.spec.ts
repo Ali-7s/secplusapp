@@ -247,6 +247,34 @@ describe('practice exam pool', () => {
     expect(problems).toEqual([]);
   });
 
+  it('names every acronym on CompTIA\'s SY0-701 list in a question or its options', async () => {
+    // The real exam may use any acronym on CompTIA's list, often as a bare option, so each must turn up somewhere other
+    // than an explanation. The acronym deck also holds these, which are not on CompTIA's list.
+    const notOnList = new Set(['AD', 'BLE', 'C2', 'CAB', 'CCPA', 'CI/CD', 'CIDR', 'CIS', 'CMDB', 'CPU', 'CSF', 'CSIRT', 'CWE',
+      'DH', 'DMZ', 'DNSSEC', 'DR', 'DRM', 'DSS', 'ECDH', 'EF', 'EMM', 'EOL', 'EOS', 'ERM', 'FISMA', 'FedRAMP', 'GRC', 'HIPAA',
+      'IPv4', 'IPv6', 'IRM', 'ITAM', 'ITIL', 'KMS', 'LDAPS', 'MAM', 'MDR', 'MITM', 'NDR', 'NIC', 'NOC', 'NVD', 'NetFlow', 'OIDC',
+      'OSI', 'OWASP', 'PCI', 'RCA', 'RCE', 'RF', 'RFC', 'RMF', 'SCSI', 'SMB', 'SOX', 'SSID', 'STIG', 'TCP', 'TTPs', 'UEBA',
+      'WPA2', 'WPA3', 'XCCDF', 'XaaS', 'ZTNA']);
+    // How the questions spell a few of them.
+    const spelled: Record<string, string[]> = {
+      'IPSec': ['IPsec'], 'OAUTH': ['OAuth'], 'BASH': ['bash', 'Bash'], 'SE Linux': ['SELinux'], 'TOC': ['TOC/TOU'], 'TOU': ['TOC/TOU'],
+    };
+    const deck = (await (await fetch('/data/acronyms.json')).json()) as { acronym: string }[];
+    const explanation = new Set(['why', 'takeaway', 'teach', 'id', 'objective', 'lesson', 'kind', 'practice', 'icon', 'style']);
+    const texts: string[] = [];
+    const walk = (v: unknown, key = ''): void => {
+      if (explanation.has(key)) return;
+      if (typeof v === 'string') texts.push(v);
+      else if (Array.isArray(v)) v.forEach(x => walk(x, key));
+      else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+    };
+    pool.forEach(q => walk(q));
+    const text = texts.join('\n');
+    const named = (s: string) => new RegExp(`(?<![A-Za-z0-9])${s.replace(/[.*+?^${}()|[\]\\/&]/g, '\\$&')}(?:s|es)?(?![A-Za-z0-9])`).test(text);
+    const missing = deck.map(a => a.acronym).filter(a => !notOnList.has(a) && !named(a) && !(spelled[a] ?? []).some(named));
+    expect(missing).toEqual([]);
+  });
+
   it('gives nothing away by option length', () => {
     // Where the correct answer ranks by length: 0 when every distractor is shorter, 3 when none is. Each rank should
     // come up about a quarter of the time, so neither "pick the longest" nor "never the longest" pays.
