@@ -12,5 +12,5 @@ export const SYNC_CONFIG = {
   /** The Firebase web app registered in App Check ("1:…:web:…"). */
   appId: '1:802223218234:web:e13ad86e4c4a4221a89f03',
   /** The score-based reCAPTCHA Enterprise key that App Check uses for that app. */
-  recaptchaKey: '6LfpGVUuAAAAAJlzp8WxWpS1O07s3JGfdGA7LZfx',
+  recaptchaKey: '6LfuGVUuAAAAAOp86Wed1QhfqB9kFXlcycM0GAxp',
 };
