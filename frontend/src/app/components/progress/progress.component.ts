@@ -227,9 +227,13 @@ export class ProgressComponent implements OnInit {
     const w = 600, h = 200, pad = 28;
     const x = (i: number) => exams.length === 1 ? w / 2 : pad + (i * (w - 2 * pad)) / (exams.length - 1);
     const y = (score: number) => h - pad - ((score - 100) / 800) * (h - 2 * pad);
+    const passY = y(PASSING_SCALED);
+    // The pass label sits at the right end, where the newest score's dot is: put it on the other side of the line.
+    const newest = exams.at(-1);
+    const labelBelow = !!newest && newest.scaled >= PASSING_SCALED;
     return {
-      w, h,
-      passY: y(PASSING_SCALED),
+      w, h, passY,
+      labelY: labelBelow ? passY + 16 : passY - 6,
       points: exams.map((e, i) => ({ x: x(i), y: y(e.scaled), e })),
       line: exams.map((e, i) => `${x(i)},${y(e.scaled)}`).join(' '),
     };

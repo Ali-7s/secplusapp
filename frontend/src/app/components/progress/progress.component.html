@@ -172,7 +172,7 @@
       <figure class="chart">
         <svg [attr.viewBox]="'0 0 ' + c.w + ' ' + c.h" role="img" aria-label="Scaled score of each exam, oldest to newest, with the 750 pass line">
           <line class="pass-line" x1="20" [attr.y1]="c.passY" [attr.x2]="c.w - 20" [attr.y2]="c.passY" />
-          <text class="pass-label" [attr.x]="c.w - 22" [attr.y]="c.passY - 6" text-anchor="end">750 to pass</text>
+          <text class="pass-label" [attr.x]="c.w - 22" [attr.y]="c.labelY" text-anchor="end">750 to pass</text>
           @if (c.points.length > 1) { <polyline class="score-line" [attr.points]="c.line" /> }
           @for (pt of c.points; track $index) {
             <circle class="dot" [class.ok]="pt.e.scaled >= passing" [attr.cx]="pt.x" [attr.cy]="pt.y" r="5">
