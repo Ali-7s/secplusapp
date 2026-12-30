@@ -8,7 +8,7 @@ import { PbqPracticeComponent } from '../networking/blocks/pbq-practice.componen
 import { ExamAnswer, gradeQuestion, isStarted } from '../../utils/exam-engine';
 import { MIXED, PortScenario, SCENARIOS, portOutcomes, portsRight, trainerEntry } from './firewall-scenarios';
 import { FACTS, GeneratedRef, RuleMemory, buildTable, newTable } from './firewall-generator';
-import { OldRuleHistory, RuleCounts, comesBack, factsIn, loadMemory, memoryFromHistory, memoryKey, newRulesLeft, rateTable, ruleCounts } from './firewall-memory';
+import { OldRuleHistory, RuleCounts, factsIn, loadMemory, memoryFromHistory, memoryKey, newRulesLeft, rateTable, ruleCounts } from './firewall-memory';
 import { SrsCard, StudyPrefs, formatDelay } from '../../utils/srs';
 import { PORTS_TRAINER_SLUG, studyPrefs } from '../../utils/progress';
 import { creditReviewCard, creditRules, factsOfEntry, reviewCardOf, tableCredits } from './port-links';
@@ -115,8 +115,6 @@ export class PortsPageComponent {
   memory: RuleMemory = loadMemory(key => this.progress.lessonWork(SLUG, key));
   /** The time the counts on screen were worked out for. */
   private clock = Date.now();
-  /** When each rule of the open random table comes back, once it has been checked. */
-  back: ReturnType<typeof comesBack> | null = null;
   readonly ruleTotal = FACTS.length;
   readonly scenarios = SCENARIOS;
   readonly MIXED = MIXED;
@@ -139,7 +137,7 @@ export class PortsPageComponent {
     // A view asked for by a link is remembered like one chosen here.
     if (this.view !== (this.progress.lessonWork(SLUG, 'view') ?? 'drills')) this.progress.setLessonWork(SLUG, 'view', this.view);
     this.adoptOldHistory();
-    this.refreshBack();
+    this.refreshClock();
   }
 
   /** Tables used to keep a plain history of each rule. Turn it into rule memory once, then drop it. */
@@ -190,7 +188,7 @@ export class PortsPageComponent {
   openScenario(s: PortScenario | null) {
     this.scenario = s;
     this.progress.setLessonWork(SLUG, 'fw:open', s?.id ?? null);
-    this.refreshBack();
+    this.refreshClock();
     this.toTop();
   }
 
@@ -206,13 +204,9 @@ export class PortsPageComponent {
     return r.next ? `Next due in ${formatDelay(r.next - this.clock)}` : 'New every time';
   }
 
-  /** Works out the "comes back" line for the open table: only a random table whose first check has been counted has one. */
-  private refreshBack() {
+  /** Moves on the time the counts on screen are worked out for. */
+  private refreshClock() {
     this.clock = Date.now();
-    const s = this.scenario;
-    const ref = s && s.seed !== undefined ? this.randomRef(s.set) : undefined;
-    const scored = (this.progress.lessonWork(SLUG, 'fw:scored') as Record<string, string> | undefined) ?? {};
-    this.back = s && ref && ref.seed === s.seed && scored[s.id] === String(s.seed) ? comesBack(this.memory, ref.flows, this.clock) : null;
   }
 
   private savedScenario(s: PortScenario) { return this.work.get<SavedScenario>(`pbq:${s.id}`); }
@@ -311,7 +305,7 @@ export class PortsPageComponent {
       // The same answers count on each port's Review card, so Review mode does not ask again what a table just showed.
       this.creditReviewCards(tableCredits(ref.flows, right), now);
     }
-    this.refreshBack();
+    this.refreshClock();
   }
 
   /** A table's answers on the ports' Review cards (creditReviewCard), each counted as one answer of the day. */
@@ -584,17 +578,12 @@ export class PortsPageComponent {
     return r.refs.map((ref, i) => ({ q: buildQuestion(ref), a: r.answers[i] as Answered | undefined }));
   }
 
-  /** Ports in the round, with the level they started at, where they ended, and when they come back. */
+  /** Ports in the round, with the level they started at and where they ended. */
   changes() {
     const r = this.round!;
     const first = new Map<string, number>();
     r.refs.forEach((ref, i) => { if (!first.has(ref.port) && r.answers[i]) first.set(ref.port, r.answers[i].before); });
-    const now = Date.now();
-    return [...first].map(([port, from]) => {
-      const next = nextDrillDue(port, this.cardOf, this.practiced);
-      const back = next === undefined ? '' : next <= now ? 'due now' : `back in ${formatDelay(next - now)}`;
-      return { port, name: shortName(entryOf(port)), from, to: this.level(port), back };
-    });
+    return [...first].map(([port, from]) => ({ port, name: shortName(entryOf(port)), from, to: this.level(port) }));
   }
 
   /** The level on the question card: the port's level, and once answered, where it moved from. */

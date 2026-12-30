@@ -10,12 +10,11 @@ import { ProgressService } from '../../../services/progress.service';
 import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SLUG, DrillFamily, drillCardKey, drillCurrentKey, savedDrillCounts } from '../../../utils/drill-cards';
 import { ExamAnswer, gradeQuestion, isStarted } from '../../../utils/exam-engine';
 import { studyPrefs } from '../../../utils/progress';
-import { SrsCard, formatDelay } from '../../../utils/srs';
 import type { TeachLink } from '../../networking/lessons/teach';
 import { ExhibitComponent } from '../exhibit.component';
 import { GuessToggleComponent } from '../../guess-toggle/guess-toggle.component';
 import { LogPickComponent } from '../log-pick.component';
-import { DrillMemory, DrillState, buildDrill, buildTypedDrill, drillMemory, drillRating, factLabel, isDrillState, nextFact, optionOrder, rateFact } from './drills';
+import { DrillMemory, DrillState, buildDrill, buildTypedDrill, drillMemory, drillRating, isDrillState, nextFact, optionOrder, rateFact } from './drills';
 import { FieldKind, TypedQuestion, gradeTyped, teachable } from './subnet-drills';
 import { newSeed } from './gen-util';
 
@@ -76,7 +75,6 @@ export class DrillComponent {
     const q = this.question(), s = this.state();
     return q && s?.checked ? gradeQuestion(q, s.answer) : null;
   });
-  readonly card = computed<SrsCard | undefined>(() => { const s = this.state(); return s ? this.memory()[s.fact] : undefined; });
 
   /** Finds the lesson part that teaches a question. Loaded on demand, since it brings every lesson with it. */
   private readonly teach = signal<typeof import('../../networking/lessons/teach') | null>(null);
@@ -170,14 +168,6 @@ export class DrillComponent {
     if (g.correct) return s.guessed ? { text: 'Right, but a guess, so it counts as not known yet', icon: 'help', tone: 'part' } : { text: 'Right', icon: 'check_circle', tone: 'ok' };
     if (g.earned > 0) return { text: 'Partly right', icon: 'adjust', tone: 'part' };
     return { text: 'Missed', icon: 'cancel', tone: 'miss' };
-  }
-
-  /** "Password spraying comes back in 4d." */
-  get comesBack(): string {
-    const f = this.fam(), s = this.state(), c = this.card();
-    if (!f || !s || !c) return '';
-    const wait = c.due - Date.now();
-    return `${factLabel(f, s.fact)} comes back ${wait <= 0 ? 'now' : `in ${formatDelay(wait)}`}.`;
   }
 
   private answer(a: ExamAnswer) {

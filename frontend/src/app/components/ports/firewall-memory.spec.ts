@@ -1,6 +1,6 @@
 import { DEFAULT_RETENTION, SrsCard, recallNow } from '../../utils/srs';
 import { FACTS, RuleMemory, buildTable, newTable } from './firewall-generator';
-import { comesBack, factsIn, loadMemory, memoryFromHistory, memoryKey, newRulesLeft, rateTable, ruleCounts } from './firewall-memory';
+import { factsIn, loadMemory, memoryFromHistory, memoryKey, newRulesLeft, rateTable, ruleCounts } from './firewall-memory';
 import { MIXED, portsRight } from './firewall-scenarios';
 import { savedRuleCounts } from './rule-cards';
 
@@ -100,16 +100,6 @@ describe('firewall rule memory', () => {
     expect(newRulesLeft(m, 20, NOW + 60 * MIN)).toBe(17);
     expect(newRulesLeft(m, 2, NOW + 60 * MIN)).toBe(0);
     expect(newRulesLeft(m, 20, NOW + 2 * DAY)).toBe(20);
-  });
-
-  it('says when each rule of a table comes back, soonest first', () => {
-    let m = rate({}, 'ssh', true, NOW - 12 * MIN);
-    m = { ...m, ...rateTable(m, ['ssh', 'telnet-block', 'rdp'], [true, false, true], NOW) };
-    const back = comesBack(m, ['ssh', 'telnet-block', 'rdp'], NOW);
-    expect(back.map(b => b.label)).toEqual(['Telnet', 'RDP', 'SSH']);
-    expect(back.map(b => b.when)).toEqual(['1m', '10m', '2d']);
-    expect(back.map(b => b.soon)).toEqual([true, true, false]);
-    expect(comesBack(m, ['telnet'], NOW + 5 * MIN)[0].when).toBe('now');
   });
 
   it('reads saved cards back and ignores anything that is not one', () => {

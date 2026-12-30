@@ -6,8 +6,8 @@
  * firewall-generator.ts reads this memory to choose the next table's rules.
  */
 
-import { SrsCard, StudyPrefs, dayKey, formatDelay, schedule } from '../../utils/srs';
-import { FACTS, FILLING_IN, FLOWS, RuleMemory, factLabel, factOf, factPort, setOfFact } from './firewall-generator';
+import { SrsCard, StudyPrefs, dayKey, schedule } from '../../utils/srs';
+import { FACTS, FILLING_IN, FLOWS, RuleMemory, factOf, factPort, setOfFact } from './firewall-generator';
 import { MIXED } from './firewall-scenarios';
 import { isRuleCard, memoryKey } from './rule-cards';
 
@@ -71,17 +71,6 @@ export function newRulesLeft(memory: RuleMemory, perDay: number, now: number): n
   const today = dayKey(now);
   const introduced = Object.values(memory).filter(c => c.first !== undefined && dayKey(c.first) === today).length;
   return Math.max(0, perDay - introduced);
-}
-
-/** When each rule of a table comes back, soonest first, for the line under a checked table. */
-export function comesBack(memory: RuleMemory, flows: string[], now: number): { label: string; when: string; soon: boolean }[] {
-  return [...new Set(flows.map(factOf))]
-    .filter(fact => memory[fact])
-    .sort((a, b) => memory[a].due - memory[b].due)
-    .map(fact => {
-      const wait = memory[fact].due - now;
-      return { label: factLabel(fact), when: wait <= 0 ? 'now' : formatDelay(wait), soon: memory[fact].state !== 'review' };
-    });
 }
 
 /** How tables kept score before each rule had a memory: by table count, with no times. */

@@ -79,7 +79,7 @@
               <span class="lv-row" [attr.aria-label]="'level ' + c.from + ' to ' + c.to + ' of 4'">
                 @for (l of levels; track l) { <span class="pip" [class.on]="l <= c.to" [class.lost]="l > c.to && l <= c.from"></span> }
               </span>
-              <span class="sub">{{ c.to > c.from ? 'up' : c.to < c.from ? 'down' : 'same' }}@if (c.back) { · {{ c.back }} }</span>
+              <span class="sub">{{ c.to > c.from ? 'up' : c.to < c.from ? 'down' : 'same' }}</span>
             </li>
           }
         </ul>
@@ -111,13 +111,6 @@
     <span class="sub">@if (s.seed !== undefined) { New every time } @else { Scenario {{ scenarios.indexOf(s) + 1 }} of {{ scenarios.length }} }</span>
   </div>
   <app-pbq-practice [title]="s.title" [questions]="[s]" [retryLocked]="locked(s)" (checkedResult)="onScenarioChecked(s)" />
-  @if (back; as rulesBack) {
-    <p class="fw-back" role="status">
-      <mat-icon aria-hidden="true">event_repeat</mat-icon>
-      <span class="fw-back-title">Comes back in</span>
-      @for (b of rulesBack; track b.label) { <span class="fw-chip" [class.soon]="b.soon">{{ b.label }} <strong>{{ b.when }}</strong></span> }
-    </p>
-  }
   @if (locked(s)) {
     @let other = unlockSet(s);
     <div class="fw-lock" role="status">

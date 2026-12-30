@@ -52,11 +52,6 @@ export function buildDrill(family: DrillFamily, fact: string, seed: number): Exa
   return f ? buildRiskQuestion(f, seed) : null;
 }
 
-export function factLabel(family: DrillFamily, fact: string): string {
-  const facts: { id: string; label: string }[] = { logs: LOG_FACTS, risk: RISK_FACTS, cvss: CVSS_FACTS, subnet: SUBNET_FACTS }[family];
-  return facts.find(x => x.id === fact)?.label ?? fact;
-}
-
 /** Families answered by typing every value, with nothing to pick from. */
 export const TYPED_FAMILIES: readonly DrillFamily[] = ['subnet'];
 

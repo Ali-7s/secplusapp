@@ -26,7 +26,7 @@ interface Built {
 
 export interface LogFact {
   id: string;
-  /** The pattern's name, shown once the question is checked ("Password spraying comes back in 4d"). */
+  /** The pattern's name ("Password spraying"). */
   label: string;
   answer: { text: string; why: string };
   /** Look-alike attack types, each with why it does not fit. Three or four are offered. */
