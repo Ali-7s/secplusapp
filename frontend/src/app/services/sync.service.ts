@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { AppCheckService } from './app-check.service';
 import { ProgressService } from './progress.service';
 import { SYNC_CONFIG } from '../sync-config';
 import {
@@ -8,8 +9,15 @@ import {
 
 /** This device's sync code. Removed when sync is turned off here. */
 const SYNC_KEY = 'sp-sync';
-/** Wait this long after a change before sending, so a burst of answers goes up as one save. */
+/** Wait at least this long after a change before sending, so a burst of answers goes up as one save. */
 const SEND_DELAY = 3000;
+/**
+ * While changes keep coming, save at most this often. Every save is one Firestore write, and the free plan allows
+ * 20,000 a day for everyone, so a save after each answer would run out at about 50 hours of study a day. Changes not
+ * yet sent go up at once when the page is hidden (another tab, another app, the screen locks), before a switch to
+ * another device.
+ */
+const SEND_EVERY = 60_000;
 /** How often to look for changes made on other devices while the page is open and visible. */
 const CHECK_EVERY = 60_000;
 
@@ -33,6 +41,7 @@ class SyncError extends Error {}
 @Injectable({ providedIn: 'root' })
 export class SyncService {
   private progress = inject(ProgressService);
+  private appCheck = inject(AppCheckService);
 
   readonly state = signal<SyncState>('off');
   readonly lastSynced = signal<number | null>(null);
@@ -48,6 +57,8 @@ export class SyncService {
   private sentChanges = -1;
   private sendTimer?: ReturnType<typeof setTimeout>;
   private checkTimer?: ReturnType<typeof setInterval>;
+  /** When the last sync started, so saves and checks keep their distance. */
+  private lastRun = 0;
   /** The cloud copy as of the last sync, so a check that finds the same version stamp needs no download. */
   private known: Remote | null = null;
 
@@ -72,6 +83,9 @@ export class SyncService {
   }
 
   get configured(): boolean { return !!SYNC_CONFIG.apiKey && !!SYNC_CONFIG.projectId; }
+
+  /** Sync requests are checked with reCAPTCHA (App Check), which the sync card has to say. */
+  get usesRecaptcha(): boolean { return this.configured && this.appCheck.configured; }
 
   // ── Turning sync on and off ───────────────────────────────────────────
 
@@ -124,7 +138,7 @@ export class SyncService {
 
   /** Runs a sync now instead of waiting for the next one, and waits for it (and any sync under way) to finish. */
   async syncNow() {
-    clearTimeout(this.sendTimer);
+    this.cancelSend();
     await this.run();
   }
 
@@ -139,30 +153,45 @@ export class SyncService {
     this.keys = await deriveSyncKeys(code);
     document.addEventListener('visibilitychange', this.onVisible);
     window.addEventListener('online', this.onVisible);
-    this.checkTimer = setInterval(() => { if (document.visibilityState === 'visible') void this.run(); }, CHECK_EVERY);
+    // A sync in the last minute, or a save about to go, checks too, so the timer skips its turn.
+    this.checkTimer = setInterval(() => {
+      if (document.visibilityState !== 'visible' || this.sendTimer !== undefined) return;
+      if (Date.now() - this.lastRun >= CHECK_EVERY - 5000) void this.run();
+    }, CHECK_EVERY);
     await this.run();
   }
 
   private stop() {
-    clearTimeout(this.sendTimer);
+    this.cancelSend();
     clearInterval(this.checkTimer);
     document.removeEventListener('visibilitychange', this.onVisible);
     window.removeEventListener('online', this.onVisible);
     this.keys = null;
     this.known = null;
     this.sentChanges = -1;
+    this.lastRun = 0;
     this.code.set(null);
     this.state.set('off');
     this.error.set(null);
     this.lastSynced.set(null);
   }
 
-  private onVisible = () => { if (document.visibilityState === 'visible') void this.run(); };
+  /** Back in view: look for changes made elsewhere. Hidden: send what this device has not sent yet. */
+  private onVisible = () => {
+    if (document.visibilityState === 'visible') void this.run();
+    else if (this.keys && this.sentChanges !== this.progress.changes()) { this.cancelSend(); void this.run(); }
+  };
 
+  /** A change here: send it a few seconds from now, or a minute after the last sync if that is later. */
   private scheduleSend() {
-    if (!this.keys) return;
+    if (!this.keys || this.sendTimer !== undefined) return;
+    const wait = Math.max(SEND_DELAY, this.lastRun + SEND_EVERY - Date.now());
+    this.sendTimer = setTimeout(() => { this.sendTimer = undefined; void this.run(); }, wait);
+  }
+
+  private cancelSend() {
     clearTimeout(this.sendTimer);
-    this.sendTimer = setTimeout(() => void this.run(), SEND_DELAY);
+    this.sendTimer = undefined;
   }
 
   /** One sync at a time; a request during a sync runs another one straight after, and shares its finish. */
@@ -176,6 +205,7 @@ export class SyncService {
     try {
       do {
         this.again = false;
+        this.lastRun = Date.now();
         this.state.set('syncing');
         await this.syncOnce(this.keys!);
       } while (this.again && this.keys);
@@ -233,7 +263,7 @@ export class SyncService {
   private async fetchIfChanged(keys: SyncKeys): Promise<Remote | null> {
     const known = this.known;
     if (!known) return this.fetch(keys);
-    const res = await fetch(this.url(keys, '&mask.fieldPaths=v'), { cache: 'no-store' });
+    const res = await this.request(this.url(keys, '&mask.fieldPaths=v'), { cache: 'no-store' });
     if (res.status === 404) return null;
     if (!res.ok) throw await this.failure(res);
     const { updateTime } = await res.json() as { updateTime: string };
@@ -241,7 +271,7 @@ export class SyncService {
   }
 
   private async fetch(keys: SyncKeys): Promise<Remote | null> {
-    const res = await fetch(this.url(keys), { cache: 'no-store' });
+    const res = await this.request(this.url(keys), { cache: 'no-store' });
     if (res.status === 404) return null;
     if (!res.ok) throw await this.failure(res);
     const doc = await res.json() as { updateTime: string; fields: Record<string, { stringValue?: string; booleanValue?: boolean }> };
@@ -263,7 +293,7 @@ export class SyncService {
       ? `&currentDocument.updateTime=${encodeURIComponent(updateTime)}`
       : '&currentDocument.exists=false';
     // The reply carries only the version stamp (`mask`), not the copy just sent.
-    const res = await fetch(this.url(keys, precondition + '&mask.fieldPaths=v'), {
+    const res = await this.request(this.url(keys, precondition + '&mask.fieldPaths=v'), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: {
@@ -282,8 +312,24 @@ export class SyncService {
     throw await this.failure(res);
   }
 
+  /** A Firestore request with this site's App Check token, when there is one. */
+  private async request(url: string, init: RequestInit): Promise<Response> {
+    const token = await this.appCheck.token();
+    const res = await fetch(url, token ? { ...init, headers: { ...init.headers as Record<string, string>, 'X-Firebase-AppCheck': token } } : init);
+    if (res.status === 401 || res.status === 403) this.refusedWithoutToken = !token;
+    // A refused token may have been revoked: the next request gets a new one.
+    if ((res.status === 401 || res.status === 403) && token) this.appCheck.forget();
+    return res;
+  }
+
+  /** The last refused request had no App Check token, so the browser could not be checked. */
+  private refusedWithoutToken = false;
+
   private async failure(res: Response): Promise<SyncError> {
-    if (res.status === 403) return new SyncError('The sync service refused the request. Its setup may not be finished yet.');
+    if ((res.status === 401 || res.status === 403) && this.refusedWithoutToken && this.appCheck.configured) {
+      return new SyncError('Sync could not check this browser with reCAPTCHA, so the sync service refused it. A content blocker may be stopping reCAPTCHA. Sync will try again later.');
+    }
+    if (res.status === 401 || res.status === 403) return new SyncError('The sync service refused the request. Its setup may not be finished yet.');
     if (res.status === 429) return new SyncError('The sync service is busy (its free daily limit may be used up). It will try again later.');
     return new SyncError(`The sync service had a problem (error ${res.status}). It will try again shortly.`);
   }

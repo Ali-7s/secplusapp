@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { AppCheckService } from './app-check.service';
 import { ProgressService } from './progress.service';
 import { SyncService } from './sync.service';
 
@@ -12,6 +13,11 @@ describe('SyncService data use', () => {
   const cloud: { doc: Doc | null; saves: number; race: boolean } = { doc: null, saves: 0, race: false };
   /** Each request: its method, and "stamp" when it asked for the version stamp alone. */
   let calls: string[];
+  /** The App Check header each request carried, or null. */
+  let tokens: (string | null)[];
+  /** What the App Check stand-in hands out: a token, or null when none can be had. */
+  let appToken: string | null;
+  let appCheck: { configured: boolean; token: jasmine.Spy; forget: jasmine.Spy };
   let sync: SyncService;
   let progress: ProgressService;
 
@@ -24,11 +30,16 @@ describe('SyncService data use', () => {
     cloud.saves = 0;
     cloud.race = false;
     calls = [];
+    tokens = [];
+    appToken = null;
+    appCheck = { configured: true, token: jasmine.createSpy('token').and.callFake(async () => appToken), forget: jasmine.createSpy('forget') };
+    TestBed.configureTestingModule({ providers: [{ provide: AppCheckService, useValue: appCheck }] });
     spyOn(window, 'fetch').and.callFake(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
       const stamp = url.searchParams.get('mask.fieldPaths') === 'v';
       const method = init?.method ?? 'GET';
       calls.push(stamp ? `${method} stamp` : method);
+      tokens.push((init?.headers as Record<string, string> | undefined)?.['X-Firebase-AppCheck'] ?? null);
       const answer = (doc: Doc) => reply(stamp ? { updateTime: doc.updateTime, fields: { v: doc.fields['v'] } } : doc);
       if (method === 'GET') return cloud.doc ? answer(cloud.doc) : reply({ error: { status: 'NOT_FOUND' } }, 404);
       if (cloud.race && cloud.doc) {
@@ -46,6 +57,7 @@ describe('SyncService data use', () => {
   });
 
   afterEach(() => {
+    jasmine.clock().uninstall();
     sync.turnOff();
     KEYS.forEach((k, i) => saved[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, saved[i]!));
   });
@@ -110,5 +122,64 @@ describe('SyncService data use', () => {
     expect(calls).withContext('the change is sent before the wipe').toEqual(['GET stamp', 'PATCH stamp']);
     expect(wipe).toHaveBeenCalled();
     expect(sync.code()).toBeNull();
+  });
+
+  /** Waits for the sync under way, if any. */
+  const settle = () => (sync as unknown as { current: Promise<void> | null }).current ?? Promise.resolve();
+
+  it('saves at most once a minute while changes keep coming, and at once when the page is hidden', async () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(2026, 11, 30, 12));
+    await sync.turnOn();
+    calls = [];
+    progress.setExamDate('2026-12-15');
+    TestBed.flushEffects();
+    jasmine.clock().tick(3000);
+    await settle();
+    expect(calls).withContext('a change straight after a sync waits for the minute').toEqual([]);
+    progress.setExamDate('2026-12-16');
+    TestBed.flushEffects();
+    jasmine.clock().tick(57_000);
+    await settle();
+    expect(calls).withContext('both changes go up as one save, and the minute check skips its turn').toEqual(['GET stamp', 'PATCH stamp']);
+
+    calls = [];
+    progress.setExamDate('2026-12-17');
+    TestBed.flushEffects();
+    spyOnProperty(document, 'visibilityState').and.returnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(calls).withContext('hidden: sent without waiting').toEqual(['GET stamp', 'PATCH stamp']);
+    jasmine.clock().tick(60_000);
+    await settle();
+    expect(calls).withContext('and not sent again').toEqual(['GET stamp', 'PATCH stamp']);
+  });
+
+  it('sends the App Check token with every request', async () => {
+    appToken = 'app-check-token';
+    await sync.turnOn();
+    progress.setExamDate('2026-12-15');
+    TestBed.flushEffects();
+    await sync.syncNow();
+    expect(calls).toEqual(['GET', 'PATCH stamp', 'GET stamp', 'PATCH stamp']);
+    expect(tokens).toEqual(calls.map(() => 'app-check-token'));
+  });
+
+  it('syncs without a token while none can be had', async () => {
+    await sync.turnOn();
+    expect(tokens).toEqual([null, null]);
+    expect(sync.state()).toBe('synced');
+  });
+
+  it('drops a refused token, and explains a refusal when the browser could not be checked', async () => {
+    (window.fetch as jasmine.Spy).and.callFake(async () => reply({ error: { status: 'PERMISSION_DENIED' } }, 403));
+    appToken = 'revoked-token';
+    await sync.turnOn();
+    expect(appCheck.forget).toHaveBeenCalled();
+    expect(sync.state()).toBe('error');
+
+    appToken = null;
+    await sync.syncNow();
+    expect(sync.error()).toContain('reCAPTCHA');
   });
 });

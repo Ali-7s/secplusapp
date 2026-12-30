@@ -513,3 +513,7 @@ a.lesson-link {
 // A wrong typed command in a review: what went wrong with it, then why the answer is right (exam-engine GradedPart.miss).
 .why .miss, .why .miss-why { display: block; }
 .why .miss { margin-bottom: 6px; }
+
+// reCAPTCHA (sync's App Check) would pin a badge to every page, the Escape cover included. Google allows hiding it
+// when the page that uses it says so, which the sync card does.
+.grecaptcha-badge { visibility: hidden; }
