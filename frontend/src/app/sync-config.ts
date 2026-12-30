@@ -10,7 +10,7 @@ export const SYNC_CONFIG = {
   projectId: 'secplus-ef9c7',
   apiKey: 'AIzaSyAgyPBkL4d7QidEtUJr44FQf16-v8UE1rs',
   /** The Firebase web app registered in App Check ("1:…:web:…"). */
-  appId: '',
+  appId: '1:802223218234:web:e13ad86e4c4a4221a89f03',
   /** The score-based reCAPTCHA Enterprise key that App Check uses for that app. */
-  recaptchaKey: '',
+  recaptchaKey: '6LfpGVUuAAAAAJlzp8WxWpS1O07s3JGfdGA7LZfx',
 };
