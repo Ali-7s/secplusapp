@@ -74,6 +74,23 @@ export const RISK: LessonBody = {
       '**ARO** is how many times a year it happens. Floods once every 5 years is **1 ÷ 5 = 0.2**. Ten laptops stolen a year is an ARO of **10**.',
       '**ALE = SLE × ARO.** $200,000 × 0.2 = **$40,000 a year**. That is the most it makes sense to spend each year on protecting against this one risk.',
     ),
+    p('**Without a calculator.** The exam has no calculator, but its numbers are picked to be friendly, so every step is one of a few easy moves. Hide the zeros while you work: $400,000 × 25% is "400, halve, halve", which is 100, so **$100,000**.'),
+    table(
+      ['You see', 'Do this'],
+      [
+        ['50%, or once every 2 years (ARO 0.5)', 'Halve it'],
+        ['25%, or once every 4 years (ARO 0.25)', 'Halve it, then halve again'],
+        ['10%, or once every 10 years (ARO 0.1)', 'Drop a zero'],
+        ['20%, or once every 5 years (ARO 0.2)', 'Drop a zero, then double'],
+        ['30% or 40%', 'Drop a zero, then add it three times (30%) or double it twice (40%)'],
+        ['60% or 75%', 'A half plus a tenth (60%), or a half plus a quarter (75%)'],
+        ['80%', 'Drop a zero, then double three times'],
+        ['Once every 20 or 25 years (ARO 0.05 or 0.04)', 'Drop a zero and halve (20), or drop two zeros and double twice (25)'],
+        ['2, 3 or 4 times a year', 'Double it; double it and add one more; double it twice'],
+      ],
+      { caption: 'Percentages and rates as easy moves' },
+    ),
+    p('Then check the size: anything rarer than once a year makes the ALE **smaller** than the SLE, and anything more often makes it bigger. On a multiple-choice question that alone rules out some options. Every Risk maths drill answer shows these steps for its own numbers.'),
     trap('"Once every 20 years" is an ARO of **0.05**, not 20. Multiplying the SLE by the number of years gives a hugely wrong answer. And the ARO is not limited to 1: something that happens six times a year has an ARO of 6.'),
     p('To judge a control, work out the ALE again **with** it in place. A control usually changes either the exposure factor (less damage each time) or the ARO (it happens less often). It is worth it if the ALE it removes is more than its yearly cost:'),
     p('**Value of a control = (ALE before − ALE after) − yearly cost of the control.**'),
@@ -109,7 +126,7 @@ export const RISK: LessonBody = {
     examPbqs('risk'),
 
     h('Practice: price two risks', { objective: '5.2', keep: 'Work line by line: SLE, then ARO, then ALE, then the ALE with the control, then subtract the control\'s yearly cost. A positive result means mitigate; a negative one means accept or transfer.' }),
-    pbq('Price two risks', PRICE_TWO_RISKS, { intro: 'Work each value out on paper first, or use the calculator above, then pick it.' }),
+    pbq('Price two risks', PRICE_TWO_RISKS, { intro: 'Work each value out by hand with the moves above, then pick it. Use the calculator only to check.' }),
   ],
   check: [
     mcq('A data center floods badly about once every 25 years. What is the annualized rate of occurrence?',

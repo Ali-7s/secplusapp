@@ -47,6 +47,64 @@ function asset(r: Rand) {
 }
 
 const ok = (text: string, why: string): ExamOption => ({ text, correct: true, why });
+
+// ── By hand ─────────────────────────────────────────────────────────────────
+// The exam has no calculator, so each answer also shows the sum as halving, doubling and dropping zeros. Amounts
+// here are always whole: asset values are multiples of $10,000, so every SLE is a multiple of $100.
+
+/** A percentage of an amount as steps that need no calculator. */
+function percentSteps(a: number, pct: number): string {
+  const m = money, tenth = a / 10;
+  switch (pct) {
+    case 10: return `10% is a tenth, so drop a zero: ${m(a)} → ${m(tenth)}`;
+    case 20: return `20% is a tenth, doubled: ${m(a)} → ${m(tenth)} → ${m(tenth * 2)}`;
+    case 25: return `25% is a quarter, so halve twice: ${m(a)} → ${m(a / 2)} → ${m(a / 4)}`;
+    case 30: return `30% is three tenths: ${m(tenth)} + ${m(tenth)} + ${m(tenth)} = ${m(tenth * 3)}`;
+    case 40: return `40% is a tenth, doubled twice: ${m(a)} → ${m(tenth)} → ${m(tenth * 2)} → ${m(tenth * 4)}`;
+    case 60: return `60% is a half plus a tenth: ${m(a / 2)} + ${m(tenth)} = ${m(a / 2 + tenth)}`;
+    case 75: return `75% is a half plus a quarter: ${m(a / 2)} + ${m(a / 4)} = ${m(a / 2 + a / 4)}`;
+    case 80: return `80% is a tenth, doubled three times: ${m(a)} → ${m(tenth)} → ${m(tenth * 2)} → ${m(tenth * 4)} → ${m(tenth * 8)}`;
+    default: return `${m(a)} × ${pct}% = ${m((a * pct) / 100)}`;
+  }
+}
+
+/** An amount divided by n, the number of years between events, without a calculator; `what` names the rate. */
+function divideSteps(a: number, n: number, what: string): string {
+  const m = money;
+  switch (n) {
+    case 2: return `${what} is a half: ${m(a)} → ${m(a / 2)}`;
+    case 4: return `${what} is a quarter, so halve twice: ${m(a)} → ${m(a / 2)} → ${m(a / 4)}`;
+    case 5: return `${what} is a fifth: drop a zero (${m(a / 10)}), then double: ${m(a / 5)}`;
+    case 10: return `${what} is a tenth, so drop a zero: ${m(a)} → ${m(a / 10)}`;
+    case 20: return `${what} is a twentieth: drop a zero (${m(a / 10)}), then halve: ${m(a / 20)}`;
+    case 25: return `${what} is a twenty-fifth: drop two zeros (${m(a / 100)}), then double twice: ${m(a / 50)} → ${m(a / 25)}`;
+    default: return `${what}: ${m(a)} ÷ ${n} = ${m(a / n)}`;
+  }
+}
+
+/** An amount times an ARO, without a calculator. */
+function rateSteps(a: number, aro: number): string {
+  const m = money;
+  switch (aro) {
+    case 1: return `an ARO of 1 leaves it as it is: ${m(a)}`;
+    case 2: return `an ARO of 2 is double: ${m(a)} → ${m(a * 2)}`;
+    case 3: return `an ARO of 3 is double plus one more: ${m(a * 2)} + ${m(a)} = ${m(a * 3)}`;
+    case 4: return `an ARO of 4 is double twice: ${m(a)} → ${m(a * 2)} → ${m(a * 4)}`;
+    case 6: return `an ARO of 6 is double plus one more, doubled again: ${m(a * 2)} + ${m(a)} = ${m(a * 3)} → ${m(a * 6)}`;
+    default: return aro < 1 ? divideSteps(a, Math.round(1 / aro), `an ARO of ${aro}`) : `${m(a)} × ${aro} = ${m(a * aro)}`;
+  }
+}
+
+/** 8,760 hours divided by the number of failures (3 to 6), without a calculator. */
+function yearSteps(n: number): string {
+  switch (n) {
+    case 3: return '8,760 ÷ 3 is 8,700 ÷ 3 = 2,900 plus 60 ÷ 3 = 20, so 2,920';
+    case 4: return '8,760 ÷ 4 is halving twice: 4,380 → 2,190';
+    case 5: return '8,760 ÷ 5 is doubling and dropping a zero: 17,520 → 1,752';
+    case 6: return '8,760 ÷ 6 is halving (4,380), then ÷ 3: 4,200 ÷ 3 = 1,400 plus 180 ÷ 3 = 60, so 1,460';
+    default: return `8,760 ÷ ${n} = ${whole(8760 / n)}`;
+  }
+}
 const no = (text: string, why: string): ExamOption => ({ text, why });
 
 const SLE: RiskFact = {
@@ -61,7 +119,7 @@ const SLE: RiskFact = {
       rows: [['Asset', cap(a.asset)], ['Asset value (AV)', money(a.av)], ['Exposure factor (EF)', `${a.ef}%`], ['How often', f.text]],
       stem: 'What is the single loss expectancy (SLE)?',
       options: [
-        ok(money(a.sle), `SLE = AV × EF = ${money(a.av)} × ${a.ef}% = ${money(a.sle)}: the loss from one event.`),
+        ok(money(a.sle), `SLE = AV × EF = ${money(a.av)} × ${a.ef}% = ${money(a.sle)}: the loss from one event. By hand: ${percentSteps(a.av, a.ef)}.`),
         no(money(a.av), `That is the whole asset value; one event destroys only ${a.ef}% of it.`),
         no(money(a.av - a.sle), `That is what survives one event (${100 - a.ef}% of the value), not what is lost.`),
         no(money(a.sle * f.aro), 'That multiplies by how often it happens, which gives the ALE, the loss per year, not per event.'),
@@ -83,7 +141,7 @@ const ALE: RiskFact = {
       rows: [['Asset', cap(a.asset)], ['Asset value (AV)', money(a.av)], ['Exposure factor (EF)', `${a.ef}%`], ['How often', f.text]],
       stem: 'What is the annualized loss expectancy (ALE)?',
       options: [
-        ok(money(ale), `SLE = ${money(a.av)} × ${a.ef}% = ${money(a.sle)}, and ALE = SLE × ARO = ${money(a.sle)} × ${f.aro} = ${money(ale)}.`),
+        ok(money(ale), `SLE = ${money(a.av)} × ${a.ef}% = ${money(a.sle)}, and ALE = SLE × ARO = ${money(a.sle)} × ${f.aro} = ${money(ale)}. By hand: ${percentSteps(a.av, a.ef)} for the SLE; then ${rateSteps(a.sle, f.aro)}.`),
         no(money(a.sle), `That is the SLE, the loss from one event; it happens ${f.aro} times a year, so multiply by the ARO.`),
         no(money(a.av * f.aro), 'That multiplies the whole asset value by the ARO and skips the exposure factor.'),
         no(money(a.sle / f.aro), `That divides by the ARO; ${f.aro} events a year means multiplying the SLE by ${f.aro}.`),
@@ -106,7 +164,7 @@ const ARO: RiskFact = {
       rows: [['Asset', cap(a.asset)], ['Asset value (AV)', money(a.av)], ['Exposure factor (EF)', `${a.ef}%`], ['How often', `Once every ${n} years`]],
       stem: 'What is the annualized loss expectancy (ALE)?',
       options: [
-        ok(money(ale), `Once every ${n} years is an ARO of ${aro}, so ALE = ${money(a.sle)} × ${aro} = ${money(ale)} a year.`),
+        ok(money(ale), `Once every ${n} years is an ARO of ${aro}, so ALE = ${money(a.sle)} × ${aro} = ${money(ale)} a year. By hand: ${percentSteps(a.av, a.ef)} for the SLE; then ${divideSteps(a.sle, n, `once every ${n} years`)}.`),
         no(money(a.sle * n), `That multiplies by ${n}; once every ${n} years is an ARO of ${aro}, a fraction, not ${n}.`),
         no(money(a.sle), `That is the SLE, the loss from one event; spread over ${n} years, each year carries only part of it.`),
         no(money(a.av / n), `That divides the whole asset value by ${n} and skips the exposure factor.`),
@@ -137,7 +195,7 @@ const CONTROL: RiskFact = {
       stem: 'Should Fernco buy the control?',
       options: [
         ok(net > 0 ? `Yes: it saves ${money(net)} a year more than it costs` : `No: it costs ${money(-net)} a year more than it saves`,
-          `SLE = ${money(a.sle)}. The ALE drops from ${money(aleBefore)} to ${money(aleAfter)}, ${money(drop)} a year, against a cost of ${money(cost)} a year.`),
+          `SLE = ${money(a.sle)}. The ALE drops from ${money(aleBefore)} to ${money(aleAfter)}, ${money(drop)} a year, against a cost of ${money(cost)} a year. By hand: ${percentSteps(a.av, a.ef)} for the SLE; today ${rateSteps(a.sle, before)}; with the control ${rateSteps(a.sle, after)}.`),
         no(`Yes: it cuts the yearly loss by ${money(drop)}`, `That leaves out the control's own cost; the drop has to be bigger than the ${money(cost)} a year it costs.`),
         no(`${cheaper ? 'Yes' : 'No'}: it costs ${cheaper ? 'less' : 'more'} than the ${money(aleBefore)} ALE`, `Compare the cost with how far the ALE drops, not the whole ALE: the risk stays, at an ARO of ${after}.`),
         no(`No: ${money(aleAfter)} a year is still lost with it`, 'Some risk always remains (residual risk); a control is worth buying when it saves more than it costs.'),
@@ -191,7 +249,7 @@ const RTO: RiskFact = {
       rows: [['Get a replacement server ready', duration(ready)], ['Restore from backup', duration(restore)], ['Test before reopening', duration(test)], ['RTO', `${rto} h`], ['Backups run', `Every ${every} h`]],
       stem: 'Will the recovery meet the RTO, and why?',
       options: [
-        ok(`${met(total)}: the service is back after ${duration(total)}`, `Every step counts: ${duration(ready)} + ${duration(restore)} + ${duration(test)} = ${duration(total)}, against a ${rto} h RTO.`),
+        ok(`${met(total)}: the service is back after ${duration(total)}`, `Every step counts: ${duration(ready)} + ${duration(restore)} + ${duration(test)} = ${duration(total)}, against a ${rto} h RTO. By hand: count in minutes, ${ready} + ${restore} + ${test} = ${total} min, and the RTO is ${rto * 60} min.`),
         no(`${met(restore)}: the restore itself takes ${duration(restore)}`, 'The RTO runs until the service is back in use, so getting the server ready and testing count too.'),
         no(`${met(every * 60)}: backups run every ${every} h`, 'How often backups run decides how much data is lost, which is the RPO, not the RTO.'),
         no(`${met(total) === 'Met' ? 'Missed' : 'Met'}: the service is back after ${duration(total)}`, `${duration(total)} is ${total <= rto * 60 ? 'inside' : 'longer than'} the ${rto} h RTO, so the verdict is the other way round.`),
@@ -231,7 +289,7 @@ const MTTR: RiskFact = {
       rows: failureRows(f),
       stem: `What is the ${f.system}'s MTTR?`,
       options: [
-        ok(`${f.mttr} h`, `MTTR = total repair time ÷ failures = ${f.total} h ÷ ${f.n} = ${f.mttr} h.`),
+        ok(`${f.mttr} h`, `MTTR = total repair time ÷ failures = ${f.total} h ÷ ${f.n} = ${f.mttr} h. By hand: add the repairs, ${f.repairs.join(' + ')} = ${f.total}, then check ${f.n} × ${f.mttr} = ${f.total}.`),
         no(`${f.total} h`, 'That is the total repair time for the year; MTTR is the average for each failure.'),
         no(`${whole(f.mtbf)} h`, 'That is the MTBF, the average running time between failures, not the time to repair one.'),
         no(`${whole(8760 / f.n)} h`, 'That divides the whole year by the failures; it is neither repair time nor running time.'),
@@ -251,7 +309,7 @@ const MTBF: RiskFact = {
       rows: failureRows(f),
       stem: `What is the ${f.system}'s MTBF?`,
       options: [
-        ok(`${whole(f.mtbf)} h`, `MTBF = running time ÷ failures = (8,760 − ${f.total}) h ÷ ${f.n} = ${whole(f.mtbf)} h.`),
+        ok(`${whole(f.mtbf)} h`, `MTBF = running time ÷ failures = (8,760 − ${f.total}) h ÷ ${f.n} = ${whole(f.mtbf)} h. By hand: that is the same as 8,760 ÷ ${f.n} minus the ${f.mttr} h MTTR. ${yearSteps(f.n)}, and ${whole(8760 / f.n)} − ${f.mttr} = ${whole(f.mtbf)}.`),
         no(`${whole(8760 / f.n)} h`, `That counts the ${f.total} h spent broken as running time; take the repairs out first.`),
         no(`${f.mttr} h`, 'That is the MTTR, the average repair time, not the running time between failures.'),
         no(`${whole(f.uptime)} h`, `That is the total running time for the year; divide it by the ${f.n} failures.`),

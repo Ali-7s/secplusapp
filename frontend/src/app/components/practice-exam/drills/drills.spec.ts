@@ -240,6 +240,23 @@ describe('generated risk maths questions', () => {
     }
   });
 
+  it('show every sum by hand, ending on the answer, with no step left to a calculator', () => {
+    const problems: string[] = [];
+    for (const fact of RISK_FACTS) for (const seed of SEEDS) {
+      if (fact.id === 'rpo' || fact.id === 'matrix') continue;
+      const q = buildRiskQuestion(fact, seed);
+      const ok = q.options.find(o => o.correct)!;
+      const hand = ok.why.split('By hand: ')[1] ?? '';
+      const at = `${fact.id}/${seed}`;
+      if (!hand) { problems.push(`${at}: no by-hand steps`); continue; }
+      // Only the RTO and MTTR checks, small sums of minutes or hours, may still add or multiply plainly.
+      if (!['rto', 'mttr', 'mtbf'].includes(fact.id) && /[×÷]/.test(hand)) problems.push(`${at}: ${hand}`);
+      const end = { sle: `${ok.text}.`, ale: `${ok.text}.`, aro: `${ok.text}.`, mtbf: `${ok.text.replace(' h', '')}.` }[fact.id as 'sle'];
+      if (end && !hand.endsWith(end)) problems.push(`${at}: ends "${hand}", not ${end}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
   it('rebuild the same question from the same seed', () => {
     for (const fact of RISK_FACTS) expect(buildRiskQuestion(fact, 99)).toEqual(buildRiskQuestion(fact, 99));
   });
