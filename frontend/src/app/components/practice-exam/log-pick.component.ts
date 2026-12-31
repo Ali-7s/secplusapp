@@ -3,6 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { LogQuestion } from '../../models/exam.model';
 import { logLine } from './exhibit-text';
 import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
+import { attackOrder } from '../../utils/exam-engine';
 
 /** Gives each log viewer's attack type label its own id. */
 let nextId = 0;
@@ -40,7 +41,7 @@ let nextId = 0;
       <span [id]="labelId">Attack type</span>
       <select [value]="attack() ?? ''" [disabled]="disabled()" [attr.aria-labelledby]="labelId" (change)="attackPicked.emit(+$any($event.target).value)">
         <option value="" disabled [selected]="attack() === undefined">Select</option>
-        @for (oi of order(); track oi) { <option [value]="oi" [selected]="attack() === oi">{{ question().attacks[oi].text }}</option> }
+        @for (oi of shown(); track oi) { <option [value]="oi" [selected]="attack() === oi">{{ question().attacks[oi].text }}</option> }
       </select>
       @if (guessable()) { <app-guess-toggle compact [on]="guessed().includes(attackPart())" [disabled]="disabled()" part="the attack type" (toggled)="guessToggled.emit(attackPart())" /> }
     </div>
@@ -56,6 +57,14 @@ export class LogPickComponent {
   readonly attack = input<number | undefined>(undefined);
   /** Display order of the attack types (indexes into `attacks`). */
   readonly order = input<number[]>([]);
+  /**
+   * The order given, unless it names choices this question does not have (an exam saved while logs listed more
+   * attack types): then the choices as stored, No attack detected last.
+   */
+  readonly shown = computed(() => {
+    const attacks = this.question().attacks, order = this.order();
+    return order.every(i => i >= 0 && i < attacks.length) ? order : attackOrder(attacks, xs => xs);
+  });
   readonly disabled = input(false);
   /** Each selected line and the attack type get their own "I'm guessing" toggle. */
   readonly guessable = input(false);
