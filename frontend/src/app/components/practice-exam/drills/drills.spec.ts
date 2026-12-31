@@ -14,6 +14,7 @@ import { SrsCard, schedule } from '../../../utils/srs';
 import { DrillMemory, GENERATED_SHARE, MAX_GENERATED, buildDrill, buildTypedDrill, drillRating, generatedQuestion, isDrillState, mixGenerated, nextFact, optionOrder, rateFact } from './drills';
 import { ATTACK_CHOICES, LOG_FACTS, SIGNS, buildLogQuestion, signWhy } from './log-drills';
 import { RISK_FACTS, buildRiskQuestion } from './risk-drills';
+import { Rand } from './gen-util';
 
 const SEEDS = Array.from({ length: 150 }, (_, i) => i * 7919 + 13);
 const words = (text: string) => text.trim().split(/\s+/).length;
@@ -103,42 +104,49 @@ describe('generated log questions', () => {
     }
   });
 
-  it('fill every log to eight attack types from other kinds of log, never one it names or avoids', () => {
-    // Every attack a log can be is in the shared list, so web attacks turn up under network logs and the other way round.
-    for (const f of LOG_FACTS) if (f.answer.text !== NO_ATTACK) expect(SIGNS[f.answer.text]).withContext(f.id).toBeTruthy();
-    for (const f of LOG_FACTS) for (const t of f.avoid ?? []) expect(SIGNS[t]).withContext(`${f.id} avoids ${t}`).toBeTruthy();
-    const seen = new Set<string>();
-    for (const fact of LOG_FACTS) for (const seed of SEEDS) {
+  it('offer every attack type on every log, each wrong one with a why that fits the log', () => {
+    const all = [...Object.keys(SIGNS), NO_ATTACK].sort();
+    for (const f of LOG_FACTS) {
+      // The answer, look-alikes and close types must all be in the shared list, or a log would offer them alone.
+      for (const t of [f.answer.text, ...f.others.map(o => o.text), ...Object.keys(f.close ?? {})]) {
+        if (t !== NO_ATTACK) expect(SIGNS[t]).withContext(`${f.id}: ${t}`).toBeTruthy();
+      }
+      for (const t of Object.keys(f.close ?? {})) expect(f.others.some(o => o.text === t) || t === f.answer.text).withContext(`${f.id}: ${t} is close and a look-alike`).toBeFalse();
+    }
+    for (const fact of LOG_FACTS) for (const seed of SEEDS.slice(0, 60)) {
       const q = buildLogQuestion(fact, seed);
-      const own = new Set([fact.answer.text, ...fact.others.map(o => o.text)]);
-      const extra = q.attacks.filter(a => !own.has(a.text) && a.text !== NO_ATTACK);
-      expect(extra.length).withContext(`${fact.id}/${seed}`).toBeGreaterThanOrEqual(3);
-      for (const a of extra) {
-        expect(fact.avoid ?? []).withContext(`${fact.id}/${seed}`).not.toContain(a.text);
-        expect(a.why).toBe(signWhy(a.text));
-        seen.add(a.text);
+      expect(q.attacks.map(a => a.text).sort()).withContext(`${fact.id}/${seed}`).toEqual(all);
+      for (const a of q.attacks) {
+        if (a.correct || a.text === NO_ATTACK) continue;
+        const expected = fact.others.find(o => o.text === a.text)?.why ?? fact.close?.[a.text] ?? signWhy(a.text);
+        expect(a.why).withContext(`${fact.id}/${seed}: ${a.text}`).toBe(expected);
       }
     }
-    expect([...seen].sort()).toEqual(Object.keys(SIGNS).sort());
   });
 
-  it('keep the choices a log had before the list was filled, so saved answers still point at them', () => {
-    for (const fact of LOG_FACTS) for (const seed of SEEDS.slice(0, 40)) {
-      const q = buildLogQuestion(fact, seed);
-      const none = q.attacks.findIndex(a => a.text === NO_ATTACK);
+  it('keep the choices a log offered before every type was listed, so saved answers still point at them', () => {
+    for (const fact of LOG_FACTS) for (const seed of SEEDS.slice(0, 60)) {
+      // The old list: the answer, three or four look-alikes (four or five on a clean log), then No attack detected.
+      const r = new Rand(seed);
+      fact.build(r);
       const clean = fact.answer.text === NO_ATTACK;
-      // The look-alikes and No attack detected come first, the filled-in types after them.
-      const before = clean ? q.attacks.findIndex(a => !!SIGNS[a.text] && !fact.others.some(o => o.text === a.text)) : none + 1;
-      expect(q.attacks.slice(before).every(a => a.why === signWhy(a.text))).withContext(`${fact.id}/${seed}`).toBeTrue();
-      expect(q.attacks.slice(1, before).every(a => a.text === NO_ATTACK || fact.others.some(o => o.text === a.text))).withContext(`${fact.id}/${seed}`).toBeTrue();
+      const old = [fact.answer.text, ...r.some(fact.others, clean ? r.int(4, 5) : r.int(3, 4)).map(o => o.text), ...(clean ? [] : [NO_ATTACK])];
+      expect(buildLogQuestion(fact, seed).attacks.slice(0, old.length).map(a => a.text)).withContext(`${fact.id}/${seed}`).toEqual(old);
     }
+  });
+
+  it('list the attack types alphabetically, the same on every log, with No attack detected last', () => {
+    const names = (fact: (typeof LOG_FACTS)[number], seed: number) => { const q = buildLogQuestion(fact, seed); return optionOrder(q, seed).map(i => q.attacks[i].text); };
+    const first = names(LOG_FACTS[0], 1);
+    expect(first.slice(0, -1)).toEqual([...first.slice(0, -1)].sort((a, b) => a.localeCompare(b, 'en')));
+    for (const fact of LOG_FACTS) for (const seed of SEEDS.slice(0, 20)) expect(names(fact, seed)).withContext(`${fact.id}/${seed}`).toEqual(first);
   });
 
   it('show No attack detected last, whatever the seed', () => {
     for (const fact of LOG_FACTS) for (const seed of SEEDS.slice(0, 40)) {
       const q = buildLogQuestion(fact, seed);
       const order = optionOrder(q, seed);
-      expect([...order].sort()).toEqual(q.attacks.map((_, i) => i));
+      expect([...order].sort((a, b) => a - b)).toEqual(q.attacks.map((_, i) => i));
       expect(q.attacks[order.at(-1)!].text).withContext(`${fact.id}/${seed}`).toBe(NO_ATTACK);
     }
   });

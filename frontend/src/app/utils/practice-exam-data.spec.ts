@@ -13,7 +13,7 @@ import { ChoiceQuestion, ExamDomain, ExamQuestion, NO_ATTACK, OBJECTIVE_NAMES, i
 import { PORTS } from '../components/reference/reference-data';
 import { portNumbers } from '../components/ports/firewall-scenarios';
 import { checkCommand, runOnHost } from '../components/soc/engine/host-world';
-import { ATTACK_CHOICES } from '../components/practice-exam/drills/log-drills';
+import { ATTACK_CHOICES, SIGNS } from '../components/practice-exam/drills/log-drills';
 
 describe('practice exam pool', () => {
   let pool: ExamQuestion[];
@@ -178,8 +178,11 @@ describe('practice exam pool', () => {
         if (q.attacks.length < 4 || q.attacks.filter(a => a.correct).length !== 1) problems.push(`${q.id}: needs 4+ attacks, one correct`);
         // Every log offers No attack detected (wrong here, since each written log has an attack), so seeing it gives nothing away.
         if (q.attacks.filter(a => a.text === NO_ATTACK && !a.correct).length !== 1) problems.push(`${q.id}: needs No attack detected once`);
-        // Logs list as many choices as the generated ones (the phishing emails keep their shorter list of social engineering types).
-        if (!q.id.startsWith('pbq6-email') && q.attacks.length !== ATTACK_CHOICES) problems.push(`${q.id}: needs ${ATTACK_CHOICES} choices`);
+        // Logs offer every attack type, as the generated ones do (the phishing emails keep their own list of social engineering types).
+        if (!q.id.startsWith('pbq6-email')) {
+          const all = [...Object.keys(SIGNS), NO_ATTACK].sort();
+          if (q.attacks.length !== ATTACK_CHOICES || JSON.stringify(q.attacks.map(a => a.text).sort()) !== JSON.stringify(all)) problems.push(`${q.id}: needs every attack type once`);
+        }
         if (new Set(q.attacks.map(a => a.text)).size !== q.attacks.length) problems.push(`${q.id}: repeated attack`);
         q.attacks.forEach(a => { if (words(a.why) < 8) problems.push(`${q.id}: ${a.text} why`); });
         if (!q.source.trim()) problems.push(`${q.id}: no source`);
