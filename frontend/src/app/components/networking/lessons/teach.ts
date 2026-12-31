@@ -159,15 +159,17 @@ export interface ReviewPart {
   part: LessonPart;
   from: TeachLink;
   questions: number;
+  /** Their numbers in the attempt, for links to each one in its review; none for plans saved without them. */
+  numbers: number[];
 }
 
 /** The Exam Review module's parts, in teaching order. Parts a newer version of the site renamed or removed are left out. */
 export function examReviewParts(plan: ReviewPlan): ReviewPart[] {
   return plan.parts
-    .map(([ref, questions]) => ({ p: partFor(ref), questions }))
-    .filter((x): x is { p: PartInfo; questions: number } => !!x.p)
+    .map(([ref, questions, numbers]) => ({ p: partFor(ref), questions, numbers: numbers ?? [] }))
+    .filter((x): x is { p: PartInfo; questions: number; numbers: number[] } => !!x.p)
     .sort((a, b) => a.p.order - b.p.order || a.p.part - b.p.part)
-    .map(({ p, questions }) => ({ part: p.source, from: toLink(p), questions }));
+    .map(({ p, questions, numbers }) => ({ part: p.source, from: toLink(p), questions, numbers }));
 }
 
 /**

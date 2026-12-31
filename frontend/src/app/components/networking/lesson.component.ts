@@ -266,6 +266,9 @@ export class LessonComponent {
     };
   }
 
+  /** What follows item `i` of `n` in a list written out: "4, 17 and 52". */
+  listSep(i: number, n: number): string { return i === n - 1 ? '' : i === n - 2 ? ' and ' : ', '; }
+
   /** The Exam Review part a part of this page comes from. */
   reviewPart(pt: LessonPart): ReviewPart | undefined { return this.reviewOf.get(pt); }
 

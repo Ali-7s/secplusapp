@@ -346,9 +346,13 @@ export class ProgressService {
   openExamReview(plan: ReviewPlan) {
     const old = this.lessonWork(EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY);
     if (isReviewPlan(old) && old.at === plan.at && JSON.stringify(old.parts) === JSON.stringify(plan.parts)) return;
+    // The same parts with question numbers added (a plan saved before they were kept) is still the same module.
+    const same = isReviewPlan(old) && old.at === plan.at && old.parts.length === plan.parts.length
+      && old.parts.every(([ref, n], i) => ref === plan.parts[i][0] && n === plan.parts[i][1]);
     this.update(d => {
       const lesson = this.lesson(d, EXAM_REVIEW_SLUG);
       (lesson.work ??= {})[REVIEW_PLAN_KEY] = { v: structuredClone(plan), at: Date.now() };
+      if (same) return;
       lesson.part = 0;
       lesson.scroll = { part: 0, i: -1, f: 0 };
     });

@@ -74,7 +74,7 @@ describe('lesson links for weak points', () => {
 
   it('builds the Exam Review from the missed parts, in teaching order, skipping parts that no longer exist', () => {
     const parts = examReviewParts({ at: 1, parts: [
-      ['risk-management#Putting a price on risk: SLE, ARO and ALE', 2],
+      ['risk-management#Putting a price on risk: SLE, ARO and ALE', 2, [3, 40]],
       ['addresses#Carving a network into subnets', 1],
       ['cryptography#No such part', 4],
       ['cryptography#Keeping keys safe', 3],
@@ -85,6 +85,8 @@ describe('lesson links for weak points', () => {
       'risk-management#Putting a price on risk: SLE, ARO and ALE',
     ]);
     expect(parts.map(p => p.questions)).toEqual([1, 3, 2]);
+    // Numbers for links to each question; none in a plan saved before they were kept.
+    expect(parts.map(p => p.numbers)).toEqual([[], [], [3, 40]]);
     expect(parts.every(p => p.part.blocks.length > 0)).toBeTrue();
   });
 

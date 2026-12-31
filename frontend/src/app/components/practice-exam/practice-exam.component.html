@@ -339,7 +339,7 @@
         <!-- A question left blank keeps its answer hidden until it is answered here. -->
         @let open = left && !retryChecked.has(r.q.id);
         @let g = left && !open ? graded(r.q, r.item) : r.g;
-        <article class="qcard review" [class.right]="!open && g.correct" [class.wrong]="!open && !g.correct" [class.blank]="open">
+        <article class="qcard review" [id]="'q' + r.n" [class.target]="r.n === target" [class.right]="!open && g.correct" [class.wrong]="!open && !g.correct" [class.blank]="open">
           <div class="qhead">
             <mat-icon class="mark" aria-hidden="true">{{ open ? 'help_outline' : g.correct ? 'check_circle' : g.earned > 0 ? 'timelapse' : 'cancel' }}</mat-icon>
             <span class="qnum">Question {{ r.n }}</span>

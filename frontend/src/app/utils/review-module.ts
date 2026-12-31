@@ -15,14 +15,18 @@ export const REVIEW_PLAN_KEY = 'plan';
 export interface ReviewPlan {
   /** The attempt it was made from (its `at`), so the results link goes back to it. */
   at: number;
-  /** Each part as "slug#Part title", with how many of the attempt's questions it teaches. */
-  parts: [ref: string, questions: number][];
+  /**
+   * Each part as "slug#Part title", with how many of the attempt's questions it teaches and their numbers in it
+   * ("Question 12"), so the module links to each one. Plans saved before the numbers were kept have none.
+   */
+  parts: [ref: string, questions: number, numbers?: number[]][];
 }
 
 export function isReviewPlan(v: unknown): v is ReviewPlan {
   const p = v as ReviewPlan | null;
   return !!p && typeof p.at === 'number' && Array.isArray(p.parts)
-    && p.parts.every(x => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'number');
+    && p.parts.every(x => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'number'
+      && (x[2] === undefined || (Array.isArray(x[2]) && x[2].every(n => Number.isInteger(n) && n > 0))));
 }
 
 /**

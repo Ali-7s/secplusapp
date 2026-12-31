@@ -16,6 +16,7 @@ import { SyncService } from '../../services/sync.service';
 import { ExamMode, SavedAttempt, UnfinishedExam, mergeAttempt } from '../../utils/exam-attempt';
 import { ExamRecord, isBenchmark, isBlankAttempt, studyPrefs, weakSpots } from '../../utils/progress';
 import { MAX_SAVED_REVIEWS, openReview, packReview } from '../../utils/exam-review';
+import { holdInView, isRestoring } from '../../utils/scroll-memory';
 import { ANSWERS_VERSION, alignOldAnswers } from '../../utils/trimmed-parts';
 import { portOutcomes } from '../ports/firewall-scenarios';
 import { reviewCardOf } from '../ports/port-links';
@@ -178,8 +179,12 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
         this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
           const at = Number(params.get('review'));
           const show = params.get('show') as ReviewFilter;
+          const n = Number(params.get('q'));
           if (at && (at !== this.shown?.at || this.state !== 'result')) this.openPast(at, FILTERS.includes(show) ? show : null);
           else if (!at && this.state === 'result') this.showIntro();
+          // "&q=12": a link from the Exam Review to one question.
+          this.target = 0;
+          if (at && n && this.state === 'result') this.goToQuestion(n);
         });
       },
       error: () => (this.state = 'error'),
@@ -914,8 +919,24 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   /** The review list shown; kept in the address so a refresh shows the same list. */
+  /** The question a link opened (its number in the attempt), outlined in the review; 0 for none. */
+  target = 0;
+
+  /** Shows one question of the attempt on show, in the list it belongs to, and scrolls to it. */
+  private goToQuestion(n: number) {
+    const item = this.items[n - 1];
+    if (!item || !this.grade) return;
+    const q = this.question(item);
+    const g = this.grade.results[n - 1];
+    this.reviewFilter = this.blankIds.has(q.id) ? 'blank' : !g.correct ? 'wrong' : this.isGuessed(q.id) ? 'guessed' : 'all';
+    this.target = n;
+    // Back, Forward or a refresh put back where you had scrolled to instead.
+    if (!isRestoring()) holdInView(() => this.document.getElementById(`q${n}`));
+  }
+
   setFilter(f: ReviewFilter) {
     this.reviewFilter = f;
+    this.target = 0;
     if (this.shown) this.router.navigate([], { relativeTo: this.route, queryParams: { review: this.shown.at, show: f }, replaceUrl: true });
   }
 
@@ -1037,7 +1058,12 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   startExamReview() {
     // An attempt with nothing answered is not saved, so its review has no results to go back to.
     const at = this.shown?.at ?? Date.now();
-    this.progress.openExamReview({ at, parts: this.studyList.map(s => [`${s.link.slug}#${s.link.partTitle}`, s.questions.length]) });
+    const number = new Map(this.items.map((it, i) => [this.question(it).id, i + 1]));
+    this.progress.openExamReview({ at, parts: this.studyList.map(s => [
+      `${s.link.slug}#${s.link.partTitle}`, s.questions.length,
+      // Numbers only for a saved attempt, whose review the links can open.
+      ...(this.shown ? [s.questions.map(id => number.get(id) ?? 0).filter(n => n > 0).sort((x, y) => x - y)] : []),
+    ] as [string, number, number[]?]) });
   }
 
   /** The lesson part that teaches a concept, for a mix-up. */

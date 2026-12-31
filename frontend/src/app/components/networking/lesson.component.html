@@ -524,7 +524,15 @@
     @if (reviewPart(pt); as r) {
       <p class="review-from">
         From <a [routerLink]="['/lessons', r.from.slug]" [queryParams]="{ part: r.from.part }">{{ r.from.label }}: {{ r.from.lessonTitle }}</a>
-        · {{ r.questions }} question{{ r.questions === 1 ? '' : 's' }} in your exam
+        @if (r.numbers.length === 1 && review) {
+          · <a routerLink="/exam" [queryParams]="{ review: review.at, q: r.numbers[0] }">Question {{ r.numbers[0] }}</a> in your exam
+        } @else if (r.numbers.length && review) {
+          · Questions
+          @for (n of r.numbers; track n; let i = $index) {<a routerLink="/exam" [queryParams]="{ review: review.at, q: n }" [attr.aria-label]="'Question ' + n">{{ n }}</a>{{ listSep(i, r.numbers.length) }}}
+          in your exam
+        } @else {
+          · {{ r.questions }} question{{ r.questions === 1 ? '' : 's' }} in your exam
+        }
       </p>
     }
     @if (pt.optional) {

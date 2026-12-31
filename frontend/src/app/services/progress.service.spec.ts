@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ProgressService } from './progress.service';
 import { ProgressData, emptyProgress } from '../utils/progress';
-import { EXAM_REVIEW_SLUG, retryKey } from '../utils/review-module';
+import { EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY, isReviewPlan, retryKey } from '../utils/review-module';
 
 describe('ProgressService with the app open in two tabs', () => {
   const KEY = 'sp-progress';
@@ -210,5 +210,15 @@ describe('ProgressService and the exam results review', () => {
     expect(progress.lessonRecord(EXAM_REVIEW_SLUG)?.part).toBe(1);
     progress.openExamReview({ at: 2, parts: plan.parts });
     expect(progress.lessonRecord(EXAM_REVIEW_SLUG)?.part).toBe(0);
+  });
+
+  it('keeps your place in the Exam Review when only question numbers are added to its plan', () => {
+    const plan = { at: 1, parts: [['addresses#Carving a network into subnets', 2]] as [string, number, number[]?][] };
+    progress.openExamReview(plan);
+    progress.setLessonPart(EXAM_REVIEW_SLUG, 1);
+    progress.openExamReview({ at: 1, parts: [['addresses#Carving a network into subnets', 2, [4, 17]]] });
+    expect(progress.lessonRecord(EXAM_REVIEW_SLUG)?.part).toBe(1);
+    expect(progress.lessonWork(EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY)).toEqual({ at: 1, parts: [['addresses#Carving a network into subnets', 2, [4, 17]]] });
+    expect(isReviewPlan({ at: 1, parts: [['a#b', 1, [0]]] })).toBeFalse();
   });
 });
