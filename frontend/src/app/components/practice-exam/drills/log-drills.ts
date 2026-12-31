@@ -14,10 +14,9 @@
  * nightly backup, update checks on a timer): no line is malicious and No attack detected is right. Every log offers
  * No attack detected, so its presence gives nothing away.
  *
- * Every log offers every attack type in SIGNS, in alphabetical order, with No attack detected last, so the list never
- * hints at which family a log belongs to. A wrong pick's why comes from the log's own look-alikes, or from `close` when
- * the pick is true as far as it goes (a SYN flood from many addresses is a denial of service), or else says how that
- * attack would have shown.
+ * Beside its look-alikes, every log lists attack types from other kinds of log (SQL injection under a switch log, MAC
+ * flooding under a web log), each wrong with how it would show, so the list is always eight attack types long, as
+ * the exam's drop-downs are, and never hints at which family the log belongs to.
  */
 
 import { ExamOption, LogEntry, LogQuestion, NO_ATTACK } from '../../../models/exam.model';
@@ -38,13 +37,10 @@ export interface LogFact {
   /** The pattern's name ("Password spraying"). A clean log's answer is NO_ATTACK. */
   label: string;
   answer: { text: string; why: string };
-  /** Look-alike attack types, each with why it does not fit here. */
+  /** Look-alike attack types, each with why it does not fit. Three or four are offered (four or five on a clean log). */
   others: { text: string; why: string }[];
-  /**
-   * Attack types that are true as far as they go on this log, an umbrella or an outcome of the answer (DNS tunneling
-   * does carry data out), each with why the answer is the more specific one.
-   */
-  close?: Record<string, string>;
+  /** Attack types from SIGNS that could be argued for on this log (DNS tunneling does carry data out), so never offered. */
+  avoid?: string[];
   takeaway: string;
   build(r: Rand): Built;
 }
@@ -236,9 +232,6 @@ const SCAN: LogFact = {
 
 const FLOOD: LogFact = {
   id: 'synflood',
-  close: {
-    'Distributed denial of service': 'It is a denial of service from many addresses, but the log shows the specific technique, half-open SYN handshakes, so SYN flood is the better answer.',
-  },
   label: 'SYN flood',
   answer: { text: 'SYN flood (denial of service)', why: 'Masses of half-open handshakes from many addresses fill the server\'s connection table so real visitors cannot connect.' },
   others: [
@@ -415,10 +408,7 @@ const randomLabel = (r: Rand, chars: string, lo: number, hi: number) => Array.fr
 
 const TUNNEL: LogFact = {
   id: 'tunnel',
-  close: {
-    'Data exfiltration': 'Data is leaving, but the log shows how: encoded labels inside DNS queries, so DNS tunneling is the more specific answer.',
-    'Malware beaconing to a command-and-control server': 'Tunneled queries can carry commands, but the sign here is data packed into long DNS labels, which is DNS tunneling.',
-  },
+  avoid: ['Data exfiltration', 'Malware beaconing to a command-and-control server'],
   label: 'DNS tunneling',
   answer: { text: 'DNS tunneling', why: 'Long encoded labels under one domain, often in TXT lookups, carry data inside the queries themselves.' },
   others: [
@@ -459,9 +449,7 @@ const TUNNEL: LogFact = {
 
 const DGA: LogFact = {
   id: 'dga',
-  close: {
-    'Malware beaconing to a command-and-control server': 'The malware is hunting for its command server, but beaconing is steady check-ins to one known host; bursts of random names that fail are DGA.',
-  },
+  avoid: ['Malware beaconing to a command-and-control server'],
   label: 'DGA malware',
   answer: { text: 'Domain generation algorithm (DGA) malware', why: 'Bursts of random-looking names that mostly do not exist are malware hunting for today\'s command server.' },
   others: [
@@ -534,9 +522,6 @@ const LAN_OTHERS = {
 
 const ARP: LogFact = {
   id: 'arp',
-  close: {
-    'On-path attack': 'The poisoning does put the attacker on-path, but the answer that names how, ARP poisoning for an on-path attack, is the more specific one.',
-  },
   label: 'ARP poisoning',
   answer: { text: LAN_OTHERS.arp.text, why: 'Unsolicited ARP replies claiming the gateway\'s address pull the floor\'s traffic through the attacker\'s MAC.' },
   others: [
@@ -573,9 +558,6 @@ const ARP: LogFact = {
 
 const MACFLOOD: LogFact = {
   id: 'macflood',
-  close: {
-    'On-path attack': 'Flooding lets the attacker capture copies of traffic, but nothing is rerouted through them; the switch table being filled is MAC flooding.',
-  },
   label: 'MAC flooding',
   answer: { text: LAN_OTHERS.flood.text, why: 'Thousands of fake MACs on one port fill the switch\'s table, so it floods every frame out of every port where it can be captured.' },
   others: [
@@ -611,9 +593,6 @@ const MACFLOOD: LogFact = {
 
 const ROGUE_DHCP: LogFact = {
   id: 'dhcp',
-  close: {
-    'On-path attack': 'A fake gateway would put the attacker on-path, but the log shows how it starts: offers from an unapproved device, a rogue DHCP server.',
-  },
   label: 'Rogue DHCP',
   answer: { text: LAN_OTHERS.dhcp.text, why: 'Offers from a device that is not the approved server would hand clients a fake gateway and DNS server.' },
   others: [
@@ -710,9 +689,6 @@ const SHOP_PAGES = [
 
 const SQLI: LogFact = {
   id: 'sqli',
-  close: {
-    'Data exfiltration': 'Data may leave in the replies, but the log shows how: SQL keywords in a parameter, so SQL injection is the more specific answer.',
-  },
   label: 'SQL injection',
   answer: { text: 'SQL injection', why: 'Quotes and SQL keywords typed into a parameter that should hold a plain number are attempts to rewrite the database query.' },
   others: [
@@ -789,9 +765,6 @@ const NOT_CLEAN = 'Some of these lines do not fit normal activity for this syste
 
 const SCAN_OK: LogFact = {
   id: 'vulnscan',
-  close: {
-    'Worm': 'A worm spreads from host to host on its own; here one approved scanner checks the servers in its window and nothing spreads.',
-  },
   label: 'Approved vulnerability scan',
   answer: { text: NO_ATTACK, why: 'The traffic to many ports comes from the approved vulnerability scanner inside its scheduled window: the organization checking its own servers.' },
   others: [
@@ -972,51 +945,35 @@ const UPDATE_OK: LogFact = {
   },
 };
 
-// ── Every attack type ────────────────────────────────────────────────────────
+// ── Attack types from other logs ─────────────────────────────────────────────
 
 /**
- * Every attack type a log can be or be mistaken for, with how it shows. Every log offers all of them, so each log's
- * look-alikes, `close` types and answer must be among them (the spec checks).
+ * Every attack type a log here can show, with how it shows. A log lists some of these beside its own look-alikes,
+ * never one it names already or avoids, so each is plainly wrong there, and its why says what would have shown it.
  */
 export const SIGNS: Record<string, string> = {
   'Password spraying': 'Password spraying shows as one source trying the same password against many different accounts',
   'Brute force': 'Brute force shows as rapid failed logins against one account from one source',
-  'Credential replay': 'Credential replay shows as a stolen password or session token reused from a new place',
-  'Replay attack': 'A replay attack shows as a captured request or token sent again unchanged',
-  'Privilege escalation': 'Privilege escalation shows as an account gaining admin rights it was never given, such as joining an admin group',
-  'Credential harvesting': 'Credential harvesting shows as users typing their passwords into a fake sign-in page',
   'Port scan (reconnaissance)': 'A port scan shows as one source probing port after port within seconds',
   'SYN flood (denial of service)': 'A SYN flood shows as masses of half-open connections from many addresses at once',
-  'Distributed denial of service': 'A distributed denial of service shows as a flood of traffic from many outside sources that overwhelms one service',
-  'DNS amplification': 'DNS amplification shows as floods of large DNS replies sent to one victim in answer to small spoofed queries',
-  'On-path attack': 'An on-path attack shows as traffic between two parties passing through a device that should not be in the middle',
   'Malware beaconing to a command-and-control server': 'Beaconing shows as small requests to the same unusual host at an exact, steady interval',
   'Data exfiltration': 'Exfiltration shows as large uploads to an unknown outside site, often at night',
-  'Watering hole attack': 'A watering hole attack shows as many users catching malware from a trusted site they all visit',
   'DNS tunneling': 'DNS tunneling shows as DNS queries with long encoded labels under one domain',
   'Domain generation algorithm (DGA) malware': 'DGA malware shows as bursts of DNS lookups for random-looking names that mostly do not exist',
-  'DNS cache poisoning': 'DNS cache poisoning shows as a resolver handing out false answers for a real name',
-  'Domain hijacking': 'Domain hijacking shows as a domain\'s registration or name servers changed without the owner\'s approval',
-  'Typosquatting': 'Typosquatting shows as visits to near-miss spellings of a real domain',
   [LAN_OTHERS.arp.text]: 'ARP poisoning shows as unsolicited ARP replies in which one MAC claims another device\'s IP address',
   [LAN_OTHERS.flood.text]: 'MAC flooding shows as thousands of new MAC addresses learned on one switch port',
   [LAN_OTHERS.dhcp.text]: 'A rogue DHCP server shows as DHCP offers from a device that is not the approved server',
   'Ransomware': 'Ransomware shows as one account rewriting file after file with a new extension, then leaving a note',
-  'Worm': 'A worm shows as one host after another scanning its neighbors and spreading on its own',
-  'Keylogger': 'A keylogger shows as software on a host recording every keystroke',
-  'Bloatware': 'Bloatware shows as unwanted software that came preinstalled on a device',
   'SQL injection': 'SQL injection shows as quotes and SQL keywords such as OR 1=1 or UNION SELECT inside web request parameters',
   'Cross-site scripting': 'Cross-site scripting shows as script tags or JavaScript inside web request parameters',
-  'Cross-site request forgery': 'Cross-site request forgery shows as a signed-in user\'s browser sending a request they never meant to, from another site',
   'Directory traversal': 'Directory traversal shows as ../ sequences in web requests that reach for files outside the web folder',
-  'Server-side request forgery': 'Server-side request forgery shows as web requests that make the server fetch an internal address or cloud metadata URL',
 };
 
-/** Why an attack type is wrong on a log where nothing like it happens. */
+/** Why an attack type from SIGNS is wrong on a log it does not belong to. */
 export const signWhy = (text: string) => `${SIGNS[text]}, and nothing in this log looks like that.`;
 
-/** How many choices every log offers: every attack type, then No attack detected. */
-export const ATTACK_CHOICES = Object.keys(SIGNS).length + 1;
+/** How many choices every log offers: eight attack types, then No attack detected. */
+export const ATTACK_CHOICES = 9;
 
 export const LOG_FACTS: LogFact[] = [SPRAY, BRUTE, SCAN, FLOOD, BEACON, EXFIL, TUNNEL, DGA, ARP, MACFLOOD, ROGUE_DHCP, RANSOM, SQLI, SCAN_OK, LOGIN_OK, BACKUP_OK, UPDATE_OK];
 
@@ -1032,22 +989,21 @@ export function buildLogQuestion(fact: LogFact, seed: number): LogQuestion {
   const entries: LogEntry[] = lines
     .filter(l => !seen.has(l.text) && !!seen.add(l.text))
     .map(l => ({ text: l.text, ...(l.bad ? { malicious: true } : {}), why: l.why }));
-  // The look-alikes drawn here, the answer and No attack detected come first, as they did when a log offered only
-  // those, so an answer saved then still points at the same choice. Every other attack type follows; the order shown
-  // is alphabetical (attackOrder), so this order is never seen.
+  // A clean log offers one more look-alike in place of the No attack detected that every other log adds.
   const clean = fact.answer.text === NO_ATTACK;
-  const drawn = r.some(fact.others, clean ? r.int(4, 5) : r.int(3, 4));
-  const listed = new Set([fact.answer.text, ...drawn.map(o => o.text)]);
-  const own = new Map(fact.others.map(o => [o.text, o.why]));
-  const rest: ExamOption[] = Object.keys(SIGNS).filter(t => !listed.has(t))
-    .map(t => ({ text: t, why: own.get(t) ?? fact.close?.[t] ?? signWhy(t) }));
+  const others: ExamOption[] = r.some(fact.others, clean ? r.int(4, 5) : r.int(3, 4)).map(o => ({ text: o.text, why: o.why }));
+  // Attack types from other kinds of log fill the list. They come last, after every earlier draw and after No attack
+  // detected, so a log saved before they were added rebuilds with its answers still pointing at the same choices.
+  const named = new Set([fact.answer.text, ...fact.others.map(o => o.text), ...(fact.avoid ?? [])]);
+  const fill = ATTACK_CHOICES - 1 - others.length - (clean ? 0 : 1);
+  const extra: ExamOption[] = r.some(Object.keys(SIGNS).filter(t => !named.has(t)), fill).map(t => ({ text: t, why: signWhy(t) }));
   return {
     id: `gen-logs-${fact.id}-${seed}`, kind: 'logs', domain: 2, objective: '2.4',
     scenario: built.scenario,
     stem: `Review the ${built.what} entries, select every line that shows malicious activity, if any, and then select the type of attack.`,
     source: built.source,
     lines: entries,
-    attacks: [{ text: fact.answer.text, correct: true, why: fact.answer.why }, ...drawn.map(o => ({ text: o.text, why: o.why })), ...(clean ? [] : [{ text: NO_ATTACK, why: NOT_CLEAN }]), ...rest],
+    attacks: [{ text: fact.answer.text, correct: true, why: fact.answer.why }, ...others, ...(clean ? [] : [{ text: NO_ATTACK, why: NOT_CLEAN }]), ...extra],
     takeaway: fact.takeaway,
   };
 }

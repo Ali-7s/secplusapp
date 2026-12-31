@@ -157,13 +157,10 @@ export function shuffled<T>(list: readonly T[], rand: () => number): T[] {
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-/**
- * A log PBQ's attack types in display order: alphabetical, so a long list is easy to scan and the same on every log,
- * except No attack detected, which always comes last.
- */
-export function attackOrder(attacks: readonly ExamOption[]): number[] {
+/** A log PBQ's attack types in display order: shuffled, except No attack detected, which always comes last. */
+export function attackOrder(attacks: readonly ExamOption[], shuffle: (indexes: number[]) => number[]): number[] {
   const none = attacks.findIndex(o => o.text === NO_ATTACK);
-  const rest = range(attacks.length).filter(i => i !== none).sort((a, b) => attacks[a].text.localeCompare(attacks[b].text, 'en'));
+  const rest = shuffle(range(attacks.length).filter(i => i !== none));
   return none < 0 ? rest : [...rest, none];
 }
 
@@ -240,7 +237,7 @@ export function buildExam(
   return [...pbqs, ...shuffled(choices, rand)].map(q => {
     const item: ExamItem = { id: q.id };
     if (q.kind === 'single' || q.kind === 'multi') item.optionOrder = shuffled(range(q.options.length), rand);
-    if (q.kind === 'logs') item.optionOrder = attackOrder(q.attacks);
+    if (q.kind === 'logs') item.optionOrder = attackOrder(q.attacks, xs => shuffled(xs, rand));
     if (q.kind === 'order') {
       let order = shuffled(range(q.items.length), rand);
       // Never hand out an ordering PBQ that is already solved.
