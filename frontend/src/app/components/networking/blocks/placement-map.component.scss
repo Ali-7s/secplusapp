@@ -1,0 +1,30 @@
+@use '../../practice-exam/net-tones';
+
+:host { display: block; @include net-tones.tones; }
+:host-context([data-theme='dark']) { @include net-tones.dark-tones; }
+
+.pmap { margin: 16px 0 20px; max-width: 520px; }
+svg { display: block; width: 100%; height: auto; }
+
+.cloud { fill: var(--cloud-fill); stroke: var(--cloud-stroke); stroke-width: 2; }
+.cloud-text { fill: var(--cloud-text); font-size: 13px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+.edge { stroke: var(--c-accent); stroke-width: 2.5; stroke-dasharray: 8 6; }
+.edge-title { fill: var(--c-accent); font-size: 12px; font-weight: 800; letter-spacing: .6px; }
+.note, .side, .key { fill: var(--c-text-2); font-size: 11px; }
+.edge-note { font-size: 10.5px; }
+
+.zone { stroke-width: 1.5; }
+.zone-title { font-size: 10.5px; font-weight: 800; letter-spacing: .5px; text-anchor: middle; }
+@each $t in 0, 1, 2, 3 {
+  .zone[data-tone='#{$t}'] { fill: var(--z#{$t}-fill); stroke: var(--z#{$t}-stroke); }
+  .zone-title[data-tone='#{$t}'] { fill: var(--z#{$t}-title); }
+}
+
+.wire { fill: none; stroke: var(--wire); stroke-width: 2.5; stroke-linecap: round; }
+.wire.mirror { stroke-dasharray: 5 5; }
+.arrow-head { fill: var(--wire); }
+
+.box { fill: var(--c-surface); stroke: var(--c-border-dark); stroke-width: 1.5; }
+.box.guard { fill: var(--c-accent-light); stroke: var(--c-accent); stroke-width: 2; }
+.name { fill: var(--c-text); font-size: 12.5px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.role { fill: var(--c-text-2); font-size: 11px; text-anchor: middle; dominant-baseline: central; }

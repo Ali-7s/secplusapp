@@ -26,6 +26,7 @@ export const BUILD_NETWORK: LessonBody = {
 
     h('Where each device goes', { objective: '3.2', keep: 'Firewalls at the edge and between zones; an IPS inline behind the firewall; an IDS on a mirror port; a WAF in front of the web app; a proxy between users and the internet; a VPN concentrator in the screened subnet.' }),
     p('Placing a security device is mostly about two questions: **does it need to block**, and **what traffic does it need to see**? Anything that blocks must be **inline**. Anything that only watches can sit on a **mirror port** or a **network tap**, where it slows nothing down and cannot break anything if it fails.'),
+    { type: 'placement' },
     table(
       ['Device', 'Where it goes', 'Why there'],
       [

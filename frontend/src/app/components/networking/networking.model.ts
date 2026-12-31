@@ -221,6 +221,7 @@ export type Block =
   | { type: 'nested'; caption?: string; layers: NestedLayer[] }
   | { type: 'sequence'; title: string; intro?: string; steps: SequenceStep[] }
   | { type: 'layers' }
+  | { type: 'placement' }
   | { type: 'cidr' }
   | { type: 'bytes' }
   | { type: 'cta'; to: string; query?: Record<string, string>; label: string; icon: string; note?: string }

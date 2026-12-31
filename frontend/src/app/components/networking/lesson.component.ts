@@ -21,6 +21,7 @@ import { LessonWork } from './lesson-work.service';
 import { LessonQuizComponent } from './blocks/lesson-quiz.component';
 import { SequenceComponent } from './blocks/sequence.component';
 import { LayerExplorerComponent } from './blocks/layer-explorer.component';
+import { PlacementMapComponent } from './blocks/placement-map.component';
 import { CidrReaderComponent } from './blocks/cidr-reader.component';
 import { ByteSwitchesComponent } from './blocks/byte-switches.component';
 import { HardenListComponent } from './blocks/harden-list.component';
@@ -95,7 +96,7 @@ const CALLOUT_ICONS: Record<CalloutKind, string> = {
   selector: 'app-lesson',
   standalone: true,
   imports: [
-    RouterLink, NgTemplateOutlet, DatePipe, MatIconModule, MdPipe, LessonQuizComponent, SequenceComponent, LayerExplorerComponent,
+    RouterLink, NgTemplateOutlet, DatePipe, MatIconModule, MdPipe, LessonQuizComponent, SequenceComponent, LayerExplorerComponent, PlacementMapComponent,
     CidrReaderComponent, ByteSwitchesComponent, HardenListComponent, LogPatternsComponent, SpotIssuesComponent, PbqPracticeComponent, FlowComponent, NestedBoxesComponent, PortStripComponent,
     HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, RaceComponent, DisposalComponent, SoarComponent, ContractComponent, ReconComponent, AwarenessComponent, ChangesComponent, SiteComponent, CloudComponent, DataprotComponent, DrtestComponent, TuningComponent, RegisterComponent, PicklabComponent, TermLabComponent, SurveyComponent, BirthdayComponent, OverflowComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
     BackupWeekComponent, EvidenceHuntComponent, PasswordPolicyComponent, PermsLabComponent, MdmConsoleComponent,

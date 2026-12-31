@@ -414,7 +414,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 11,
   },
   {
-    slug: 'build-network', number: 11, minutes: 36, icon: 'hub',
+    slug: 'build-network', number: 11, minutes: 37, icon: 'hub',
     objectives: ['3.2', '4.5', '3.1'],
     title: 'Lab: build a network',
     summary: 'Build six networks from their requirements, from a web shop to a water plant: place firewalls, IPS and IDS, set VLANs and port security, write the rules, then run attacks through them.',
