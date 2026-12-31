@@ -299,12 +299,14 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
   if (phase !== 'final') {
     const benchmarks = input.exams.filter(countsAsScore);
     const lastFull = benchmarks.filter(e => e.length === 'full').pop();
-    const practicedToday = [...input.exams].reverse().find(e => on(e.at) && (countsAsScore(e) || (e.length === 'weak' && !isBlankAttempt(e))));
+    const practicedToday = [...input.exams].reverse().find(e => on(e.at) && (countsAsScore(e) || ((e.length === 'weak' || e.length === 'followup') && !isBlankAttempt(e))));
     const practice: PlanTask = { id: 'practice', icon: 'assignment', done: false, title: '', detail: '', links: [], minutes: 0 };
     if (practicedToday) {
-      const name = { full: 'full exam', quick: 'quick set', weak: 'weak spots set' }[practicedToday.length as 'full' | 'quick' | 'weak'];
+      const name = { full: 'full exam', quick: 'quick set', weak: 'weak spots set', followup: 'follow-up exam' }[practicedToday.length as 'full' | 'quick' | 'weak' | 'followup'];
       practice.done = true;
-      practice.title = `Practice done: ${practicedToday.knownScaled ?? practicedToday.scaled} on today's ${name}`;
+      // A drill shows its percent: only full exams and quick sets estimate the real score.
+      const score = countsAsScore(practicedToday) ? practicedToday.knownScaled ?? practicedToday.scaled : `${practicedToday.percent}%`;
+      practice.title = `Practice done: ${score} on today's ${name}`;
       practice.detail = 'Read the explanations for anything you missed while it is fresh. Tomorrow picks the next set from your results.';
     } else if (!benchmarks.length) {
       practice.title = 'Take a quick set for a baseline';

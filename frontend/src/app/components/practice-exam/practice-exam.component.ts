@@ -31,12 +31,13 @@ import {
 } from '../../models/exam.model';
 import {
   EXAM_SPECS, ExamAnswer, ExamGrade, ExamItem, ExamLength, ExamSpec, GradedQuestion, PASSING_SCALED, lowerLabel, paceAfterPbqs,
-  SeenCounts, buildExam, classified, examSize, correctIndexes, gradeExam, gradeQuestion, hasGuessParts, isAnswered, isStarted, isTypedColumn, luckyParts,
-  withoutGuesses,
+  SeenCounts, buildExam, classified, examItem, examSize, correctIndexes, gradeExam, gradeQuestion, hasGuessParts, isAnswered, isStarted, isTypedColumn, luckyParts,
+  seededRandom, shuffled, withoutGuesses,
 } from '../../utils/exam-engine';
+import { followUpQuestions } from '../../utils/follow-up';
 import { DRILL_FAMILIES, DRILL_NAMES, DRILL_SLUG, DrillCounts, DrillFamily, drillCardKey, generatedRecordId, parseGeneratedId, savedDrillCounts } from '../../utils/drill-cards';
 import { SrsCard } from '../../utils/srs';
-import { drillMemory, drillRating, generatedQuestion, mixGenerated, rateFact } from './drills/drills';
+import { buildDrill, drillMemory, drillRating, generatedQuestion, mixGenerated, optionOrder, rateFact } from './drills/drills';
 
 /** `wrong` is answered and wrong; `blank` is left unanswered, whose answers stay hidden until answered in the review. */
 type ReviewFilter = 'all' | 'wrong' | 'blank' | 'flagged' | 'guessed';
@@ -79,7 +80,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   readonly drillIcons: Record<DrillFamily, string> = { logs: 'receipt_long', risk: 'calculate', cvss: 'speed', subnet: 'grid_on' };
   readonly isTypedColumn = isTypedColumn;
   readonly lower = lowerLabel;
-  readonly lengths: ExamLength[] = ['full', 'quick', 'domain', 'pbq', 'network', 'weak'];
+  readonly lengths: ExamLength[] = ['full', 'quick', 'domain', 'pbq', 'network'];
   readonly domains = [1, 2, 3, 4, 5] as ExamDomain[];
   readonly domainNames = DOMAIN_NAMES;
   readonly passingScaled = PASSING_SCALED;
@@ -156,7 +157,8 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   ngOnInit() {
     import('../networking/lessons/teach').then(m => (this.teach = m));
     const asked = this.route.snapshot.queryParamMap.get('length');
-    if (asked && Object.hasOwn(this.specs, asked) && asked !== 'objective') this.length = asked as ExamLength;
+    if (asked && Object.hasOwn(this.specs, asked) && asked !== 'objective' && asked !== 'followup') this.length = asked as ExamLength;
+    this.askedWeak = asked === 'weak';
     const objective = this.route.snapshot.queryParamMap.get('objective');
     const domain = Number(this.route.snapshot.queryParamMap.get('domain'));
     this.content.getPracticeExam().subscribe({
@@ -315,8 +317,17 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
     return length === 'domain' && domain ? `Domain ${domain} exam` : lowerLabel(this.specs[length].label);
   }
 
-  /** The length cards on offer: the objective drill appears only when an objective was chosen. */
-  get shownLengths(): ExamLength[] { return this.focusObjective ? ['objective', ...this.lengths] : this.lengths; }
+  /**
+   * The length cards on offer: the objective drill only when an objective was chosen, and weak spots only when Today or
+   * the Progress page asked for it (an attempt's own misses have the follow-up exam on its results).
+   */
+  get shownLengths(): ExamLength[] {
+    if (this.focusObjective) return ['objective', ...this.lengths];
+    return this.askedWeak && this.weakReady ? ['weak', ...this.lengths] : this.lengths;
+  }
+
+  /** The page was opened to practice weak spots ("?length=weak"). */
+  private askedWeak = false;
 
   // ── Weak spots ────────────────────────────────────────────────────────
 
@@ -1040,16 +1051,21 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   get studyList(): { link: TeachLink; questions: string[] }[] {
     if (!this.grade || !this.teach) return [];
     if (this.studyCache?.grade === this.grade && this.studyCache.checked === this.retryChecked) return this.studyCache.list;
-    const missed = this.items
-      .map((it, i) => ({ it, q: this.question(it), g: this.grade!.results[i] }))
-      // A question left blank counts once it has been answered wrong in the review.
-      .filter(({ it, q, g }) => this.blankIds.has(q.id) ? this.retryChecked.has(q.id) && !this.graded(q, it).correct : !g.correct || this.luckyGuess(q, g))
-      .map(({ q }) => q);
-    const list = this.teach.teachMissed(missed);
+    const list = this.teach.teachMissed(this.missedQuestions);
     this.studyCache = { grade: this.grade, checked: this.retryChecked, list };
     return list;
   }
   private studyCache?: { grade: ExamGrade; checked: Set<string>; list: { link: TeachLink; questions: string[] }[] };
+
+  /** The attempt's questions answered wrong or guessed right, in exam order. */
+  private get missedQuestions(): ExamQuestion[] {
+    if (!this.grade) return [];
+    return this.items
+      .map((it, i) => ({ it, q: this.question(it), g: this.grade!.results[i] }))
+      // A question left blank counts once it has been answered wrong in the review.
+      .filter(({ it, q, g }) => this.blankIds.has(q.id) ? this.retryChecked.has(q.id) && !this.graded(q, it).correct : !g.correct || this.luckyGuess(q, g))
+      .map(({ q }) => q);
+  }
 
   /** How many questions the study list covers. */
   get studyCount(): number { return this.studyList.reduce((n, s) => n + s.questions.length, 0); }
@@ -1064,6 +1080,60 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
       // Numbers only for a saved attempt, whose review the links can open.
       ...(this.shown ? [s.questions.map(id => number.get(id) ?? 0).filter(n => n > 0).sort((x, y) => x - y)] : []),
     ] as [string, number, number[]?]) });
+  }
+
+  // ── Follow-up exam ────────────────────────────────────────────────────
+
+  /**
+   * What a follow-up exam on this attempt asks (see followUpQuestions): new questions on the lesson parts it missed or
+   * guessed, wrong answers before right guesses, never one of its own questions. A generated question missed is asked
+   * again as a new one on the same fact.
+   */
+  get followUp(): { bank: ExamQuestion[]; generated: ExamQuestion[]; count: number; minutes: number } {
+    if (this.followCache?.grade === this.grade && this.followCache.checked === this.retryChecked) return this.followCache.plan;
+    const spec: ExamSpec = this.specs.followup;
+    const size = examSize('followup');
+    const results = new Map(this.items.map((it, i) => [it.id, this.grade?.results[i]]));
+    const missed = [...this.missedQuestions].sort((a, b) => Number(!!results.get(a.id)?.correct) - Number(!!results.get(b.id)?.correct));
+    const generated = missed.filter(q => parseGeneratedId(q.id)).slice(0, size);
+    const bank = followUpQuestions(missed.filter(q => !parseGeneratedId(q.id)), this.pool, this.progress.questions(), isPbq,
+      new Set(this.items.map(it => it.id)), size - generated.length, Math.max(0, spec.pbqs - generated.filter(isPbq).length));
+    const count = bank.length + generated.length;
+    const plan = { bank, generated, count, minutes: Math.max(5, Math.ceil((spec.minutes * count) / size)) };
+    this.followCache = { grade: this.grade, checked: this.retryChecked, plan };
+    return plan;
+  }
+  private followCache?: { grade: ExamGrade | null; checked: Set<string>; plan: PracticeExamComponent['followUp'] };
+
+  /** Starting a follow-up replaces an unfinished attempt, so with one saved its button first asks. */
+  confirmFollowUp = false;
+
+  startFollowUp() {
+    const plan = this.followUp;
+    if (!plan.count) return;
+    if (this.saved && !this.confirmFollowUp) { this.confirmFollowUp = true; return; }
+    this.confirmFollowUp = false;
+    const seed = Math.floor(Math.random() * 2 ** 31);
+    const rand = seededRandom(seed);
+    // A missed generated question comes back as a new one on the same fact, built from a seed of its own.
+    const generated = plan.generated.flatMap(q => {
+      const g = parseGeneratedId(q.id), qSeed = Math.floor(rand() * 2 ** 31);
+      const made = g ? buildDrill(g.family, g.fact, qSeed) : null;
+      return made ? [{ q: made, item: { id: made.id, optionOrder: optionOrder(made, qSeed) } as ExamItem }] : [];
+    });
+    const all = [...plan.bank.map(q => ({ q, item: examItem(q, rand) })), ...generated];
+    // PBQs first, as on the real exam.
+    const items = [...shuffled(all.filter(x => isPbq(x.q)), rand), ...shuffled(all.filter(x => !isPbq(x.q)), rand)].map(x => x.item);
+    // Answers given in this review are saved before the follow-up takes the page.
+    this.flushRetry();
+    this.shown = null;
+    this.begin({
+      length: 'followup', mode: this.mode, seed, items,
+      answers: {}, flagged: [], guessed: [], guessedParts: {}, checked: [],
+      index: 0, deadline: this.mode === 'exam' ? Date.now() + plan.minutes * 60_000 : null,
+    });
+    this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    this.document.querySelector('mat-sidenav-content')?.scrollTo({ top: 0 });
   }
 
   /** The lesson part that teaches a concept, for a mix-up. */

@@ -286,6 +286,23 @@
           <span class="st"><strong>Exam Review</strong><span class="sl">{{ n }} lesson part{{ n === 1 ? '' : 's' }} that teach the {{ studyCount }} question{{ studyCount === 1 ? '' : 's' }} you missed or guessed</span></span>
           <mat-icon aria-hidden="true">chevron_right</mat-icon>
         </a>
+        @if (followUp.count; as f) {
+          @if (confirmFollowUp && saved) {
+            <div class="confirm" role="alertdialog" aria-label="Replace the unfinished attempt" (keydown.escape)="$event.preventDefault(); confirmFollowUp = false">
+              <p><strong>Start a follow-up exam?</strong> It replaces your unfinished {{ startLabel(saved.length, saved.domain) }}.</p>
+              <div class="confirm-actions">
+                <button mat-button (click)="confirmFollowUp = false">Cancel</button>
+                <button mat-flat-button color="primary" (click)="startFollowUp()">Start anyway</button>
+              </div>
+            </div>
+          } @else {
+            <button type="button" class="lesson-link study follow" (click)="startFollowUp()">
+              <mat-icon aria-hidden="true">replay</mat-icon>
+              <span class="st"><strong>Follow-up exam</strong><span class="sl">{{ f }} new question{{ f === 1 ? '' : 's' }} on the parts you missed or guessed, {{ followUp.minutes }} minutes</span></span>
+              <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            </button>
+          }
+        }
       }
 
       @if (mixups.length) {

@@ -36,6 +36,11 @@ export const EXAM_SPECS = {
   objective: { label: 'Objective drill', minutes: 25, pbqs: 1, choices: 15 },
   /** One domain, picked on the exam page: the caller passes only that domain's questions. Every objective comes first. */
   domain: { label: 'Domain exam', minutes: 35, pbqs: 2, choices: 28, everyObjective: true },
+  /**
+   * Opened from an attempt's results: new questions on the lesson parts it missed or guessed (see followUpQuestions).
+   * The page builds the items; `pbqs` is the most PBQs it may hold.
+   */
+  followup: { label: 'Follow-up exam', minutes: 35, pbqs: 2, choices: 28 },
 } satisfies Record<string, ExamSpec>;
 export type ExamLength = keyof typeof EXAM_SPECS;
 
@@ -234,18 +239,21 @@ export function buildExam(
     const fresh = freshFirst(pool.filter(q => !isPbq(q)));
     choices.push(...(spec.everyObjective ? everyObjectiveFirst(fresh) : fresh).slice(0, spec.choices));
   }
-  return [...pbqs, ...shuffled(choices, rand)].map(q => {
-    const item: ExamItem = { id: q.id };
-    if (q.kind === 'single' || q.kind === 'multi') item.optionOrder = shuffled(range(q.options.length), rand);
-    if (q.kind === 'logs') item.optionOrder = attackOrder(q.attacks, xs => shuffled(xs, rand));
-    if (q.kind === 'order') {
-      let order = shuffled(range(q.items.length), rand);
-      // Never hand out an ordering PBQ that is already solved.
-      while (q.items.length > 1 && order.every((v, i) => v === i)) order = shuffled(order, rand);
-      item.itemOrder = order;
-    }
-    return item;
-  });
+  return [...pbqs, ...shuffled(choices, rand)].map(q => examItem(q, rand));
+}
+
+/** A question as an exam holds it: its options, attack types or steps in a random order. */
+export function examItem(q: ExamQuestion, rand: () => number): ExamItem {
+  const item: ExamItem = { id: q.id };
+  if (q.kind === 'single' || q.kind === 'multi') item.optionOrder = shuffled(range(q.options.length), rand);
+  if (q.kind === 'logs') item.optionOrder = attackOrder(q.attacks, xs => shuffled(xs, rand));
+  if (q.kind === 'order') {
+    let order = shuffled(range(q.items.length), rand);
+    // Never hand out an ordering PBQ that is already solved.
+    while (q.items.length > 1 && order.every((v, i) => v === i)) order = shuffled(order, rand);
+    item.itemOrder = order;
+  }
+  return item;
 }
 
 /** Part of a matching question: prompts shown together, over one answer bank or (with no pool) as dropdowns. */

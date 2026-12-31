@@ -102,6 +102,11 @@ describe('study plan', () => {
     expect(plan.tasks.find(t => t.id === 'practice')).toEqual(jasmine.objectContaining({ done: true, title: "Practice done: 640 on today's quick set" }));
   });
 
+  it('counts a follow-up exam as practice, shown as a percent since it is a drill', () => {
+    const plan = buildPlan(input({ examDate: day(60), exams: [exam('quick', 640, NOW - DAY), exam('followup', 820, NOW, { percent: 87 })] }), 1, 28);
+    expect(plan.tasks.find(t => t.id === 'practice')).toEqual(jasmine.objectContaining({ done: true, title: "Practice done: 87% on today's follow-up exam" }));
+  });
+
   it('keeps the last days light', () => {
     const plan = buildPlan(input({ examDate: day(1), exams: [exam('full', 800)] }), 28, 28);
     expect(plan.tasks.map(t => t.id)).toEqual(['rest', 'reviews']);
