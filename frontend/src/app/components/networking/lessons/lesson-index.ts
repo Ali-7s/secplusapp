@@ -357,7 +357,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 5,
   },
   {
-    slug: 'ports-to-know', number: 4, minutes: 28, icon: 'format_list_numbered',
+    slug: 'ports-to-know', number: 4, minutes: 34, icon: 'format_list_numbered',
     objectives: ['4.5'],
     title: 'The ports and protocols to know',
     summary: 'Common ports grouped by job, the secure replacement for each insecure protocol, a few memory hooks, and where to practice.',
