@@ -5,7 +5,7 @@
  */
 
 import { ExamQuestion } from '../../../models/exam.model';
-import { ExamAnswer, ExamItem, ExamLength, GradedQuestion } from '../../../utils/exam-engine';
+import { ExamAnswer, ExamItem, ExamLength, GradedQuestion, attackOrder } from '../../../utils/exam-engine';
 import { DRILL_FACTS, DRILL_FAMILIES, DRILL_OBJECTIVE, DrillFamily, drillCardKey, parseGeneratedId } from '../../../utils/drill-cards';
 import { Rating, ScheduleOptions, SrsCard, isSrsCard, recallNow, schedule } from '../../../utils/srs';
 import { CVSS_FACTS, buildCvssQuestion } from './cvss-drills';
@@ -80,8 +80,10 @@ export function drillMemory(work: Record<string, { v: unknown }> | undefined, fa
 
 /** The display order of a question's options or attack types, drawn from its seed so a refresh keeps it. */
 export function optionOrder(q: ExamQuestion, seed: number): number[] {
-  const n = q.kind === 'logs' ? q.attacks.length : q.kind === 'single' || q.kind === 'multi' ? q.options.length : 0;
-  return new Rand(seed ^ 0x5bd1e995).shuffle(Array.from({ length: n }, (_, i) => i));
+  const rand = new Rand(seed ^ 0x5bd1e995);
+  if (q.kind === 'logs') return attackOrder(q.attacks, xs => rand.shuffle(xs));
+  const n = q.kind === 'single' || q.kind === 'multi' ? q.options.length : 0;
+  return rand.shuffle(Array.from({ length: n }, (_, i) => i));
 }
 
 /**

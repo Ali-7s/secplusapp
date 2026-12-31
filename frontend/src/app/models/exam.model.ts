@@ -12,6 +12,9 @@ export interface ExamOption {
   why: string;
 }
 
+/** The attack type every log PBQ offers, always shown last: the right answer when every line is normal. */
+export const NO_ATTACK = 'No attack detected';
+
 /** A device or address range in a network diagram. */
 export interface NetHost {
   name: string;

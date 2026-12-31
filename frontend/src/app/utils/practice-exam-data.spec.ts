@@ -9,7 +9,7 @@ import { EXAM_SPECS, buildExam, normalizePort } from './exam-engine';
 import { RETIRED_TOPICS } from '../components/networking/lessons/retired-topics';
 import { LESSON_META } from '../components/networking/lessons/lesson-index';
 import { LESSON_BODIES } from '../components/networking/lessons/lessons';
-import { ChoiceQuestion, ExamDomain, ExamQuestion, OBJECTIVE_NAMES, isPbq } from '../models/exam.model';
+import { ChoiceQuestion, ExamDomain, ExamQuestion, NO_ATTACK, OBJECTIVE_NAMES, isPbq } from '../models/exam.model';
 import { PORTS } from '../components/reference/reference-data';
 import { portNumbers } from '../components/ports/firewall-scenarios';
 import { checkCommand, runOnHost } from '../components/soc/engine/host-world';
@@ -175,6 +175,8 @@ describe('practice exam pool', () => {
         if (new Set(q.lines.map(l => l.text)).size !== q.lines.length) problems.push(`${q.id}: repeated line`);
         q.lines.forEach((l, i) => { if (words(l.why) < 8) problems.push(`${q.id}: line ${i + 1} why`); });
         if (q.attacks.length < 4 || q.attacks.filter(a => a.correct).length !== 1) problems.push(`${q.id}: needs 4+ attacks, one correct`);
+        // Every log offers No attack detected (wrong here, since each written log has an attack), so seeing it gives nothing away.
+        if (q.attacks.filter(a => a.text === NO_ATTACK && !a.correct).length !== 1) problems.push(`${q.id}: needs No attack detected once`);
         if (new Set(q.attacks.map(a => a.text)).size !== q.attacks.length) problems.push(`${q.id}: repeated attack`);
         q.attacks.forEach(a => { if (words(a.why) < 8) problems.push(`${q.id}: ${a.text} why`); });
         if (!q.source.trim()) problems.push(`${q.id}: no source`);

@@ -9,9 +9,13 @@
  * and ports are ones the Ports trainer teaches. Only SQL injection's own lines carry attack text: the textbook
  * indicators the exam expects you to spot (a stray quote, OR 1=1, UNION SELECT), as the exam bank's SQL injection
  * PBQ shows them.
+ *
+ * Four more facts are clean logs that look like one of those attacks (an approved scan, a forgotten password, the
+ * nightly backup, update checks on a timer): no line is malicious and No attack detected is right. Every log offers
+ * No attack detected, so its presence gives nothing away.
  */
 
-import { ExamOption, LogEntry, LogQuestion } from '../../../models/exam.model';
+import { ExamOption, LogEntry, LogQuestion, NO_ATTACK } from '../../../models/exam.model';
 import { Day, Rand, USERS, clientPort, clock, isoTime, outsideIp, randomDay, syslogTime } from './gen-util';
 
 interface Line { at: number; text: string; bad?: boolean; why: string }
@@ -26,10 +30,10 @@ interface Built {
 
 export interface LogFact {
   id: string;
-  /** The pattern's name ("Password spraying"). */
+  /** The pattern's name ("Password spraying"). A clean log's answer is NO_ATTACK. */
   label: string;
   answer: { text: string; why: string };
-  /** Look-alike attack types, each with why it does not fit. Three or four are offered. */
+  /** Look-alike attack types, each with why it does not fit. Three or four are offered (four or five on a clean log). */
   others: { text: string; why: string }[];
   takeaway: string;
   build(r: Rand): Built;
@@ -745,7 +749,195 @@ const SQLI: LogFact = {
   },
 };
 
-export const LOG_FACTS: LogFact[] = [SPRAY, BRUTE, SCAN, FLOOD, BEACON, EXFIL, TUNNEL, DGA, ARP, MACFLOOD, ROGUE_DHCP, RANSOM, SQLI];
+// ── Normal activity that looks like an attack ────────────────────────────────
+// Each has a look-alike above. Nothing in these logs is malicious: the scenario says why the alarming part is normal.
+
+/** Why No attack detected is wrong on a log with an attack in it. */
+const NOT_CLEAN = 'Some of these lines do not fit normal activity for this system, so there is an attack to name.';
+
+const SCAN_OK: LogFact = {
+  id: 'vulnscan',
+  label: 'Approved vulnerability scan',
+  answer: { text: NO_ATTACK, why: 'The traffic to many ports comes from the approved vulnerability scanner inside its scheduled window: the organization checking its own servers.' },
+  others: [
+    { text: 'Port scan (reconnaissance)', why: 'It is a scan, but from the approved scanner at its scheduled time, so it is a vulnerability scan, not an attacker mapping services.' },
+    { text: 'SYN flood (denial of service)', why: 'A SYN flood hits one port from many sources; this is one known source touching a few ports once each.' },
+    { text: 'Brute force', why: 'Brute force repeats sign-in attempts against one service; this source never stays on any one port.' },
+    { text: 'On-path attack', why: 'An on-path attacker relays traffic between two parties; nothing here sits between a client and a server.' },
+    { text: 'DNS amplification', why: 'Amplification bounces large DNS replies off open resolvers at a victim; these are TCP connections to a few ports.' },
+  ],
+  takeaway: 'Check a scan\'s source and time against what is approved: the organization\'s own scanner in its window is a vulnerability scan, and any other source is reconnaissance.',
+  build(r) {
+    const d = randomDay(r);
+    const line = (s: number, body: string) => `${isoTime(d, s)} ${body}`;
+    const scanner = '10.0.9.20';
+    const server = `10.0.30.${r.int(10, 60)}`;
+    const ports = r.some([21, 22, 23, 25, 110, 135, 139, 143, 445, 1433, 3306, 3389, 5900, 8080], r.int(4, 5)).sort((x, y) => x - y);
+    const start = 2 * 3600 + r.int(300, 3000);
+    const sport = clientPort(r);
+    const lines: Line[] = ports.map((p, i) => {
+      const at = start + Math.floor(i / 3);
+      return {
+        at, text: line(at, `ALLOW TCP src=${scanner}:${sport} dst=${server}:${p} flags=SYN`),
+        why: i === 0
+          ? `The approved vulnerability scanner checks TCP ${p} (${PORT_NAMES[p]}) on the server, inside its 02:00 to 04:00 window.`
+          : `The same scanner moves on to TCP ${p} (${PORT_NAMES[p]}): stepping through ports is what its nightly scan does.`,
+      };
+    });
+    let s = start - r.int(600, 1800);
+    lines.push({ at: s, text: line(s, `ALLOW TCP src=10.0.9.5:${clientPort(r)} dst=${server}:445 flags=SYN`), why: 'The backup server connecting over SMB to collect the night\'s backup, as it does every night.' });
+    s = start + r.int(-1200, 1200);
+    lines.push({ at: s, text: line(s, `ALLOW UDP src=${server}:${clientPort(r)} dst=10.0.0.53:53`), why: 'The server asking the internal DNS server to look a name up, an everyday query.' });
+    if (r.chance(0.7)) {
+      s = start + r.int(-1500, 1500);
+      lines.push({ at: s, text: line(s, `ALLOW TCP src=10.0.9.30:${clientPort(r)} dst=${server}:443 flags=SYN`), why: 'The monitoring server checking that the server\'s HTTPS service still answers, a check it runs every few minutes.' });
+    }
+    return {
+      source: 'Internal firewall log (FW-CORE)', what: 'internal firewall log', lines,
+      scenario: `The vulnerability scanner (${scanner}) scans the server network every night from 02:00 to 04:00. A SIEM rule flagged connections to many ports on ${server}.`,
+    };
+  },
+};
+
+const LOGIN_OK: LogFact = {
+  id: 'forgotpass',
+  label: 'Forgotten password',
+  answer: { text: NO_ATTACK, why: 'A few slow failures at the user\'s own desk, under the lockout, then a success there: a person who forgot or mistyped a password.' },
+  others: [
+    { text: 'Brute force', why: 'Brute force guesses fast, often from outside; these are a few tries seconds apart at the user\'s own desk, under the lockout.' },
+    { text: 'Password spraying', why: 'Spraying tries one password on many accounts; only one account fails here, at its owner\'s desk.' },
+    { text: 'Credential replay', why: 'Replay reuses a stolen hash or token and succeeds at once; this is a person typing a password until it is right.' },
+    { text: 'Privilege escalation', why: 'Escalation raises rights after a sign-in; nothing here gains more rights than the account already had.' },
+    { text: 'On-path attack', why: 'An on-path attacker relays traffic between two parties; it does not leave failed sign-ins at a desk.' },
+  ],
+  takeaway: 'A few failures at human speed from the user\'s usual desk, under the lockout and then a success, is a forgotten password; rapid failures from a strange source are brute force.',
+  build(r) {
+    const d = randomDay(r);
+    const host = r.pick(['DC01', 'DC02']);
+    const line = win(d);
+    const [u, a, helper] = people(r, 3);
+    const desk = `10.1.4.${r.int(10, 90)}`;
+    const start = 8 * 3600 + r.int(1800, 3300);
+    const n = r.int(3, 4);
+    const lines: Line[] = [];
+    let t = start;
+    for (let i = 0; i < n; i++) {
+      const gap = i ? r.int(15, 50) : 0;
+      t += gap;
+      lines.push({
+        at: t, text: line(t, `4625 Logon failure. Account=${u} Source=${desk} LogonType=2 Reason=BadPassword`),
+        why: i === 0
+          ? `A failed sign-in for ${u} typed at a desk inside the office as the working day starts.`
+          : `Another try at the same desk ${gap} seconds later: the pace of a person retyping, and still under the lockout of five.`,
+      });
+    }
+    if (r.chance(0.5)) {
+      t += r.int(240, 600);
+      lines.push({ at: t, text: line(t, `4724 Password reset. Account=${u} By=${helper}`), why: `${helper} on the help desk resets the password for ${u}, the way the scenario says forgotten passwords are handled.` });
+      t += r.int(60, 180);
+      lines.push({ at: t, text: line(t, `4624 Logon success. Account=${u} Source=${desk} LogonType=2`), why: `${u} signs in at the same desk with the new password, and the failures stop.` });
+    } else {
+      t += r.int(20, 60);
+      lines.push({ at: t, text: line(t, `4624 Logon success. Account=${u} Source=${desk} LogonType=2`), why: 'The same person gets the password right at the same desk: a mistyped password, not guessing.' });
+    }
+    const aAt = start - r.int(600, 3000);
+    lines.push({ at: aAt, text: line(aAt, `4624 Logon success. Account=${a} Source=10.1.4.${r.int(100, 200)} LogonType=3`), why: 'A network logon from an internal workstation, such as a mapped drive reconnecting: background activity.' });
+    if (r.chance(0.5)) {
+      const offAt = aAt + r.int(300, 900);
+      lines.push({ at: offAt, text: line(offAt, `4634 Logoff. Account=${a} LogonType=3`), why: 'That internal network session ending normally a few minutes later, nothing unusual about it.' });
+    }
+    const svcAt = 3600 + r.int(0, 3000);
+    lines.push({ at: svcAt, text: line(svcAt, '4624 Logon success. Account=svc-backup Source=10.1.9.5 LogonType=5'), why: 'A service logon by the backup service account from the backup server at its scheduled time.' });
+    return {
+      source: `Windows Security log (${host})`, what: 'Windows Security log', lines,
+      scenario: `A SIEM alert fired for repeated failed sign-ins on ${u}. Accounts lock after five failures in ten minutes, and the help desk resets forgotten passwords.`,
+    };
+  },
+};
+
+const BACKUP_OK: LogFact = {
+  id: 'backup',
+  label: 'Nightly backup',
+  answer: { text: NO_ATTACK, why: 'The large uploads go from the file server to the approved backup service at night, exactly the backup the scenario describes.' },
+  others: [
+    { text: 'Data exfiltration', why: 'Exfiltration sends data to an unknown destination; these uploads go from the file server to the approved backup service.' },
+    { text: 'Malware beaconing to a command-and-control server', why: 'Beacons are small check-ins on a steady timer; these are large uploads made once a night.' },
+    { text: 'Distributed denial of service', why: 'A DDoS floods a target from many sources; this is one server sending its own backup out.' },
+    { text: 'Watering hole attack', why: 'A watering hole infects a site the victims visit; nothing here is a visit to a compromised site.' },
+    { text: 'Credential harvesting', why: 'Harvesting collects passwords on a fake sign-in page; these requests carry a backup, not a typed password.' },
+  ],
+  takeaway: 'Large uploads at night are exfiltration only when the source or destination is wrong: the file server sending to the approved backup service is the backup.',
+  build(r) {
+    const d = randomDay(r);
+    const line = proxy(d);
+    const parts = r.int(3, 4);
+    let t = 3600 + r.int(0, 600);
+    const lines: Line[] = [];
+    for (let i = 1; i <= parts; i++) {
+      lines.push({
+        at: t, text: line(t, '10.0.20.5', `PUT https://backup.fernco.example/nightly/fs01-part-0${i}.vhdx`, 201, `${(r.int(14, 20) / 10).toFixed(1)}GB`, '0.3KB'),
+        why: i === 1
+          ? 'The file server starts its nightly backup to the approved backup service, as the scenario describes.'
+          : `The ${ordinal[i - 1]} part of the same backup to the same approved service: a large backup is sent in parts.`,
+      });
+      t += r.int(400, 900);
+    }
+    const patchAt = t + r.int(600, 3000);
+    lines.push({ at: patchAt, text: line(patchAt, '10.0.20.8', `GET https://updates.example.net/patch-${r.int(4000, 4999)}.msu`, 200, '0.4KB', `${r.int(120, 480)}MB`), why: 'A large download coming in, not going out: a server fetching its monthly patches overnight.' });
+    const early = 7 * 3600 + r.int(1800, 3500);
+    lines.push({ at: early, text: line(early, `10.0.15.${r.int(100, 200)}`, 'GET https://intranet.fernco.example/', 200, '0.9KB', `${r.int(30, 60)}KB`), why: 'An early starter opening the company intranet at the start of the day, ordinary browsing.' });
+    const mailAt = early + r.int(300, 1500);
+    lines.push({ at: mailAt, text: line(mailAt, `10.0.15.${r.int(20, 99)}`, 'POST https://mail.fernco.example/send', 200, `${r.int(12, 60)}KB`, '1KB'), why: 'A user sending an email through the company webmail, ordinary outbound traffic sized like a message.' });
+    return {
+      source: 'Web proxy log (PROXY01)', what: 'web proxy log', lines,
+      scenario: 'Nightly backups from the file server (10.0.20.5) go to backup.fernco.example. A data loss prevention alert fired overnight.',
+    };
+  },
+};
+
+const UPDATE_OK: LogFact = {
+  id: 'updates',
+  label: 'Scheduled update checks',
+  answer: { text: NO_ATTACK, why: 'Every laptop checks the update server the scenario names, once an hour: the endpoint protection agent doing its job.' },
+  others: [
+    { text: 'Malware beaconing to a command-and-control server', why: 'Beaconing is an infected host calling an unknown domain; here every laptop calls the vendor\'s update server the scenario names.' },
+    { text: 'Data exfiltration', why: 'Exfiltration sends large amounts out; these send almost nothing and sometimes download new signatures.' },
+    { text: 'Distributed denial of service', why: 'A DDoS floods one target from many sources; these are a few spaced requests an hour.' },
+    { text: 'Credential harvesting', why: 'Harvesting collects passwords on a fake sign-in page; no sign-in form is involved here.' },
+    { text: 'Watering hole attack', why: 'A watering hole infects a site the victims visit; these are an agent\'s own checks, not visits by people.' },
+  ],
+  takeaway: 'Requests on a timer are beaconing only to an unknown destination from an infected host; every laptop checking its known update server is normal.',
+  build(r) {
+    const d = randomDay(r);
+    const line = proxy(d);
+    const [a, b, c, o1, o2] = r.some(Array.from({ length: 80 }, (_, i) => `10.0.15.${i + 20}`), 5);
+    const url = 'GET https://updates.avsecure.example/defs/latest';
+    const start = WORKDAY(r);
+    const tiny = () => `0.${r.int(1, 3)}KB`;
+    const lines: Line[] = [
+      { at: start, text: line(start, a, url, 200, '0.4KB', tiny()), why: 'A laptop\'s endpoint protection agent asks the update server the scenario names whether new signatures are out.' },
+      { at: start + 3600, text: line(start + 3600, a, url, 200, '0.4KB', tiny()), why: 'The same laptop checks again exactly an hour later, the schedule the scenario gives for the agent.' },
+    ];
+    let s = start + r.int(300, 3300);
+    lines.push({ at: s, text: line(s, b, url, 200, '0.4KB', tiny()), why: 'A different laptop makes the same check at its own minute past the hour: every managed laptop does this.' });
+    s = start + r.int(300, 3300);
+    lines.push({ at: s, text: line(s, c, url, 200, '0.4KB', `${r.int(3, 9)}.${r.int(0, 9)}MB`), why: 'Another laptop\'s check finds new signatures and downloads them, so the replies are not all the same size.' });
+    const normal: Line[] = [];
+    s = start + r.int(60, 3500);
+    normal.push({ at: s, text: line(s, o1, 'GET https://www.example.com/news/', 200, '0.6KB', `${r.int(60, 140)}KB`), why: 'A colleague reading a news site: a large page at an irregular time, as real browsing produces.' });
+    s = start + r.int(60, 3500);
+    normal.push({ at: s, text: line(s, o2, 'GET https://intranet.fernco.example/timesheets', 200, '1.1KB', `${r.int(20, 60)}KB`), why: 'Someone opening the company\'s own intranet during working hours, normal business use.' });
+    s = start + r.int(60, 3500);
+    normal.push({ at: s, text: line(s, o1, 'POST https://mail.fernco.example/send', 200, `${r.int(12, 60)}KB`, '1KB'), why: 'A user sending an email through the company webmail, ordinary outbound traffic sized like a message.' });
+    lines.push(...r.some(normal, r.int(2, 3)));
+    return {
+      source: 'Web proxy log (PROXY01)', what: 'web proxy log', lines,
+      scenario: 'A SIEM rule for requests sent on a fixed timer fired for several laptops. The endpoint protection agent on every laptop checks updates.avsecure.example for new signatures every hour.',
+    };
+  },
+};
+
+export const LOG_FACTS: LogFact[] = [SPRAY, BRUTE, SCAN, FLOOD, BEACON, EXFIL, TUNNEL, DGA, ARP, MACFLOOD, ROGUE_DHCP, RANSOM, SQLI, SCAN_OK, LOGIN_OK, BACKUP_OK, UPDATE_OK];
 
 /**
  * The log question for a fact and seed. Lines are put in time order (the attack mixed in with the rest), and two lines
@@ -759,14 +951,16 @@ export function buildLogQuestion(fact: LogFact, seed: number): LogQuestion {
   const entries: LogEntry[] = lines
     .filter(l => !seen.has(l.text) && !!seen.add(l.text))
     .map(l => ({ text: l.text, ...(l.bad ? { malicious: true } : {}), why: l.why }));
-  const others: ExamOption[] = r.some(fact.others, r.int(3, 4)).map(o => ({ text: o.text, why: o.why }));
+  // A clean log offers one more look-alike in place of the No attack detected that every other log adds.
+  const clean = fact.answer.text === NO_ATTACK;
+  const others: ExamOption[] = r.some(fact.others, clean ? r.int(4, 5) : r.int(3, 4)).map(o => ({ text: o.text, why: o.why }));
   return {
     id: `gen-logs-${fact.id}-${seed}`, kind: 'logs', domain: 2, objective: '2.4',
     scenario: built.scenario,
-    stem: `Review the ${built.what} entries, select every line that shows malicious activity, and then select the type of attack.`,
+    stem: `Review the ${built.what} entries, select every line that shows malicious activity, if any, and then select the type of attack.`,
     source: built.source,
     lines: entries,
-    attacks: [{ text: fact.answer.text, correct: true, why: fact.answer.why }, ...others],
+    attacks: [{ text: fact.answer.text, correct: true, why: fact.answer.why }, ...others, ...(clean ? [] : [{ text: NO_ATTACK, why: NOT_CLEAN }])],
     takeaway: fact.takeaway,
   };
 }

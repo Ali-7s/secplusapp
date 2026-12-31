@@ -1,4 +1,4 @@
-import { ChoiceQuestion, CliQuestion, ExamDomain, ExamQuestion, InvestigateQuestion, LogQuestion, MatchQuestion, isPbq } from '../models/exam.model';
+import { ChoiceQuestion, CliQuestion, ExamDomain, ExamOption, ExamQuestion, InvestigateQuestion, LogQuestion, MatchQuestion, NO_ATTACK, isPbq } from '../models/exam.model';
 import { lessonBySlug } from '../components/networking/lessons/lesson-index';
 
 export interface ExamSpec {
@@ -157,6 +157,13 @@ export function shuffled<T>(list: readonly T[], rand: () => number): T[] {
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
+/** A log PBQ's attack types in display order: shuffled, except No attack detected, which always comes last. */
+export function attackOrder(attacks: readonly ExamOption[], shuffle: (indexes: number[]) => number[]): number[] {
+  const none = attacks.findIndex(o => o.text === NO_ATTACK);
+  const rest = shuffle(range(attacks.length).filter(i => i !== none));
+  return none < 0 ? rest : [...rest, none];
+}
+
 /** How many past attempts each question appeared in, keyed by question id. */
 export type SeenCounts = Record<string, number>;
 
@@ -230,7 +237,7 @@ export function buildExam(
   return [...pbqs, ...shuffled(choices, rand)].map(q => {
     const item: ExamItem = { id: q.id };
     if (q.kind === 'single' || q.kind === 'multi') item.optionOrder = shuffled(range(q.options.length), rand);
-    if (q.kind === 'logs') item.optionOrder = shuffled(range(q.attacks.length), rand);
+    if (q.kind === 'logs') item.optionOrder = attackOrder(q.attacks, xs => shuffled(xs, rand));
     if (q.kind === 'order') {
       let order = shuffled(range(q.items.length), rand);
       // Never hand out an ordering PBQ that is already solved.
@@ -290,7 +297,8 @@ export function isAnswered(q: ExamQuestion, a: ExamAnswer | undefined): boolean 
     case 'order':
       return (a.order?.length ?? 0) === q.items.length;
     case 'logs':
-      return (a.lines?.length ?? 0) > 0 && (a.choices?.length ?? 0) > 0;
+      // Saying there was no attack is a whole answer with no lines selected.
+      return (a.choices?.length ?? 0) > 0 && ((a.lines?.length ?? 0) > 0 || q.attacks[a.choices![0]]?.text === NO_ATTACK);
     case 'cli':
       return q.tasks.every((_, i) => !!a.picks?.[i]?.trim());
     case 'investigate':
@@ -427,7 +435,8 @@ function gradeLogs(q: LogQuestion, a: ExamAnswer | undefined, answered: boolean)
   const bad = q.lines.filter(l => l.malicious).length;
   const found = q.lines.filter((l, i) => l.malicious && picked.has(i)).length;
   const falseAlarms = q.lines.filter((l, i) => !l.malicious && picked.has(i)).length;
-  const lineScore = bad ? Math.max(0, found - falseAlarms) / bad : 0;
+  // With nothing to find, the lines are right only if none was selected.
+  const lineScore = bad ? Math.max(0, found - falseAlarms) / bad : falseAlarms ? 0 : 1;
   const right = q.attacks.find(o => o.correct)!;
   const mine = q.attacks[a?.choices?.[0] ?? -1];
   const attackOk = !!mine?.correct;

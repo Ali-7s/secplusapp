@@ -15,7 +15,7 @@ export const DRILL_SLUG = 'exam-drills';
 
 /** The facts each family schedules, in teaching order (look-alikes side by side). drills.spec.ts checks the generators match. */
 export const DRILL_FACTS: Record<DrillFamily, string[]> = {
-  logs: ['spray', 'brute', 'portscan', 'synflood', 'beacon', 'exfil', 'tunnel', 'dga', 'arp', 'macflood', 'dhcp', 'ransom', 'sqli'],
+  logs: ['spray', 'brute', 'portscan', 'synflood', 'beacon', 'exfil', 'tunnel', 'dga', 'arp', 'macflood', 'dhcp', 'ransom', 'sqli', 'vulnscan', 'forgotpass', 'backup', 'updates'],
   risk: ['sle', 'ale', 'aro', 'control', 'rpo', 'rto', 'mttr', 'mtbf', 'matrix'],
   cvss: ['av', 'ac', 'pr', 'ui', 'scope', 'impact', 'severity', 'match'],
   subnet: ['mask', 'hosts', 'fit', 'network', 'broadcast', 'range', 'wide', 'breakdown', 'ends', 'frombroadcast', 'fromhosts', 'same', 'next', 'count'],

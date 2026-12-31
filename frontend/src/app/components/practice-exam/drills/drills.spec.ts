@@ -1,8 +1,8 @@
-import { ChoiceQuestion, ExhibitTable, LogQuestion } from '../../../models/exam.model';
+import { ChoiceQuestion, ExhibitTable, LogQuestion, NO_ATTACK } from '../../../models/exam.model';
 import { PORTS } from '../../reference/reference-data';
 import { portNumbers } from '../../ports/firewall-scenarios';
 import { DRILL_FACTS, DRILL_SLUG, drillCardKey, drillFamilyOf, generatedObjective, generatedRecordId, parseGeneratedId, savedDrillCounts } from '../../../utils/drill-cards';
-import { ExamItem, GradedQuestion, gradeQuestion } from '../../../utils/exam-engine';
+import { ExamItem, GradedQuestion, gradeQuestion, isAnswered } from '../../../utils/exam-engine';
 import { ExamQuestion } from '../../../models/exam.model';
 import { objectiveScores } from '../../../utils/progress';
 import { Vector, cvssScore, severity, vectorString } from '../../networking/blocks/cvss';
@@ -32,7 +32,12 @@ describe('generated log questions', () => {
       const q = buildLogQuestion(fact, seed);
       const at = `${fact.id}/${seed}`;
       const bad = q.lines.filter(l => l.malicious).length;
-      if (q.lines.length < 6 || bad < 2 || q.lines.length - bad < 2) problems.push(`${at}: needs 6+ lines, 2+ malicious, 2+ normal`);
+      // A clean log has nothing malicious in it; every other log needs both kinds of line.
+      const clean = fact.answer.text === NO_ATTACK;
+      if (clean ? q.lines.length < 6 || bad : q.lines.length < 6 || bad < 2 || q.lines.length - bad < 2) problems.push(`${at}: needs 6+ lines, 2+ malicious, 2+ normal (none malicious when clean)`);
+      const none = q.attacks.filter(a => a.text === NO_ATTACK);
+      if (none.length !== 1 || !!none[0].correct !== clean) problems.push(`${at}: No attack detected must be offered once, and right only on a clean log`);
+      if (q.attacks.length < 5 || q.attacks.length > 6) problems.push(`${at}: 5 or 6 attack types, clean or not, so the count gives nothing away`);
       if (new Set(q.lines.map(l => l.text)).size !== q.lines.length) problems.push(`${at}: repeated line`);
       q.lines.forEach((l, i) => { if (words(l.why) < 8) problems.push(`${at}: line ${i + 1} why`); });
       if (q.attacks.length < 4 || q.attacks.filter(a => a.correct).length !== 1) problems.push(`${at}: needs 4+ attacks, one correct`);
@@ -87,6 +92,41 @@ describe('generated log questions', () => {
       expect(buildLogQuestion(fact, 42)).toEqual(buildLogQuestion(fact, 42));
       expect(buildLogQuestion(fact, 42).lines).not.toEqual(buildLogQuestion(fact, 43).lines);
     }
+  });
+
+  it('include clean logs that look like an attack, one for each of four look-alikes', () => {
+    const clean = LOG_FACTS.filter(f => f.answer.text === NO_ATTACK).map(f => f.id);
+    expect(clean).toEqual(['vulnscan', 'forgotpass', 'backup', 'updates']);
+    for (const f of LOG_FACTS.filter(x => clean.includes(x.id))) {
+      expect(f.others.length).withContext(f.id).toBe(5);
+      expect(f.others.some(o => LOG_FACTS.some(a => a.answer.text === o.text))).withContext(`${f.id} offers its look-alike`).toBeTrue();
+    }
+  });
+
+  it('show No attack detected last, whatever the seed', () => {
+    for (const fact of LOG_FACTS) for (const seed of SEEDS.slice(0, 40)) {
+      const q = buildLogQuestion(fact, seed);
+      const order = optionOrder(q, seed);
+      expect([...order].sort()).toEqual(q.attacks.map((_, i) => i));
+      expect(q.attacks[order.at(-1)!].text).withContext(`${fact.id}/${seed}`).toBe(NO_ATTACK);
+    }
+  });
+
+  it('grade a clean log: no lines and No attack detected is right, and a flagged line costs the lines half', () => {
+    const fact = LOG_FACTS.find(f => f.id === 'vulnscan')!;
+    const q = buildLogQuestion(fact, 9);
+    const none = q.attacks.findIndex(a => a.text === NO_ATTACK);
+    const scan = q.attacks.findIndex(a => a.text !== NO_ATTACK);
+    expect(isAnswered(q, { lines: [], choices: [none] })).toBeTrue();
+    expect(isAnswered(q, { lines: [], choices: [scan] })).toBeFalse();
+    expect(gradeQuestion(q, { lines: [], choices: [none] }).correct).toBeTrue();
+    const share = (g: GradedQuestion) => g.earned / g.max;
+    expect(share(gradeQuestion(q, { lines: [0], choices: [none] }))).toBe(0.5);
+    expect(share(gradeQuestion(q, { lines: [0, 1], choices: [scan] }))).toBe(0);
+    // On a log with an attack, No attack detected is a wrong answer.
+    const attack = buildLogQuestion(LOG_FACTS[0], 9);
+    const bad = attack.lines.flatMap((l, i) => (l.malicious ? [i] : []));
+    expect(share(gradeQuestion(attack, { lines: bad, choices: [attack.attacks.findIndex(a => a.text === NO_ATTACK)] }))).toBe(0.5);
   });
 
   it('grade the attack lines and the attack type like a practice exam log PBQ', () => {
