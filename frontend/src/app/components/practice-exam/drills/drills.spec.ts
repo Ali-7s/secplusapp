@@ -12,7 +12,7 @@ import { analyse, formatIpv4, parseIpv4 } from '../../networking/blocks/cidr';
 import { buildPlan } from '../../../utils/plan';
 import { SrsCard, schedule } from '../../../utils/srs';
 import { DrillMemory, GENERATED_SHARE, MAX_GENERATED, buildDrill, buildTypedDrill, drillRating, generatedQuestion, isDrillState, mixGenerated, nextFact, optionOrder, rateFact } from './drills';
-import { LOG_FACTS, buildLogQuestion } from './log-drills';
+import { ATTACK_CHOICES, LOG_FACTS, SIGNS, buildLogQuestion, signWhy } from './log-drills';
 import { RISK_FACTS, buildRiskQuestion } from './risk-drills';
 
 const SEEDS = Array.from({ length: 150 }, (_, i) => i * 7919 + 13);
@@ -37,7 +37,7 @@ describe('generated log questions', () => {
       if (clean ? q.lines.length < 6 || bad : q.lines.length < 6 || bad < 2 || q.lines.length - bad < 2) problems.push(`${at}: needs 6+ lines, 2+ malicious, 2+ normal (none malicious when clean)`);
       const none = q.attacks.filter(a => a.text === NO_ATTACK);
       if (none.length !== 1 || !!none[0].correct !== clean) problems.push(`${at}: No attack detected must be offered once, and right only on a clean log`);
-      if (q.attacks.length < 5 || q.attacks.length > 6) problems.push(`${at}: 5 or 6 attack types, clean or not, so the count gives nothing away`);
+      if (q.attacks.length !== ATTACK_CHOICES) problems.push(`${at}: ${ATTACK_CHOICES} choices, clean or not, so the count gives nothing away`);
       if (new Set(q.lines.map(l => l.text)).size !== q.lines.length) problems.push(`${at}: repeated line`);
       q.lines.forEach((l, i) => { if (words(l.why) < 8) problems.push(`${at}: line ${i + 1} why`); });
       if (q.attacks.length < 4 || q.attacks.filter(a => a.correct).length !== 1) problems.push(`${at}: needs 4+ attacks, one correct`);
@@ -100,6 +100,37 @@ describe('generated log questions', () => {
     for (const f of LOG_FACTS.filter(x => clean.includes(x.id))) {
       expect(f.others.length).withContext(f.id).toBe(5);
       expect(f.others.some(o => LOG_FACTS.some(a => a.answer.text === o.text))).withContext(`${f.id} offers its look-alike`).toBeTrue();
+    }
+  });
+
+  it('fill every log to eight attack types from other kinds of log, never one it names or avoids', () => {
+    // Every attack a log can be is in the shared list, so web attacks turn up under network logs and the other way round.
+    for (const f of LOG_FACTS) if (f.answer.text !== NO_ATTACK) expect(SIGNS[f.answer.text]).withContext(f.id).toBeTruthy();
+    for (const f of LOG_FACTS) for (const t of f.avoid ?? []) expect(SIGNS[t]).withContext(`${f.id} avoids ${t}`).toBeTruthy();
+    const seen = new Set<string>();
+    for (const fact of LOG_FACTS) for (const seed of SEEDS) {
+      const q = buildLogQuestion(fact, seed);
+      const own = new Set([fact.answer.text, ...fact.others.map(o => o.text)]);
+      const extra = q.attacks.filter(a => !own.has(a.text) && a.text !== NO_ATTACK);
+      expect(extra.length).withContext(`${fact.id}/${seed}`).toBeGreaterThanOrEqual(3);
+      for (const a of extra) {
+        expect(fact.avoid ?? []).withContext(`${fact.id}/${seed}`).not.toContain(a.text);
+        expect(a.why).toBe(signWhy(a.text));
+        seen.add(a.text);
+      }
+    }
+    expect([...seen].sort()).toEqual(Object.keys(SIGNS).sort());
+  });
+
+  it('keep the choices a log had before the list was filled, so saved answers still point at them', () => {
+    for (const fact of LOG_FACTS) for (const seed of SEEDS.slice(0, 40)) {
+      const q = buildLogQuestion(fact, seed);
+      const none = q.attacks.findIndex(a => a.text === NO_ATTACK);
+      const clean = fact.answer.text === NO_ATTACK;
+      // The look-alikes and No attack detected come first, the filled-in types after them.
+      const before = clean ? q.attacks.findIndex(a => !!SIGNS[a.text] && !fact.others.some(o => o.text === a.text)) : none + 1;
+      expect(q.attacks.slice(before).every(a => a.why === signWhy(a.text))).withContext(`${fact.id}/${seed}`).toBeTrue();
+      expect(q.attacks.slice(1, before).every(a => a.text === NO_ATTACK || fact.others.some(o => o.text === a.text))).withContext(`${fact.id}/${seed}`).toBeTrue();
     }
   });
 

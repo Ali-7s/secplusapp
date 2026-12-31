@@ -13,6 +13,10 @@
  * Four more facts are clean logs that look like one of those attacks (an approved scan, a forgotten password, the
  * nightly backup, update checks on a timer): no line is malicious and No attack detected is right. Every log offers
  * No attack detected, so its presence gives nothing away.
+ *
+ * Beside its look-alikes, every log lists attack types from other kinds of log (SQL injection under a switch log, MAC
+ * flooding under a web log), each wrong with how it would show, so the list is always eight attack types long, as
+ * the exam's drop-downs are, and never hints at which family the log belongs to.
  */
 
 import { ExamOption, LogEntry, LogQuestion, NO_ATTACK } from '../../../models/exam.model';
@@ -35,6 +39,8 @@ export interface LogFact {
   answer: { text: string; why: string };
   /** Look-alike attack types, each with why it does not fit. Three or four are offered (four or five on a clean log). */
   others: { text: string; why: string }[];
+  /** Attack types from SIGNS that could be argued for on this log (DNS tunneling does carry data out), so never offered. */
+  avoid?: string[];
   takeaway: string;
   build(r: Rand): Built;
 }
@@ -402,6 +408,7 @@ const randomLabel = (r: Rand, chars: string, lo: number, hi: number) => Array.fr
 
 const TUNNEL: LogFact = {
   id: 'tunnel',
+  avoid: ['Data exfiltration', 'Malware beaconing to a command-and-control server'],
   label: 'DNS tunneling',
   answer: { text: 'DNS tunneling', why: 'Long encoded labels under one domain, often in TXT lookups, carry data inside the queries themselves.' },
   others: [
@@ -442,6 +449,7 @@ const TUNNEL: LogFact = {
 
 const DGA: LogFact = {
   id: 'dga',
+  avoid: ['Malware beaconing to a command-and-control server'],
   label: 'DGA malware',
   answer: { text: 'Domain generation algorithm (DGA) malware', why: 'Bursts of random-looking names that mostly do not exist are malware hunting for today\'s command server.' },
   others: [
@@ -937,6 +945,36 @@ const UPDATE_OK: LogFact = {
   },
 };
 
+// ── Attack types from other logs ─────────────────────────────────────────────
+
+/**
+ * Every attack type a log here can show, with how it shows. A log lists some of these beside its own look-alikes,
+ * never one it names already or avoids, so each is plainly wrong there, and its why says what would have shown it.
+ */
+export const SIGNS: Record<string, string> = {
+  'Password spraying': 'Password spraying shows as one source trying the same password against many different accounts',
+  'Brute force': 'Brute force shows as rapid failed logins against one account from one source',
+  'Port scan (reconnaissance)': 'A port scan shows as one source probing port after port within seconds',
+  'SYN flood (denial of service)': 'A SYN flood shows as masses of half-open connections from many addresses at once',
+  'Malware beaconing to a command-and-control server': 'Beaconing shows as small requests to the same unusual host at an exact, steady interval',
+  'Data exfiltration': 'Exfiltration shows as large uploads to an unknown outside site, often at night',
+  'DNS tunneling': 'DNS tunneling shows as DNS queries with long encoded labels under one domain',
+  'Domain generation algorithm (DGA) malware': 'DGA malware shows as bursts of DNS lookups for random-looking names that mostly do not exist',
+  [LAN_OTHERS.arp.text]: 'ARP poisoning shows as unsolicited ARP replies in which one MAC claims another device\'s IP address',
+  [LAN_OTHERS.flood.text]: 'MAC flooding shows as thousands of new MAC addresses learned on one switch port',
+  [LAN_OTHERS.dhcp.text]: 'A rogue DHCP server shows as DHCP offers from a device that is not the approved server',
+  'Ransomware': 'Ransomware shows as one account rewriting file after file with a new extension, then leaving a note',
+  'SQL injection': 'SQL injection shows as quotes and SQL keywords such as OR 1=1 or UNION SELECT inside web request parameters',
+  'Cross-site scripting': 'Cross-site scripting shows as script tags or JavaScript inside web request parameters',
+  'Directory traversal': 'Directory traversal shows as ../ sequences in web requests that reach for files outside the web folder',
+};
+
+/** Why an attack type from SIGNS is wrong on a log it does not belong to. */
+export const signWhy = (text: string) => `${SIGNS[text]}, and nothing in this log looks like that.`;
+
+/** How many choices every log offers: eight attack types, then No attack detected. */
+export const ATTACK_CHOICES = 9;
+
 export const LOG_FACTS: LogFact[] = [SPRAY, BRUTE, SCAN, FLOOD, BEACON, EXFIL, TUNNEL, DGA, ARP, MACFLOOD, ROGUE_DHCP, RANSOM, SQLI, SCAN_OK, LOGIN_OK, BACKUP_OK, UPDATE_OK];
 
 /**
@@ -954,13 +992,18 @@ export function buildLogQuestion(fact: LogFact, seed: number): LogQuestion {
   // A clean log offers one more look-alike in place of the No attack detected that every other log adds.
   const clean = fact.answer.text === NO_ATTACK;
   const others: ExamOption[] = r.some(fact.others, clean ? r.int(4, 5) : r.int(3, 4)).map(o => ({ text: o.text, why: o.why }));
+  // Attack types from other kinds of log fill the list. They come last, after every earlier draw and after No attack
+  // detected, so a log saved before they were added rebuilds with its answers still pointing at the same choices.
+  const named = new Set([fact.answer.text, ...fact.others.map(o => o.text), ...(fact.avoid ?? [])]);
+  const fill = ATTACK_CHOICES - 1 - others.length - (clean ? 0 : 1);
+  const extra: ExamOption[] = r.some(Object.keys(SIGNS).filter(t => !named.has(t)), fill).map(t => ({ text: t, why: signWhy(t) }));
   return {
     id: `gen-logs-${fact.id}-${seed}`, kind: 'logs', domain: 2, objective: '2.4',
     scenario: built.scenario,
     stem: `Review the ${built.what} entries, select every line that shows malicious activity, if any, and then select the type of attack.`,
     source: built.source,
     lines: entries,
-    attacks: [{ text: fact.answer.text, correct: true, why: fact.answer.why }, ...others, ...(clean ? [] : [{ text: NO_ATTACK, why: NOT_CLEAN }])],
+    attacks: [{ text: fact.answer.text, correct: true, why: fact.answer.why }, ...others, ...(clean ? [] : [{ text: NO_ATTACK, why: NOT_CLEAN }]), ...extra],
     takeaway: fact.takeaway,
   };
 }
