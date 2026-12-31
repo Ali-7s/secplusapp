@@ -148,7 +148,7 @@ export function background(r: Rng, sources: Source[], start: number, end: number
     every(r, start, end, 7 * busy, t => {
       const p = pick(r, clients);
       const [, ip] = pick(r, SITES);
-      out.push(fw(t, 'allow', p.ip, int(r, 49152, 65000), ip, r() < 0.9 ? 443 : 80, int(r, 1200, 250000)));
+      out.push(fw(t, 'allow', p.ip, int(r, 49152, 65000), ip, r() < 0.9 ? 443 : 80, int(r, 1200, 250000), 'tcp', 'down'));
     });
     every(r, start, end, 2, t => {
       const [port] = pick(r, [[23], [445], [3389], [1433], [5900], [8080]] as const);

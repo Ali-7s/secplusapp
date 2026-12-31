@@ -354,7 +354,7 @@ describe('SOC lab shift 4 answers match the data', () => {
   const ans = (alertId: string, q: string) => s.alerts.find(a => a.id === alertId)!.questions.find(x => x.id === q)!.answers[0];
 
   it('the blocked backup goes to port 22 and is covered by CHG-433', () => {
-    expect(out(w, 'grep "src=10.0.6.40 " /var/log/firewall.log | grep deny | grep -o "dpt=[0-9]*" | sort -u')).toBe(`dpt=${ans('net-backup', 'port')}\n`);
+    expect(out(w, 'grep "srcip=10.0.6.40 " /var/log/firewall.log | grep deny | grep -o "dstport=[0-9]*" | sort -u')).toBe(`dstport=${ans('net-backup', 'port')}\n`);
     expect(out(w, 'grep bk01 ~/docs/change-calendar.txt')).toContain(ans('net-backup', 'chg'));
   });
 
@@ -366,8 +366,9 @@ describe('SOC lab shift 4 answers match the data', () => {
   });
 
   it('dns01 forwards to the mistyped address after CHG-432', () => {
-    expect(out(w, 'grep "src=10.0.1.53 " /var/log/firewall.log | grep deny | grep -o "dst=[0-9.]*" | sort -u')).toBe(`dst=${ans('net-dns', 'fwd')}\n`);
+    expect(out(w, 'grep "srcip=10.0.1.53 " /var/log/firewall.log | grep deny | grep -o "dstip=[0-9.]*" | sort -u')).toBe(`dstip=${ans('net-dns', 'fwd')}\n`);
     expect(out(w, 'grep dns01 ~/docs/change-calendar.txt')).toContain(ans('net-dns', 'chg'));
-    expect(out(w, 'grep -c "rcode=NXDOMAIN" /var/log/dns.log').trim()).not.toBe(out(w, 'grep -c "rcode=SERVFAIL" /var/log/dns.log').trim());
+    expect(out(w, 'grep -c " IN NXDOMAIN " /var/log/dns.log').trim()).not.toBe(out(w, 'grep -c " IN SERVFAIL " /var/log/dns.log').trim());
+    expect(out(w, 'grep -c " IN SERVFAIL " /var/log/dns.log').trim()).not.toBe('0');
   });
 });

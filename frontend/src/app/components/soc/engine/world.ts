@@ -118,7 +118,8 @@ export function buildWorld(shift: Shift, clock = { now: shift.start }): World {
     vfs.add(LOG_FILES[source].path, {
       gen: () => {
         const n = countBy(list, clock.now);
-        if (n !== cache.n) { cache.n = n; cache.text = joinLines(list.slice(0, n).map(e => e.raw)); }
+        const header = LOG_FILES[source].header;
+        if (n !== cache.n) { cache.n = n; cache.text = joinLines([...(header ? [header] : []), ...list.slice(0, n).map(e => e.raw)]); }
         return cache.text;
       },
       mtime: () => { const n = countBy(list, clock.now); return n ? list[n - 1].t : shift.start; },

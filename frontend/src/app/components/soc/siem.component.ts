@@ -13,15 +13,15 @@ export const RANGES: { id: string; label: string; secs: number }[] = [
 
 const EXAMPLES: [string, string][] = [
   ['source=auth action=failed', 'Filter: field=value pairs, all must match'],
-  ['source=fw dst=192.0.2.* NOT dpt=443', 'Wildcards with *, NOT to exclude, OR between terms'],
+  ['source=fw dstip=192.0.2.* NOT dstport=443', 'Wildcards with *, NOT to exclude, OR between terms'],
   ['"Failed password" root', 'Free text in the raw event (quotes keep a phrase together)'],
   ['source=auth action=failed | stats count by src | sort -count', 'Count per value, biggest first'],
   ['source=auth | stats dc(user) as users, count by src', 'Distinct count, several numbers at once'],
-  ['source=fw | top limit=5 dst', 'The most common values with percentages'],
-  ['source=fw src=10.0.4.114 | timechart span=1m count', 'Events over time as a chart'],
+  ['source=fw | top limit=5 dstip', 'The most common values with percentages'],
+  ['source=fw srcip=10.0.4.114 | timechart span=1m count', 'Events over time as a chart'],
   ['source=dns | eval qlen=len(query) | where qlen > 40 | table _time client query qlen', 'Calculate a field, filter on it, show columns'],
-  ['source=fw | stats sum(bytes) as total by src | sort -total | head 5', 'Add up a number per value'],
-  ['source=win EventID=4625 | dedup user | table _time user src', 'One row per user'],
+  ['source=fw | stats sum(sentbyte) as total by srcip | sort -total | head 5', 'Add up a number per value'],
+  ['source=win EventCode=4625 | dedup Account_Name | table _time Account_Name Source_Network_Address', 'One row per account'],
 ];
 
 /** The SIEM: a search bar over every event the shift has produced so far, with event, table and chart views. */
@@ -164,7 +164,7 @@ export class SocSiemComponent implements OnInit, OnChanges {
   }
 
   isNum(v: string | undefined) { return !!v && /^-?\d+(\.\d+)?$/.test(v); }
-  /** Big counts get thousands separators; IDs and ports (EventID 4625, dpt 3389) stay as typed in a search. */
+  /** Big counts get thousands separators; IDs, codes and ports (EventCode 4625, dstport 3389) stay as typed in a search. */
   fmt(v: string | undefined, col = '') {
     return v && /^-?\d{4,}$/.test(v) && !/(id|port|pt|code|status)$/i.test(col) ? Number(v).toLocaleString('en-US') : v ?? '';
   }
