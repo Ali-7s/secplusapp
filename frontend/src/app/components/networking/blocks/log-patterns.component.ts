@@ -34,13 +34,13 @@ import { MdPipe } from './md.pipe';
   `,
   styles: [`
     :host { display: block; margin: 16px 0 20px; }
-    .pats { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .pats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     li { border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); padding: 12px 14px; }
     .pattern { margin: 0 0 8px; font-size: 14.5px; line-height: 1.5; color: var(--c-text); }
     .is { margin: 8px 0 0; display: flex; gap: 6px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; color: var(--c-text); }
     .is mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; margin-top: 2px; color: var(--c-accent); }
     .parts { margin: 10px 0 0; display: grid; grid-template-columns: fit-content(42%) 1fr; gap: 6px 14px; font-size: 14px; line-height: 1.5; }
-    .parts dt { font-family: 'Courier New', monospace; font-weight: 700; color: var(--c-accent-solid); overflow-wrap: break-word; }
+    .parts dt { font-family: 'Courier New', monospace; font-weight: 700; color: var(--c-accent-solid); overflow-wrap: anywhere; }
     .parts dd { margin: 0; color: var(--c-text); }
     @media (max-width: 600px) {
       li { padding: 10px; }

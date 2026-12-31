@@ -91,7 +91,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'vulnerability-types', minutes: 36, icon: 'bug_report',
+    slug: 'vulnerability-types', minutes: 44, icon: 'bug_report',
     objectives: ['2.3'],
     cia: { goals: ['C', 'I', 'A'], how: 'Each weakness is a way to read, change or stop a system: a race condition lets the same money be spent twice (integrity), and an unpatched flaw can take a service down (availability).' },
     title: 'Explain various types of vulnerabilities',
