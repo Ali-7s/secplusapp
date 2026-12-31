@@ -20,6 +20,7 @@ let nextId = 0;
   template: `
     <figure class="window">
       <figcaption><mat-icon aria-hidden="true">receipt_long</mat-icon><span>{{ question().source }}</span></figcaption>
+      @if (question().header; as header) { <div class="fields">{{ header }}</div> }
       <ol class="lines" role="group" [attr.aria-label]="question().source + ': select the malicious lines'">
         @for (l of parsed(); track $index; let i = $index) {
           <li [class.guessable]="guessable()">

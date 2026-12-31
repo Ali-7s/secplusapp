@@ -49,7 +49,13 @@ describe('generated log questions', () => {
   });
 
   it('keep every line in time order', () => {
-    const clockOf = (text: string) => text.match(/\b(\d{2}:\d{2}:\d{2})\b/)?.[1] ?? '';
+    // The first time on the line, on a 24-hour clock (a Windows event's 01:27:27 PM is 13:27:27).
+    const clockOf = (text: string) => {
+      const m = text.match(/\b(\d{2}):(\d{2}:\d{2})\b(?: (AM|PM))?/);
+      if (!m) return '';
+      const h = m[3] ? (Number(m[1]) % 12) + (m[3] === 'PM' ? 12 : 0) : Number(m[1]);
+      return `${String(h).padStart(2, '0')}:${m[2]}`;
+    };
     for (const fact of LOG_FACTS) for (const seed of SEEDS) {
       const times = buildLogQuestion(fact, seed).lines.map(l => clockOf(l.text));
       expect(times.every(t => t)).withContext(`${fact.id}/${seed} has a line with no time`).toBeTrue();
@@ -69,20 +75,22 @@ describe('generated log questions', () => {
         for (const host of l.text.match(/\b[a-z0-9.-]+\.(?:com|net|org|io|co|uk|de|info|biz|ru|cn|xyz|top|example)\b/gi) ?? []) {
           if (!/(^|\.)example(\.(com|net|org))?$/.test(host)) problems.push(`${fact.id}: ${host}`);
         }
-        for (const m of l.text.matchAll(/dst=[\d.]+:(\d+)/g)) if (!taught.has(Number(m[1]))) problems.push(`${fact.id}: port ${m[1]}`);
+        for (const m of l.text.matchAll(/dstport=(\d+)/g)) if (!taught.has(Number(m[1]))) problems.push(`${fact.id}: port ${m[1]}`);
       }
     }
     expect(problems).toEqual([]);
   });
 
   it('carry attack text only in SQL injection\'s own lines, and only its textbook indicators', () => {
-    const attackText = /['"<>;`|]|\.\.\/|\.\.\\|--|%2e|union\s|select\s|script|\$\(/i;
+    // Quoted field values (Message="...", action="deny") and the quotes round a web request are the formats' own.
+    const own = (text: string) => text.replace(/\w+="[^"]*"/g, '').replace(/"/g, '');
+    const attackText = /'|<|>|;|`|\.\.\/|\.\.\\|--|%2e|%27|union[\s+]|select[\s+]|script|\$\(/i;
     for (const fact of LOG_FACTS) for (const seed of SEEDS) {
       for (const l of buildLogQuestion(fact, seed).lines) {
         const sqli = fact.id === 'sqli' && !!l.malicious;
-        expect(attackText.test(l.text)).withContext(`${fact.id}: ${l.text}`).toBe(sqli);
+        expect(attackText.test(own(l.text))).withContext(`${fact.id}: ${l.text}`).toBe(sqli);
         // Even there: a stray quote, ORDER BY, OR 1=1 or UNION SELECT, never script, traversal or shell text.
-        if (sqli) expect(/[<>;`|"]|\.\.\/|script|\$\(/i.test(l.text)).withContext(l.text).toBeFalse();
+        if (sqli) expect(/[<>;`|]|\.\.\/|script|\$\(/i.test(own(l.text))).withContext(l.text).toBeFalse();
       }
     }
   });

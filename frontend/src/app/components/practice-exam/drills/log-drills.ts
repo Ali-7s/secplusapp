@@ -3,6 +3,13 @@
  * normal traffic with the attack's lines mixed in, every value (names, addresses, times, counts, which normal lines
  * appear) drawn from a seed, so the same seed always rebuilds the same question.
  *
+ * Every line is written the way the real source writes it, as a SIEM shows it: SSH sign-ins as syslog, Windows events
+ * by event code and field name, firewall traffic as name=value pairs, proxy traffic in the W3C extended format (with
+ * its #Fields line), DNS replies as the resolver logs them, switch messages as %FACILITY-SEVERITY-MNEMONIC, ARP
+ * changes as an ARP monitor reports them, file share access as an audit trail and web requests in the common log
+ * format. Details a real line carries but the question never chooses (a reply's size, a made-up MAC) come from
+ * `stable`, not the seed, so a question saved before they were added rebuilds with the same lines.
+ *
  * The facts come in look-alike groups (spraying and brute force, scan and SYN flood, beaconing and exfiltration,
  * tunneling and DGA, ARP poisoning, MAC flooding and rogue DHCP), and each one offers its look-alikes as the wrong
  * attack types, so telling them apart is what gets practised. Addresses are RFC 5737 or private, names are .example,
@@ -20,12 +27,14 @@
  */
 
 import { ExamOption, LogEntry, LogQuestion, NO_ATTACK } from '../../../models/exam.model';
-import { Day, Rand, USERS, clientPort, clock, isoTime, outsideIp, randomDay, syslogTime } from './gen-util';
+import { Day, Rand, USERS, clfTime, clientPort, clock, isoTime, kvTime, outsideIp, randomDay, syslogTime, winTime } from './gen-util';
 
 interface Line { at: number; text: string; bad?: boolean; why: string }
 
 interface Built {
   source: string;
+  /** A line the log starts with that names its columns (a W3C #Fields line), shown above the entries. */
+  header?: string;
   scenario: string;
   /** What the log is, for the stem ("jump server authentication log"). */
   what: string;
@@ -57,8 +66,61 @@ const ordinal = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
 /** Different made-up accounts, never the same twice in one log. */
 function people(r: Rand, n: number): string[] { return r.some(USERS, n); }
 
-/** A Windows Security log line. */
-const win = (d: Day) => (s: number, body: string) => `${isoTime(d, s)} ${body}`;
+/**
+ * A number that depends only on the text: for details a real line carries that the question never needs to choose,
+ * such as a reply's size or a made-up MAC. Drawing them from the seed would change every question saved before.
+ */
+function stable(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+/** A made-up MAC that depends only on the text ("3c:52:82:77:41:bd"). */
+const stableMac = (text: string) => Array.from({ length: 6 }, (_, i) => (stable(`${text}:${i}`) & (i ? 0xff : 0xfe)).toString(16).padStart(2, '0')).join(':');
+/** "3c52.8277.41bd": how a switch writes a MAC address. */
+const dotted = (m: string) => m.replace(/:/g, '').replace(/(.{4})(?=.)/g, '$1.');
+/** "3c:52:82:7:41:bd": an ARP monitor drops each pair's leading zero. */
+const unpadded = (m: string) => m.split(':').map(x => x.replace(/^0(?=.)/, '')).join(':');
+
+// ── Windows Security events ──────────────────────────────────────────────────
+
+const WIN_MESSAGE: Record<number, string> = {
+  4624: 'An account was successfully logged on.',
+  4625: 'An account failed to log on.',
+  4634: 'An account was logged off.',
+  4724: 'An attempt was made to reset an account\'s password.',
+  4740: 'A user account was locked out.',
+};
+/** A Windows Security event as a SIEM shows it: the time, the event code and its message, then the fields that matter. */
+const win = (d: Day) => (s: number, code: number, fields: string) => `${winTime(d, s)} EventCode=${code} Message="${WIN_MESSAGE[code]}" ${fields}`;
+/** The failure reason Windows gives for a wrong password. */
+const BAD_PASSWORD = 'Failure_Reason="Unknown user name or bad password."';
+
+// ── Firewall traffic ─────────────────────────────────────────────────────────
+
+/** The service name a firewall gives a port; one it has no name for shows as "tcp/1433". */
+const SERVICE: Record<number, string> = {
+  21: 'FTP', 22: 'SSH', 23: 'TELNET', 25: 'SMTP', 53: 'DNS', 110: 'POP3', 143: 'IMAP', 443: 'HTTPS', 445: 'SMB', 3389: 'RDP', 5900: 'VNC',
+};
+interface Conn {
+  /** accept and deny are logged as a session starts or is refused; close and timeout as it ends, with its totals. */
+  action: 'accept' | 'deny' | 'close' | 'timeout';
+  proto: 'tcp' | 'udp';
+  src: string; sport: number; dst: string; dport: number;
+  /** Bytes the server sent back; the client's own share is worked out from it. */
+  bytes?: number;
+  duration?: number;
+  /** Exact totals, for a session that never got going. */
+  sent?: number; rcvd?: number;
+}
+/** A firewall traffic log line: name=value pairs, the way next-generation firewalls write them. */
+const fw = (d: Day, dev: string) => (s: number, c: Conn) => {
+  const service = SERVICE[c.dport] ?? `${c.proto}/${c.dport}`;
+  const head = `${kvTime(d, s)} devname="${dev}" srcip=${c.src} srcport=${c.sport} dstip=${c.dst} dstport=${c.dport} proto=${c.proto === 'tcp' ? 6 : 17} action="${c.action}" service="${service}"`;
+  if (c.duration === undefined) return head;
+  const rcvd = c.rcvd ?? c.bytes ?? 0, sent = c.sent ?? Math.round(rcvd * 0.06) + 517;
+  return `${head} duration=${c.duration} sentbyte=${sent} rcvdbyte=${rcvd}`;
+};
 
 const PORT_NAMES: Record<number, string> = {
   21: 'FTP', 22: 'SSH', 23: 'Telnet', 25: 'SMTP', 110: 'POP3', 135: 'RPC', 139: 'NetBIOS', 143: 'IMAP', 445: 'SMB',
@@ -151,30 +213,30 @@ const BRUTE: LogFact = {
       const step = i ? r.int(1, 2) : 0;
       t += step;
       lines.push({
-        at: t, bad: true, text: line(t, `4625 Logon failure. Account=${acct} Source=${attacker} LogonType=10 Reason=BadPassword`),
+        at: t, bad: true, text: line(t, 4625, `Account_Name=${acct} Logon_Type=10 Source_Network_Address=${attacker} ${BAD_PASSWORD}`),
         why: i === 0
-          ? `A failed Remote Desktop sign-in to ${acct} from an internet address in the middle of the night.`
+          ? `A failed Remote Desktop sign-in (logon type 10) to ${acct} from an internet address in the middle of the night.`
           : `Another wrong password for ${acct} from the same address ${step === 1 ? 'one second' : 'two seconds'} later: no person types that fast.`,
       });
     }
     t += r.int(3, 8);
     if (r.chance(0.5)) {
-      lines.push({ at: t, bad: true, text: line(t, `4740 Account locked out. Account=${acct} Caller=${host}`), why: 'The lockout is the result of the guessing; an account lockout is itself an indicator worth investigating.' });
+      lines.push({ at: t, bad: true, text: line(t, 4740, `Account_Name=${acct} Caller_Computer_Name=${host}`), why: 'The lockout is the result of the guessing; an account lockout is itself an indicator worth investigating.' });
     } else {
-      lines.push({ at: t, bad: true, text: line(t, `4624 Logon success. Account=${acct} Source=${attacker} LogonType=10`), why: `The same internet address finally signs in as ${acct}: one of the guessed passwords was right.` });
+      lines.push({ at: t, bad: true, text: line(t, 4624, `Account_Name=${acct} Logon_Type=10 Source_Network_Address=${attacker}`), why: `The same internet address finally signs in as ${acct}: one of the guessed passwords was right.` });
     }
     const desk = `10.1.4.${r.int(10, 90)}`;
     const aAt = start - r.int(600, 3000);
-    lines.push({ at: aAt, text: line(aAt, `4624 Logon success. Account=${a} Source=10.1.4.${r.int(100, 200)} LogonType=3`), why: 'A network logon from an internal workstation, such as a mapped drive reconnecting: background activity.' });
+    lines.push({ at: aAt, text: line(aAt, 4624, `Account_Name=${a} Logon_Type=3 Source_Network_Address=10.1.4.${r.int(100, 200)}`), why: 'A network logon from an internal workstation, such as a mapped drive reconnecting: background activity.' });
     if (r.chance(0.5)) {
       const offAt = aAt + r.int(600, 1500);
-      lines.push({ at: offAt, text: line(offAt, `4634 Logoff. Account=${a} LogonType=3`), why: 'That internal network session ending normally a while later, nothing unusual about it.' });
+      lines.push({ at: offAt, text: line(offAt, 4634, `Account_Name=${a} Logon_Type=3`), why: 'That internal network session ending normally a while later, nothing unusual about it.' });
     }
     const svcAt = Math.min(86000, start + r.int(3600, 7200));
-    lines.push({ at: svcAt, text: line(svcAt, '4624 Logon success. Account=svc-backup Source=10.1.9.5 LogonType=5'), why: 'A service logon by the backup service account from the backup server at its scheduled time.' });
+    lines.push({ at: svcAt, text: line(svcAt, 4624, 'Account_Name=svc-backup Logon_Type=3 Source_Network_Address=10.1.9.5'), why: 'A network logon by the backup service account from the backup server at its scheduled time.' });
     const morning = 8 * 3600 + r.int(0, 3000);
-    lines.push({ at: morning, text: line(morning, `4625 Logon failure. Account=${c} Source=${desk} LogonType=2 Reason=BadPassword`), why: 'One failure at a desk at the start of the working day, the kind of typo everyone makes.' });
-    lines.push({ at: morning + 14, text: line(morning + 14, `4624 Logon success. Account=${c} Source=${desk} LogonType=2`), why: 'The same user signs in at the same desk seconds later: they simply retyped the password.' });
+    lines.push({ at: morning, text: line(morning, 4625, `Account_Name=${c} Logon_Type=2 Source_Network_Address=${desk} ${BAD_PASSWORD}`), why: 'One failure at a desk at the start of the working day, the kind of typo everyone makes.' });
+    lines.push({ at: morning + 14, text: line(morning + 14, 4624, `Account_Name=${c} Logon_Type=2 Source_Network_Address=${desk}`), why: 'The same user signs in at the same desk seconds later: they simply retyped the password.' });
     return {
       source: `Windows Security log (${host})`, what: 'Windows Security log', lines,
       scenario: `Remote Desktop on ${host} was left reachable from the internet after a firewall change last week.`,
@@ -197,7 +259,7 @@ const SCAN: LogFact = {
   takeaway: 'One source touching many ports in seconds is a port scan; many sources hammering one port is a flood.',
   build(r) {
     const d = randomDay(r);
-    const line = (s: number, body: string) => `${isoTime(d, s)} ${body}`;
+    const line = fw(d, 'FW-EDGE');
     const web = `198.51.100.${r.int(10, 60)}`;
     const attacker = `${r.pick(['192.0.2', '203.0.113'])}.${r.int(2, 254)}`;
     const ports = r.some([21, 22, 23, 25, 110, 135, 139, 143, 445, 1433, 3306, 3389, 5900, 8080], r.int(4, 5)).sort((x, y) => x - y);
@@ -206,7 +268,7 @@ const SCAN: LogFact = {
     const lines: Line[] = ports.map((p, i) => {
       const at = start + Math.floor(i / 3);
       return {
-        at, bad: true, text: line(at, `DENY TCP src=${attacker}:${sport} dst=${web}:${p} flags=SYN`),
+        at, bad: true, text: line(at, { action: 'deny', proto: 'tcp', src: attacker, sport, dst: web, dport: p }),
         why: i === 0
           ? `An internet address tries TCP ${p} (${PORT_NAMES[p]}) on the web server, a port that is closed to the internet.`
           : `The same source and source port tries TCP ${p} (${PORT_NAMES[p]}) moments later: a tool stepping through ports.`,
@@ -215,13 +277,13 @@ const SCAN: LogFact = {
     const visitors = r.int(2, 3);
     for (let i = 0; i < visitors; i++) {
       const at = start + r.int(-1800, 1800);
-      lines.push({ at, text: line(at, `ALLOW TCP src=${farIp(r)}:${clientPort(r)} dst=${web}:443 flags=SYN`), why: 'A visitor opening a connection to the public web server on HTTPS, the one service allowed in.' });
+      lines.push({ at, text: line(at, { action: 'accept', proto: 'tcp', src: farIp(r), sport: clientPort(r), dst: web, dport: 443 }), why: 'A visitor opening a connection to the public web server on HTTPS, the one service allowed in.' });
     }
     const dnsAt = start + r.int(-900, 900);
-    lines.push({ at: dnsAt, text: line(dnsAt, `ALLOW UDP src=10.0.1.5:${clientPort(r)} dst=${farIp(r)}:53`), why: 'The internal DNS resolver looking a name up on the internet, allowed outbound as usual.' });
+    lines.push({ at: dnsAt, text: line(dnsAt, { action: 'accept', proto: 'udp', src: '10.0.1.5', sport: clientPort(r), dst: farIp(r), dport: 53 }), why: 'The internal DNS resolver looking a name up on the internet, allowed outbound as usual.' });
     if (r.chance(0.6)) {
       const proxyAt = start + r.int(-1200, 1200);
-      lines.push({ at: proxyAt, text: line(proxyAt, `ALLOW TCP src=10.0.2.20:${clientPort(r)} dst=${farIp(r)}:443 flags=SYN`), why: 'The web proxy fetching a page for a member of staff: ordinary outbound HTTPS.' });
+      lines.push({ at: proxyAt, text: line(proxyAt, { action: 'accept', proto: 'tcp', src: '10.0.2.20', sport: clientPort(r), dst: farIp(r), dport: 443 }), why: 'The web proxy fetching a page for a member of staff: ordinary outbound HTTPS.' });
     }
     return {
       source: 'Perimeter firewall log (FW-EDGE)', what: 'perimeter firewall log', lines,
@@ -243,31 +305,31 @@ const FLOOD: LogFact = {
   takeaway: 'Many sources leaving half-open handshakes on one port is a SYN flood; one source touching many ports is a scan.',
   build(r) {
     const d = randomDay(r);
-    const line = (s: number, body: string) => `${isoTime(d, s)} ${body}`;
+    const line = fw(d, 'FW-EDGE');
     const web = `198.51.100.${r.int(10, 60)}`;
     const start = WORKDAY(r);
     const n = r.int(4, 5);
     const whys = [
-      'A handshake to the web shop that never finished: the SYN arrived, the reply went out, and no ACK came back.',
-      'Another half-open handshake in the same second from a different address, again with nothing sent.',
-      'A third source, the same port and the same empty half-open state: the sources are working together.',
-      'Still more half-open entries from yet more addresses: together they fill the server\'s connection table.',
+      'A session to the web shop that timed out after 10 seconds with 60 bytes sent, one SYN, and nothing back: a handshake that never finished.',
+      'Another timed-out session in the same second from a different address, again a single SYN and nothing more.',
+      'A third source, the same port, the same 60 bytes and the same timeout: the sources are working together.',
+      'Still more half-open sessions timing out from yet more addresses: together they fill the server\'s connection table.',
       'And another, all within a second or two: real visitors finish their handshakes and send data.',
     ];
     const lines: Line[] = Array.from({ length: n }, (_, i) => {
       const at = start + Math.floor(i / 3);
-      return { at, bad: true, text: line(at, `TIMEOUT TCP src=${farIp(r)}:${r.int(1024, 65000)} dst=${web}:443 state=SYN_RECV bytes=0`), why: whys[i] };
+      return { at, bad: true, text: line(at, { action: 'timeout', proto: 'tcp', src: farIp(r), sport: r.int(1024, 65000), dst: web, dport: 443, duration: 10, sent: 60, rcvd: 0 }), why: whys[i] };
     });
     const visitors = r.int(2, 3);
     for (let i = 0; i < visitors; i++) {
       const at = start - r.int(60, 1800);
-      lines.push({ at, text: line(at, `CLOSE TCP src=${farIp(r)}:${clientPort(r)} dst=${web}:443 bytes=${r.int(9000, 240000)} duration=${r.int(4, 120)}s`), why: 'A visitor\'s HTTPS session that completed and closed normally after moving real data both ways.' });
+      lines.push({ at, text: line(at, { action: 'close', proto: 'tcp', src: farIp(r), sport: clientPort(r), dst: web, dport: 443, bytes: r.int(9000, 240000), duration: r.int(4, 120) }), why: 'A visitor\'s HTTPS session that completed and closed normally after moving real data both ways.' });
     }
     const outAt = start + r.int(-1200, 600);
-    lines.push({ at: outAt, text: line(outAt, `CLOSE TCP src=10.0.5.${r.int(10, 90)}:${clientPort(r)} dst=${farIp(r)}:443 bytes=${r.int(20000, 900000)} duration=${r.int(10, 300)}s`), why: 'A member of staff\'s outbound HTTPS session closing normally after a download.' });
+    lines.push({ at: outAt, text: line(outAt, { action: 'close', proto: 'tcp', src: `10.0.5.${r.int(10, 90)}`, sport: clientPort(r), dst: farIp(r), dport: 443, bytes: r.int(20000, 900000), duration: r.int(10, 300) }), why: 'A member of staff\'s outbound HTTPS session closing normally after a download.' });
     const hhmm = clock(start).slice(0, 5);
     return {
-      source: 'Edge firewall session log (FW-EDGE)', what: 'edge firewall session log', lines,
+      source: 'Edge firewall traffic log (FW-EDGE)', what: 'edge firewall traffic log', lines,
       scenario: `Customers say the web shop at ${web} stopped loading at about ${hhmm}. The web server's CPU and disks look quiet.`,
     };
   },
@@ -275,8 +337,17 @@ const FLOOD: LogFact = {
 
 // ── Traffic leaving the network ──────────────────────────────────────────────
 
+/** The columns of a proxy log in the W3C extended log format, as the line at the top of the file names them. */
+export const PROXY_FIELDS = '#Fields: date time c-ip cs-method cs-uri sc-status cs-bytes sc-bytes';
+/** "1.5GB" as a byte count, nudged by up to 1% so sizes do not come out suspiciously round; the same request always gets the same nudge. */
+function byteCount(size: string, salt: string): number {
+  const m = /^([\d.]+)(KB|MB|GB)$/.exec(size)!;
+  const unit = { KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3 }[m[2] as 'KB' | 'MB' | 'GB'];
+  return Math.round(Number(m[1]) * unit * (1 + ((stable(salt) % 2001) - 1000) / 100000));
+}
+/** A proxy log line: date, time, client, method, URL, status, bytes sent by the client, bytes sent back. */
 const proxy = (d: Day) => (s: number, host: string, req: string, status: number, sent: string, recv: string) =>
-  `${isoTime(d, s)} ${host} ${req} ${status} sent=${sent} recv=${recv}`;
+  `${isoTime(d, s)} ${host} ${req} ${status} ${byteCount(sent, `${host}${req}${sent}up`)} ${byteCount(recv, `${host}${req}${recv}down`)}`;
 
 const BEACON: LogFact = {
   id: 'beacon',
@@ -324,7 +395,7 @@ const BEACON: LogFact = {
     normal.push({ at: s, text: line(s, others[0], 'GET https://docs.example.org/guide.pdf', 200, '0.5KB', `${(r.int(12, 48) / 10).toFixed(1)}MB`), why: 'A one-off download of a vendor\'s PDF guide: large, and never repeated on a schedule.' });
     lines.push(...r.some(normal, r.int(3, 4)));
     return {
-      source: 'Web proxy log (PROXY01)', what: 'web proxy log', lines,
+      source: 'Web proxy log (PROXY01)', header: PROXY_FIELDS, what: 'web proxy log', lines,
       scenario: `An endpoint alert flagged an unsigned program that started on ${host} after a user opened an invoice attachment.`,
     };
   },
@@ -372,7 +443,7 @@ const EXFIL: LogFact = {
     const early = 7 * 3600 + r.int(1800, 3500);
     lines.push({ at: early, text: line(early, `10.0.15.${r.int(100, 200)}`, 'GET https://intranet.fernco.example/', 200, '0.9KB', `${r.int(30, 60)}KB`), why: 'An early starter opening the company intranet at the start of the day, ordinary browsing.' });
     return {
-      source: 'Web proxy log (PROXY01)', what: 'web proxy log', lines,
+      source: 'Web proxy log (PROXY01)', header: PROXY_FIELDS, what: 'web proxy log', lines,
       scenario: 'Nightly backups from the file server (10.0.20.5) go to backup.fernco.example. A data loss prevention alert fired overnight.',
     };
   },
@@ -380,8 +451,17 @@ const EXFIL: LogFact = {
 
 // ── DNS ──────────────────────────────────────────────────────────────────────
 
-const dns = (d: Day) => (s: number, client: string, query: string, type: string, response: string) =>
-  `${isoTime(d, s)} client=${client} query=${query} type=${type} response=${response}`;
+/**
+ * A resolver's reply log line: the client, the name asked for (ending in a dot), its type and class, the answer's
+ * code, the seconds it took, 1 if it came from the cache, and the reply's size in bytes.
+ */
+const dns = (d: Day) => (s: number, client: string, query: string, type: string, rcode: string) => {
+  const k = stable(`${s}${client}${query}`);
+  const cached = rcode === 'NOERROR' && /(^|\.)(fernco\.example|www\.example\.com)$/.test(query);
+  const took = cached ? '0.000000' : ((k % 180000 + 2100) / 1e6).toFixed(6);
+  const size = ({ TXT: 220, MX: 96, AAAA: 74 } as Record<string, number>)[type] ?? (rcode === 'NXDOMAIN' ? 104 : 62);
+  return `${syslogTime(d, s)} ns01 unbound: [${700 + d.day * 17}:0] reply: ${client} ${query}. ${type} IN ${rcode} ${took} ${cached ? 1 : 0} ${size + (k % 40)}`;
+};
 
 /** Ordinary lookups from other clients, and a typo looked up again correctly: the NXDOMAIN that is not an attack. */
 function normalDns(r: Rand, line: ReturnType<typeof dns>, around: number): Line[] {
@@ -438,7 +518,7 @@ const TUNNEL: LogFact = {
     });
     lines.push(...normalDns(r, line, start));
     return {
-      source: 'DNS query log (NS01)', what: 'internal DNS server log', lines,
+      source: 'DNS resolver log (ns01)', what: 'internal DNS resolver log', lines,
       scenario: r.pick([
         'Workstations may reach the internet only through the web proxy, but DNS queries leave through the internal resolver.',
         'The proxy shows nothing unusual, but outbound traffic from the internal resolver has grown tenfold this week.',
@@ -487,7 +567,7 @@ const DGA: LogFact = {
     });
     lines.push(...normalDns(r, line, start));
     return {
-      source: 'DNS query log (NS01)', what: 'internal DNS server log', lines,
+      source: 'DNS resolver log (ns01)', what: 'internal DNS resolver log', lines,
       scenario: `Endpoint protection on ${client} quarantined a file a few minutes ago. The analyst checks the internal resolver's log.`,
     };
   },
@@ -495,19 +575,32 @@ const DGA: LogFact = {
 
 // ── Local network ────────────────────────────────────────────────────────────
 
-/** Ordinary switch events: leases from the approved server, ports coming up, users passing 802.1X. */
-function normalSwitch(r: Rand, sw: string, line: (s: number, body: string) => string, around: number, taken: number[]): Line[] {
+/** A switch's syslog line: the number it gives each message, then %FACILITY-SEVERITY-MNEMONIC and the message. */
+const ios = (d: Day, sw: string) => (s: number, msg: string) => `${syslogTime(d, s)} ${sw} ${(s + 1000) % 100000}: ${msg}`;
+/** An ARP monitor's syslog line about the IP and MAC pairs it watches on its interface. */
+const arpwatch = (d: Day) => (s: number, msg: string) => `${syslogTime(d, s)} netmon01 arpwatch: ${msg} eth1`;
+
+/**
+ * Ordinary switch events: desk devices passing 802.1X, ports going up and down. Some values the lines no longer show
+ * are still drawn, so a question saved before rebuilds with the same lines.
+ */
+function normalSwitch(r: Rand, line: (s: number, msg: string) => string, around: number, taken: number[]): Line[] {
   const port = () => { let p; do p = r.int(2, 46); while (taken.includes(p)); taken.push(p); return p; };
   const out: Line[] = [];
   for (let i = 0; i < 2; i++) {
     const s = around + r.int(-1800, 1800);
-    out.push({ at: s, text: line(s, `${sw} DHCP-SNOOP: lease 10.0.40.${r.int(20, 199)} from 10.0.40.2 bound to ${mac(r)} on Gi1/0/${port()}`), why: 'A normal lease from the approved DHCP server 10.0.40.2, recorded by snooping for a desk port.' });
+    r.int(20, 199);
+    const client = dotted(mac(r)), p = port();
+    out.push(i === 0
+      ? { at: s, text: line(s, `%DOT1X-5-SUCCESS: Authentication successful for client (${client}) on Interface Gi1/0/${p}`), why: 'A laptop on a desk port passing 802.1X, the port-based network access control: an expected, healthy sign-in to the network.' }
+      : { at: s, text: line(s, `%AUTHMGR-5-SUCCESS: Authorization succeeded for client (${client}) on Interface Gi1/0/${p}`), why: 'The switch letting another desk device onto the network after it passed 802.1X, as happens all day.' });
   }
   let s = around + r.int(-1800, 1800);
-  out.push({ at: s, text: line(s, `${sw} LINK: Gi1/0/${port()} up 1000 Mbps`), why: 'A desk port coming up when someone plugs in or wakes a laptop, ordinary link activity.' });
+  out.push({ at: s, text: line(s, `%LINK-3-UPDOWN: Interface GigabitEthernet1/0/${port()}, changed state to up`), why: 'A desk port coming up when someone plugs in or wakes a laptop, ordinary link activity.' });
   if (r.chance(0.7)) {
     s = around + r.int(-1800, 1800);
-    out.push({ at: s, text: line(s, `${sw} 802.1X: ${r.pick(USERS)} authenticated on Gi1/0/${port()}`), why: 'A user passing port-based network access control: an expected, healthy sign-in to the network.' });
+    r.pick(USERS);
+    out.push({ at: s, text: line(s, `%LINK-3-UPDOWN: Interface GigabitEthernet1/0/${port()}, changed state to down`), why: 'A desk port going down as someone undocks a laptop or it sleeps: ordinary link activity.' });
   }
   return out;
 }
@@ -526,7 +619,7 @@ const ARP: LogFact = {
   answer: { text: LAN_OTHERS.arp.text, why: 'Unsolicited ARP replies claiming the gateway\'s address pull the floor\'s traffic through the attacker\'s MAC.' },
   others: [
     { text: LAN_OTHERS.flood.text, why: 'MAC flooding fills the table with thousands of fake MACs; here one MAC lies about an IP address.' },
-    { text: LAN_OTHERS.dhcp.text, why: 'A rogue DHCP server hands out leases with a fake gateway; these are ARP replies, not DHCP offers.' },
+    { text: LAN_OTHERS.dhcp.text, why: 'A rogue DHCP server hands out leases with a fake gateway; these lines are ARP address changes, not DHCP offers.' },
     LAN_OTHERS.dns,
     LAN_OTHERS.ddos,
   ],
@@ -534,20 +627,20 @@ const ARP: LogFact = {
   build(r) {
     const d = randomDay(r);
     const sw = r.pick(['SW2', 'SW3', 'ACCESS-SW4']);
-    const line = (s: number, body: string) => `${isoTime(d, s)} ${body}`;
-    const ap = r.int(2, 46), am = mac(r), gw = mac(r);
+    const line = ios(d, sw), watch = arpwatch(d);
+    const ap = r.int(2, 46), am = unpadded(mac(r)), gw = unpadded(mac(r));
     const aip = `10.0.40.${r.int(20, 199)}`;
     let victim; do victim = `10.0.40.${r.int(20, 199)}`; while (victim === aip);
     const start = WORKDAY(r);
     const lines: Line[] = [
-      { at: start, bad: true, text: line(start, `IDS: gratuitous ARP from ${am} on Gi1/0/${ap}: 10.0.40.1 is-at ${am}`), why: 'An unrequested ARP reply from a desk port claiming the gateway\'s address: it wants the floor\'s traffic.' },
-      { at: start + 2, bad: true, text: line(start + 2, `IDS: MAC for gateway 10.0.40.1 changed from ${gw} to ${am}`), why: 'The gateway\'s MAC address just changed to the desk device\'s: hosts now send their traffic through it.' },
+      { at: start, bad: true, text: watch(start, `changed ethernet address 10.0.40.1 ${am} (${gw})`), why: 'The gateway\'s address, 10.0.40.1, is suddenly answered by a new MAC: a desk device has claimed it, so traffic meant for the gateway goes there.' },
+      { at: start + 2, bad: true, text: watch(start + 2, `flip flop 10.0.40.1 ${gw} (${am})`), why: 'The real gateway answers and the address flips back: two devices claiming one address is the fingerprint of ARP poisoning.' },
     ];
-    if (r.chance(0.6)) lines.push({ at: start + 5, bad: true, text: line(start + 5, `IDS: gratuitous ARP from ${am} on Gi1/0/${ap}: ${victim} is-at ${am}`), why: 'Now it claims a coworker\'s address too, so traffic to that host also passes through the attacker.' });
-    lines.push({ at: start + 9, bad: true, text: line(start + 9, `IDS: ${am} claims 10.0.40.1 and ${aip}`), why: 'One MAC answering for two addresses, its own and the gateway\'s, is the fingerprint of ARP poisoning.' });
-    lines.push(...normalSwitch(r, sw, line, start, [ap]));
+    if (r.chance(0.6)) lines.push({ at: start + 5, bad: true, text: watch(start + 5, `changed ethernet address ${victim} ${am} (${unpadded(stableMac(victim + gw))})`), why: 'Now the same MAC claims a coworker\'s address too, so traffic to that host also passes through the attacker.' });
+    lines.push({ at: start + 9, bad: true, text: watch(start + 9, `flip flop 10.0.40.1 ${am} (${gw})`), why: 'And back to the desk device\'s MAC seconds later: it keeps sending false replies so every host\'s cache stays poisoned.' });
+    lines.push(...normalSwitch(r, line, start, [ap]));
     return {
-      source: `Switch and IDS log (${sw})`, what: 'access switch and IDS log', lines,
+      source: `Syslog from ${sw} and the ARP monitor netmon01`, what: 'switch and ARP monitor syslog', lines,
       scenario: r.pick([
         'Users on one floor say their connections have become slow and a few sites show certificate warnings.',
         'Several users on VLAN 40 were signed out of the HR portal at the same moment this afternoon.',
@@ -559,9 +652,9 @@ const ARP: LogFact = {
 const MACFLOOD: LogFact = {
   id: 'macflood',
   label: 'MAC flooding',
-  answer: { text: LAN_OTHERS.flood.text, why: 'Thousands of fake MACs on one port fill the switch\'s table, so it floods every frame out of every port where it can be captured.' },
+  answer: { text: LAN_OTHERS.flood.text, why: 'A stream of made-up MACs from one port is an attempt to fill the switch\'s table, so it floods every frame out of every port where it can be captured.' },
   others: [
-    { text: LAN_OTHERS.arp.text, why: 'ARP poisoning has one MAC lie about one IP address; it does not fill the table with thousands of MACs.' },
+    { text: LAN_OTHERS.arp.text, why: 'ARP poisoning has one MAC lie about one IP address; here one port sends one new MAC after another.' },
     { text: LAN_OTHERS.dhcp.text, why: 'A rogue DHCP server answers with fake offers; nothing here is a DHCP offer.' },
     LAN_OTHERS.dns,
     LAN_OTHERS.ddos,
@@ -570,22 +663,23 @@ const MACFLOOD: LogFact = {
   build(r) {
     const d = randomDay(r);
     const sw = r.pick(['SW2', 'SW3', 'ACCESS-SW4']);
-    const line = (s: number, body: string) => `${isoTime(d, s)} ${body}`;
+    const line = ios(d, sw);
     const ap = r.int(2, 46);
     const start = WORKDAY(r);
     const n1 = r.int(3000, 9000);
+    const violation = (s: number, k: number) => line(s, `%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address ${dotted(stableMac(`${sw}${n1}-${k}`))} on port GigabitEthernet1/0/${ap}.`);
     const lines: Line[] = [
-      { at: start, bad: true, text: line(start, `${sw} MAC-TABLE: ${n1.toLocaleString('en-US')} new addresses learned on Gi1/0/${ap} in 10 s`), why: 'Thousands of new MAC addresses on one desk port in seconds: no single device has that many, so they are fake.' },
-      { at: start + 11, bad: true, text: line(start + 11, `${sw} MAC-TABLE: table full (8,192/8,192), unknown unicast flooded to all ports`), why: 'The table is full, so the switch now sends frames out of every port, where anyone can capture them.' },
+      { at: start, bad: true, text: violation(start, 1), why: 'Port security drops a MAC address beyond the two this desk port may use: a device the port has not seen before.' },
+      { at: start + 1, bad: true, text: violation(start + 1, 2), why: 'A different MAC on the same port one second later: no desk gains a new device every second, so the addresses are made up.' },
     ];
-    if (r.chance(0.6)) lines.push({ at: start + 25, bad: true, text: line(start + 25, `${sw} MAC-TABLE: ${r.int(3000, 9000).toLocaleString('en-US')} new addresses learned on Gi1/0/${ap} in 10 s`), why: 'A second burst from the same port keeps the table full as the older fake entries age out.' });
-    lines.push({ at: start + 40, bad: true, text: line(start + 40, `IDS: host on Gi1/0/${ap} receiving traffic for ${r.int(40, 200)} other hosts`), why: 'The device on that port now sees traffic meant for many others: the whole point of flooding the table.' });
-    lines.push(...normalSwitch(r, sw, line, start, [ap]));
+    if (r.chance(0.6)) lines.push({ at: start + 2, bad: true, text: violation(start + 2, r.int(3000, 9000)), why: 'Yet another new MAC from the same port: a tool generating addresses to fill the switch\'s MAC table.' });
+    lines.push({ at: start + 3, bad: true, text: violation(start + 3, r.int(40, 200)), why: 'Still more: without port security these fake MACs would fill the table, and the switch would flood every frame out of every port.' });
+    lines.push(...normalSwitch(r, line, start, [ap]));
     return {
-      source: `Switch and IDS log (${sw})`, what: 'access switch and IDS log', lines,
+      source: `Access switch syslog (${sw})`, what: 'access switch syslog', lines,
       scenario: r.pick([
-        'Network staff see one access switch\'s CPU spike while users on the floor report slow transfers.',
-        'A contractor connected a laptop at a hot desk this morning. Soon after, users on that floor reported slow transfers.',
+        'Network staff see one access switch\'s CPU spike while users on the floor report slow transfers. Port security lets each desk port use two MAC addresses.',
+        'A contractor connected a laptop at a hot desk this morning. Soon after, users on that floor reported slow transfers. Port security lets each desk port use two MAC addresses.',
       ]),
     };
   },
@@ -605,18 +699,19 @@ const ROGUE_DHCP: LogFact = {
   build(r) {
     const d = randomDay(r);
     const sw = r.pick(['SW2', 'SW3', 'ACCESS-SW4']);
-    const line = (s: number, body: string) => `${isoTime(d, s)} ${body}`;
+    const line = ios(d, sw);
     const rp = r.int(2, 46);
-    const rogue = `10.0.40.${r.int(200, 250)}`;
+    const rogue = dotted(stableMac(`${sw}${r.int(200, 250)}`));
     const start = WORKDAY(r);
+    const drop = (s: number, type: string) => line(s, `%DHCP_SNOOPING-5-DHCP_SNOOPING_UNTRUSTED_PORT: DHCP_SNOOPING drop message on untrusted port GigabitEthernet1/0/${rp}, message type: ${type}, MAC sa: ${rogue}`);
     const lines: Line[] = [
-      { at: start, bad: true, text: line(start, `${sw} DHCP-SNOOP: DHCPOFFER from ${rogue} dropped on untrusted port Gi1/0/${rp}`), why: 'A DHCP offer from a desk port, where no DHCP server should be: snooping dropped it.' },
-      { at: start + 60, bad: true, text: line(start + 60, `IDS: unknown DHCP server ${rogue} offering router ${rogue} and DNS ${rogue}`), why: 'The offer names the device itself as gateway and DNS server: a set-up to sit in the middle of traffic.' },
+      { at: start, bad: true, text: drop(start, 'DHCPOFFER'), why: 'A DHCP offer arriving on a desk port, where no DHCP server should be: snooping trusts only the uplink, so it dropped the offer.' },
+      { at: start + 60, bad: true, text: drop(start + 60, 'DHCPACK'), why: 'The same device then sends a DHCPACK, the message that would hand a client its settings and a fake gateway: dropped too.' },
     ];
-    lines.push({ at: start + 120, bad: true, text: line(start + 120, `${sw} DHCP-SNOOP: DHCPOFFER from ${rogue} dropped on untrusted port Gi1/0/${rp}`), why: 'Another offer from the same desk port two minutes later: the device keeps answering clients\' requests.' });
-    lines.push(...normalSwitch(r, sw, line, start, [rp]));
+    lines.push({ at: start + 120, bad: true, text: drop(start + 120, 'DHCPOFFER'), why: 'Another offer from the same desk port two minutes later: the device keeps answering clients\' requests.' });
+    lines.push(...normalSwitch(r, line, start, [rp]));
     return {
-      source: `Switch and IDS log (${sw})`, what: 'access switch and IDS log', lines,
+      source: `Access switch syslog (${sw})`, what: 'access switch syslog', lines,
       scenario: r.pick([
         'The approved DHCP server is 10.0.40.2 on the uplink. A few laptops on VLAN 40 briefly showed a different gateway.',
         'The approved DHCP server is 10.0.40.2. A visitor plugged a small travel router into a meeting room socket.',
@@ -626,6 +721,11 @@ const ROGUE_DHCP: LogFact = {
 };
 
 // ── Malware on a file share ──────────────────────────────────────────────────
+
+/** The address each account works from, for the audit trail (the backup service runs on the backup server). */
+const clientOf = (user: string) => (user === 'svc-backup' ? '10.0.9.5' : `10.0.15.${20 + (stable(user) % 180)}`);
+/** A file share audit line: account, client address and share, then the operation, its result and the file names. */
+const audit = (d: Day) => (s: number, user: string, share: string, op: string) => `${syslogTime(d, s)} fs01 smbd_audit: ${user}|${clientOf(user)}|${share}|${op}`;
 
 const FILES = ['Q3-forecast.xlsx', 'Payroll-Nov.xlsx', 'Supplier-list.csv', 'Invoices-2026.xlsx', 'Board-pack.pptx', 'Contracts.zip', 'Cashflow.xlsx', 'Audit-notes.docx'];
 
@@ -642,7 +742,7 @@ const RANSOM: LogFact = {
   takeaway: 'One account renaming many files with a new extension in seconds, then dropping a note, is ransomware.',
   build(r) {
     const d = randomDay(r);
-    const line = (s: number, body: string) => `${isoTime(d, s)} FS01 ${body}`;
+    const line = audit(d);
     const [victim, a, b, c] = people(r, 4);
     const ext = r.pick(['.locked', '.crypt', '.enc1']);
     const files = r.some(FILES, r.int(3, 4));
@@ -650,7 +750,7 @@ const RANSOM: LogFact = {
     const lines: Line[] = files.map((f, i) => {
       const at = start + Math.floor(i / 2);
       return {
-        at, bad: true, text: line(at, `user=${victim} op=rename share=Finance file=${f} new=${f}${ext}`),
+        at, bad: true, text: line(at, victim, 'finance', `renameat|ok|${f}|${f}${ext}`),
         why: i === 0
           ? `An account renames a file by adding ${ext} to its name; working files do not normally get a suffix like that.`
           : 'The same account rewrites another file within a second, with the same new extension: software, not a person.',
@@ -658,20 +758,20 @@ const RANSOM: LogFact = {
     });
     if (r.chance(0.7)) {
       const at = start + files.length;
-      lines.push({ at, bad: true, text: line(at, `user=${victim} op=create share=Finance file=RESTORE_FILES.txt`), why: 'A text file left in the share right after the renames: the ransom note telling staff how to pay.' });
+      lines.push({ at, bad: true, text: line(at, victim, 'finance', 'openat|ok|w|RESTORE_FILES.txt'), why: 'A text file left in the share right after the renames: the ransom note telling staff how to pay.' });
     }
     let s = start - r.int(300, 2400);
-    lines.push({ at: s, text: line(s, `user=${a} op=write share=Finance file=Budget-2027.xlsx`), why: 'A colleague saving a spreadsheet they are working on, at a human pace and with its usual name.' });
+    lines.push({ at: s, text: line(s, a, 'finance', 'pwrite|ok|Budget-2027.xlsx'), why: 'A colleague saving a spreadsheet they are working on, at a human pace and with its usual name.' });
     s = start - r.int(60, 2400);
-    lines.push({ at: s, text: line(s, `user=${b} op=read share=HR file=Holiday-rota.docx`), why: 'Someone opening a document to read it, ordinary use of a file share during the day.' });
+    lines.push({ at: s, text: line(s, b, 'hr', 'openat|ok|r|Holiday-rota.docx'), why: 'Someone opening a document to read it, ordinary use of a file share during the day.' });
     s = start + r.int(-1800, 1800);
-    lines.push({ at: s, text: line(s, `user=${c} op=rename share=Sales file=Proposal-draft.docx new=Proposal-final.docx`), why: 'A person renaming their own draft to final: one rename, a normal name and no odd extension.' });
+    lines.push({ at: s, text: line(s, c, 'sales', 'renameat|ok|Proposal-draft.docx|Proposal-final.docx'), why: 'A person renaming their own draft to final: one rename, a normal name and no odd extension.' });
     if (r.chance(0.5)) {
       s = r.int(1, 3) * 3600 + r.int(0, 1800);
-      lines.push({ at: s, text: line(s, 'user=svc-backup op=read share=Finance file=Q2-actuals.xlsx'), why: 'The backup service account reading files overnight at its scheduled time so it can copy them.' });
+      lines.push({ at: s, text: line(s, 'svc-backup', 'finance', 'openat|ok|r|Q2-actuals.xlsx'), why: 'The backup service account reading files overnight at its scheduled time so it can copy them.' });
     }
     return {
-      source: 'File server audit log (FS01)', what: 'file server audit log', lines,
+      source: 'File share audit log (fs01)', what: 'file share audit log', lines,
       scenario: 'The help desk took three calls in five minutes from Finance staff who cannot open their shared files.',
     };
   },
@@ -706,8 +806,10 @@ const SQLI: LogFact = {
     while (ips.size < 7) ips.add(outsideIp(r));
     // The attacker, then one visitor for each normal line, so no shopper's visit happens in an odd order.
     const [attacker, v1, v2, v3, v4, v5, v6] = [...ips];
-    const line = (s: number, ip: string, request: string, status: number, bytes: number) => `${isoTime(d, s)} ${ip} ${request} ${status} ${bytes}`;
-    const url = (value: string) => `${page.path}?${page.param}=${value}`;
+    // The common log format: client, identity and user (both - here), time, the request line, status and reply size.
+    const line = (s: number, ip: string, request: string, status: number, bytes: number) => `${ip} - - ${clfTime(d, s)} "${request} HTTP/1.1" ${status} ${bytes || '-'}`;
+    // A browser or tool sends a space in a query string as +, so that is how the log shows it.
+    const url = (value: string) => `${page.path}?${page.param}=${value.replace(/ /g, '+')}`;
     const n = r.int(12, 480);
     const start = WORKDAY(r);
     const lines: Line[] = [];
@@ -729,7 +831,7 @@ const SQLI: LogFact = {
     const always = numeric ? `${n} OR 1=1--` : r.pick([`${n}' OR '1'='1`, `${n}' OR 1=1--`]);
     lines.push({
       at: t, bad: true, text: line(t, attacker, `GET ${url(always)}`, 200, r.int(60000, 160000)),
-      why: `OR 1=1 is always true, so the query returns every row: the response is many times the size of a normal ${page.what} page.`,
+      why: `OR 1=1 (each + is a space) is always true, so the query returns every row: the response is many times the size of a normal ${page.what} page.`,
     });
     t += r.int(30, 120);
     const table = r.pick(['users', 'customers', 'members', 'staff']);
@@ -777,7 +879,7 @@ const SCAN_OK: LogFact = {
   takeaway: 'Check a scan\'s source and time against what is approved: the organization\'s own scanner in its window is a vulnerability scan, and any other source is reconnaissance.',
   build(r) {
     const d = randomDay(r);
-    const line = (s: number, body: string) => `${isoTime(d, s)} ${body}`;
+    const line = fw(d, 'FW-CORE');
     const scanner = '10.0.9.20';
     const server = `10.0.30.${r.int(10, 60)}`;
     const ports = r.some([21, 22, 23, 25, 110, 135, 139, 143, 445, 1433, 3306, 3389, 5900, 8080], r.int(4, 5)).sort((x, y) => x - y);
@@ -786,19 +888,19 @@ const SCAN_OK: LogFact = {
     const lines: Line[] = ports.map((p, i) => {
       const at = start + Math.floor(i / 3);
       return {
-        at, text: line(at, `ALLOW TCP src=${scanner}:${sport} dst=${server}:${p} flags=SYN`),
+        at, text: line(at, { action: 'accept', proto: 'tcp', src: scanner, sport, dst: server, dport: p }),
         why: i === 0
           ? `The approved vulnerability scanner checks TCP ${p} (${PORT_NAMES[p]}) on the server, inside its 02:00 to 04:00 window.`
           : `The same scanner moves on to TCP ${p} (${PORT_NAMES[p]}): stepping through ports is what its nightly scan does.`,
       };
     });
     let s = start - r.int(600, 1800);
-    lines.push({ at: s, text: line(s, `ALLOW TCP src=10.0.9.5:${clientPort(r)} dst=${server}:445 flags=SYN`), why: 'The backup server connecting over SMB to collect the night\'s backup, as it does every night.' });
+    lines.push({ at: s, text: line(s, { action: 'accept', proto: 'tcp', src: '10.0.9.5', sport: clientPort(r), dst: server, dport: 445 }), why: 'The backup server connecting over SMB to collect the night\'s backup, as it does every night.' });
     s = start + r.int(-1200, 1200);
-    lines.push({ at: s, text: line(s, `ALLOW UDP src=${server}:${clientPort(r)} dst=10.0.0.53:53`), why: 'The server asking the internal DNS server to look a name up, an everyday query.' });
+    lines.push({ at: s, text: line(s, { action: 'accept', proto: 'udp', src: server, sport: clientPort(r), dst: '10.0.0.53', dport: 53 }), why: 'The server asking the internal DNS server to look a name up, an everyday query.' });
     if (r.chance(0.7)) {
       s = start + r.int(-1500, 1500);
-      lines.push({ at: s, text: line(s, `ALLOW TCP src=10.0.9.30:${clientPort(r)} dst=${server}:443 flags=SYN`), why: 'The monitoring server checking that the server\'s HTTPS service still answers, a check it runs every few minutes.' });
+      lines.push({ at: s, text: line(s, { action: 'accept', proto: 'tcp', src: '10.0.9.30', sport: clientPort(r), dst: server, dport: 443 }), why: 'The monitoring server checking that the server\'s HTTPS service still answers, a check it runs every few minutes.' });
     }
     return {
       source: 'Internal firewall log (FW-CORE)', what: 'internal firewall log', lines,
@@ -833,7 +935,7 @@ const LOGIN_OK: LogFact = {
       const gap = i ? r.int(15, 50) : 0;
       t += gap;
       lines.push({
-        at: t, text: line(t, `4625 Logon failure. Account=${u} Source=${desk} LogonType=2 Reason=BadPassword`),
+        at: t, text: line(t, 4625, `Account_Name=${u} Logon_Type=2 Source_Network_Address=${desk} ${BAD_PASSWORD}`),
         why: i === 0
           ? `A failed sign-in for ${u} typed at a desk inside the office as the working day starts.`
           : `Another try at the same desk ${gap} seconds later: the pace of a person retyping, and still under the lockout of five.`,
@@ -841,21 +943,21 @@ const LOGIN_OK: LogFact = {
     }
     if (r.chance(0.5)) {
       t += r.int(240, 600);
-      lines.push({ at: t, text: line(t, `4724 Password reset. Account=${u} By=${helper}`), why: `${helper} on the help desk resets the password for ${u}, the way the scenario says forgotten passwords are handled.` });
+      lines.push({ at: t, text: line(t, 4724, `Subject_Account_Name=${helper} Target_Account_Name=${u}`), why: `${helper} on the help desk resets the password for ${u}, the way the scenario says forgotten passwords are handled.` });
       t += r.int(60, 180);
-      lines.push({ at: t, text: line(t, `4624 Logon success. Account=${u} Source=${desk} LogonType=2`), why: `${u} signs in at the same desk with the new password, and the failures stop.` });
+      lines.push({ at: t, text: line(t, 4624, `Account_Name=${u} Logon_Type=2 Source_Network_Address=${desk}`), why: `${u} signs in at the same desk with the new password, and the failures stop.` });
     } else {
       t += r.int(20, 60);
-      lines.push({ at: t, text: line(t, `4624 Logon success. Account=${u} Source=${desk} LogonType=2`), why: 'The same person gets the password right at the same desk: a mistyped password, not guessing.' });
+      lines.push({ at: t, text: line(t, 4624, `Account_Name=${u} Logon_Type=2 Source_Network_Address=${desk}`), why: 'The same person gets the password right at the same desk: a mistyped password, not guessing.' });
     }
     const aAt = start - r.int(600, 3000);
-    lines.push({ at: aAt, text: line(aAt, `4624 Logon success. Account=${a} Source=10.1.4.${r.int(100, 200)} LogonType=3`), why: 'A network logon from an internal workstation, such as a mapped drive reconnecting: background activity.' });
+    lines.push({ at: aAt, text: line(aAt, 4624, `Account_Name=${a} Logon_Type=3 Source_Network_Address=10.1.4.${r.int(100, 200)}`), why: 'A network logon from an internal workstation, such as a mapped drive reconnecting: background activity.' });
     if (r.chance(0.5)) {
       const offAt = aAt + r.int(300, 900);
-      lines.push({ at: offAt, text: line(offAt, `4634 Logoff. Account=${a} LogonType=3`), why: 'That internal network session ending normally a few minutes later, nothing unusual about it.' });
+      lines.push({ at: offAt, text: line(offAt, 4634, `Account_Name=${a} Logon_Type=3`), why: 'That internal network session ending normally a few minutes later, nothing unusual about it.' });
     }
     const svcAt = 3600 + r.int(0, 3000);
-    lines.push({ at: svcAt, text: line(svcAt, '4624 Logon success. Account=svc-backup Source=10.1.9.5 LogonType=5'), why: 'A service logon by the backup service account from the backup server at its scheduled time.' });
+    lines.push({ at: svcAt, text: line(svcAt, 4624, 'Account_Name=svc-backup Logon_Type=3 Source_Network_Address=10.1.9.5'), why: 'A network logon by the backup service account from the backup server at its scheduled time.' });
     return {
       source: `Windows Security log (${host})`, what: 'Windows Security log', lines,
       scenario: `A SIEM alert fired for repeated failed sign-ins on ${u}. Accounts lock after five failures in ten minutes, and the help desk resets forgotten passwords.`,
@@ -897,7 +999,7 @@ const BACKUP_OK: LogFact = {
     const mailAt = early + r.int(300, 1500);
     lines.push({ at: mailAt, text: line(mailAt, `10.0.15.${r.int(20, 99)}`, 'POST https://mail.fernco.example/send', 200, `${r.int(12, 60)}KB`, '1KB'), why: 'A user sending an email through the company webmail, ordinary outbound traffic sized like a message.' });
     return {
-      source: 'Web proxy log (PROXY01)', what: 'web proxy log', lines,
+      source: 'Web proxy log (PROXY01)', header: PROXY_FIELDS, what: 'web proxy log', lines,
       scenario: 'Nightly backups from the file server (10.0.20.5) go to backup.fernco.example. A data loss prevention alert fired overnight.',
     };
   },
@@ -939,7 +1041,7 @@ const UPDATE_OK: LogFact = {
     normal.push({ at: s, text: line(s, o1, 'POST https://mail.fernco.example/send', 200, `${r.int(12, 60)}KB`, '1KB'), why: 'A user sending an email through the company webmail, ordinary outbound traffic sized like a message.' });
     lines.push(...r.some(normal, r.int(2, 3)));
     return {
-      source: 'Web proxy log (PROXY01)', what: 'web proxy log', lines,
+      source: 'Web proxy log (PROXY01)', header: PROXY_FIELDS, what: 'web proxy log', lines,
       scenario: 'A SIEM rule for requests sent on a fixed timer fired for several laptops. The endpoint protection agent on every laptop checks updates.avsecure.example for new signatures every hour.',
     };
   },
@@ -1002,6 +1104,7 @@ export function buildLogQuestion(fact: LogFact, seed: number): LogQuestion {
     scenario: built.scenario,
     stem: `Review the ${built.what} entries, select every line that shows malicious activity, if any, and then select the type of attack.`,
     source: built.source,
+    ...(built.header ? { header: built.header } : {}),
     lines: entries,
     attacks: [{ text: fact.answer.text, correct: true, why: fact.answer.why }, ...others, ...(clean ? [] : [{ text: NO_ATTACK, why: NOT_CLEAN }]), ...extra],
     takeaway: fact.takeaway,

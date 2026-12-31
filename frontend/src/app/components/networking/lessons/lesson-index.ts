@@ -250,7 +250,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 75, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 85, icon: 'manage_search',
     objectives: ['4.9'],
     cia: { goals: ['C', 'I', 'A'], how: 'Logs show attacks on all three goals and are the accounting in AAA, so the integrity of the logs themselves matters too.' },
     title: 'Given a scenario, use data sources to support an investigation',
@@ -389,7 +389,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 17,
   },
   {
-    slug: 'security-devices', number: 8, minutes: 77, icon: 'security',
+    slug: 'security-devices', number: 8, minutes: 81, icon: 'security',
     objectives: ['4.5', '3.2', '2.5', '4.1', '2.4'],
     title: 'Firewalls, zones, VPNs and Wi-Fi',
     summary: 'How firewall rules are read, where firewalls and the screened subnet sit, what proxies and load balancers do, and the basics of VPNs and Wi-Fi security, with hardening for each.',

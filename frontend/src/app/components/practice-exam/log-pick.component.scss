@@ -10,6 +10,13 @@
   }
 }
 
+// The log's own column line (#Fields: ...), lined up with the entries' text and not selectable.
+.fields {
+  padding: 5px 14px 3px calc(3.2em + 15px); border-bottom: 1px dashed var(--c-border);
+  font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--c-muted);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
 // Numbered lines as a log viewer shows them; a long line wraps under itself, clear of the number.
 .lines { list-style: none; margin: 0; padding: 4px 0; }
 .line {

@@ -180,6 +180,8 @@ export interface LogQuestion extends ExamQuestionBase {
   kind: 'logs';
   /** Where the lines come from, shown above them ("Web server access log"). */
   source: string;
+  /** A line the log starts with that names its columns (a W3C #Fields line): shown above the entries, not one of them. */
+  header?: string;
   lines: LogEntry[];
   /** The attack types offered; exactly one is correct. */
   attacks: ExamOption[];

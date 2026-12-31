@@ -21,14 +21,14 @@ const TIME = String.raw`\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?|
 const KEY = String.raw`\b[A-Za-z_][\w.-]*=`;
 const TOKENS = new RegExp(`(${TIME})|(${KEY})`, 'g');
 
-/** One log line cut into plain text, timestamps and field names. Only a timestamp near the start counts as one. */
+/** One log line cut into plain text, timestamps and field names. Only a timestamp near the start counts as one (a web server's comes after the client address). */
 export function logLine(line: string): LogLine {
   const aside = /^\s*(\.\.\.|\()/.test(line);
   const parts: Segment[] = [];
   let at = 0;
   for (const m of line.matchAll(TOKENS)) {
     const i = m.index ?? 0;
-    const time = m[1] !== undefined && i < 24;
+    const time = m[1] !== undefined && i < 40;
     if (!time && m[2] === undefined) continue;
     if (i > at) parts.push({ t: line.slice(at, i) });
     parts.push({ t: m[0], k: time ? 'time' : 'key' });

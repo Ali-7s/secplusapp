@@ -42,10 +42,19 @@ export const randomDay = (r: Rand): Day => ({ month: r.int(0, 11), day: r.int(1,
 
 /** "02:14:07". */
 export const clock = (s: number) => `${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-/** "2026-11-20 03:12:40", as Windows, firewalls and proxies write it. */
+/** "2026-11-20 03:12:40", as proxies write it (the W3C extended log format's date and time fields). */
 export const isoTime = (d: Day, s: number) => `2026-${pad(d.month + 1)}-${pad(d.day)} ${clock(s)}`;
-/** "Nov 18 01:58:12", as syslog writes it. */
-export const syslogTime = (d: Day, s: number) => `${MONTHS[d.month]} ${pad(d.day)} ${clock(s)}`;
+/** "Nov  8 01:58:12", as syslog writes it: a one-digit day is padded with a space, not a zero. */
+export const syslogTime = (d: Day, s: number) => `${MONTHS[d.month]} ${String(d.day).padStart(2, ' ')} ${clock(s)}`;
+/** "11/20/2026 03:12:40 AM", as a SIEM shows a Windows event's time. */
+export const winTime = (d: Day, s: number) => {
+  const h = Math.floor(s / 3600) % 24;
+  return `${pad(d.month + 1)}/${pad(d.day)}/2026 ${pad(h % 12 || 12)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)} ${h < 12 ? 'AM' : 'PM'}`;
+};
+/** "[20/Nov/2026:03:12:40 +0000]", as web servers write it in an access log. */
+export const clfTime = (d: Day, s: number) => `[${pad(d.day)}/${MONTHS[d.month]}/2026:${clock(s)} +0000]`;
+/** "date=2026-11-20 time=03:12:40", as firewalls that log name=value pairs start a line. */
+export const kvTime = (d: Day, s: number) => `date=2026-${pad(d.month + 1)}-${pad(d.day)} time=${clock(s)}`;
 
 // ── Addresses ────────────────────────────────────────────────────────────────
 
