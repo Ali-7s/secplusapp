@@ -482,12 +482,6 @@ export function objectiveScores(
       || a.objective.localeCompare(b.objective, undefined, { numeric: true }));
 }
 
-/**
- * What a weak-spots exam draws from, ranked: 0 for questions missed last time and more than once in all, 1 for
- * questions missed last time, 2 for questions in the weakest objectives answered right but not yet twice, 3 for
- * questions in those objectives never answered. The exam fills its places in that order (see buildExam), so the
- * questions you actually missed always come before new ones.
- */
 /** The fewest multiple-choice questions a weak-spots drill needs to draw on. */
 export const WEAK_SPOTS_MIN = 5;
 
@@ -496,7 +490,7 @@ export const WEAK_SPOTS_MIN = 5;
  * weakQuestionRanks), and whether there are enough to build one. The Practice Exam page and Today both use this, so
  * Today never offers a drill the exam page would refuse.
  */
-export function weakSpots<Q extends { id: string; objective: string; domain: number }>(
+export function weakSpots<Q extends { id: string; objective: string; domain: number; teach?: string }>(
   questions: Record<string, QuestionRecord>,
   pool: Q[],
   isPbq: (q: Q) => boolean,
@@ -504,22 +498,62 @@ export function weakSpots<Q extends { id: string; objective: string; domain: num
 ): { objectives: ObjectiveScore[]; ranks: Map<string, number>; ready: boolean } {
   const byId = new Map(pool.map(q => [q.id, q]));
   const objectives = objectiveScores(questions, id => byId.get(id), 3, now).filter(o => o.rate < 0.75).slice(0, 6);
-  const ranks = weakQuestionRanks(questions, pool, objectives.map(o => o.objective));
+  const ranks = weakQuestionRanks(questions, pool, objectives.map(o => o.objective), isPbq);
   const choice = [...ranks.keys()].filter(id => { const q = byId.get(id); return !!q && !isPbq(q); }).length;
   return { objectives, ranks, ready: choice >= WEAK_SPOTS_MIN };
 }
 
-export function weakQuestionRanks(
+/**
+ * What a weak-spots exam draws from, ranked. A question you missed is never asked again here, so its answer cannot
+ * just be remembered: another question on the same topic stands in for it, ranked 0 when the missed one was missed
+ * more than once and 1 otherwise. The topic is the lesson part that teaches the question (its `teach` link), or its
+ * objective when no other question of that part (PBQ for a PBQ, multiple choice for multiple choice) is free, and
+ * a question of the other kind when neither has one; a question that is itself missed never stands in. The one never answered comes first, then the one answered longest
+ * ago. Once one of them is answered right after the miss, the topic is covered and needs no stand-in. Then the weakest
+ * objectives: 2 for questions never answered, 3 for questions answered right but not yet twice. The exam fills its
+ * places in that order (see buildExam).
+ */
+export function weakQuestionRanks<Q extends { id: string; objective: string; teach?: string }>(
   questions: Record<string, QuestionRecord>,
-  pool: { id: string; objective: string }[],
+  pool: readonly Q[],
   weakObjectives: string[],
+  isPbq: (q: Q) => boolean = () => false,
 ): Map<string, number> {
   const weak = new Set(weakObjectives);
   const ranks = new Map<string, number>();
+  const missed = (q: Q) => questions[q.id]?.last === false;
+  const groups = new Map<string, Q[]>();
+  const kind = (q: Q) => (isPbq(q) ? 'pbq' : 'choice');
+  const add = (key: string, q: Q) => { const list = groups.get(key); if (list) list.push(q); else groups.set(key, [q]); };
   for (const q of pool) {
+    if (q.teach) add(`part ${kind(q)} ${q.teach}`, q);
+    add(`objective ${kind(q)} ${q.objective}`, q);
+  }
+  const standIns = (q: Q) => {
+    const free = (key: string) => (groups.get(key) ?? []).filter(o => o.id !== q.id && !missed(o));
+    // A PBQ with no other PBQ on its topic takes a multiple-choice question on it instead, and the other way round.
+    for (const k of [kind(q), kind(q) === 'pbq' ? 'choice' : 'pbq']) {
+      const part = q.teach ? free(`part ${k} ${q.teach}`) : [];
+      const found = part.length ? part : free(`objective ${k} ${q.objective}`);
+      if (found.length) return found;
+    }
+    return [];
+  };
+  // Missed more than once first, then the latest misses, so they get the first pick of the stand-ins.
+  const misses = pool.filter(missed).map(q => ({ q, r: questions[q.id] }))
+    .sort((a, b) => (b.r.seen - b.r.right) - (a.r.seen - a.r.right) || b.r.at - a.r.at);
+  for (const { q, r } of misses) {
+    const options = standIns(q);
+    if (options.some(o => { const s = questions[o.id]; return !!s?.last && s.at > r.at; })) continue;
+    const pick = options.filter(o => !ranks.has(o.id))
+      .sort((a, b) => (questions[a.id]?.at ?? -1) - (questions[b.id]?.at ?? -1))[0];
+    if (pick) ranks.set(pick.id, r.seen - r.right >= 2 ? 0 : 1);
+  }
+  for (const q of pool) {
+    if (ranks.has(q.id) || missed(q) || !weak.has(q.objective)) continue;
     const r = questions[q.id];
-    if (r && !r.last) ranks.set(q.id, r.seen - r.right >= 2 ? 0 : 1);
-    else if (weak.has(q.objective) && !(r?.last && r.right >= 2)) ranks.set(q.id, r ? 2 : 3);
+    if (!r) ranks.set(q.id, 2);
+    else if (r.right < 2) ranks.set(q.id, 3);
   }
   return ranks;
 }

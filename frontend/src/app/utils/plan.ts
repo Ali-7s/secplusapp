@@ -317,7 +317,7 @@ export function planTasks(input: PlanInput, phase: Phase, daysLeft: number | nul
     } else if (input.weakSpotsReady) {
       const list = input.weakObjectives.slice(0, 3).join(', ');
       practice.title = 'Practice your weak spots';
-      practice.detail = list ? `Questions you missed, then more from your weakest objectives (${list}).` : 'The questions you missed last time, until they stick.';
+      practice.detail = list ? `New questions on what you missed, then more from your weakest objectives (${list}).` : 'New questions on the topics you missed, never the same ones again.';
       practice.links = [{ label: 'Start weak spots', path: '/exam', query: { length: 'weak' } }];
       const l = input.weakLesson;
       if (l) practice.links.push({ label: `Learn it: ${l.label}, ${l.title}`, path: `/lessons/${l.slug}`, query: { part: String(l.part) } });

@@ -6,6 +6,7 @@
  * refer to a letter or to another option, and the correct option must not be a giveaway by being the longest.
  */
 import { EXAM_SPECS, buildExam, normalizePort } from './exam-engine';
+import { QuestionRecord, recordQuestion, weakSpots } from './progress';
 import { RETIRED_TOPICS } from '../components/networking/lessons/retired-topics';
 import { LESSON_META } from '../components/networking/lessons/lesson-index';
 import { LESSON_BODIES } from '../components/networking/lessons/lessons';
@@ -305,5 +306,27 @@ describe('practice exam pool', () => {
       return Math.min(...right) > Math.max(...wrong);
     });
     expect(longestSet.length / multis.length).withContext(longestSet.map(q => q.id).join(', ')).toBeLessThanOrEqual(0.15);
+  });
+
+  it('gives a weak-spots exam a new question on the topic of every missed one, and never the missed one', () => {
+    const now = Date.UTC(2026, 11, 31);
+    // A learner who missed every seventh question and got the rest of every third one right.
+    const questions: Record<string, QuestionRecord> = {};
+    pool.forEach((q, i) => {
+      if (i % 7 === 0) questions[q.id] = recordQuestion(undefined, false, now);
+      else if (i % 3 === 0) questions[q.id] = recordQuestion(undefined, true, now);
+    });
+    const missed = pool.filter(q => questions[q.id]?.last === false);
+    const { ranks, ready } = weakSpots(questions, pool, isPbq, now);
+    expect(ready).toBeTrue();
+    expect(missed.filter(q => ranks.has(q.id)).map(q => q.id)).withContext('missed questions asked again').toEqual([]);
+    const standIns = pool.filter(q => (ranks.get(q.id) ?? 9) <= 1);
+    const samePart = (q: ExamQuestion) => standIns.some(s => s.teach === q.teach && isPbq(s) === isPbq(q));
+    const sameObjective = (q: ExamQuestion) => standIns.some(s => s.objective === q.objective);
+    expect(missed.filter(q => !sameObjective(q)).map(q => q.id)).withContext('missed with no stand-in').toEqual([]);
+    // Nearly every missed question gets one from its own lesson part; the rest fall back to its objective.
+    expect(missed.filter(samePart).length / missed.length).toBeGreaterThan(0.8);
+    const items = buildExam(pool.filter(q => ranks.has(q.id)), 'weak', 7, {}, ranks);
+    expect(items.some(it => missed.some(q => q.id === it.id))).toBeFalse();
   });
 });

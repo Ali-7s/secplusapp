@@ -321,7 +321,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   /** Objectives scoring under 75% across past exams, weakest first (at most six). */
   get weakObjectives() { return this.weak.objectives; }
 
-  /** Questions last answered wrong first, then unseen or shaky ones in the weakest objectives (see weakQuestionRanks). */
+  /** New questions on the topics you missed first, then unseen or shaky ones in the weakest objectives (see weakQuestionRanks). */
   get weakRanks(): Map<string, number> { return this.weak.ranks; }
 
   get weakPool(): ExamQuestion[] {
@@ -337,7 +337,7 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   /** What a weak-spots drill draws on, for its card. */
   get weakSummary(): string {
     const list = this.weakObjectives.map(o => o.objective).join(', ');
-    return list ? `Last missed, then ${list}.` : 'Questions you missed.';
+    return list ? `New questions on what you missed, then ${list}.` : 'New questions on what you missed.';
   }
 
   /** "full exam", "Domain 4 exam" and so on, for an attempt saved in the history. */

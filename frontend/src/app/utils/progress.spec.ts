@@ -130,10 +130,10 @@ describe('weak spots', () => {
     }
   });
 
-  it('builds a weak-spots set from missed questions first, then the weakest objectives', () => {
+  it('never asks a missed question again: a new one on the same topic stands in for it', () => {
     const q = { a: recordQuestion(undefined, false, NOW), c: recordQuestion(undefined, true, NOW) };
     const pool = [{ id: 'a', objective: '2.4' }, { id: 'b', objective: '2.4' }, { id: 'c', objective: '4.5' }, { id: 'd', objective: '1.4' }];
-    expect(Object.fromEntries(weakQuestionRanks(q, pool, ['2.4']))).toEqual({ a: 1, b: 3 });
+    expect(Object.fromEntries(weakQuestionRanks(q, pool, ['2.4']))).toEqual({ b: 1 });
   });
 
   it('gives a partly right PBQ partial credit, and lets the latest answers count most', () => {
@@ -161,22 +161,55 @@ describe('weak spots', () => {
   });
 
   it('is ready for a weak-spots drill only with five multiple-choice questions to draw on', () => {
-    // Four missed multiple-choice questions and a missed PBQ, in an objective too little answered to judge.
-    const pool = ['m1', 'm2', 'm3', 'm4', 'm5', 'pbq'].map(id => ({ id, objective: '2.4', domain: 2, pbq: id === 'pbq' }));
+    // Each objective has one missed question and one to stand in for it, and too few answers to be judged weak.
+    const pool = [1, 2, 3, 4, 5].flatMap(i => [
+      { id: `m${i}`, objective: `1.${i}`, domain: 1, pbq: false }, { id: `s${i}`, objective: `1.${i}`, domain: 1, pbq: false },
+    ]).concat([{ id: 'pbq', objective: '1.1', domain: 1, pbq: true }, { id: 'pbq2', objective: '1.1', domain: 1, pbq: true }]);
     const missed = (ids: string[]) => Object.fromEntries(ids.map(id => [id, recordQuestion(undefined, false, NOW)]));
     const isPbq = (q: { pbq: boolean }) => q.pbq;
-    const four = missed(['m1', 'm2', 'm3', 'm4', 'pbq']);
-    expect(weakSpots(four, pool.slice(0, 4).concat(pool[5]), isPbq, NOW).ready).toBeFalse();
+    // A PBQ's stand-in is a PBQ, which does not count toward the five.
+    const four = weakSpots(missed(['m1', 'm2', 'm3', 'm4', 'pbq']), pool, isPbq, NOW);
+    expect(four.ready).toBeFalse();
+    expect(four.ranks.get('pbq2')).toBe(1);
     expect(weakSpots(missed(['m1', 'm2', 'm3', 'm4', 'm5']), pool, isPbq, NOW).ready).toBeTrue();
   });
 
-  it('ranks questions missed more than once first, then missed once, then shaky, then never answered', () => {
+  it('ranks stand-ins for questions missed more than once first, then missed once, then new, then shaky', () => {
     const twice = recordQuestion(recordQuestion(undefined, false, NOW), false, NOW);
     const q = { once: recordQuestion(undefined, false, NOW), twice, shaky: recordQuestion(undefined, true, NOW),
-      solid: recordQuestion(recordQuestion(undefined, true, NOW), true, NOW), fixed: recordQuestion(twice, true, NOW) };
-    const pool = ['fresh', 'shaky', 'once', 'solid', 'twice', 'fixed', 'elsewhere'].map(id => ({ id, objective: id === 'elsewhere' ? '1.1' : '2.4' }));
+      solid: recordQuestion(recordQuestion(undefined, true, NOW), true, NOW), fixed: recordQuestion(twice, true, NOW),
+      oldRight: recordQuestion(undefined, true, NOW - 10 * DAY) };
+    const pool = [
+      { id: 'twice', objective: '2.4', teach: 'p#One' }, { id: 'twiceNew', objective: '2.4', teach: 'p#One' },
+      { id: 'once', objective: '2.4', teach: 'p#Two' }, { id: 'oldRight', objective: '2.4', teach: 'p#Two' }, { id: 'onceNew', objective: '2.4', teach: 'p#Two' },
+      ...['fresh', 'shaky', 'solid', 'fixed'].map(id => ({ id, objective: '2.4' })), { id: 'elsewhere', objective: '1.1' },
+    ];
     const ranks = weakQuestionRanks(q, pool, ['2.4']);
-    expect(Object.fromEntries(ranks)).toEqual({ twice: 0, once: 1, shaky: 2, fixed: 2, fresh: 3 });
+    // The missed questions themselves are left out; the never-answered question of each part stands in.
+    expect(Object.fromEntries(ranks)).toEqual({ twiceNew: 0, onceNew: 1, fresh: 2, shaky: 3, fixed: 3, oldRight: 3 });
+  });
+
+  it('takes the stand-in answered longest ago when a part has no new question, or the objective when it has none free', () => {
+    const q = {
+      miss: recordQuestion(undefined, false, NOW), old: recordQuestion(undefined, true, NOW - 20 * DAY), recent: recordQuestion(undefined, true, NOW - DAY),
+      alone: recordQuestion(undefined, false, NOW), twin: recordQuestion(undefined, false, NOW),
+    };
+    const pool = [
+      { id: 'miss', objective: '3.1', teach: 'p#A' }, { id: 'recent', objective: '3.1', teach: 'p#A' }, { id: 'old', objective: '3.1', teach: 'p#A' },
+      // Both questions of part B are missed, so a question of the same objective stands in.
+      { id: 'alone', objective: '4.2', teach: 'p#B' }, { id: 'twin', objective: '4.2', teach: 'p#B' }, { id: 'other', objective: '4.2' },
+      { id: 'other2', objective: '4.2' },
+    ];
+    expect(Object.fromEntries(weakQuestionRanks(q, pool, []))).toEqual({ old: 1, other: 1, other2: 1 });
+  });
+
+  it('needs no stand-in once a question on the same topic is answered right after the miss', () => {
+    const q = { miss: recordQuestion(undefined, false, NOW - 2 * DAY), later: recordQuestion(undefined, true, NOW) };
+    const pool = [{ id: 'miss', objective: '1.2', teach: 'p#C' }, { id: 'later', objective: '1.2', teach: 'p#C' }, { id: 'unseen', objective: '1.2', teach: 'p#C' }];
+    expect(weakQuestionRanks(q, pool, []).has('unseen')).toBeFalse();
+    // A right answer from before the miss does not cover it.
+    const early = { miss: recordQuestion(undefined, false, NOW), later: recordQuestion(undefined, true, NOW - DAY) };
+    expect(Object.fromEntries(weakQuestionRanks(early, pool, []))).toEqual({ unseen: 1 });
   });
 
   it('counts new cards left today from the limit, the extra allowance and the cards introduced', () => {

@@ -138,7 +138,7 @@ describe('exam engine', () => {
     expect(EXAM_SPECS.pbq.stopwatch).toBeTrue();
   });
 
-  it('fills a weak-spots exam with the questions you missed before any you have not seen', () => {
+  it('fills a weak-spots exam in rank order, so stand-ins for missed questions come before other new ones', () => {
     const fresh = Array.from({ length: 40 }, (_, i) => single(`fresh${i}`, 2));
     const missed = Array.from({ length: 6 }, (_, i) => single(`missed${i}`, 2));
     const pool = [...fresh, ...missed, { ...firewall, id: 'new-fw' }, { ...logs, id: 'missed-logs' }];
