@@ -102,6 +102,7 @@
               <div class="fc-hint">Click to reveal answer</div>
             </div>
             <div class="fc-back">
+              @if (fcFlipped) { <app-card-lesson kind="term" [name]="deck[fcIndex].term" /> }
               <div class="fc-answer">{{ deck[fcIndex].definition }}</div>
               @if (deck[fcIndex].analogy) {
                 <div class="card-note fc-note"><mat-icon aria-hidden="true">lightbulb</mat-icon><span>{{ deck[fcIndex].analogy }}</span></div>
@@ -177,6 +178,7 @@
             <!-- Expanded detail -->
             <div class="expanded-body">
 
+              <app-card-lesson class="in-list" kind="term" [name]="t.term" />
               <div class="term-definition">{{ t.definition }}</div>
 
               @if (t.analogy) {
@@ -191,13 +193,6 @@
                   <mat-icon aria-hidden="true">school</mat-icon>
                   <span>{{ t.examContext }}</span>
                 </div>
-              }
-
-              @for (l of lessonsFor(t.term); track l.slug) {
-                <a class="lesson-link" [routerLink]="['/lessons', l.slug]" (click)="$event.stopPropagation()">
-                  <mat-icon aria-hidden="true">{{ l.icon }}</mat-icon>
-                  <span><small>{{ lessonHint(l) }}</small>{{ l.title }}</span>
-                </a>
               }
 
               @for (group of t.variants ?? []; track group.title) {

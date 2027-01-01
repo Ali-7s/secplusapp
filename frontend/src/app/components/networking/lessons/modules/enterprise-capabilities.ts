@@ -57,7 +57,7 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
     table(
       ['Item', 'What it means'],
       [
-        ['**Group Policy**', 'Central Windows settings: password rules, disabling Universal Serial Bus (USB) storage, locking screens, applied to every computer in the domain'],
+        ['**Group Policy**', 'Central Windows settings, kept in a **Group Policy object (GPO)**: password rules, disabling Universal Serial Bus (USB) storage, locking screens, applied to every computer in the domain'],
         ['**SELinux**', 'Labels every file and process and allows only what the policy permits, so a hacked web server cannot read files outside its role. In **permissive** mode it only logs what it would block (`avc: denied`) and enforces nothing, so production runs in **enforcing** mode. A denial when the file permissions look right usually means a wrong label (security context), such as on files moved with `mv` from a home folder: relabel them with `restorecon` instead of turning SELinux off'],
         ['**Secure protocol selection**', 'Pick the secure protocol: SSH not Telnet, SSH File Transfer Protocol (SFTP) not File Transfer Protocol (FTP), Hypertext Transfer Protocol Secure (HTTPS) not Hypertext Transfer Protocol (HTTP), Lightweight Directory Access Protocol Secure (LDAPS) not Lightweight Directory Access Protocol (LDAP)'],
         ['**Port selection**', 'Use and allow the secure protocol\'s port, such as TCP 22 or 443, and close the insecure one'],

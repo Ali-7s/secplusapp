@@ -11,6 +11,7 @@
 import { LessonBody } from '../networking.model';
 import { LESSON_BODIES } from './lessons';
 import { ACRONYM_EXEMPT, ACRONYM_NAMES } from './acronym-names';
+import { SPELLED, acronymRe, plainWords } from './card-parts';
 import {
   ACCESS_MODELS, ATTACK_FRAMEWORKS, BACKUP_TYPES, BCDR_METRICS, CLOUD_MODELS, DATA_CLASSIFICATIONS, IR_PHASES,
   MFA_FACTORS, PORTS, RAID_LEVELS, REPLACEMENTS, RISK_FORMULAS, SITE_TYPES, WIRELESS,
@@ -56,19 +57,10 @@ function readingOrder(body: LessonBody): string[] {
 const ORDER: Record<string, string[]> = Object.fromEntries(Object.entries(LESSON_BODIES).map(([slug, body]) => [slug, readingOrder(body)]));
 const ALL_TEXT = Object.values(ORDER).flat().join('\n');
 
-/** Lowercase words with a plural s dropped, so "access points" matches "access point". */
-function words(s: string): string {
-  return s.toLowerCase().replace(/\*\*/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(w => w.replace(/s$/, '')).join(' ');
-}
-const ALL_WORDS = ' ' + words(ALL_TEXT) + ' ';
+const ALL_WORDS = ' ' + plainWords(ALL_TEXT) + ' ';
 const WORD_SET = new Set(ALL_WORDS.split(' '));
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** An acronym as a word: plural (VLANs), version (SNMPv3, SHA-256) allowed; part of a hyphenated word (EAP-TLS) is not. */
-function tokenRe(acr: string): RegExp {
-  if (acr === 'SOC') return /(?<![A-Za-z0-9-])SOC(s)?(?![A-Za-z0-9]|-[A-Za-z0-9]| [12]\b)/g;
-  return new RegExp(`(?<![A-Za-z0-9-])${esc(acr)}(s|v?\\d+[a-z]?|-\\d+)?(?![A-Za-z0-9]|-[A-Za-z0-9])`, 'g');
-}
 const MULTI = ['PCI DSS', 'USB OTG', 'CI/CD', 'TCP/IP', 'S/MIME', 'SD-WAN', 'TACACS+'];
 
 /** Places an acronym does not count: code, an official name written out before its own acronym
@@ -93,7 +85,7 @@ function ignoredSpans(s: string, acr: string): [number, number][] {
 function firstUse(seq: string[], acr: string): { text: string; at: number } | undefined {
   for (const text of seq) {
     const spans = ignoredSpans(text, acr);
-    for (const m of text.matchAll(tokenRe(acr))) {
+    for (const m of text.matchAll(acronymRe(acr))) {
       if (!spans.some(([a, b]) => m.index! >= a && m.index! < b)) return { text, at: m.index! };
     }
   }
@@ -120,8 +112,8 @@ describe('Lessons and the cards', () => {
         if (ACRONYM_EXEMPT.has(acr)) continue;
         const use = firstUse(seq, acr);
         if (!use) continue;
-        const before = words(use.text.slice(Math.max(0, use.at - 160), use.at));
-        if (!names.some(n => before.includes(words(n)))) {
+        const before = plainWords(use.text.slice(Math.max(0, use.at - 160), use.at));
+        if (!names.some(n => before.includes(plainWords(n)))) {
           problems.push(`${slug}: ${acr} first appears without "${names[0]} (${acr})": …${use.text.slice(Math.max(0, use.at - 50), use.at + acr.length + 30)}…`);
         }
       }
@@ -129,16 +121,13 @@ describe('Lessons and the cards', () => {
     expect(problems).toEqual([]);
   });
 
-  // The deck spells a few acronyms differently from the lessons.
-  const SPELLED: Record<string, string> = { 'IPSec': 'IPsec', 'OAUTH': 'OAuth', 'SE Linux': 'SELinux' };
-
   it('teach every Acronym card, by its letters and by its meaning', () => {
     const missing: string[] = [];
     for (const { acronym, expansion } of acronyms) {
       const written = SPELLED[acronym] ?? acronym;
-      if (!tokenRe(written).test(ALL_TEXT)) missing.push(`${acronym}: never used`);
+      if (!acronymRe(written).test(ALL_TEXT)) missing.push(`${acronym}: never used`);
       const names = [expansion, ...(ACRONYM_NAMES[acronym] ?? [])];
-      if (!ACRONYM_EXEMPT.has(acronym) && !names.some(n => ALL_WORDS.includes(' ' + words(n) + ' '))) {
+      if (!ACRONYM_EXEMPT.has(acronym) && !names.some(n => ALL_WORDS.includes(' ' + plainWords(n) + ' '))) {
         missing.push(`${acronym}: "${expansion}" is never taught`);
       }
     }
@@ -148,7 +137,7 @@ describe('Lessons and the cards', () => {
   it('teach every Key Term card', () => {
     const missing = terms.map(t => t.term).filter(t => {
       const plain = t.replace(/\s*\([^)]*\)/g, '').trim();
-      return ![t, plain].some(x => ALL_WORDS.includes(' ' + words(x) + ' '));
+      return ![t, plain].some(x => ALL_WORDS.includes(' ' + plainWords(x) + ' '));
     });
     expect(missing).toEqual([]);
   });
@@ -157,7 +146,7 @@ describe('Lessons and the cards', () => {
     const missing: string[] = [];
     // a subject is taught if all the words of one of its names appear in the lessons
     const taught = (subject: string) => subject.replace(/\([^)]*\)/g, ' ').split(/\s+(?:vs|or)\s+|\s*[/+]\s*/i)
-      .some(alt => { const w = words(alt).split(' ').filter(x => x.length > 1); return w.length > 0 && w.every(x => WORD_SET.has(x)); });
+      .some(alt => { const w = plainWords(alt).split(' ').filter(x => x.length > 1); return w.length > 0 && w.every(x => WORD_SET.has(x)); });
     for (const p of PORTS) {
       const num = p.port.split(/[/-]/)[0].replace(/\D.*$/, '');
       const name = p.protocol.split(/[/ ]/)[0].replace(/-(DATA|Alt|TLS)$/i, '').replace(/^MSSQL$/, 'Microsoft');

@@ -44,6 +44,7 @@ export const THIRD_PARTY_RISK: LessonBody = {
     exam('A vendor\'s **questionnaire** answers are its own claims. When a question asks for the **most reliable** evidence, pick the **independent** assessment by an outside auditor.'),
 
     h('Assessing vendors', { objective: '5.3', keep: 'Check vendors with penetration tests, a right-to-audit clause, evidence of their internal audits, independent assessments and supply chain analysis. Trust evidence, not promises.' }),
+    p('A **vendor assessment** checks a supplier\'s security before you sign, and again while you use them:'),
     table(
       ['Method', 'What it gives you'],
       [

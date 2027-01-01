@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, DoCheck } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,8 +16,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ContentService } from '../../services/content.service';
 import { Acronym, variantsSearchText } from '../../models/glossary.model';
 import { StudyCard, acronymToCard } from '../../utils/study-card';
-import { LessonMeta } from '../networking/networking.model';
-import { lessonHint, lessonsForCard } from '../networking/lessons/lesson-index';
+import { CardLessonComponent } from '../card-lesson/card-lesson.component';
 import { ReviewComponent } from '../review/review.component';
 import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
 import { FcMode, FcModeSwitchComponent } from '../review/fc-mode-switch.component';
@@ -36,9 +35,9 @@ const escapeHtml = (s: string) =>
 @Component({
   selector: 'app-acronyms',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule,
+  imports: [CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule,
     MatInputModule, MatFormFieldModule, MatProgressSpinnerModule, MatProgressBarModule,
-    MatSelectModule, MatTooltipModule, MatSlideToggleModule, ReviewComponent, FcModeSwitchComponent, GuessToggleComponent],
+    MatSelectModule, MatTooltipModule, MatSlideToggleModule, ReviewComponent, FcModeSwitchComponent, GuessToggleComponent, CardLessonComponent],
   templateUrl: './acronyms.component.html',
   styleUrl: './acronyms.component.scss'
 })
@@ -314,13 +313,6 @@ export class AcronymsComponent implements OnInit, DoCheck {
     setTimeout(() => {
       document.getElementById('acr-' + acr)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 80);
-  }
-
-  /** Networking lessons that explain this acronym, so a card can say "new to this? start here". */
-  readonly lessonHint = lessonHint;
-
-  lessonsFor(acronym: string): LessonMeta[] {
-    return lessonsForCard('acr', acronym).slice(0, 2);
   }
 
   /** A click, or Enter, on an acronym link in a card's text opens that card. */

@@ -129,7 +129,7 @@ export const SECURITY_DEVICES: LessonBody = {
     p('Related to firewalls are **IDS** and **IPS** (intrusion detection and intrusion prevention systems). They watch traffic for signs of attack, using known attack patterns (**signatures**) or unusual behavior. An IDS only **alerts** someone; an IPS can **block** too. An alert about harmless traffic is a **false positive**; a real attack that raises no alert is a **false negative**. Where you put them depends on that difference:'),
     list(
       'An IPS must be **inline**: the traffic flows **through** it, so it can stop a bad packet. The risk is that if it fails or misjudges, real traffic stops too. So a new IPS usually starts in **detect-only** mode, acting as an IDS, while its signatures are tuned to stop false positives, and blocking is turned on afterward.',
-      'An IDS can be **passive**: it gets a **copy** of the traffic and can never disrupt it. The copy comes from a **network test access point** (TAP, a small device on a cable that copies everything passing through) or a **mirror port** (also called a **Switched Port Analyzer (SPAN)** port: a switch setting that copies another port\'s traffic to it).',
+      'An IDS can be **passive**: it gets a **copy** of the traffic and can never disrupt it. The copy comes from a **network test access point** (TAP, a small device on a cable that copies everything passing through) or from **port mirroring**: a switch setting that copies one port\'s traffic to another, called a **mirror port** or **Switched Port Analyzer (SPAN)** port.',
     ),
     p('A few more devices often appear in "where does it go?" questions:'),
     table(
@@ -221,7 +221,7 @@ export const SECURITY_DEVICES: LessonBody = {
     ),
 
     h('Wi-Fi basics', { objective: '4.1', keep: 'Use WPA3 (or WPA2 with AES); Enterprise mode gives each user their own login through 802.1X. Watch for evil twins and rogue access points.' }),
-    p('A wireless **access point** broadcasts a network name, called the **SSID**, and connects Wi-Fi devices to the wired network (lesson 5). Wi-Fi travels through the air, so **anyone nearby can capture it**. That is why encryption is essential. The security standards, from worst to best:'),
+    p('A **wireless access point (WAP)** broadcasts a network name, called the **SSID**, and connects Wi-Fi devices to the wired network (lesson 5). Wi-Fi travels through the air, so **anyone nearby can capture it**. That is why encryption is essential. The security standards, from worst to best:'),
     table(
       ['Standard', 'Verdict', 'Why'],
       [

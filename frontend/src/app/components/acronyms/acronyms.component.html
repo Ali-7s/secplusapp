@@ -101,6 +101,7 @@
               <div class="fc-hint">Click to reveal answer</div>
             </div>
             <div class="fc-back">
+              @if (fcFlipped) { <app-card-lesson kind="acr" [name]="deck[fcIndex].acronym" /> }
               <div class="fc-expansion">{{ deck[fcIndex].expansion }}</div>
               <div class="fc-answer">{{ deck[fcIndex].definition }}</div>
               @if (deck[fcIndex].examContext) {
@@ -174,6 +175,7 @@
           @if (expandedAcronym === a.acronym) {
             <div class="expanded-body" (click)="onDetailClick($event)" (keydown.enter)="onDetailClick($event)">
 
+              <app-card-lesson class="in-list" kind="acr" [name]="a.acronym" />
               <div class="acr-definition" [innerHTML]="linkify(a.definition, a.acronym)"></div>
 
               @if (a.examContext) {
@@ -181,13 +183,6 @@
                   <mat-icon aria-hidden="true">school</mat-icon>
                   <span [innerHTML]="linkify(a.examContext, a.acronym)"></span>
                 </div>
-              }
-
-              @for (l of lessonsFor(a.acronym); track l.slug) {
-                <a class="lesson-link" [routerLink]="['/lessons', l.slug]" (click)="$event.stopPropagation()">
-                  <mat-icon aria-hidden="true">{{ l.icon }}</mat-icon>
-                  <span><small>{{ lessonHint(l) }}</small>{{ l.title }}</span>
-                </a>
               }
 
               @for (group of a.variants ?? []; track group.title) {

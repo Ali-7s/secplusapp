@@ -24,7 +24,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
     ),
 
     h('What to automate', { objective: '4.7', keep: 'Automate user and resource provisioning, guard rails, security groups, tickets and escalation, enabling and disabling services and access, continuous integration and testing, and connections between tools through APIs.' }),
-    p('**Automation and orchestration** go together. **Automation** makes one task run by itself, such as disabling an account. **Orchestration** chains many automated tasks across different tools into one workflow, such as a playbook that blocks an address, isolates a laptop and opens a ticket. The jobs worth automating:'),
+    p('**Automation and orchestration** go together. **Automation** makes one task run by itself, such as disabling an account. **Orchestration** chains many automated tasks across different tools into one workflow, such as a playbook that blocks an address, isolates a laptop and opens a ticket. The tool that does this for a security team is a **security orchestration, automation and response (SOAR)** platform. The jobs worth automating:'),
     table(
       ['Use case', 'Example'],
       [
@@ -35,7 +35,7 @@ export const SECURITY_AUTOMATION: LessonBody = {
         ['**Ticket creation**', 'Every security information and event management (SIEM) alert opens a ticket with the evidence already attached'],
         ['**Escalation**', 'An alert nobody has picked up in 15 minutes is passed to the on-call manager'],
         ['**Enabling and disabling services and access**', 'A compromised account is disabled, or a risky service turned off, within seconds of an alert'],
-        ['**Continuous integration and testing**', 'Every code change is built and security-tested automatically before it can go live'],
+        ['**Continuous integration and testing**', 'Every code change is built and security-tested automatically before it can go live. With **continuous delivery** added, the tested change is also released automatically: together they are **CI/CD**'],
         ['**Integrations and APIs**', 'Tools talk to each other: the SIEM asks the firewall, through its API, to block an address'],
       ],
     ),

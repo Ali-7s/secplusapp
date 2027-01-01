@@ -323,6 +323,7 @@ export const INVESTIGATION_DATA: LessonBody = {
         ['**Clean**', 'No sign of the attack: endpoint protection blocked the file, or the connection never arrived, for example because the host has its own key or a firewall rule stopped it. A busy host doing its normal job is still clean', 'A build server at 100% processor every night because that is when builds run'],
       ],
     ),
+    p('Spreading like this has a name. **Pivoting** is using one captured machine as a stepping stone to reach others the attacker could not reach from outside, such as a database server that only accepts connections from inside. The hop from machine to machine is **lateral movement**.'),
     p('Flows are judged the same way. Start from the one fact you are sure of, such as the attacker\'s address or a stolen account, and follow it: where the account normally signs in from, where it signed in from this time, and everywhere it went next. Then judge the remaining flows by size, time and destination. A normal port proves nothing: 18 GB leaving a database server for the internet at 03:00 is theft even on port 443.'),
     ...handsOn('linux', 'Investigate a network'),
 

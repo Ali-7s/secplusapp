@@ -76,7 +76,7 @@ export const CIA: LessonBody = {
       ],
       { caption: 'What each tool proves' },
     ),
-    p('**AAA** is how a system controls and records access. **Authentication** proves identity: a person with a password, MFA or biometrics; a system with a certificate or 802.1X. **Authorization** then decides what that identity may do, often by role or by attributes. **Accounting** records what it did, so there is an audit trail.'),
+    p('**AAA** is how a system controls and records access. **Authentication** proves identity: a person with a password, MFA or biometrics; a system with a certificate or 802.1X. **Authorization** then decides what that identity may do, often by role or by attributes. **Accounting** records what it did, so there is an audit trail. That gives **accountability**: each action can be traced back to one person, which a shared account makes impossible.'),
     {
       type: 'sequence',
       title: 'AAA: Sam connects to the company virtual private network (VPN)',

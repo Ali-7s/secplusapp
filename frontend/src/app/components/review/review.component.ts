@@ -16,6 +16,7 @@ import {
   LEECH_LAPSES, RETENTION_CHOICES, Rating, SrsCard, clampRetention, formatDelay, isLeech, nextCard, previewIntervals, recallNow,
 } from '../../utils/srs';
 import { AnswerCheck, Verdict, expansionWords, meaningsCheck } from '../../utils/typed-answer';
+import { CardLessonComponent } from '../card-lesson/card-lesson.component';
 import { coverIsOn } from '../cover/cover.component';
 
 const RATINGS: ReadonlyArray<{ id: Rating; label: string; key: string }> = [
@@ -56,7 +57,7 @@ const PROMPTS = { acr: 'What does it stand for?', term: 'What does it mean? Put 
 @Component({
   selector: 'app-review',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RouterLink],
+  imports: [MatButtonModule, MatIconModule, RouterLink, CardLessonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './review.component.html',
   styleUrl: './review.component.scss',
@@ -65,6 +66,8 @@ export class ReviewComponent {
   /** The cards on offer, already narrowed by the page's search and category filters. */
   readonly cards = input.required<StudyCard[]>();
   readonly kind = input.required<CardKind>();
+  /** The glossary deck on show, whose cards link to the lesson part that explains them; null for Reference cards. */
+  readonly glossaryKind = computed(() => { const k = this.kind(); return k === 'ref' ? null : k; });
   /** Each rated card, and each rating taken back, for a page whose cards are also tracked somewhere else. */
   readonly answered = output<{ id: string; rating: Rating }>();
   readonly undone = output<string>();

@@ -37,7 +37,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 10,
   },
   {
-    slug: 'security-concepts', minutes: 72, icon: 'lightbulb',
+    slug: 'security-concepts', minutes: 73, icon: 'lightbulb',
     objectives: ['1.2'],
     cia: { goals: ['C', 'I', 'A'], how: 'This is the triad itself: every other module protects one or more of these three goals. Zero trust guards confidentiality and integrity by checking every request.' },
     title: 'Summarize fundamental security concepts',
@@ -58,7 +58,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 7,
   },
   {
-    slug: 'cryptography', minutes: 130, icon: 'key',
+    slug: 'cryptography', minutes: 131, icon: 'key',
     objectives: ['1.4'],
     cia: { goals: ['C', 'I'], how: 'Encryption keeps data confidential; hashes, signatures and certificates prove data and sites are genuine and unchanged, and signatures add non-repudiation.' },
     title: 'Explain the importance of using appropriate cryptographic solutions',
@@ -91,7 +91,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'vulnerability-types', minutes: 44, icon: 'bug_report',
+    slug: 'vulnerability-types', minutes: 45, icon: 'bug_report',
     objectives: ['2.3'],
     cia: { goals: ['C', 'I', 'A'], how: 'Each weakness is a way to read, change or stop a system: a race condition lets the same money be spent twice (integrity), and an unpatched flaw can take a service down (availability).' },
     title: 'Explain various types of vulnerabilities',
@@ -101,7 +101,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 16,
   },
   {
-    slug: 'malicious-activity', minutes: 142, icon: 'coronavirus',
+    slug: 'malicious-activity', minutes: 143, icon: 'coronavirus',
     objectives: ['2.4'],
     cia: { goals: ['C', 'I', 'A'], how: 'Ransomware and DDoS deny availability, spyware and on-path attacks steal confidential data, and rootkits and forged requests change what they should not (integrity).' },
     title: 'Given a scenario, analyze indicators of malicious activity',
@@ -239,7 +239,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 8,
   },
   {
-    slug: 'responding-to-incidents', minutes: 70, icon: 'emergency',
+    slug: 'responding-to-incidents', minutes: 71, icon: 'emergency',
     objectives: ['4.8'],
     cia: { goals: ['A', 'I'], how: 'Containment and recovery bring systems back (availability), and hashes and chain of custody keep the evidence provably unchanged (integrity).' },
     title: 'Explain appropriate incident response activities',
@@ -250,7 +250,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 88, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 89, icon: 'manage_search',
     objectives: ['4.9'],
     cia: { goals: ['C', 'I', 'A'], how: 'Logs show attacks on all three goals and are the accounting in AAA, so the integrity of the logs themselves matters too.' },
     title: 'Given a scenario, use data sources to support an investigation',
@@ -365,7 +365,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 14,
   },
   {
-    slug: 'devices', number: 5, minutes: 35, icon: 'router',
+    slug: 'devices', number: 5, minutes: 36, icon: 'router',
     objectives: ['3.2', '4.1'],
     title: 'Hubs, switches and routers',
     summary: 'What each device looks at to forward traffic, how a switch learns, why MAC addresses change at every hop but IP addresses do not, and how to harden switches and routers.',
@@ -397,7 +397,7 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     focus: 20,
   },
   {
-    slug: 'web-request', number: 9, minutes: 21, icon: 'language',
+    slug: 'web-request', number: 9, minutes: 22, icon: 'language',
     objectives: ['3.2', '2.4'],
     title: 'One web request, start to finish',
     summary: 'Follow a single page load from your laptop to a web server and back, with the address and port fields at every hop, then see where each attack and defense fits.',
@@ -442,17 +442,13 @@ export function trackLessons(track: TrackId): LessonMeta[] {
 /** "Lesson 3" or "Module 2". */
 export const lessonLabel = (l: LessonMeta) => `${TRACKS[l.track].unit} ${l.number}`;
 
-/** The line a flashcard shows above the title of a lesson that explains it. */
-export const lessonHint = (l: LessonMeta) =>
-  l.track === 'networking' ? `New to this? Start with lesson ${l.number}` : `New to this? Read module ${l.number}`;
-
 export function lessonBySlug(slug: string | null | undefined): LessonMeta | undefined {
   return LESSON_META.find(l => l.slug === slug);
 }
 
 
 /**
- * Lessons that cover a flashcard, so a card can say "New to this? Start with lesson N".
+ * Lessons that cover a flashcard, for finding the part that explains it (card-parts.ts).
  * The lesson a card is mainly about comes first, then the others in list order (networking, then modules).
  */
 export function lessonsForCard(kind: CardRef['kind'], name: string): LessonMeta[] {

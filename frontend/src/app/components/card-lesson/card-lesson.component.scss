@@ -1,0 +1,12 @@
+// Sits at the top right of a card. The row keeps its height while the link loads, so nothing below it moves.
+:host { display: flex; flex: none; justify-content: flex-end; width: 100%; min-height: 32px; cursor: auto; }
+:host(.in-list) { margin-bottom: 10px; }
+
+a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px 4px 10px; box-sizing: border-box;
+  border: 1px solid var(--c-accent); border-radius: 16px; background: var(--c-accent-light); color: var(--c-text);
+  font-size: 12.5px; font-weight: 700; line-height: 1.3; text-align: left; text-decoration: none;
+  mat-icon { flex: none; width: 17px; height: 17px; font-size: 17px; color: var(--c-accent); }
+  &:hover { background: var(--c-surface-3); }
+  &:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+}

@@ -15,8 +15,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ContentService } from '../../services/content.service';
 import { Term, variantsSearchText } from '../../models/glossary.model';
 import { StudyCard, termToCard } from '../../utils/study-card';
-import { LessonMeta } from '../networking/networking.model';
-import { lessonHint, lessonsForCard } from '../networking/lessons/lesson-index';
+import { CardLessonComponent } from '../card-lesson/card-lesson.component';
 import { ReviewComponent } from '../review/review.component';
 import { GuessToggleComponent } from '../guess-toggle/guess-toggle.component';
 import { FcMode, FcModeSwitchComponent } from '../review/fc-mode-switch.component';
@@ -33,7 +32,7 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule,
     MatInputModule, MatFormFieldModule, MatProgressSpinnerModule, MatProgressBarModule,
-    MatSelectModule, MatTooltipModule, MatSlideToggleModule, ReviewComponent, FcModeSwitchComponent, GuessToggleComponent],
+    MatSelectModule, MatTooltipModule, MatSlideToggleModule, ReviewComponent, FcModeSwitchComponent, GuessToggleComponent, CardLessonComponent],
   templateUrl: './terms.component.html',
   styleUrl: './terms.component.scss'
 })
@@ -255,13 +254,6 @@ export class TermsComponent implements OnInit, DoCheck {
   /** The acronym card's own spelling for a related name, if there is one. */
   acronymFor(name: string): string | undefined {
     return this.acronyms.get(name.toLowerCase());
-  }
-
-  /** Networking lessons that explain this term, so a card can say "new to this? start here". */
-  readonly lessonHint = lessonHint;
-
-  lessonsFor(term: string): LessonMeta[] {
-    return lessonsForCard('term', term).slice(0, 2);
   }
 
   /** Opens one card in browse mode, from a related chip or a link (?q=phishing). */

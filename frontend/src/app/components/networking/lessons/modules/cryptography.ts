@@ -59,7 +59,7 @@ export const CRYPTOGRAPHY: LessonBody = {
         ['**Keys**', 'One shared secret key', 'A key pair: what one key locks, only the other unlocks'],
         ['**Speed**', 'Fast, so it encrypts large amounts of data', 'Slow, so it is used for small things: keys and signatures'],
         ['**The problem it has**', 'Getting the shared key to the other side safely', 'Too slow for bulk data'],
-        ['**Algorithms**', '**AES** (128, 192 or 256-bit keys) is the standard. Data Encryption Standard (DES) and 3DES are old and weak', '**RSA** (2048 bits or more) and **elliptic curve cryptography** (ECC, elliptic curve: much shorter keys for the same strength)'],
+        ['**Algorithms**', '**AES** (128, 192 or 256-bit keys) is the standard; **Advanced Encryption Standard with 256-bit keys (AES-256)** is the strongest. Data Encryption Standard (DES) and 3DES are old and weak', '**RSA** (2048 bits or more) and **elliptic curve cryptography** (ECC, elliptic curve: much shorter keys for the same strength)'],
       ],
     ),
     p('Symmetric ciphers come in two styles. A **block cipher** such as AES encrypts fixed-size blocks, 128 bits at a time, and pads the last block to fill it. A **stream cipher** such as ChaCha20 makes a stream of random-looking key bytes and combines it with the data a bit or byte at a time using **exclusive or (XOR)**, a bit operation that doing a second time undoes. It needs no padding, so it suits data whose total length is not known in advance, such as a live call. A block cipher needs a **mode** for data longer than one block:'),
@@ -67,6 +67,7 @@ export const CRYPTOGRAPHY: LessonBody = {
       ['Mode', 'How it works', 'Verdict'],
       [
         ['**Electronic Codebook (ECB)**', 'Encrypts each block separately, so identical blocks give identical ciphertext', 'Weak: patterns in the data show through'],
+        ['**Cipher Block Chaining (CBC)**', 'XORs each block with the encrypted block before it, so identical blocks no longer match. The first block is mixed with a random starting value instead', 'Older: hides patterns, but has no built-in integrity check, so new setups avoid it'],
         ['**Cipher Feedback (CFB)**', 'Feeds each encrypted block into the next, so it works like a stream cipher', 'Older, acceptable'],
         ['**Counter Mode (CTM)**, usually written CTR', 'Encrypts a counter and XORs the result with the data', 'Fast, and blocks can be done in parallel'],
         ['**Galois/Counter Mode (GCM)**', 'Counter mode plus a built-in integrity check', 'The modern choice'],

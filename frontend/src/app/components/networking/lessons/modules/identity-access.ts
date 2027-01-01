@@ -33,6 +33,7 @@ export const IDENTITY_ACCESS: LessonBody = {
     ),
 
     h('The account life cycle', { objective: '4.6', keep: 'Prove the identity before creating the account. Provision only the access the role needs. Review access regularly (attestation) to catch privilege creep. Deprovision on the day someone leaves.' }),
+    p('Managing who has an account, and what it can reach, is **identity and access management (IAM)**. It follows each account from the first day to the last:'),
     table(
       ['Step', 'What happens'],
       [

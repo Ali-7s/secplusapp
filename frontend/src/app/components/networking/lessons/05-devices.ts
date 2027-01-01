@@ -37,11 +37,11 @@ export const DEVICES: LessonBody = {
         ['Router', '3', 'Destination IP address', 'Joins different networks and decides where to send each packet next'],
         ['Layer 3 switch', '2 and 3', 'MAC and IP', 'A switch that can also route between networks, very quickly'],
         ['Wireless access point', '2', 'MAC address', 'Lets Wi-Fi devices join the wired network. Think of it as a switch port without a cable'],
-        ['Modem', '1', 'Signals', 'Converts your provider\'s cable, fiber or phone line signal into normal Ethernet. Over a phone line it is a **digital subscriber line (DSL)** modem, using the copper of the **plain old telephone service (POTS)**'],
+        ['Modem', '1', 'Signals', 'Converts your provider\'s cable, fiber or phone line signal into normal Ethernet.'],
         ['Firewall', '3 to 7', 'Addresses, ports, connections, applications', 'Allows or blocks traffic according to rules (lesson 8)'],
       ],
     ),
-    p('Between buildings and cities, companies join their sites into a **wide area network (WAN)**. The links come from a provider: a leased line ending in a **channel service unit (CSU)** box, a **Multiprotocol Label Switching (MPLS)** service that carries each customer\'s traffic separately across the provider\'s network, or virtual private network (VPN) tunnels across the internet (lesson 8).'),
+    p('Between buildings and cities, companies join their sites into a **wide area network (WAN)**. Later in this lesson you will see the links it is made of.'),
 
     h('How a switch learns', { objective: '3.2', keep: 'A switch learns which MAC address sits on which port by watching traffic, then sends each frame only where it needs to go.' }),
     p('A switch keeps a **MAC address table**: a list of which MAC address lives on which of its ports. Nobody types this list in. The switch builds it on its own by watching the traffic go by. Step through it:'),
@@ -116,6 +116,18 @@ export const DEVICES: LessonBody = {
     h('Spanning tree: stopping loops', { objective: '3.2', keep: 'Spare links between switches create loops; spanning tree (STP) blocks the extra links until they are needed.' }),
     p('Networks often have spare links between switches, so that if one cable fails, traffic can take another path. But spare links create **loops**, and a broadcast caught in a loop goes round and round forever, multiplying until the whole network grinds to a halt (a **broadcast storm**).'),
     p('Switches prevent this with **spanning tree protocol (STP)**. The switches talk to each other using small messages called **bridge protocol data units (BPDUs)**, agree on one central switch called the **root bridge**, and temporarily switch off just enough links to break every loop. If an active link fails, a spare one is switched back on. Only switches should ever send BPDUs, which matters for security (below).'),
+
+    h('Links between sites: the WAN', { objective: '3.2', keep: 'Sites are joined by links from a provider: a leased line (ends in a CSU), MPLS (kept separate from other customers, but not encrypted), DSL (over phone wires), or a VPN across the internet (encrypted).' }),
+    p('Inside a building you own the cables. Between buildings you rent the link from a provider, and the kinds differ in cost and in who else shares them:'),
+    table(
+      ['Link', 'How it works', 'Good to know'],
+      [
+        ['**Leased line**', 'A private line between two sites, always on. It ends at a **channel service unit (CSU)**, the box that connects the provider\'s line to your router', 'Reliable and shared with nobody, but expensive'],
+        ['**Multiprotocol Label Switching (MPLS)**', 'The provider puts a label on each packet and uses it to carry every customer\'s traffic separately across one big network', 'Private, but **not encrypted**: the provider could read it'],
+        ['**Digital subscriber line (DSL)**', 'Internet access over the copper phone wires of the **plain old telephone service (POTS)**, through a modem', 'Cheap and slow, for homes and small offices'],
+        ['**Virtual private network (VPN)**', 'An encrypted tunnel across the ordinary internet (lesson 8)', 'Cheap, and safe to use over a network you do not trust'],
+      ],
+    ),
 
     hSecure('How to secure it: switches and routers', { objective: '4.1', keep: 'Whoever controls a switch or router controls the traffic: change the defaults, manage it only over SSH or HTTPS, shut unused ports, and turn on port security, 802.1X and DHCP snooping.' }),
     p('Switches and routers are favorite targets, because whoever controls them controls the traffic. An attacker who can make traffic flow through their own machine is in an **on-path** position (sometimes called **man-in-the-middle (MITM)**) and can read or change what passes. First, the attacks:'),

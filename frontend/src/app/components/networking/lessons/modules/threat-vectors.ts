@@ -23,6 +23,7 @@ export const THREAT_VECTORS: LessonBody = {
     ),
 
     h('Messages, files and devices', { objective: '2.2', keep: 'Email, SMS and instant messages deliver lures and links. Images can hide code (steganography); files carry malware; voice calls trick people; removable devices carry malware in by hand.' }),
+    p('A **threat vector**, or **attack vector**, is the path an attacker takes to get in. The most common ones arrive as something a person opens, answers or plugs in:'),
     table(
       ['Vector', 'How it is used'],
       [
@@ -63,6 +64,7 @@ export const THREAT_VECTORS: LessonBody = {
     ),
 
     h('Human vectors and social engineering', { objective: '2.2', keep: 'Phishing (email), vishing (voice), smishing (SMS). Impersonation and pretexting invent a believable identity and story. BEC uses a real or spoofed business mailbox to redirect payments. Watering holes infect sites victims visit; typosquatting and brand impersonation copy real names.' }),
+    p('**Social engineering** is tricking a person instead of breaking into a system. It comes in many forms:'),
     table(
       ['Attack', 'What it is'],
       [
@@ -77,6 +79,7 @@ export const THREAT_VECTORS: LessonBody = {
         ['**Brand impersonation**', 'Copying a well-known company\'s logos and style in fake emails or sites'],
         ['**Typosquatting**', 'Registering a domain one typo away from the real one, such as fernco-payroll.example instead of fernco.example'],
         ['**Dumpster diving**', 'Searching an organization\'s rubbish for printouts, notes and old drives that help an attack. Shred paper and destroy drives'],
+        ['**Shoulder surfing**', 'Watching someone type a password or PIN, over their shoulder or through a camera. A privacy screen and a covered keypad stop it'],
         ['**Misinformation and disinformation**', 'False information spread by mistake (misinformation) or on purpose to deceive (disinformation)'],
       ],
     ),

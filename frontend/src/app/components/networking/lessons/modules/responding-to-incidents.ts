@@ -88,7 +88,7 @@ export const RESPONDING_TO_INCIDENTS: LessonBody = {
         ['**Example**', 'Ransomware got in through a remote access server missing a patch from March', 'Searching every host for a tool a new threat report says attackers are using'],
       ],
     ),
-    p('**Threat hunting** turns detection around. Instead of waiting for an alert, a hunter starts from a **hypothesis**, often from threat intelligence: "an attacker who got in through phishing would run PowerShell on file servers at night". They search logs and endpoints for exactly that, separate it from the normal activity it resembles, and either find an intruder the automatic tools missed or turn the search into a new detection rule.'),
+    p('**Threat hunting** turns detection around. Instead of waiting for an alert, a hunter starts from a **hypothesis**. It often comes from **threat intelligence** about how a particular attacker works, known as their **tactics, techniques and procedures (TTPs)**: "an attacker who got in through phishing would run PowerShell on file servers at night". They search logs and endpoints for exactly that, separate it from the normal activity it resembles, and either find an intruder the automatic tools missed or turn the search into a new detection rule.'),
     p('Hunters and responders describe attacks with three common frameworks:'),
     table(
       ['Framework', 'What it describes'],

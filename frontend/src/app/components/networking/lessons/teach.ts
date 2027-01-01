@@ -12,7 +12,8 @@ import { parseGeneratedId } from '../../../utils/drill-cards';
 import { ReviewPlan } from '../../../utils/review-module';
 import { PICKLABS } from '../blocks/picklabs';
 import { CardRef } from '../networking.model';
-import { LESSON_META, lessonLabel, lessonsForCard } from './lesson-index';
+import { cardPart } from './card-parts';
+import { LESSON_META, lessonLabel } from './lesson-index';
 import { LESSON_BODIES } from './lessons';
 import { LessonPart, isHandsOn, lessonParts } from './parts';
 
@@ -172,22 +173,9 @@ export function examReviewParts(plan: ReviewPlan): ReviewPart[] {
     .map(({ p, questions, numbers }) => ({ part: p.source, from: toLink(p), questions, numbers }));
 }
 
-/**
- * The part that says most about a glossary card, among the lessons that list it: a part named after it first,
- * then the one that mentions it most, its main lesson winning ties. When only a word list names it, the link opens
- * that lesson's introduction, where the list is.
- */
+/** The part that explains a glossary card (see card-parts.ts), or null for a card no lesson mentions. */
 export function teachCard(card: CardRef): TeachLink | null {
-  const lessons = lessonsForCard(card.kind, card.name);
-  if (!lessons.length) return null;
-  const name = normalize(card.name.replace(/\([^)]*\)/g, ' '));
-  const count = (text: string) => ` ${text} `.split(` ${name} `).length - 1;
-  const hits = allParts()
-    .filter(p => lessons.some(l => l.slug === p.slug))
-    .map(p => ({ p, score: 3 * Math.min(count(p.title), 1) + Math.min(count(p.text), 6) + (p.slug === lessons[0].slug ? 0.5 : 0) }))
-    .filter(h => h.score >= 1);
-  hits.sort((a, b) => b.score - a.score || a.p.order - b.p.order || a.p.part - b.p.part);
-  if (hits.length) return toLink(hits[0].p);
-  const meta = lessons[0];
-  return { slug: meta.slug, part: 0, label: lessonLabel(meta), lessonTitle: meta.title, partTitle: 'Before you start', objective: null, handsOn: false };
+  const at = cardPart(card);
+  const p = at && allParts().find(x => x.slug === at.slug && x.part === at.part);
+  return p ? toLink(p) : null;
 }

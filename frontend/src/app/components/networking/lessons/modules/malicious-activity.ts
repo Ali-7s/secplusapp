@@ -41,6 +41,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
       ],
     ),
     p('Two more names to know. A **bootkit** is a rootkit that infects the **master boot record (MBR)**, the first sector of a disk that starts the operating system, so it loads before any security tool; secure boot stops it. Malicious Office documents usually carry their code as **Visual Basic for Applications (VBA)** macros, which is why macros from the internet are blocked. And a **botnet**\'s infected machines need orders: older ones listened on **Internet Relay Chat (IRC)** channels, newer ones use web or DNS traffic.'),
+    p('Malware that wants to stay sets up **persistence**: a way to start again after a restart, such as a startup entry, a scheduled task or a new service. Until that is removed too, deleting the file is not enough.'),
     trap('A **virus** needs a person to run it; a **worm** does not. If the question says it spread overnight with nobody clicking anything, it is a worm.'),
     p('In the labs below, each running program shows its share of the processor, the **central processing unit (CPU)**, and the account it runs as. **SYSTEM** is the most powerful Windows account. Real publishers digitally sign their programs and drivers (the 1.4 module), so an unsigned one deserves a closer look.'),
     ...handsOn('malware', 'Investigate: six infected machines'),
@@ -69,7 +70,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
         ['**Amplified**', 'Each small request triggers a much larger reply, such as a DNS query returning a huge answer, multiplying the flood. Usually combined with reflection'],
         ['**DNS attacks**', 'Poisoning a DNS cache with false answers, hijacking a domain\'s registration, or abusing DNS for amplification or tunneling data out'],
         ['**Wireless**', 'An **evil twin** copies a real network\'s name; a **rogue access point** is plugged in without approval; **deauthentication** knocks users off so they reconnect to the attacker; **wireless jamming** drowns the signal'],
-        ['**On-path** (man-in-the-middle attack)', 'The attacker sits between two parties, reading or changing traffic, for example after ARP poisoning'],
+        ['**On-path**, or man-in-the-middle attack (MITM)', 'The attacker sits between two parties, reading or changing traffic, for example after ARP poisoning'],
         ['**Credential replay**', 'Reusing captured credentials, a session token or a password hash (pass-the-hash) to sign in as the victim, without knowing the password'],
         ['**Malicious code**', 'Harmful scripts and macros, including fileless malware that runs only in memory using built-in tools'],
       ],
@@ -154,6 +155,7 @@ export const MALICIOUS_ACTIVITY: LessonBody = {
     ...handsOn('attacks', 'Birthday attack: two contracts, one fingerprint'),
 
     h('Indicators of malicious activity', { objective: '2.4', keep: 'Watch for lockouts, one account signed in twice at once, blocked content, impossible travel, sudden resource use, services going down, logs written at odd times, logs missing, and your organization named in published reports.' }),
+    p('Each of these is an **indicator of compromise (IoC)**: a clue that an attack may have happened. Some IoCs are behavior, as in this table. Others are exact values to search for, such as the hash of a malicious file or an attacker\'s address.'),
     table(
       ['Indicator', 'What you see', 'What it may mean'],
       [

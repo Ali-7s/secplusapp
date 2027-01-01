@@ -92,6 +92,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
     exam('"A user found a USB drive in the parking lot" points to **removable media** training. "Staff post photos of their badges online" points to **operational security**.'),
 
     h('Running the program', { objective: '5.6', keep: 'Develop the program from the organization\'s risks, execute it with short, regular and engaging training, take an initial baseline, then report and monitor results on a recurring basis to show improvement.' }),
+    p('**Security awareness training** works as a program that never stops, not one slideshow a year:'),
     {
       type: 'flow', direction: 'down',
       caption: 'An awareness program is a cycle, not a one-off course.',
@@ -103,7 +104,7 @@ export const AWARENESS_PROGRAM: LessonBody = {
       ],
     },
     p('Respond to mistakes with help, not punishment. A **no-blame** policy that thanks people for reporting fast, real mistakes included, gets a click reported in minutes instead of after the weekend.'),
-    p('The numbers that matter are the **click rate** (how many fall for a simulated phish) going down and the **report rate** (how many report it) going up. Recurring reports show management whether the program is working.'),
+    p('The numbers that matter are the **click rate** (how many fall for a **phishing simulation**, a harmless fake the company sends) going down and the **report rate** (how many report it) going up. Recurring reports show management whether the program is working.'),
     table(
       ['Measure', 'Baseline (January)', 'June', 'December'],
       [

@@ -47,6 +47,11 @@
     </div>
   } @else if (c) {
     <div class="card" #card tabindex="-1" [class.open]="revealed()" [attr.aria-label]="'Flashcard: ' + c.name">
+      @let glossary = glossaryKind();
+      @if (glossary) {
+        <!-- Only with the answer: a part's title can give it away. -->
+        <div class="lesson-row">@if (revealed()) { <app-card-lesson [kind]="glossary" [name]="c.id" /> }</div>
+      }
       <div class="front">
         <span class="category">{{ c.category }}</span>
         <div class="name" [class.long]="c.name.length > 48">{{ c.name }}</div>

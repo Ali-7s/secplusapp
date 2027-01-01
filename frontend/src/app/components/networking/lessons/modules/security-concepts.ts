@@ -114,7 +114,7 @@ export const SECURITY_CONCEPTS: LessonBody = {
         ['**Bollards**', 'Short, strong posts that stop vehicles from driving into a building or entrance'],
         ['**Fencing**', 'Marks the boundary, slows intruders and funnels people to controlled entrances'],
         ['**Lighting**', 'Deters intruders and helps guards and cameras see'],
-        ['**Video surveillance**', 'Cameras that deter, record what happens and let guards watch many places at once. A **pan-tilt-zoom (PTZ)** camera can be turned to follow someone'],
+        ['**Video surveillance**', 'Cameras, also called **closed-circuit television (CCTV)**, that deter, record what happens and let guards watch many places at once. A **pan-tilt-zoom (PTZ)** camera can be turned to follow someone'],
         ['**Security guard**', 'A person who checks identities, responds to alarms and can make judgments a machine cannot'],
         ['**Access badge**', 'A card that opens doors and shows who someone is. Badge readers log each entry'],
         ['**Access control vestibule**', 'A small room between two doors where only one opens at a time, so nobody can follow someone in (tailgating)'],

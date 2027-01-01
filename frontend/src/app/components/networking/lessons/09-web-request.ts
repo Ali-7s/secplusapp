@@ -38,6 +38,7 @@ export const WEB_REQUEST: LessonBody = {
     p('When the laptop joined the Wi-Fi earlier, **Dynamic Host Configuration Protocol (DHCP)** already gave it an IP address, a subnet mask, a default gateway and a DNS server (lesson 7). So we start from there.'),
 
     h('The request, step by step', { objective: '3.2', keep: 'Loading one page uses everything so far: DNS finds the address, ARP finds the gateway, TCP connects to port 443, TLS encrypts, and NAT swaps the address on the way out.' }),
+    p('What you type is a **uniform resource locator (URL)**. In `https://www.example.com/cart`, `https` is the protocol, `www.example.com` is the name to look up, and `/cart` is the page. A URL is one kind of **uniform resource identifier (URI)**, any text that names something on a network.'),
     {
       type: 'sequence',
       title: 'Loading https://www.example.com',

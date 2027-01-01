@@ -59,7 +59,7 @@ export const LAYERS: LessonBody = {
     ),
 
     h('Layer 4: TCP and UDP', { objective: '3.2', keep: 'TCP opens a connection with the three-way handshake (SYN, SYN-ACK, ACK), numbers the data and resends anything lost. UDP just sends: no handshake, no resending, so it is faster. DNS lookups, Dynamic Host Configuration Protocol (DHCP) and calls use UDP.' }),
-    p('Layer 4 has two ways to deliver data. **TCP** sets up a connection first and makes sure everything arrives, in order. **UDP** just sends, which is faster. Step through both:'),
+    p('Layer 4 has two ways to deliver data. **TCP** sets up a connection first and makes sure everything arrives, in order. **UDP** just sends, which is faster. Both add **port numbers**: a **network port** is the number that says which program on the device the data is for, such as 443 for a secure website. Step through both:'),
     {
       type: 'sequence',
       title: 'TCP, then UDP',
