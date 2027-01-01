@@ -31,7 +31,6 @@
   .cc-sub { font-size: 13px; color: var(--c-text-2); line-height: 1.45; }
 }
 .start-btn { width: 100%; margin-top: 22px; height: 48px; font-size: 16px; font-weight: 700; }
-.pool-note { text-align: center; font-size: 13px; color: var(--c-muted); margin-top: 10px; }
 
 // ── Running ────────────────────────────────────────────────────────────
 .topbar {
@@ -196,7 +195,6 @@ li.picked-wrong .part-head mat-icon { color: var(--c-error); }
   span { flex: 1; } mat-icon { color: var(--c-accent-solid); flex-shrink: 0; }
   &:hover { border-color: var(--c-accent); } }
 .choice-card:disabled { cursor: not-allowed; opacity: .65; }
-.link-btn { border: 0; padding: 0; background: none; font: inherit; color: var(--c-accent-solid); text-decoration: underline; cursor: pointer; }
 .lesson-link { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 10px 12px; border-radius: var(--r-sm);
   border: 1px solid var(--c-accent); color: var(--c-accent-solid); font-size: 14px; font-weight: 600; text-decoration: none;
   span { flex: 1; } mat-icon { flex-shrink: 0; }

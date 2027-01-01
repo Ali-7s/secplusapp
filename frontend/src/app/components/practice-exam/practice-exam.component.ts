@@ -374,12 +374,6 @@ export class PracticeExamComponent implements OnInit, OnDestroy {
   }
 
   seen: SeenCounts = {};
-  get seenCount(): number { return this.pool.filter(q => this.seen[q.id]).length; }
-
-  resetSeen() {
-    this.seen = {};
-    try { localStorage.removeItem(SEEN_KEY); } catch { /* storage unavailable */ }
-  }
 
   private loadSeen(): SeenCounts {
     try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') as SeenCounts; } catch { return {}; }

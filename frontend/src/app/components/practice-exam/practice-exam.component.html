@@ -107,10 +107,6 @@
           <mat-icon aria-hidden="true">play_arrow</mat-icon> Start {{ startLabel(length, focusDomain) }}
         </button>
       }
-      <p class="pool-note">
-        Seen {{ seenCount }} of {{ pool.length }}; unseen questions come first.
-        @if (seenCount) { <button class="link-btn" (click)="resetSeen()">Reset</button> }
-      </p>
 
       <h2 class="pick-title">Endless drills</h2>
       <div class="choice-grid">
