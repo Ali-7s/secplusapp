@@ -37,6 +37,7 @@ export const THREAT_VECTORS: LessonBody = {
     ),
 
     h('Weak software and networks', { objective: '2.2', keep: 'Unpatched and unsupported software has known holes; agentless and client-based tools differ in what they expose. Unsecure Wi-Fi, wired ports and Bluetooth, open service ports and default credentials all widen the attack surface.' }),
+    p('The **attack surface** is every point where an attacker could try to get in: each program, open port, wireless network and account. Removing or switching off what you do not need makes it smaller.'),
     table(
       ['Vector', 'Why it is a way in'],
       [

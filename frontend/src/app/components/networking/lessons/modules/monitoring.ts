@@ -46,6 +46,7 @@ export const MONITORING: LessonBody = {
         { label: 'Report, archive and tune', sub: 'Show trends, keep logs for the retention period, adjust noisy rules', tone: 'accent' },
       ],
     },
+    p('Logs come from three kinds of computing resource. **Systems** are the servers and workstations, which record operating system events such as sign-ins and services starting. **Applications** are the programs running on them, which record their own errors and failed transactions. **Infrastructure** is the shared network equipment, such as switches, routers and firewalls. If one kind sends nothing, you cannot see an attack there.'),
     table(
       ['Activity', 'What it involves'],
       [
