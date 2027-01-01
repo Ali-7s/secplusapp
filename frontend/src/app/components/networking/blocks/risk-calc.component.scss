@@ -16,16 +16,38 @@ input, select {
 .rate-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 6px; }
 
 .work {
-  list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--c-border); border-radius: var(--r-md); overflow: hidden;
-  li {
-    display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 4px 12px; padding: 7px 12px; font-size: 13.5px;
-    color: var(--c-text); border-top: 1px solid var(--c-border); background: var(--c-surface);
-    &:first-child { border-top: 0; }
-    &.sep { border-top: 2px solid var(--c-border-dark); }
+  list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--c-border); border-radius: var(--r-md); overflow: hidden;
+  > li { padding: 12px 14px 14px; color: var(--c-text); background: var(--c-surface); + li { border-top: 1px solid var(--c-border); } }
+  p { margin: 0; }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .n {
+    flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800;
+    color: var(--c-on-accent); background: var(--c-accent-solid);
   }
-  .f { font-weight: 700; color: var(--c-text-2); }
-  .v { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
-  strong { color: var(--c-text); }
+  .f { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 700; color: var(--c-text); }
+  .ans { flex: none; font-size: 16px; color: var(--c-text); }
+  .ask { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--c-text); }
+  .v { margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: var(--c-text-2); overflow-wrap: anywhere; }
+  .cap { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--c-text-2); }
+}
+.steps {
+  margin: 8px 0 0; padding: 0 0 0 20px; display: grid; gap: 4px; font-size: 14px; line-height: 1.6; color: var(--c-text);
+  li::marker { color: var(--c-text-2); font-weight: 700; }
+  li:only-child { list-style: none; margin-left: -20px; }
+}
+
+/* Ten boxes, each 10% of the asset: the lines between them sit on top of the fill. */
+.bar {
+  position: relative; height: 26px; margin-top: 10px; border: 1px solid var(--c-border-dark); border-radius: 6px; overflow: hidden; background: var(--c-surface-3);
+  span { display: block; height: 100%; background: var(--c-accent); opacity: .75; }
+  &::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), var(--c-border-dark) calc(10% - 1px) 10%); }
+}
+.boxes {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px;
+  span {
+    min-width: 32px; box-sizing: border-box; padding: 0 7px; height: 28px; display: grid; place-items: center; border: 1px solid var(--c-accent); border-radius: 6px;
+    font-size: 12px; font-weight: 700; color: var(--c-text); background: var(--c-accent-light);
+  }
 }
 
 .verdict {
@@ -44,8 +66,4 @@ input, select {
   list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px;
   li { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.55; color: var(--c-text); overflow-wrap: anywhere; }
   mat-icon { flex: none; color: var(--c-accent); font-size: 20px; width: 20px; height: 20px; margin-top: 1px; }
-}
-
-@media (max-width: 600px) {
-  .work li { grid-template-columns: 1fr; }
 }

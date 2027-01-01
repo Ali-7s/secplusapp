@@ -1,6 +1,8 @@
 import { Component, Input, OnInit, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { LessonWork } from '../lesson-work.service';
+import { aroSteps, cash, netSteps, percentSteps, savedSteps, shareSteps, timesSteps } from './by-hand';
+import { MdPipe } from './md.pipe';
 
 /** How often something happens: once every N years, or N times a year. */
 type Rate = { mode: 'every' | 'per'; n: number };
@@ -14,7 +16,21 @@ const ALE_DEFAULTS: AleState = {
 };
 const UP_DEFAULTS: UpState = { mtbf: 1990, mttr: 10, sla: 99.9, a: 99.9, b: 99.5 };
 
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+/** One line of the working: the question it answers, the sum, and how to do that sum by hand. */
+interface Line {
+  n: number;
+  name: string;
+  ask: string;
+  sum: string;
+  answer: string;
+  steps: string[];
+  /** A bar of ten boxes, each 10% of the asset, filled up to the exposure factor. */
+  bar?: number;
+  /** One box for each year that shares an event's cost, or for each event in a year: what it holds, or its number when there are many. */
+  boxes?: string[];
+  /** What the picture shows. */
+  caption?: string;
+}
 
 /**
  * Risk calculators you can play with. `ale` works out SLE and ALE and whether a control pays for itself;
@@ -23,13 +39,13 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 @Component({
   selector: 'app-risk-calc',
   standalone: true,
-  imports: [MatIconModule],
+  imports: [MatIconModule, MdPipe],
   template: `
     <section class="w" [attr.aria-label]="show === 'ale' ? 'Risk calculator' : 'Availability calculator'">
       @if (show === 'ale') {
         <header class="head"><div class="title"><mat-icon aria-hidden="true">calculate</mat-icon> Risk calculator: is the control worth it?</div>
           <button type="button" class="btn ghost" (click)="resetAle()">Reset</button></header>
-        <p class="intro">Change any number. The working is shown line by line, the way the exam expects you to do it.</p>
+        <p class="intro">Change any number. All eight lines below are worked by hand for it, with no calculator.</p>
 
         <div class="grid">
           <fieldset>
@@ -64,16 +80,30 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
           </fieldset>
         </div>
 
-        <ol class="work">
-          <li><span class="f">SLE = AV × EF</span><span class="v">{{ m(a.av) }} × {{ a.ef }}% = <strong>{{ m(sle) }}</strong></span></li>
-          <li><span class="f">ARO</span><span class="v">{{ rateText(a.rate) }} = <strong>{{ fmt(aro) }}</strong> a year</span></li>
-          <li><span class="f">ALE = SLE × ARO</span><span class="v">{{ m(sle) }} × {{ fmt(aro) }} = <strong>{{ m(ale) }}</strong> a year</span></li>
-          <li class="sep"><span class="f">SLE with the control</span><span class="v">{{ m(a.av) }} × {{ a.ef2 }}% = <strong>{{ m(sle2) }}</strong></span></li>
-          <li><span class="f">ARO with the control</span><span class="v">{{ rateText(a.rate2) }} = <strong>{{ fmt(aro2) }}</strong></span></li>
-          <li><span class="f">ALE with the control</span><span class="v">{{ m(sle2) }} × {{ fmt(aro2) }} = <strong>{{ m(ale2) }}</strong> a year</span></li>
-          <li class="sep"><span class="f">Loss it prevents</span><span class="v">{{ m(ale) }} − {{ m(ale2) }} = <strong>{{ m(ale - ale2) }}</strong> a year</span></li>
-          <li><span class="f">Minus its yearly cost</span><span class="v">{{ m(ale - ale2) }} − {{ m(a.cost) }} = <strong>{{ net >= 0 ? '+' : '−' }}{{ m(abs(net)) }}</strong> a year</span></li>
-        </ol>
+        @for (g of groups; track g.title) {
+          <h3 class="sub">{{ g.title }}</h3>
+          <ol class="work" [start]="g.lines[0].n">
+            @for (l of g.lines; track l.n) {
+              <li>
+                <div class="top"><span class="n" aria-hidden="true">{{ l.n }}</span><span class="f">{{ l.name }}</span><strong class="ans">{{ l.answer }}</strong></div>
+                <p class="ask">{{ l.ask }}</p>
+                <p class="v">{{ l.sum }}</p>
+                @if (l.bar !== undefined) {
+                  <div class="bar" aria-hidden="true"><span [style.width.%]="l.bar"></span></div>
+                }
+                @if (l.boxes; as boxes) {
+                  <div class="boxes" aria-hidden="true">
+                    @for (x of boxes; track $index) { <span>{{ x }}</span> }
+                  </div>
+                }
+                @if (l.caption) { <p class="cap">{{ l.caption }}</p> }
+                <ol class="steps">
+                  @for (step of l.steps; track $index) { <li [innerHTML]="step | md"></li> }
+                </ol>
+              </li>
+            }
+          </ol>
+        }
         <p class="verdict" role="status" [class.ok]="net > 0" [class.warn]="net <= 0">
           <mat-icon aria-hidden="true">{{ net > 0 ? 'thumb_up' : 'thumb_down' }}</mat-icon>
           @if (net > 0) {
@@ -140,8 +170,82 @@ export class RiskCalcComponent implements OnInit {
   get ale2() { return this.sle2 * this.aro2; }
   get net() { return this.ale - this.ale2 - this.a.cost; }
 
+  private worked?: { from: AleState; groups: { title: string; lines: Line[] }[] };
+
+  /** The eight lines, worked by hand. `a` is replaced on every change, so it tells when to work them out again. */
+  get groups() {
+    if (this.worked?.from !== this.a) this.worked = { from: this.a, groups: this.work8() };
+    return this.worked.groups;
+  }
+
+  private work8() {
+    const a = this.a, saved = this.ale - this.ale2;
+    const sameLoss = a.ef2 === a.ef, sameRate = this.aro2 === this.aro;
+    return [
+      { title: 'The risk today', lines: [
+        this.sleLine(1, 'SLE = AV × EF', 'What does one event cost?', a.ef),
+        this.aroLine(2, 'ARO', 'How many times a year does it happen?', a.rate),
+        this.aleLine(3, 'ALE = SLE × ARO', 'So what does it cost in a normal year?', this.sle, a.rate),
+      ] },
+      { title: 'The same three lines with the control', lines: [
+        sameLoss
+          ? this.same(4, 'SLE with the control', 'What does one event cost now?', `${cash(a.av)} × ${a.ef2}%`, cash(this.sle2), `The exposure factor is still ${a.ef2}%, so one event does the same damage as in line 1: **${cash(this.sle2)}**. Nothing to work out.`)
+          : this.sleLine(4, 'SLE with the control', 'What does one event cost now?', a.ef2),
+        sameRate
+          ? this.same(5, 'ARO with the control', 'How many times a year does it happen now?', this.rateText(a.rate2), this.fmt(this.aro2), `It happens as often as before, so this is the same as line 2: **${this.fmt(this.aro2)}**. Nothing to work out.`)
+          : this.aroLine(5, 'ARO with the control', 'How many times a year does it happen now?', a.rate2),
+        sameLoss && sameRate
+          ? this.same(6, 'ALE with the control', 'So what does a normal year cost now?', `${cash(this.sle2)} × ${this.fmt(this.aro2)}`, cash(this.ale2), `Neither number changed, so this is the same as line 3: **${cash(this.ale2)}**.`)
+          : this.aleLine(6, 'ALE with the control', 'So what does a normal year cost now?', this.sle2, a.rate2),
+      ] },
+      { title: 'Is the control worth it?', lines: [
+        { n: 7, name: 'Loss it prevents', ask: 'How much less do you lose each year? Line 3 minus line 6.', sum: `${cash(this.ale)} − ${cash(this.ale2)}`, answer: this.signed(saved), steps: savedSteps(this.ale, this.ale2) },
+        { n: 8, name: 'Minus its yearly cost', ask: 'The control is not free. What is left once you have paid for it?', sum: `${this.signed(saved)} − ${cash(a.cost)}`, answer: `${this.net > 0 ? '+' : ''}${this.signed(this.net)}`, steps: netSteps(saved, a.cost) },
+      ] },
+    ] as { title: string; lines: Line[] }[];
+  }
+
+  private sleLine(n: number, name: string, ask: string, ef: number): Line {
+    const av = this.a.av;
+    return {
+      n, name, ask, sum: `${cash(av)} × ${ef}%`, answer: cash(av * ef / 100), steps: percentSteps(av, ef),
+      bar: ef, caption: `The whole bar is ${cash(av)}. Each box is 10% of it, ${cash(av / 10)}. One event wipes out the filled part.`,
+    };
+  }
+
+  private aroLine(n: number, name: string, ask: string, r: Rate): Line {
+    return {
+      n, name, ask, sum: this.rateText(r), answer: this.fmt(aro(r)),
+      steps: r.mode === 'every' ? aroSteps(r.n) : [`It is already a count for one year, so just write it down: **${this.fmt(r.n)}**.`],
+    };
+  }
+
+  private aleLine(n: number, name: string, ask: string, sle: number, r: Rate): Line {
+    const line: Line = {
+      n, name, ask, sum: `${cash(sle)} × ${this.fmt(aro(r))}`, answer: cash(sle * aro(r)),
+      steps: r.mode === 'every' && r.n > 0 ? shareSteps(sle, r.n) : timesSteps(sle, aro(r)),
+    };
+    if (!Number.isInteger(r.n) || r.n < 2 || !sle) return line;
+    if (r.mode === 'every' && r.n <= 50) {
+      return { ...line, boxes: this.boxes(r.n, cash(sle / r.n)), caption: `Each box is a year. All ${r.n} share one ${cash(sle)} event, so each year carries ${cash(sle / r.n)}.` };
+    }
+    if (r.mode === 'per' && r.n <= 20) {
+      return { ...line, boxes: this.boxes(r.n, cash(sle)), caption: `Each box is one event in the same year, and every one costs ${cash(sle)}.` };
+    }
+    return line;
+  }
+
+  /** A line the control leaves as it was, so there is no sum to do. */
+  private same(n: number, name: string, ask: string, sum: string, answer: string, why: string): Line {
+    return { n, name, ask, sum, answer, steps: [why] };
+  }
+
+  private boxes(n: number, amount: string): string[] { return Array.from({ length: n }, (_, i) => (n <= 5 ? amount : String(i + 1))); }
+
+  private signed(v: number): string { return `${v < 0 ? '−' : ''}${cash(v)}`; }
+
   rateText(r: Rate): string {
-    return r.mode === 'every' ? `1 ÷ ${this.fmt(r.n)} years` : `${this.fmt(r.n)} times a year`;
+    return r.mode === 'every' ? `1 ÷ ${this.fmt(r.n)} years` : `${this.fmt(r.n)} time${r.n === 1 ? '' : 's'} a year`;
   }
 
   setA<K extends keyof AleState>(key: K, value: AleState[K]) {
@@ -197,8 +301,6 @@ export class RiskCalcComponent implements OnInit {
     const v = this.num(e, max);
     if (v !== null) this.setU(key, v);
   }
-  m(v: number) { return money.format(Math.round(v)); }
-  abs(v: number) { return Math.abs(v); }
   fmt(v: number) { return Number.isFinite(v) ? +v.toFixed(4) + '' : '–'; }
   fmt4(v: number) { return v.toFixed(4).replace(/0+$/, '').replace(/\.$/, ''); }
   pct(v: number) { return `${+(v * 100).toFixed(4)}%`; }

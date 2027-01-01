@@ -74,7 +74,7 @@ export const RISK_MANAGEMENT: LessonBody = {
     {
       type: 'cta', to: '/exam/drills/risk', icon: 'calculate',
       label: 'Practice the calculations: risk maths drill',
-      note: 'Typed SLE, ARO and ALE questions, forwards and backwards.',
+      note: 'Fresh numbers every time, with each answer worked by hand.',
     },
 
     h('The risk register and appetite', { objective: '5.2', keep: 'The register lists each risk with its rating, owner, treatment and key risk indicators. Appetite is how much risk the organization wants overall: expansionary, neutral or conservative. Tolerance and thresholds say when a single risk must be acted on.' }),

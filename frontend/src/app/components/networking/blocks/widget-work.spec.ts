@@ -225,6 +225,30 @@ describe('lesson widgets keep their work', () => {
     calc.typeU('mtbf', negative.event);
     expect(calc.u.mtbf).toBe(0);
   });
+
+  it('works the risk calculator\'s eight lines by hand, agreeing with each line\'s answer', () => {
+    const calc = make(RiskCalcComponent);
+    calc.ngOnInit();
+    const lines = () => calc.groups.flatMap(g => g.lines);
+    const agree = () => {
+      for (const l of lines()) {
+        const last = l.steps.map(s => [...s.matchAll(/\*\*(.+?)\*\*/g)].map(m => m[1])).flat().pop();
+        expect(last).withContext(`${l.n} ${l.name}: ${l.steps.join(' ')}`).toBe(l.answer.replace('+', ''));
+      }
+    };
+    expect(lines().map(l => l.answer)).toEqual(['$200,000', '0.2', '$40,000', '$200,000', '0.04', '$8,000', '$32,000', '+$12,000']);
+    expect(lines().map(l => l.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    // The control leaves the exposure factor alone here, so line 4 points back at line 1.
+    expect(lines()[3].steps[0]).toContain('same damage as in line 1');
+    agree();
+
+    calc.setA('ef2', 10);
+    calc.setRate('rate', 'mode', 'per');
+    calc.setRate('rate', 'n', 3);
+    calc.setA('cost', 900_000);
+    expect(lines()[7].answer).toBe('−$301,600');
+    agree();
+  });
 });
 
 describe('exam-level PBQs in a lesson', () => {

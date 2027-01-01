@@ -270,7 +270,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 14,
   },
   {
-    slug: 'risk-management', minutes: 65, icon: 'calculate',
+    slug: 'risk-management', minutes: 70, icon: 'calculate',
     objectives: ['5.2'],
     cia: { goals: ['C', 'I', 'A'], how: 'Risk puts a price on losing any of the three goals, and the availability calculator measures the A directly.' },
     title: 'Explain elements of the risk management process',
