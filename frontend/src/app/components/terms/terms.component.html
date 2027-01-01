@@ -102,8 +102,10 @@
               <div class="fc-hint">Click to reveal answer</div>
             </div>
             <div class="fc-back">
-              @if (fcFlipped) { <app-card-lesson kind="term" [name]="deck[fcIndex].term" /> }
-              <div class="fc-answer">{{ deck[fcIndex].definition }}</div>
+              <div class="fc-answer">
+                @if (fcFlipped) { <app-card-lesson kind="term" [name]="deck[fcIndex].term" /> }
+                {{ deck[fcIndex].definition }}
+              </div>
               @if (deck[fcIndex].analogy) {
                 <div class="card-note fc-note"><mat-icon aria-hidden="true">lightbulb</mat-icon><span>{{ deck[fcIndex].analogy }}</span></div>
               }
@@ -178,7 +180,7 @@
             <!-- Expanded detail -->
             <div class="expanded-body">
 
-              <app-card-lesson class="in-list" kind="term" [name]="t.term" />
+              <app-card-lesson kind="term" [name]="t.term" />
               <div class="term-definition">{{ t.definition }}</div>
 
               @if (t.analogy) {

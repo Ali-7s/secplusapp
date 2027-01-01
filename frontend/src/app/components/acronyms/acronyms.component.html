@@ -101,8 +101,10 @@
               <div class="fc-hint">Click to reveal answer</div>
             </div>
             <div class="fc-back">
-              @if (fcFlipped) { <app-card-lesson kind="acr" [name]="deck[fcIndex].acronym" /> }
-              <div class="fc-expansion">{{ deck[fcIndex].expansion }}</div>
+              <div class="fc-expansion">
+                @if (fcFlipped) { <app-card-lesson kind="acr" [name]="deck[fcIndex].acronym" /> }
+                {{ deck[fcIndex].expansion }}
+              </div>
               <div class="fc-answer">{{ deck[fcIndex].definition }}</div>
               @if (deck[fcIndex].examContext) {
                 <div class="card-note fc-note"><mat-icon aria-hidden="true">school</mat-icon><span>{{ deck[fcIndex].examContext }}</span></div>
@@ -175,7 +177,7 @@
           @if (expandedAcronym === a.acronym) {
             <div class="expanded-body" (click)="onDetailClick($event)" (keydown.enter)="onDetailClick($event)">
 
-              <app-card-lesson class="in-list" kind="acr" [name]="a.acronym" />
+              <app-card-lesson kind="acr" [name]="a.acronym" />
               <div class="acr-definition" [innerHTML]="linkify(a.definition, a.acronym)"></div>
 
               @if (a.examContext) {

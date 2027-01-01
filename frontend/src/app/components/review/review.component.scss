@@ -50,15 +50,15 @@
 
 // ── The card ────────────────────────────────────────────────────────────────
 .card {
-  display: flex; flex-direction: column; min-height: 220px; padding: 22px 24px; border-radius: 16px;
+  position: relative; display: flex; flex-direction: column; min-height: 220px; padding: 22px 24px; border-radius: 16px;
   background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: var(--shadow-sm); color: var(--c-text);
   // Focus moves here after each answer so Space never re-presses a button; the card is not a control, so no ring.
   &:focus, &:focus-visible { outline: none; }
   hr { width: 100%; margin: 18px 0; border: 0; border-top: 1px solid var(--c-border); }
 }
 
-// Holds its height before the answer shows, so the name does not move when the link appears.
-.lesson-row { min-height: 32px; margin: -8px -10px 0 0; + .front { padding-top: 12px; } }
+// The link to the lesson part, in the card's corner, so the name does not move when it appears.
+.lesson-corner { position: absolute; top: 12px; right: 12px; margin: 0; }
 .front { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding-top: 12px; }
 .category { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c-muted); }
 .name { font-size: 34px; font-weight: 900; line-height: 1.2; color: var(--c-primary); overflow-wrap: anywhere;
