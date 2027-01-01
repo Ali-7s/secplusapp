@@ -45,7 +45,7 @@ interface Line {
       @if (show === 'ale') {
         <header class="head"><div class="title"><mat-icon aria-hidden="true">calculate</mat-icon> Risk calculator: is the control worth it?</div>
           <button type="button" class="btn ghost" (click)="resetAle()">Reset</button></header>
-        <p class="intro">Change any number. All eight lines below are worked by hand for it, with no calculator.</p>
+        <p class="intro">Change any number. Open a line to see it worked by hand, with no calculator.</p>
 
         <div class="grid">
           <fieldset>
@@ -81,25 +81,36 @@ interface Line {
         </div>
 
         @for (g of groups; track g.title) {
-          <h3 class="sub">{{ g.title }}</h3>
+          <div class="group">
+            <h3 class="sub">{{ g.title }}</h3>
+            @if ($first) { <button type="button" class="btn ghost" (click)="toggleAll()">{{ open.length === 8 ? 'Hide all steps' : 'Show all steps' }}</button> }
+          </div>
           <ol class="work" [start]="g.lines[0].n">
             @for (l of g.lines; track l.n) {
               <li>
-                <div class="top"><span class="n" aria-hidden="true">{{ l.n }}</span><span class="f">{{ l.name }}</span><strong class="ans">{{ l.answer }}</strong></div>
-                <p class="ask">{{ l.ask }}</p>
-                <p class="v">{{ l.sum }}</p>
-                @if (l.bar !== undefined) {
-                  <div class="bar" aria-hidden="true"><span [style.width.%]="l.bar"></span></div>
-                }
-                @if (l.boxes; as boxes) {
-                  <div class="boxes" aria-hidden="true">
-                    @for (x of boxes; track $index) { <span>{{ x }}</span> }
+                <button type="button" class="top" [attr.aria-expanded]="open.includes(l.n)" (click)="toggle(l.n)">
+                  <span class="n" aria-hidden="true">{{ l.n }}</span>
+                  <span class="f">{{ l.name }} <span class="v">{{ l.sum }}</span></span>
+                  <strong class="ans">{{ l.answer }}</strong>
+                  <mat-icon class="chev" aria-hidden="true">expand_more</mat-icon>
+                </button>
+                @if (open.includes(l.n)) {
+                  <div class="by-hand">
+                    <p class="ask">{{ l.ask }}</p>
+                    @if (l.bar !== undefined) {
+                      <div class="bar" aria-hidden="true"><span [style.width.%]="l.bar"></span></div>
+                    }
+                    @if (l.boxes; as boxes) {
+                      <div class="boxes" aria-hidden="true">
+                        @for (x of boxes; track $index) { <span>{{ x }}</span> }
+                      </div>
+                    }
+                    @if (l.caption) { <p class="cap">{{ l.caption }}</p> }
+                    <ol class="steps">
+                      @for (step of l.steps; track $index) { <li [innerHTML]="step | md"></li> }
+                    </ol>
                   </div>
                 }
-                @if (l.caption) { <p class="cap">{{ l.caption }}</p> }
-                <ol class="steps">
-                  @for (step of l.steps; track $index) { <li [innerHTML]="step | md"></li> }
-                </ol>
               </li>
             }
           </ol>
@@ -155,8 +166,11 @@ export class RiskCalcComponent implements OnInit {
 
   a: AleState = structuredClone(ALE_DEFAULTS);
   u: UpState = { ...UP_DEFAULTS };
+  /** The lines whose steps are showing. None to start with: the steps are for those who want them. */
+  open: number[] = [];
 
   ngOnInit() {
+    this.open = this.work?.get<number[]>('risk:steps') ?? [];
     this.a = { ...structuredClone(ALE_DEFAULTS), ...this.work?.get<AleState>('risk:ale') };
     this.u = { ...UP_DEFAULTS, ...this.work?.get<UpState>('risk:up') };
   }
@@ -169,6 +183,15 @@ export class RiskCalcComponent implements OnInit {
   get aro2() { return aro(this.a.rate2); }
   get ale2() { return this.sle2 * this.aro2; }
   get net() { return this.ale - this.ale2 - this.a.cost; }
+
+  toggle(n: number) { this.setOpen(this.open.includes(n) ? this.open.filter(x => x !== n) : [...this.open, n]); }
+  toggleAll() { this.setOpen(this.open.length === 8 ? [] : [1, 2, 3, 4, 5, 6, 7, 8]); }
+
+  private setOpen(lines: number[]) {
+    this.open = lines;
+    if (lines.length) this.work?.set('risk:steps', lines);
+    else this.work?.clear('risk:steps');
+  }
 
   private worked?: { from: AleState; groups: { title: string; lines: Line[] }[] };
 

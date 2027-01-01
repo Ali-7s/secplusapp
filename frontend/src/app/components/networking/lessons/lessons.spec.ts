@@ -187,8 +187,26 @@ describe('lesson list', () => {
 
 describe('lesson content', () => {
   const eachBlock = (visit: (lesson: string, block: Block) => void) => {
-    for (const slug of Object.keys(LESSON_BODIES)) for (const b of LESSON_BODIES[slug].blocks) visit(slug, b);
+    for (const slug of Object.keys(LESSON_BODIES)) for (const b of LESSON_BODIES[slug].blocks) {
+      visit(slug, b);
+      if (b.type === 'more') for (const inner of b.blocks) visit(slug, inner);
+    }
   };
+
+  it('keeps folded-away help to reading, with its own title in each lesson, and out of the lesson time', () => {
+    const titles: string[] = [];
+    eachBlock((slug, b) => {
+      if (b.type !== 'more') return;
+      titles.push(`${slug}: ${b.title}`);
+      expect(b.blocks.length).withContext(b.title).toBeGreaterThan(0);
+      for (const inner of b.blocks) expect(['p', 'list', 'table', 'callout', 'flow', 'nested']).withContext(b.title).toContain(inner.type);
+    });
+    expect(titles.length).toBeGreaterThan(0);
+    expect(new Set(titles).size).toBe(titles.length);
+    const body = LESSON_BODIES['risk-management'];
+    const without = { ...body, blocks: body.blocks.filter(b => b.type !== 'more') };
+    expect(lessonMinutes(body)).toEqual(lessonMinutes(without));
+  });
 
   it('has goals and a self-check of three or four good questions', () => {
     for (const [slug, body] of Object.entries(LESSON_BODIES)) {

@@ -216,6 +216,8 @@ export type Block =
   | { type: 'callout'; kind: CalloutKind; title?: string; md: string }
   /** `words` marks the lesson's vocabulary table, shown folded away so it reads as a lookup, not a list to learn. */
   | { type: 'table'; caption?: string; columns: string[]; rows: string[][]; mono?: number[]; words?: boolean }
+  /** Extra help that only some readers need, folded away until opened. Holds reading blocks only, no headings or exercises. */
+  | { type: 'more'; title: string; icon: string; blocks: Block[] }
   | { type: 'flow'; caption?: string; direction?: 'down' | 'right'; nodes: FlowNode[] }
   | { type: 'ports'; caption?: string; cells: PortCell[]; legend: PortLegend[] }
   | { type: 'nested'; caption?: string; layers: NestedLayer[] }

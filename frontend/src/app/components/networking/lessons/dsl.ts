@@ -111,6 +111,9 @@ export const step = (s: Omit<DecideStep, 'options'>, best: Omit<DecideOption, 'b
 /** A scenario told one decision at a time. */
 export const decide = (title: string, steps: DecideStep[], intro?: string): Block => ({ type: 'decide', title, intro, steps });
 
+/** Extra help for the readers who need it, folded away until opened. */
+export const more = (title: string, icon: string, ...blocks: Block[]): Block => ({ type: 'more', title, icon, blocks });
+
 /** The risk calculator: SLE and ALE (`ale`) or availability (`availability`). */
 export const riskCalc = (show: 'ale' | 'availability'): Block => ({ type: 'riskcalc', show });
 

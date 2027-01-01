@@ -49,8 +49,8 @@ export function lessonParts(lesson: LessonBody): LessonPart[] {
     else parts[parts.length - 1].blocks.push(b);
   }
   for (const part of parts) {
-    // New-word lists are looked up, not read through, so they do not add reading time.
-    part.minutes = estimateMinutes(part.blocks.filter(b => !(b.type === 'table' && b.words)));
+    // New-word lists are looked up, not read through, and folded-away help is optional, so neither adds reading time.
+    part.minutes = estimateMinutes(part.blocks.filter(b => b.type !== 'more' && !(b.type === 'table' && b.words)));
   }
   return parts;
 }

@@ -429,6 +429,17 @@ export class LessonComponent {
     if (slug) this.progress.recordLessonPbq(slug, result.id, result.fraction);
   }
 
+  /** Whether folded-away help is open. Kept with the lesson the block comes from, so it is still open after a refresh. */
+  isOpen(b: Block): boolean {
+    const slug = this.blockSlug.get(b) ?? this.lesson?.slug;
+    return b.type === 'more' && !!slug && this.progress.lessonWork(slug, `more:${b.title}`) === true;
+  }
+
+  toggleMore(b: Block) {
+    const slug = this.blockSlug.get(b) ?? this.lesson?.slug;
+    if (b.type === 'more' && slug) this.progress.setLessonWork(slug, `more:${b.title}`, this.isOpen(b) ? null : true);
+  }
+
   linkFor(kind: 'acr' | 'term'): string {
     return kind === 'acr' ? '/acronyms' : '/terms';
   }

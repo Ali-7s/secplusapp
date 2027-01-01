@@ -242,6 +242,15 @@ describe('lesson widgets keep their work', () => {
     expect(lines()[3].steps[0]).toContain('same damage as in line 1');
     agree();
 
+    // The steps stay folded away until asked for, and what was opened is saved.
+    expect(calc.open).toEqual([]);
+    calc.toggle(3);
+    expect(saved['risk:steps']).toEqual([3]);
+    calc.toggleAll();
+    expect(calc.open.length).toBe(8);
+    calc.toggleAll();
+    expect(saved['risk:steps']).toBeNull();
+
     calc.setA('ef2', 10);
     calc.setRate('rate', 'mode', 'per');
     calc.setRate('rate', 'n', 3);

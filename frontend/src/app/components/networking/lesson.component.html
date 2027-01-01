@@ -298,6 +298,18 @@
         </div>
         }
       }
+      @case ('more') {
+        <section class="more" [class.open]="isOpen(b)">
+          <button type="button" class="more-head" [attr.aria-expanded]="isOpen(b)" (click)="toggleMore(b)">
+            <mat-icon aria-hidden="true">{{ b.icon }}</mat-icon><span>{{ b.title }}</span><mat-icon class="chev" aria-hidden="true">expand_more</mat-icon>
+          </button>
+          @if (isOpen(b)) {
+            <div class="more-body">
+              <ng-container [ngTemplateOutlet]="blockList" [ngTemplateOutletContext]="{ $implicit: b.blocks }"></ng-container>
+            </div>
+          }
+        </section>
+      }
       @case ('flow') {
         <app-flow [nodes]="b.nodes" [direction]="b.direction ?? 'down'" [caption]="b.caption ?? ''" />
       }
