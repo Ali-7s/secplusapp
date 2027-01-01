@@ -123,13 +123,13 @@ export function teachRefOf(q: Pick<ExamQuestion, 'id' | 'teach'>): string | null
 }
 
 /** The lesson part that teaches a question. Every bank question and drill fact has one (teach.spec.ts). */
-export function teachQuestion(q: ExamQuestion): TeachLink | null {
+export function teachQuestion(q: Pick<ExamQuestion, 'id' | 'teach'>): TeachLink | null {
   const ref = teachRefOf(q);
   return ref ? teachRef(ref) : null;
 }
 
 /** Lesson parts for a set of missed questions, most-missed first, with the questions each one teaches. */
-export function teachMissed(questions: ExamQuestion[]): { link: TeachLink; questions: string[] }[] {
+export function teachMissed(questions: Pick<ExamQuestion, 'id' | 'teach'>[]): { link: TeachLink; questions: string[] }[] {
   const groups = new Map<string, { link: TeachLink; questions: string[]; order: number }>();
   for (const q of questions) {
     const link = teachQuestion(q);

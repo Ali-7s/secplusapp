@@ -1,14 +1,16 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, of, shareReplay } from 'rxjs';
+import { Observable, catchError, map, of, shareReplay } from 'rxjs';
 import { Acronym, Term } from '../models/glossary.model';
 import { ExamQuestion } from '../models/exam.model';
+import { TodayFile, TodayIndex, readTodayIndex } from '../utils/today-index';
 
 @Injectable({ providedIn: 'root' })
 export class ContentService {
   private http = inject(HttpClient);
   private keyPoints?: Observable<Record<string, string[]>>;
   private examPool?: Observable<ExamQuestion[]>;
+  private todayIndex?: Observable<TodayIndex>;
 
   getAcronyms(): Observable<Acronym[]> {
     return this.http.get<Acronym[]>('/data/acronyms.json');
@@ -35,5 +37,11 @@ export class ContentService {
   getPracticeExam(): Observable<ExamQuestion[]> {
     this.examPool ??= this.http.get<ExamQuestion[]>('/data/practice-exam.json').pipe(shareReplay(1));
     return this.examPool;
+  }
+
+  /** The little the Today page needs from the question pool and the glossaries (see today-index.ts). */
+  getTodayIndex(): Observable<TodayIndex> {
+    this.todayIndex ??= this.http.get<TodayFile>('/data/today.json').pipe(map(readTodayIndex), shareReplay(1));
+    return this.todayIndex;
   }
 }

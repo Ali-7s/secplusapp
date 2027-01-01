@@ -1,19 +1,19 @@
-import { Component, DestroyRef, Injector, OnInit, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injector, OnInit, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { forkJoin } from 'rxjs';
 import { ContentService } from '../../services/content.service';
 import { CardKind, ProgressService, cardKey } from '../../services/progress.service';
 import { SyncService } from '../../services/sync.service';
 import { SocStore } from '../soc/soc-store';
 import { SHIFT_INDEX } from '../soc/shift-index';
-import { DOMAIN_NAMES, ExamDomain, ExamQuestion, OBJECTIVE_NAMES, isPbq } from '../../models/exam.model';
+import { DOMAIN_NAMES, ExamDomain, ExamQuestion, OBJECTIVE_NAMES } from '../../models/exam.model';
 import { EXAM_SPECS, ExamLength, PASSING_SCALED, lowerLabel } from '../../utils/exam-engine';
 import { CardRecord, ExamRecord, countsAsScore, isBenchmark, isBlankAttempt, objectiveScores, weakSpots } from '../../utils/progress';
 import { conceptIndex, conceptParts, recentMixups } from '../../utils/mixups';
+import { QuestionSummary } from '../../utils/today-index';
 import { MINUTE_CHOICES, cardTime, formatMinutes, minutesPerDay } from '../../utils/budget';
 import { examStart, isDueCard, isLearning, isMature } from '../../utils/srs';
 import { DeckState, Plan, averageScore, buildPlan, localDate } from '../../utils/plan';
@@ -65,11 +65,13 @@ export class ProgressComponent implements OnInit {
     return { done, next: SHIFT_INDEX.find(s => !this.soc.finished(s.id)) };
   });
 
-  private pool = signal<ExamQuestion[]>([]);
+  private pool = signal<QuestionSummary[]>([]);
+  /** The full question bank, for the mix-ups, which read the answers you picked. Loaded after the plan, and only for someone with missed questions. */
+  private bank = signal<ExamQuestion[]>([]);
   private acronymNames = signal<string[]>([]);
   private readonly refIds = referenceCards().map(c => c.id);
   private termNames = signal<string[]>([]);
-  /** Finds the lesson part that teaches a question or card. Loaded on demand, since it brings every lesson with it. */
+  /** Finds the lesson part that teaches a question or card. Loaded once there is a weak spot to link, since it brings every lesson with it. */
   private teach = signal<typeof import('../networking/lessons/teach') | null>(null);
   message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
@@ -89,15 +91,29 @@ export class ProgressComponent implements OnInit {
     const timer = setInterval(tick, 60_000);
     document.addEventListener('visibilitychange', onVisible);
     inject(DestroyRef).onDestroy(() => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); });
+    // What only some people need comes after the plan, so nobody waits for it. Without it those links and the mix-ups are left out.
+    effect(() => {
+      if (!this.wantsBank() || this.bankAsked) return;
+      this.bankAsked = true;
+      this.content.getPracticeExam().subscribe({ next: pool => this.bank.set(pool), error: () => (this.bankAsked = false) });
+    });
+    effect(() => {
+      if (!this.weakObjectives().length && !this.mixups().length || this.teachAsked) return;
+      this.teachAsked = true;
+      import('../networking/lessons/teach').then(m => this.teach.set(m), () => (this.teachAsked = false));
+    });
   }
+  private bankAsked = false;
+  private teachAsked = false;
+  /** Whether a saved attempt could hold a mix-up: one that kept its answers, with a question still not answered right since. */
+  private readonly wantsBank = computed(() => this.pool().length > 0 && this.missedCount() > 0 && this.attempts().some(e => e.review));
 
   ngOnInit() {
-    import('../networking/lessons/teach').then(m => this.teach.set(m));
-    forkJoin([this.content.getPracticeExam(), this.content.getAcronyms(), this.content.getTerms()]).subscribe({
-      next: ([pool, acronyms, terms]) => {
-        this.pool.set(pool);
-        this.acronymNames.set(acronyms.map(a => a.acronym));
-        this.termNames.set(terms.map(t => t.term));
+    this.content.getTodayIndex().subscribe({
+      next: ({ questions, acronyms, terms }) => {
+        this.pool.set(questions);
+        this.acronymNames.set(acronyms);
+        this.termNames.set(terms);
         this.jumpToPastExams();
       },
       error: () => {
@@ -264,7 +280,7 @@ export class ProgressComponent implements OnInit {
   readonly answeredCount = computed(() => Object.keys(this.progress.questions()).length);
   readonly missedCount = computed(() => Object.values(this.progress.questions()).filter(q => !q.last).length);
   /** Whether the Practice Exam page has enough to build a weak-spots drill (the same rule it uses). */
-  readonly weakReady = computed(() => weakSpots(this.progress.questions(), this.pool(), isPbq, this.now()).ready);
+  readonly weakReady = computed(() => weakSpots(this.progress.questions(), this.pool(), q => q.pbq, this.now()).ready);
 
   objectiveName(o: string): string { return OBJECTIVE_NAMES[o] ?? 'Objective ' + o; }
 
@@ -294,7 +310,7 @@ export class ProgressComponent implements OnInit {
 
   /** What you picked instead of the right answer on exam questions not yet answered right since (see mixups.ts). */
   readonly mixups = computed(() => {
-    const pool = this.pool();
+    const pool = this.bank();
     if (!pool.length) return [];
     const byId = new Map(pool.map(q => [q.id, q]));
     return recentMixups(this.progress.data().exams, this.progress.questions(), id => byId.get(id), this.concepts()).slice(0, 10).map(m => {
