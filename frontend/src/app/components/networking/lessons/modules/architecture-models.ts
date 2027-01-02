@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { decide, exam, h, list, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 import { handsOn, wordsFrom } from '../hands-on';
 
 export const ARCHITECTURE_MODELS: LessonBody = {
@@ -11,7 +11,7 @@ export const ARCHITECTURE_MODELS: LessonBody = {
     'Weigh the considerations the exam lists, from cost and scalability to the inability to patch',
   ],
   blocks: [
-    recap('Networking lesson 11 gave industrial and other special networks their own segments. This module steps back to the architecture itself: where systems run, how they are built and connected, and what each choice means for security.'),
+    recap('Networking lesson 6 split one network into segments, and lesson 8 put a firewall between zones. This module steps back to the architecture itself: where systems run, how they are built and connected, and what each choice means for security.'),
     words(
       ['Architecture', 'The overall design of systems: where they run, how they are built and how they connect'],
       ['On-premises', 'Systems the organization owns and runs in its own buildings'],
@@ -108,7 +108,6 @@ export const ARCHITECTURE_MODELS: LessonBody = {
         ['**Decentralized**', 'No single point of failure, but harder to keep every part consistent and monitored'],
       ],
     ),
-    tryIt(['build-network', 'Try it: build the network']),
 
     h('Special-purpose systems', { objective: '3.1', keep: 'IoT devices are cheap and rarely patched. ICS and SCADA run physical processes where availability comes first. RTOS must respond instantly. Embedded systems often cannot be patched. Segment them all and add compensating controls.' }),
     table(
@@ -121,6 +120,28 @@ export const ARCHITECTURE_MODELS: LessonBody = {
       ],
     ),
     exam('If a system **cannot be patched**, the answer is to **segment** it and add **compensating controls**, such as strict firewall rules and monitoring, not to leave it on the main network.'),
+
+    h('Networks that need their own rules', { objective: '3.1', keep: 'Industrial, card payment, medical, voice and camera networks each get their own segment. Allow only the few flows each one needs, block the internet where it has no business, and log everything.' }),
+    p('Some systems are too fragile, too valuable or too regulated to share a network with ordinary PCs. Each gets its own segment and a short list of allowed flows:'),
+    table(
+      ['Network', 'What is in it', 'The usual rule'],
+      [
+        ['Industrial: operational technology (OT), such as ICS and SCADA', 'Programmable logic controllers (PLCs), small computers that drive machinery; the human-machine interface (HMI) screens operators use; and a **historian**, a server that records readings from the plant. Protocols such as Modbus have no security of their own.', 'Isolate it completely. Only one engineering workstation may program the controllers, and only the data flows needed cross into an OT DMZ.'],
+        ['Card payments (cardholder data environment, CDE)', 'The cardholder data environment: every system that stores or handles card numbers. Payment Card Industry Data Security Standard (PCI DSS) requires it to be isolated.', 'Only the payment application reaches the card store, and it talks only to the payment processor.'],
+        ['Medical devices', 'Monitors, pumps and scanners, often on old systems that cannot be patched.', 'Isolate them, allow only their specific data flows, block the internet, and log everything.'],
+        ['Voice: voice over Internet Protocol (VoIP)', 'Phones. Session Initiation Protocol (SIP) sets up calls on Transmission Control Protocol (TCP) port 5060, or 5061 with Transport Layer Security (TLS). Real-time Transport Protocol (RTP) carries the audio on User Datagram Protocol (UDP) port 5004 by default, and Secure Real-time Transport Protocol (SRTP) is RTP encrypted.', 'Phones reach only the call manager, the provisioning server and the time server; the audio flows between phones.'],
+        ['Cameras (Internet of Things, IoT)', 'Network cameras, whose live video a network video recorder (NVR) pulls and stores.', 'Only the recorder reaches the cameras; the cameras reach nothing, never the internet.'],
+      ],
+      { caption: 'Special networks and their usual rule' },
+    ),
+    p('**Industrial systems** deserve a closer look. They run pumps, valves and power, so **availability and safety come first**: a controller that stops can flood a street. That changes how they are protected:'),
+    list(
+      'Office (IT) and control (OT) networks never talk directly. They meet only in an **OT DMZ**, which holds the **historian** and a **jump box**.',
+      'Controllers sit in the deepest zone, reachable only from the control zone, and never reach the internet.',
+      'Monitoring is **passive**: an intrusion detection system (IDS) on a mirror port sees every control message, with no chance of delaying or dropping one.',
+      'The most sensitive systems may be **air-gapped**: no network connection to anything else at all.',
+    ),
+    exam('Questions about ICS, SCADA, medical devices or IoT usually point to **segmentation**, isolation or an air gap as the answer, because patching such systems is often impossible or too risky. For card data, the answer is a segmented **CDE**: it shrinks what PCI DSS applies to.'),
 
     h('Architecture considerations', { objective: '3.1', keep: 'Every design trades availability, resilience, cost, responsiveness, scalability, ease of deployment and recovery, risk transference, patch availability, power and compute. Pick the model whose trade-offs fit the need.' }),
     table(

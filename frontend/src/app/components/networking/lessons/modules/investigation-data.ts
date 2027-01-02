@@ -1,5 +1,5 @@
 import { LessonBody } from '../../networking.model';
-import { decide, exam, h, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
+import { analogy, decide, exam, h, list, mcq, p, recap, table, trap, tryIt, words } from '../dsl';
 import { handsOn, wordsFrom } from '../hands-on';
 
 export const INVESTIGATION_DATA: LessonBody = {
@@ -8,9 +8,10 @@ export const INVESTIGATION_DATA: LessonBody = {
     'Read a real line from firewall, application, endpoint, operating system (OS) security, intrusion detection and prevention system (IDS/IPS) and network logs',
     'Read email headers and file metadata to answer who, when and where',
     'Pick the right data source for a question: logs, NetFlow, vulnerability scans, reports, dashboards or packet captures',
+    'Read a packet capture: its list, its layers, how to filter it, and the patterns attacks leave',
   ],
   blocks: [
-    recap('Networking lesson 8 showed what attacks look like in logs, lesson 12 taught packet captures, and the 4.4 module covered collecting logs in a security information and event management (SIEM) system. This module is about choosing the source that answers an investigator\'s question.'),
+    recap('Networking lesson 8 showed what attacks look like in logs, and the 4.4 module covered collecting logs in a security information and event management (SIEM) system. This module is about choosing the source that answers an investigator\'s question, and reading a packet capture.'),
     words(
       ['Log', 'A timestamped record of an event'],
       ['Metadata', 'Data about data, such as a file\'s author and dates or an email\'s sending servers'],
@@ -19,7 +20,14 @@ export const INVESTIGATION_DATA: LessonBody = {
       ['NetFlow', 'A record of each conversation (addresses, ports, bytes, times) without its content'],
       ['Email header', 'The lines above an email\'s body: sender, recipients, and a Received line added by every server it passed'],
       ['Dashboard', 'A live screen of charts and counts summarizing security data'],
-      ...wordsFrom('logs', 'SIEM', 'Correlation', 'Password spraying', 'Beaconing', 'Exfiltration', 'Packet capture'),
+      ...wordsFrom('logs', 'SIEM', 'Correlation', 'Password spraying', 'Beaconing', 'Exfiltration'),
+      ['Packet capture (PCAP)', 'A recording of the packets that crossed one point of a network, saved as a file to read later'],
+      ['Mirror port, or Switched Port Analyzer (SPAN) port', 'A switch port that receives a copy of other ports\' traffic, where a capture can listen'],
+      ['Display filter / capture filter', 'A rule that picks packets: the first while you read a capture, the second given to a tool such as tcpdump'],
+      ['Flags', 'Bits in the Transmission Control Protocol (TCP) header: synchronize (SYN) opens, acknowledge (ACK) confirms, finish (FIN) closes, reset (RST) refuses'],
+      ['Time to live (TTL)', 'A counter in every packet that each router lowers by one'],
+      ['Ephemeral port', 'The random high port a client picks for its side of a connection'],
+      ['Server Name Indication (SNI)', 'The site name a browser sends in clear text at the start of a Transport Layer Security (TLS) connection'],
       ...wordsFrom('linux', '`sudo`', '`grep`', '`|` (pipe)', '`sort | uniq -c`', '`head` and `tail`', '`ss -tuln`', '`ps aux` and `kill`', 'Heuristic detection', 'Source of infection'),
     ),
 
@@ -311,7 +319,78 @@ export const INVESTIGATION_DATA: LessonBody = {
       ],
     ),
     trap('A packet capture only holds what crossed **that point** while it was **recording**. For older events or other segments, rely on logs and NetFlow.'),
-    tryIt(['captures', 'Try it: five captures']),
+
+    h('What a packet capture is', { objective: '4.9', keep: 'A capture records every packet that crossed one point in the network. Where it was taken decides what it can see: your own laptop, or a mirror port that copies a whole switch.' }),
+    p('A **packet capture** records the packets crossing one point of a network, with every header and every byte, so you can read them later. Logs say what a system *decided* to write down; a capture shows what *actually went over the wire*. That is why it is the evidence of last resort in an investigation, and why the exam lists it among the data sources (with logs, NetFlow and metadata).'),
+    list(
+      '**Where it was taken decides what it holds.** A capture on a laptop sees only that laptop\'s traffic. A capture on a **mirror port** (SPAN) or a **network tap** sees everything crossing that switch or link.',
+      '**Encrypted traffic shows who, when and how much, but not what.** Addresses, ports, sizes and timing stay readable; the contents of Hypertext Transfer Protocol Secure (HTTPS) and Secure Shell (SSH) do not.',
+      '**Captures are big and sensitive.** They can hold passwords and personal data, so they are stored, shared and deleted with care, and often captured only for a short window.',
+    ),
+    analogy('Logs are the guards\' notebooks: what each guard chose to write down. A packet capture is the closed-circuit television (CCTV) recording of the corridor: everything that went past, whether anyone thought it mattered or not.'),
+
+    h('Reading the packet list', { objective: '4.9', keep: 'Each row is one packet: its number, time, source and destination addresses, protocol, size and a one-line summary. Requests and replies come in pairs, so read them together.' }),
+    p('A capture opens as a list, one row per packet, in the order they were seen:'),
+    table(
+      ['Column', 'What it tells you'],
+      [
+        ['No.', 'The packet\'s number in the capture. Questions and reports point to packets by number.'],
+        ['Time', 'Seconds since the capture started. Gaps show waiting; bursts show machines (people are slower).'],
+        ['Source, Destination', 'IP addresses for IP packets. ARP has no IP header, so it shows MAC addresses, or "Broadcast".'],
+        ['Protocol', 'The highest layer the tool recognized: TCP alone for a bare handshake, DNS or Hypertext Transfer Protocol (HTTP) when it can read what is inside.'],
+        ['Length', 'The size of the frame in bytes. Bare control packets are around 54 to 66 bytes; data is larger.'],
+        ['Info', 'A one-line summary: the DNS question, the HTTP request, the TCP ports and flags.'],
+      ],
+      { caption: 'The columns of a packet list' },
+    ),
+    p('Conversations come in pairs, so read requests with their replies: a DNS query and its response, a SYN and its SYN-ACK (or RST), an ARP request and its reply. **An unanswered request is often the finding**: a SYN with no reply is a firewall dropping it, a ping with no reply is a host that is down or silent.'),
+
+    h('Opening a packet: the layers', { objective: '4.9', keep: 'Ethernet carries MAC addresses that change at every hop; IP carries the end-to-end addresses and a TTL; TCP or UDP carries the ports; the top layer carries the protocol itself, readable only if it is not encrypted.' }),
+    p('Open a packet and it unfolds into the layers from Networking lesson 3, outermost first. Each one answers a different question:'),
+    table(
+      ['Layer', 'Key fields', 'What to look for'],
+      [
+        ['Ethernet (layer 2)', 'Source and destination MAC', 'For anything off the local area network (LAN), the destination MAC is the gateway\'s. A MAC claiming an address it should not is ARP poisoning.'],
+        ['IP (layer 3)', 'Source and destination IP, TTL', 'The real ends of the conversation. TTL starts at 64 (Linux, phones) or 128 (Windows); a value one lower than it should be means an extra hop.'],
+        ['TCP or UDP (layer 4)', 'Ports, TCP flags, sequence numbers', 'The server side uses the well-known port; the client a random ephemeral one. Flags show the handshake, refusals and closes.'],
+        ['Application (layer 7)', 'DNS question, HTTP request, TLS Client Hello', 'Cleartext protocols are fully readable here. Encrypted ones show only the start of the handshake, such as the SNI site name.'],
+      ],
+      { caption: 'What each layer of a packet tells you' },
+      ),
+    trap('The MAC addresses on a packet from the internet are the gateway\'s and yours, not the far server\'s. MAC addresses only cover one hop of the LAN; only IP addresses go end to end. A question that asks for "the server\'s MAC" from a capture taken on a laptop means the gateway\'s.'),
+
+    h('Filters: finding the needle', { objective: '4.9', keep: 'Capture tools filter with fields such as ip.addr == x and tcp.flags.syn == 1, joined by && and ||. tcpdump uses its own words: host x, port 443, and, or, not.' }),
+    p('A real capture has thousands of packets, so the skill is asking for the few that matter. There are two filter languages, and the exam expects you to recognize both:'),
+    table(
+      ['To show', 'Display filter (capture tools)', 'Capture filter (tcpdump)'],
+      [
+        ['One address, either direction', 'ip.addr == 10.0.4.57', 'host 10.0.4.57'],
+        ['Sent by one address', 'ip.src == 10.0.4.57', 'src host 10.0.4.57'],
+        ['One port', 'tcp.port == 443', 'tcp port 443'],
+        ['A whole subnet', 'ip.addr == 10.0.4.0/24', 'net 10.0.4.0/24'],
+        ['Connection attempts', 'tcp.flags.syn == 1 && tcp.flags.ack == 0', 'tcp[tcpflags] == tcp-syn'],
+        ['Only DNS', 'dns', 'udp port 53'],
+        ['Everything but ARP', '!arp', 'not arp'],
+      ],
+      { caption: 'The same question in both filter languages', mono: [1, 2] },
+    ),
+
+    h('What attacks look like in a capture', { objective: '4.9', keep: 'A scan is one source, many ports, SYN after SYN. ARP poisoning is unasked-for ARP replies and one MAC claiming two IPs. Cleartext logins are readable. Silence after a SYN is a firewall; RST is a closed port.' }),
+    table(
+      ['Pattern', 'What you see in the packets'],
+      [
+        ['Port scan', 'One source sends SYNs to many ports in under a second. Open ports answer SYN-ACK, closed ones RST, filtered ones nothing. A half-open scan answers SYN-ACK with RST.'],
+        ['ARP poisoning (on-path)', 'ARP replies nobody asked for, repeated every few seconds; one MAC claiming the gateway\'s IP; every packet appearing twice, the second time with a TTL one lower.'],
+        ['Cleartext credentials', 'USER and PASS in File Transfer Protocol (FTP), a readable login form in HTTP, a Telnet session with the password in it.'],
+        ['DNS tunneling', 'Many queries to one domain with long, random-looking names, often TXT records, from a machine that should not need them.'],
+        ['Beaconing', 'Small connections from one host to the same address at a steady interval, all day, even when nobody is at the desk.'],
+        ['Brute force', 'Hundreds of short connections to one service port (22, 3389) from one source, each closed after a refusal.'],
+        ['A firewall drop', 'The same SYN sent again after 1, then 2, then 4 seconds, with no answer at all.'],
+        ['FIN, NULL and Xmas scans', 'Probes with odd flags and no handshake first: FIN alone, no flags at all (NULL), or FIN, PSH (push) and URG (urgent) together (Xmas). A closed port answers RST; an open or filtered port stays silent. Windows answers RST either way, so these scans mislead against it.'],
+      ],
+      { caption: 'Attack and fault patterns in packets' },
+    ),
+    exam('A question that shows you a few lines of capture usually wants one of these patterns named. Look at the flags (SYN, SYN-ACK, RST), the ports, and whether one source is talking to many destinations or many ports.'),
 
     h('Tracing an attack from host to host', { objective: '4.9', keep: 'Source of infection: the attack\'s first step. Infected: the same thing, after a connection from the source. Clean: blocked it, never got it, or just busy. Follow one address or account through every hop; judge other flows by size, time and destination.' }),
     p('An investigation hands you several hosts and their logs, and asks where the attack began, where it spread and which traffic was part of it. Every host gets one of three verdicts:'),

@@ -7,8 +7,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { ContentService } from '../../services/content.service';
 import { CardKind, ProgressService, cardKey } from '../../services/progress.service';
 import { SyncService } from '../../services/sync.service';
-import { SocStore } from '../soc/soc-store';
-import { SHIFT_INDEX } from '../soc/shift-index';
 import { DOMAIN_NAMES, ExamDomain, ExamQuestion, OBJECTIVE_NAMES } from '../../models/exam.model';
 import { EXAM_SPECS, ExamLength, PASSING_SCALED, lowerLabel } from '../../utils/exam-engine';
 import { CardRecord, ExamRecord, countsAsScore, isBenchmark, isBlankAttempt, objectiveScores, weakSpots } from '../../utils/progress';
@@ -56,14 +54,6 @@ export class ProgressComponent implements OnInit {
   readonly lessons = LESSON_META;
   /** The lesson sections, each listed with its own progress. */
   readonly tracks = TRACK_ORDER.map(id => ({ id, ...TRACKS[id], lessons: trackLessons(id) }));
-  private readonly soc = inject(SocStore);
-  readonly shiftCount = SHIFT_INDEX.length;
-  /** SOC Lab shifts finished at least once, and the next one to work. */
-  readonly socShifts = computed(() => {
-    this.progress.data();
-    const done = SHIFT_INDEX.filter(s => this.soc.finished(s.id)).length;
-    return { done, next: SHIFT_INDEX.find(s => !this.soc.finished(s.id)) };
-  });
 
   private pool = signal<QuestionSummary[]>([]);
   /** The full question bank, for the mix-ups, which read the answers you picked. Loaded after the plan, and only for someone with missed questions. */

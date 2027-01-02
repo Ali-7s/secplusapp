@@ -2,7 +2,7 @@
  * A Linux host for terminal PBQs, built from a HostWorld in the question data: files with owners and modes, processes,
  * sockets, services, firewall rules, scheduled jobs and what a port scan finds, plus the commands that read and change
  * them (ps, kill, ss, netstat, lsof, ip, chmod, chown, stat, md5sum, systemctl, crontab, nmap, iptables, usermod, passwd,
- * userdel, gpasswd, last, sudo). Everything else is the SOC Lab's shell. A fresh host is built for every run, so
+ * userdel, gpasswd, last, sudo). Everything else is the shared shell in shell.ts and commands.ts. A fresh host is built for every run, so
  * marking a typed command never depends on what the learner tried before.
  */
 

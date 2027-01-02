@@ -36,6 +36,18 @@ export const ENTERPRISE_CAPABILITIES: LessonBody = {
       ],
     ),
     tryIt(['security-devices', 'Firewalls: the rule-based guard']),
+
+    h('Rules and detection that hold up', { objective: '4.5', keep: 'Allow only the services needed, from the smallest source to the smallest destination, specific rules first. Signatures catch known attacks, anomaly detection catches new ones, and alerts must reach the people watching.' }),
+    list(
+      '**First match wins**: a broad rule above a specific one makes the specific one dead. Put narrow rules first.',
+      '**Least privilege**: name the device, not the zone, when only one device needs access; name one service, never "any".',
+      '**Stateful**: allow the connection in the direction it starts; the firewall lets replies back automatically.',
+      '**Traffic inside a virtual local area network (VLAN) never reaches the firewall**, so only something watching the switch, such as an IDS on a mirror port, sees an attack between two PCs in the same zone.',
+      '**Signatures** match known attacks precisely; **anomaly** detection catches the new and strange, with more false positives. Use both.',
+      '**Detect mode** finds false positives safely before switching an IPS to **prevent** mode.',
+      '**Alerts** go to the security information and event management (SIEM) system, where analysts look. Left on the sensor, they help nobody.',
+    ),
+    trap('Allowing a port is not the same as allowing an attack, but it does let one through. The firewall must allow Hypertext Transfer Protocol Secure (HTTPS) to the web shop, so an exploit sent over HTTPS passes it. That is exactly why an IPS and a web application firewall (WAF) sit behind the firewall.'),
     ...handsOn('linux', 'Scan a server and block an address'),
 
     h('Web and DNS filtering', { objective: '4.5', keep: 'Agent-based filters travel with each laptop; a centralized proxy filters a site\'s traffic. Filters scan URLs, block by category, apply block rules and check reputation. DNS filtering refuses to look up bad domains for every device.' }),

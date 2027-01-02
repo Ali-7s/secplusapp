@@ -4,7 +4,6 @@
  * the lab's file system. Commands work on whole strings rather than streams, which is plenty for log analysis.
  */
 
-import type { Net } from './net';
 import { HOME, Vfs } from './vfs';
 import { globRegex, lines } from './text';
 import { COMMANDS, Cmd, CmdCtx } from './commands';
@@ -456,11 +455,9 @@ export interface RunOutput {
 }
 
 export interface ShellHost {
-  /** Seconds since midnight on the shift's day. */
+  /** Seconds since midnight. */
   now(): number;
   lookup(kind: 'whois' | 'intel' | 'dns', q: string): string | undefined;
-  /** The network the network commands see. */
-  net?: Net;
   /** Commands of this machine, used before the workstation's own (a PBQ host's ps, systemctl, iptables ...). */
   commands?: Record<string, Cmd>;
 }

@@ -1,7 +1,7 @@
 import { CardRef, LessonMeta, TrackId } from '../networking.model';
-import { RETIRED_TOPICS } from './retired-topics';
+import { RETIRED_LESSONS, RETIRED_TOPICS } from './retired-topics';
 
-export { RETIRED_TOPICS };
+export { RETIRED_LESSONS, RETIRED_TOPICS };
 
 const acr = (...names: string[]): CardRef[] => names.map(name => ({ kind: 'acr', name }));
 const term = (...names: string[]): CardRef[] => names.map(name => ({ kind: 'term', name }));
@@ -122,25 +122,25 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 6,
   },
   {
-    slug: 'architecture-models', minutes: 40, icon: 'cloud',
+    slug: 'architecture-models', minutes: 44, icon: 'cloud',
     objectives: ['3.1'],
     cia: { goals: ['C', 'A'], how: 'Where a system runs decides who patches it, how it scales and how fast it can be rebuilt; misreading the split of responsibilities leaves data exposed.' },
     title: 'Compare and contrast security implications of different architecture models',
     summary: 'The cloud responsibility matrix; on-premises, VMs, containers, serverless, microservices and IaC; air gaps, segmentation and SDN; IoT, ICS, RTOS and embedded systems; and the trade-offs every design makes.',
     related: [...term('Responsibility matrix', 'Hybrid cloud', 'Serverless computing', 'Microservices', 'Air-gapped network', 'On-premises', 'Centralized and decentralized', 'Containerization', 'Virtualization', 'Embedded system', 'Architecture considerations'),
-      ...acr('IaC', 'SDN', 'IoT', 'ICS', 'SCADA', 'RTOS', 'IaaS', 'PaaS', 'SaaS'), ...term('Network segmentation', 'High availability', 'Scalability and elasticity', 'Public cloud', 'Private cloud', 'VM escape'), ...acr('VM', 'CSP'),
+      ...acr('IaC', 'SDN', 'IoT', 'ICS', 'SCADA', 'RTOS', 'IaaS', 'PaaS', 'SaaS'), ...term('Network segmentation', 'High availability', 'Scalability and elasticity', 'Public cloud', 'Private cloud', 'VM escape'), ...acr('VM', 'CSP', 'OT'),
       ...term('Community cloud')],
     focus: 20,
   },
   {
-    slug: 'secure-infrastructure', minutes: 29, icon: 'lan',
+    slug: 'secure-infrastructure', minutes: 33, icon: 'lan',
     objectives: ['3.2'],
     cia: { goals: ['C', 'I', 'A'], how: 'Where devices sit and how traffic is filtered and encrypted keeps data private and unchanged in transit, and keeps the network up.' },
     title: 'Given a scenario, apply security principles to secure enterprise infrastructure',
     summary: 'Placing devices in security zones, failure modes, inline versus tap, network appliances, WAF, UTM and NGFW, 802.1X and EAP, VPNs, IPsec, SD-WAN and SASE, and choosing the right controls.',
     related: [...term('Device placement and attributes', 'Security zone', 'Fail open', 'Fail secure', 'Network tap', 'Jump server', 'Proxy server'), ...acr('WAF', 'UTM', 'NGFW', 'EAP', 'SD-WAN', 'SASE'),
       ...term('Screened subnet', 'Attack surface', 'Port mirroring', 'Load balancing', 'Stateful inspection', 'Packet filtering'), ...acr('IDS', 'IPS', 'RADIUS', 'VPN', 'TLS', 'IPSec'),
-      ...acr('MPLS')],
+      ...acr('MPLS', 'IDF', 'MDF', 'UTP')],
     focus: 13,
   },
   {
@@ -206,7 +206,7 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'enterprise-capabilities', minutes: 62, icon: 'tune',
+    slug: 'enterprise-capabilities', minutes: 64, icon: 'tune',
     objectives: ['4.5'],
     cia: { goals: ['C', 'I', 'A'], how: 'Firewalls, filters and endpoint tools stop attacks on all three goals, and SPF, DKIM and DMARC prove an email is genuine and unaltered (integrity).' },
     title: 'Given a scenario, modify enterprise capabilities to enhance security',
@@ -250,13 +250,13 @@ const MODULES: Omit<LessonMeta, 'track' | 'number'>[] = [
     focus: 11,
   },
   {
-    slug: 'investigation-data', minutes: 89, icon: 'manage_search',
+    slug: 'investigation-data', minutes: 99, icon: 'manage_search',
     objectives: ['4.9'],
     cia: { goals: ['C', 'I', 'A'], how: 'Logs show attacks on all three goals and are the accounting in AAA, so the integrity of the logs themselves matters too.' },
     title: 'Given a scenario, use data sources to support an investigation',
     summary: 'What firewall, application, endpoint, OS security, IDS/IPS and network logs each record, what metadata reveals, and when to reach for vulnerability scans, automated reports, dashboards or packet captures.',
     related: [...term('Metadata'), ...term('Log aggregation', 'Vulnerability scanning'), ...acr('SIEM', 'NetFlow', 'EDR'),
-      ...term('Syslog', 'Command and control', 'Lateral movement', 'Persistence'), ...acr('C2', 'IoC')],
+      ...term('Syslog', 'Command and control', 'Lateral movement', 'Persistence'), ...acr('C2', 'IoC', 'PCAP')],
     focus: 1,
   },
   {
@@ -412,26 +412,6 @@ export const LESSON_META: LessonMeta[] = [...inTrack('networking', [
     summary: 'What hardening means, a checklist that works for any device, quick lists for each kind of device, and a hands-on exercise: spot the weaknesses in a router configuration.',
     related: [...term('Hardening', 'Attack surface', 'Secure baseline', 'Baseline configuration', 'Default credentials', 'Patch management', 'Least privilege', 'Misconfiguration', 'Change management', 'Port security', 'Application allow list'), ...acr('CIS', 'STIG', 'SNMP', 'SSH')],
     focus: 11,
-  },
-  {
-    slug: 'build-network', number: 11, minutes: 37, icon: 'hub',
-    objectives: ['3.2', '4.5', '3.1'],
-    title: 'Lab: build a network',
-    summary: 'Build six networks from their requirements, from a web shop to a water plant: place firewalls, IPS and IDS, set VLANs and port security, write the rules, then run attacks through them.',
-    related: [...term('Security zone', 'Screened subnet', 'Implicit deny', 'Port security', 'Port mirroring', 'Jump server', 'Defense in depth', 'Least privilege'),
-      ...acr('IDS', 'IPS', 'WAF', 'NGFW', 'VPN', 'DHCP', 'VLAN', 'SIEM', 'ICS', 'SCADA', 'OT')],
-    // A capstone that revisits earlier lessons, so it never outranks the lesson a card is really about.
-    focus: 0,
-  },
-  {
-    slug: 'captures', number: 12, minutes: 39, icon: 'troubleshoot',
-    objectives: ['4.9', '2.4'],
-    title: 'Lab: read a packet capture',
-    summary: 'Open five captures packet by packet: a laptop joining, cleartext logins, a port scan, ARP poisoning and a firewall drop. Filter them in both filter languages and explain every field.',
-    related: [...acr('PCAP', 'TCP', 'UDP', 'ARP', 'DHCP', 'DNS', 'TLS', 'ICMP'), ...term('MAC address'), ...acr('FTP', 'SSH'),
-      ...term('Three-way handshake', 'Port mirroring', 'Network tap', 'ARP poisoning', 'Plaintext and ciphertext', 'Secure protocol selection')],
-    // Another capstone: it revisits cards that belong to earlier lessons.
-    focus: 0,
   },
 ]), ...inTrack('modules', numbered(MODULES))];
 

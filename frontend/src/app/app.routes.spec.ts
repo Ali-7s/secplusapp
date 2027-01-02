@@ -8,6 +8,8 @@ describe('routes', () => {
     const unknown = routes.find(r => r.path === '**')?.redirectTo as () => string;
     expect(TestBed.runInInjectionContext(() => unknown())).toBe('/today');
     expect(routes.find(r => r.path === 'progress')?.redirectTo).toBe('/today');
+    // The SOC Lab was taken out.
+    for (const path of ['soc', 'soc/:id']) expect(routes.find(r => r.path === path)?.redirectTo).withContext(path).toBe('/today');
   });
 
   it('sends the old networking lesson links to the lessons page', () => {

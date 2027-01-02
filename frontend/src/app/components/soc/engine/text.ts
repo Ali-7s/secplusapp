@@ -207,3 +207,13 @@ export function md5(text: string): string {
   }
   return [a0, b0, c0, d0].map(w => [0, 8, 16, 24].map(s => ((w >>> s) & 0xff).toString(16).padStart(2, '0')).join('')).join('');
 }
+
+/** The day every host's clock and logs are on. */
+export const DAY = '2026-11-05';
+
+/** Seconds since midnight as 09:05:30. */
+export const hms = (t: number) => {
+  const s = Math.max(0, Math.floor(t));
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+};

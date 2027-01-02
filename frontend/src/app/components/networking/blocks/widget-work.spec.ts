@@ -3,7 +3,6 @@ import { Subject } from 'rxjs';
 import { ContentService } from '../../../services/content.service';
 import { LessonWork } from '../lesson-work.service';
 import { HuntRow, HuntTask, KeyTask } from '../networking.model';
-import { CaptureLabComponent } from './capture/capture-lab.component';
 import { CiaSorterComponent } from './cia-sorter.component';
 import { CidrReaderComponent } from './cidr-reader.component';
 import { ByteSwitchesComponent, byteSwitches, byteValue } from './byte-switches.component';
@@ -107,22 +106,6 @@ describe('lesson widgets keep their work', () => {
     lab.round = 'hidden';
     lab.ngOnInit();
     expect(saved['mlab:hidden']).toBeNull();
-  });
-
-  it('keeps a half-typed capture filter until it is applied', () => {
-    let lab = make(CaptureLabComponent);
-    lab.ngOnInit();
-    lab.typeDraft('ip.addr == 10.');
-    lab = make(CaptureLabComponent);
-    lab.ngOnInit();
-    expect(lab.draft).toBe('ip.addr == 10.');
-
-    lab.setFilter('tcp');
-    lab = make(CaptureLabComponent);
-    lab.ngOnInit();
-    expect(lab.draft).toBe('tcp');
-    lab.restart();
-    expect(lab.draft).toBe('');
   });
 
   it('remembers the address in the CIDR reader and the open layer', () => {

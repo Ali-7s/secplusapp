@@ -15,3 +15,6 @@ export const RETIRED_TOPICS: Record<string, readonly string[]> = {
   architecture: ['architecture-models', 'secure-infrastructure'], 'data-protection': ['protecting-data'], wireless: ['computing-resources'],
   linux: ['investigation-data', 'identity-access', 'mitigation-techniques', 'cryptography', 'enterprise-capabilities'],
 };
+
+/** Lessons that were taken out, and the module that now holds most of what each one taught, for old links. */
+export const RETIRED_LESSONS: Record<string, string> = { 'build-network': 'secure-infrastructure', captures: 'investigation-data' };

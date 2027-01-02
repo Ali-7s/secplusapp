@@ -3,7 +3,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { COMMANDS } from './engine/commands';
 import { Follow, Shell, needsMore } from './engine/shell';
 import { HOME } from './engine/vfs';
-import { EditorDraft, TermLine } from './soc-store';
+
+/** One line of scrollback. */
+export interface TermLine { k: 'in' | 'out' | 'err' | 'note'; t: string }
+
+/** A file open in the terminal's editor, kept so a refresh does not lose what was typed. */
+export interface EditorDraft { path: string; text: string; isNew: boolean; saved: boolean; warned?: boolean }
 
 /** Scrollback kept, in lines. One command shows at most MAX_SHOW, so its own output is never trimmed away. */
 const MAX_LINES = 1500;
@@ -12,8 +17,8 @@ const MAX_SHOW = 1000;
 let nextTerminal = 0;
 
 /**
- * The workstation's terminal: a prompt, scrollback, history, Tab completion, tail -f that keeps following while the
- * shift clock runs, and a small editor for scripts. Every command's output is reported so tasks can be checked.
+ * A Linux terminal for the typed-command questions and labs: a prompt, scrollback, history, Tab completion, tail -f
+ * and a small editor for scripts. Every command's output is reported so tasks can be checked.
  */
 @Component({
   selector: 'app-soc-terminal',
@@ -24,13 +29,13 @@ let nextTerminal = 0;
 })
 export class SocTerminalComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   @Input({ required: true }) shell!: Shell;
-  /** The shift clock; a running tail -f picks up new lines when it moves. */
+  /** The machine's clock; a running tail -f picks up new lines when it moves. */
   @Input() now = 0;
   @Input() saved?: { lines: TermLine[]; history: string[]; cwd: string; editor?: EditorDraft | null };
-  /** The machine named in the prompt: the SOC workstation, or a PBQ's host. */
-  @Input() hostName = 'soc-ws';
+  /** The machine named in the prompt. */
+  @Input({ required: true }) hostName!: string;
   /** The first line on an empty screen. */
-  @Input() welcome = 'Fernco SOC workstation. Type help for the commands, or try: ls /var/log';
+  @Input() welcome = 'Type help for the commands.';
   readonly inputId = `term-input-${++nextTerminal}`;
   @Output() ran = new EventEmitter<{ line: string; out: string }>();
   @Output() changed = new EventEmitter<{ lines: TermLine[]; history: string[]; cwd: string; editor: EditorDraft | null }>();

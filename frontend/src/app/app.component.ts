@@ -80,7 +80,6 @@ export class AppComponent {
     { label: 'Study', items: [
       { path: '/today', icon: 'today', label: 'Today', short: 'Today' },
       { path: '/lessons', icon: 'school', label: 'Lessons', short: 'Lessons' },
-      { path: '/soc', icon: 'terminal', label: 'SOC Lab', short: 'SOC Lab' },
     ] },
     { label: 'Memorize', items: [
       { path: '/acronyms', icon: 'abc', label: 'Acronym Glossary', short: 'Acronyms' },

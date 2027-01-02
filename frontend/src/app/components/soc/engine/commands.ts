@@ -7,10 +7,8 @@
 import { parse as parseShell } from './shell';
 import type { Shell, Stdin, Result } from './shell';
 import { awk, AwkError } from './awk';
-import { escapeRe, format, globRegex, joinLines, lines, makeRegex, posixRegex, sha256, toNum, unescape } from './text';
+import { DAY, hms, escapeRe, format, globRegex, joinLines, lines, makeRegex, posixRegex, sha256, toNum, unescape } from './text';
 import { HOME, Vfs } from './vfs';
-import { DAY, hms } from './events';
-import { NET_COMMANDS, NET_MAN } from './net';
 
 export interface CmdCtx { sh: Shell; args: string[]; stdin: Stdin; name: string }
 export type Cmd = (c: CmdCtx) => Result;
@@ -872,7 +870,6 @@ const fileCmd: Cmd = c => {
     if (c.sh.vfs.isDir(p)) return `${f}: directory`;
     const t = c.sh.vfs.read(p);
     if (t === undefined) return `${f}: cannot open \`${f}' (No such file or directory)`;
-    if (c.sh.host.net?.isCapture(p)) return `${f}: pcap capture file, microsecond ts (little-endian) - version 2.4 (Ethernet, capture length 262144)`;
     if (!t) return `${f}: empty`;
     if (t.startsWith('#!')) return `${f}: Bourne-Again shell script, ASCII text executable`;
     if (/^[\w.-]+,[\w.-]+,/.test(t)) return `${f}: CSV text`;
@@ -1147,14 +1144,13 @@ export const MAN: Record<string, string> = {
   test: "test EXPR   or   [ EXPR ]\n  Strings: = != -z (empty) -n (not empty). Numbers: -eq -ne -lt -le -gt -ge. Files: -f -d -e -s.\n  if [ \"$n\" -gt 100 ]; then echo high; fi",
   xargs: 'xargs [-n N] [-I {}] COMMAND\n  Run COMMAND with the words from standard input as arguments.\n  cut -d, -f2 ips.csv | xargs -n1 whois',
   chmod: 'chmod +x FILE\n  Make a script runnable. chmod -x takes that away.',
-  date: 'date [+FORMAT]\n  The time on the workstation (the shift clock). date +%H:%M',
+  date: 'date [+FORMAT]\n  The time on this machine. date +%H:%M',
   history: 'history [N]\n  Commands you have run. Up and down arrows recall them.',
   tee: 'tee [-a] FILE\n  Copy standard input to a file and to the screen.',
   seq: 'seq [FIRST [STEP]] LAST\n  Print a sequence of numbers.',
   for: 'for VAR in WORDS; do COMMANDS; done\n  for ip in $(cat ~/ips.txt); do grep -c "$ip" /var/log/auth.log; done\n  for ((i=1; i<=5; i++)); do echo $i; done',
   while: 'while COMMAND; do COMMANDS; done\n  while read -r line; do echo "$line"; done < file',
   if: 'if COMMAND; then ...; elif COMMAND; then ...; else ...; fi\n  The condition is any command: 0 exit status means true. if grep -q root file; then echo found; fi',
-  ...NET_MAN,
 };
 
 const man: Cmd = c => {
@@ -1188,7 +1184,6 @@ export const COMMANDS: Record<string, Cmd> = {
   uname: c => ok(c.args.includes('-a') ? 'Linux soc-ws 6.8.0-soc #1 SMP x86_64 GNU/Linux\n' : 'Linux\n'),
   sleep: () => ok(), alias: () => ok(),
   whois: lookup('whois'), intel: lookup('intel'),
-  ...NET_COMMANDS,
   nano: edit, vi: edit, vim: edit, edit, code: edit,
   sudo: c => fail(c, 'analyst is not in the sudoers file. This incident will be reported. (The SOC workstation is read-only for investigation; response actions go through the ticket.)'),
   su: c => fail(c, 'Authentication failure'),

@@ -16,8 +16,9 @@ export const routes: Routes = [
   { path: 'objectives', loadComponent: () => import('./components/objectives/objectives.component').then(m => m.ObjectivesComponent) },
   { path: 'today', loadComponent: () => import('./components/progress/progress.component').then(m => m.ProgressComponent) },
   { path: 'progress', redirectTo: '/today' },
-  { path: 'soc', loadComponent: () => import('./components/soc/soc.component').then(m => m.SocComponent) },
-  { path: 'soc/:id', loadComponent: () => import('./components/soc/workstation.component').then(m => m.SocWorkstationComponent) },
+  // The SOC Lab was taken out; old links go to Today.
+  { path: 'soc', redirectTo: '/today' },
+  { path: 'soc/:id', redirectTo: '/today' },
   { path: 'ports', loadComponent: () => import('./components/ports/ports-page.component').then(m => m.PortsPageComponent) },
   { path: 'reference', loadComponent: () => import('./components/reference/reference.component').then(m => m.ReferenceComponent) },
   // An address this version does not know may be a page from a newer version: go to Today, and open it there once

@@ -26,6 +26,6 @@ describe('AppComponent', () => {
   it('exposes the expected nav items', () => {
     const app = TestBed.createComponent(AppComponent).componentInstance;
     const paths = app.navItems.map(i => i.path);
-    expect(paths).toEqual(['/today', '/lessons', '/soc', '/acronyms', '/terms', '/reference', '/ports', '/exam', '/objectives']);
+    expect(paths).toEqual(['/today', '/lessons', '/acronyms', '/terms', '/reference', '/ports', '/exam', '/objectives']);
   });
 });

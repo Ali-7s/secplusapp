@@ -12,7 +12,7 @@ import { OBJECTIVE_NAMES } from '../../models/exam.model';
 import { ScrollSpot, readSpot, sameSpot, scrollToSpot } from '../../utils/scroll-spot';
 import { EXAM_REVIEW_SLUG, REVIEW_PLAN_KEY, isReviewPlan } from '../../utils/review-module';
 import { Block, CIA_GOALS, CIA_NAME, CalloutKind, CardRef, Lesson } from './networking.model';
-import { RETIRED_TOPICS, TRACKS, trackLessons } from './lessons/lesson-index';
+import { RETIRED_LESSONS, RETIRED_TOPICS, TRACKS, trackLessons } from './lessons/lesson-index';
 import { TryLink, getLesson, tryLinks } from './lessons/lessons';
 import { LessonPart, checkMinutes, lessonParts } from './lessons/parts';
 import { ReviewPart, examReviewParts } from './lessons/teach';
@@ -71,8 +71,6 @@ import { ControlSorterComponent } from './blocks/control-sorter.component';
 import { CiaSorterComponent } from './blocks/cia-sorter.component';
 import { EmailInspectorComponent } from './blocks/email-inspector.component';
 import { CvssCalcComponent } from './blocks/cvss-calc.component';
-import { NetworkLabComponent } from './blocks/network-lab/network-lab.component';
-import { CaptureLabComponent } from './blocks/capture/capture-lab.component';
 
 /** What the hover preview of a flashcard shows. */
 interface CardPreview { title: string; subtitle?: string; text: string }
@@ -100,7 +98,7 @@ const CALLOUT_ICONS: Record<CalloutKind, string> = {
     CidrReaderComponent, ByteSwitchesComponent, HardenListComponent, LogPatternsComponent, SpotIssuesComponent, PbqPracticeComponent, FlowComponent, NestedBoxesComponent, PortStripComponent,
     HashLabComponent, KeyPickerComponent, CertCheckComponent, MalwareLabComponent, OutbreakComponent, DdosComponent, OnpathComponent, ReplayComponent, PrivescComponent, CsrfComponent, SsrfComponent, TraversalComponent, RaceComponent, DisposalComponent, SoarComponent, ContractComponent, ReconComponent, AwarenessComponent, ChangesComponent, SiteComponent, CloudComponent, DataprotComponent, DrtestComponent, TuningComponent, RegisterComponent, PicklabComponent, TermLabComponent, SurveyComponent, BirthdayComponent, OverflowComponent, DecideComponent, RiskCalcComponent, PolicyPlaygroundComponent,
     BackupWeekComponent, EvidenceHuntComponent, PasswordPolicyComponent, PermsLabComponent, MdmConsoleComponent,
-    ControlSorterComponent, CiaSorterComponent, EmailInspectorComponent, CvssCalcComponent, NetworkLabComponent, CaptureLabComponent,
+    ControlSorterComponent, CiaSorterComponent, EmailInspectorComponent, CvssCalcComponent,
   ],
   templateUrl: './lesson.component.html',
   styleUrl: './lesson.component.scss',
@@ -164,10 +162,11 @@ export class LessonComponent {
     const pageTitle = inject(PageTitleService);
     inject(DestroyRef).onDestroy(() => pageTitle.set(null));
     route.paramMap.pipe(takeUntilDestroyed()).subscribe(params => {
-      // A retired hands-on topic now lives in a module: send old links and bookmarks there.
-      const moved = RETIRED_TOPICS[params.get('slug') ?? ''];
+      // A retired hands-on topic or lesson now lives in a module: send old links and bookmarks there.
+      const old = params.get('slug') ?? '';
+      const moved = RETIRED_TOPICS[old]?.[0] ?? RETIRED_LESSONS[old];
       if (moved) {
-        this.router.navigate(['/lessons', moved[0]], { replaceUrl: true });
+        this.router.navigate(['/lessons', moved], { replaceUrl: true });
         return;
       }
       this.saveNow();

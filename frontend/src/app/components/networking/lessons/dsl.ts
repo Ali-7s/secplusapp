@@ -149,8 +149,3 @@ export const emailInspector = (): Block => ({ type: 'email' });
 /** Score five vulnerabilities with CVSS 3.1. */
 export const cvssCalc = (): Block => ({ type: 'cvss' });
 
-/** The network lab: six scenarios to build and test. */
-export const networkLab = (): Block => ({ type: 'netlab' });
-
-/** The packet capture lab: five captures to filter, open and explain. */
-export const captureLab = (): Block => ({ type: 'capture' });

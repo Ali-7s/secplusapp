@@ -467,7 +467,7 @@ export const ACRONYM_NAMES: Record<string, string[]> = {
   'VLSM': ['variable length subnet masking'],
   'VM': ['virtual machine'],
   'VNC': ['Virtual Network Computing'],
-  'VoIP': ['voice over IP'],
+  'VoIP': ['voice over IP', 'voice over Internet Protocol'],
   'VPC': ['virtual private cloud'],
   'VPN': ['virtual private network'],
   'VTC': ['video teleconferencing'],

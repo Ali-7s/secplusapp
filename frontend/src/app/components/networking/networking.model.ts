@@ -279,10 +279,6 @@ export type Block =
   | { type: 'email' }
   /** A CVSS 3.1 base score calculator with vulnerabilities to score. */
   | { type: 'cvss' }
-  /** Build a network from a scenario: place devices, set VLANs and addresses, write rules, then run traffic. */
-  | { type: 'netlab' }
-  /** Read packet captures: filter them, open each packet layer by layer, and answer what happened. */
-  | { type: 'capture' }
   /** A terminal lab: the practice exam's Linux command or investigation PBQ, checked part by part and saved. */
   | { type: 'termlab'; title: string; question: CliQuestion | InvestigateQuestion };
 

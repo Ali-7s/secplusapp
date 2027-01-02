@@ -392,9 +392,9 @@
     </div>
   </section>
 
-  <!-- ── Lessons and the SOC Lab: how far each has got, and what is next (the full lists are on their pages) ── -->
+  <!-- ── Lessons: how far each track has got, and what is next (the full lists are on their pages) ── -->
   <section class="card">
-    <h2><mat-icon aria-hidden="true">school</mat-icon> Lessons and labs</h2>
+    <h2><mat-icon aria-hidden="true">school</mat-icon> Lessons</h2>
     <div class="decks">
       @for (t of tracks; track t.id) {
         @let done = lessonsDoneIn(t.lessons);
@@ -406,13 +406,6 @@
           <div class="deck-line">{{ next ? 'Next: ' + next.number + '. ' + next.title : 'All done' }}</div>
         </a>
       }
-      @let soc = socShifts();
-      <a class="deck" [routerLink]="soc.next ? ['/soc', soc.next.id] : '/soc'">
-        <div class="deck-title">SOC Lab</div>
-        <div class="bar"><span [style.width.%]="pct(soc.done, shiftCount)"></span></div>
-        <div class="deck-line"><strong>{{ soc.done }}</strong> of {{ shiftCount }} shifts done</div>
-        <div class="deck-line">{{ soc.next ? 'Next: ' + soc.next.number + '. ' + soc.next.title : 'All done' }}</div>
-      </a>
     </div>
   </section>
 

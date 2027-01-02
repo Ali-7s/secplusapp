@@ -1,6 +1,6 @@
 import type { HostWorld } from '../../models/exam.model';
 import { Host, buildHost, hostPrompt } from '../soc/engine/host-world';
-import type { TermLine } from '../soc/soc-store';
+import type { TermLine } from '../soc/terminal.component';
 import { MAX_RUNS, MAX_RUN_LENGTH } from '../../utils/exam-engine';
 
 /** A PBQ terminal: its host, and the screen the saved commands left on it. */

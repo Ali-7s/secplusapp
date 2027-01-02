@@ -46,8 +46,6 @@ import * as soar from '../blocks/soar';
 import * as survey from '../blocks/survey';
 import * as traversal from '../blocks/traversal';
 import * as tuning from '../blocks/tuning';
-import * as netlab from '../blocks/network-lab/scenarios';
-import * as capture from '../blocks/capture/captures';
 
 /** Blocks that teach. Every other block type is something the learner does. */
 const TEACHING = new Set(['h', 'p', 'list', 'callout', 'table', 'flow', 'ports', 'nested', 'sequence', 'layers', 'cidr', 'bytes',
@@ -56,7 +54,7 @@ const TEACHING = new Set(['h', 'p', 'list', 'callout', 'table', 'flow', 'ports',
 /** The data a lab block draws its text from, beyond the block itself. */
 const LAB_DATA: Record<string, unknown> = {
   awareness, birthday, changes, cloud, contract, cvss, dataprot, ddos, disposal, drtest, onpath, outbreak, overflow, privesc,
-  race, recon, register, replay, site, soar, survey, traversal, tuning, netlab, capture,
+  race, recon, register, replay, site, soar, survey, traversal, tuning,
   csrf: [PAYLOADS, CSRF_GUARDS, CSRF_MISSIONS], ssrf: [SSRF_GUARDS, SSRF_MISSIONS],
 };
 function labData(b: Record<string, unknown>): unknown {

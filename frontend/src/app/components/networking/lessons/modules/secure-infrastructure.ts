@@ -11,7 +11,7 @@ export const SECURE_INFRASTRUCTURE: LessonBody = {
     'Select effective controls for a scenario',
   ],
   blocks: [
-    recap('Networking lesson 8 explained firewalls, intrusion detection system (IDS) and intrusion prevention system (IPS), zones, proxies, VPNs and Wi-Fi, and lesson 11 had you build a network and choose how devices fail. This module walks the whole 3.2 outline in one place and fills in the pieces those lessons only touched: UTM, SD-WAN, SASE and choosing controls.'),
+    recap('Networking lesson 8 explained firewalls, intrusion detection system (IDS) and intrusion prevention system (IPS), zones, proxies, VPNs and Wi-Fi. This module walks the whole 3.2 outline in one place and adds what that lesson only touched: where each device goes, how devices fail, UTM, SD-WAN, SASE and choosing controls.'),
     words(
       ['Security zone', 'A part of the network whose devices share one level of trust, such as the screened subnet or the office network'],
       ['Inline', 'Placed so traffic flows through the device, which can then block it'],
@@ -43,13 +43,31 @@ export const SECURE_INFRASTRUCTURE: LessonBody = {
         ['Server zone', 'Internet', 'Updates from approved sites', 'Proxy server'],
       ],
     ),
-    tryIt(['build-network', 'Try it: build the network']),
+
+    h('Placing each device', { objective: '3.2', keep: 'Firewalls at the edge and between zones; an IPS inline behind the firewall; an IDS on a mirror port; a WAF in front of the web app; a proxy between users and the internet; a VPN concentrator in the screened subnet.' }),
+    p('The exam calls this **device placement and attributes**. Placing a security device is mostly about two questions: **does it need to block**, and **what traffic does it need to see**? Anything that blocks must be **inline**. Anything that only watches can sit on a **mirror port** or a **network tap**, where it slows nothing down and cannot break anything if it fails.'),
+    { type: 'placement' },
+    table(
+      ['Device', 'Where it goes', 'Why there'],
+      [
+        ['Firewall or next-generation firewall (NGFW)', 'At the edge, and between zones', 'Every packet between zones passes it, so it can enforce the rules and deny the rest'],
+        ['IPS', 'Inline, usually just behind the edge firewall', 'It must be in the path to drop attacks that use ports the firewall allows'],
+        ['IDS', 'On a mirror port or tap', 'It sees a copy of everything, including traffic inside a virtual local area network (VLAN), without any risk to it'],
+        ['WAF', 'Directly in front of the web application', 'Only it reads Hypertext Transfer Protocol (HTTP) requests closely enough to stop Structured Query Language (SQL) injection and cross-site scripting'],
+        ['Forward proxy', 'Between users and the internet', 'It fetches sites for users, filtering by category and reputation'],
+        ['VPN concentrator', 'In the screened subnet', 'Remote users arrive from the internet, then the firewall controls what they reach inside'],
+        ['Jump server, also called a jump box', 'In a management zone, or in the demilitarized zone (DMZ) between an office and its operational technology (OT), such as a factory floor', 'Administrators reach servers only through it, so one hardened, logged system is the way in'],
+      ],
+      { caption: 'Security device placement' },
+    ),
+    p('The physical layout follows the same logic. Each desk is cabled with **unshielded twisted pair (UTP)** copper to a wiring closet on its floor, the **intermediate distribution frame (IDF)**, which holds that floor\'s access switches. Every IDF links to the building\'s **main distribution frame (MDF)**, where the core switches, the routers and the provider\'s line meet. Both closets stay locked, because a switch in reach is a switch an attacker can plug into.'),
+    p('Build in this order: **place** the devices, **segment** with VLANs and port security, **address** everything, write the **rules**, tune **detection**, then **test** with normal traffic and attacks. The test proves the rest works.'),
 
     h('How devices behave', { objective: '3.2', keep: 'Fail-open keeps traffic flowing unprotected; fail-closed stops it, staying secure. Active devices act on traffic; passive ones only watch. Inline devices sit in the path; tap or monitor devices see a copy.' }),
     table(
       ['Attribute', 'Choice', 'Example'],
       [
-        ['**Failure mode**', '**Fail-open**: traffic flows unprotected. **Fail-closed**: traffic stops, nothing unsafe gets through', 'A firewall usually fails closed; a fire exit door lock fails open for safety'],
+        ['**Failure mode**', '**Fail-open**: traffic flows unprotected. **Fail-closed**, also called **fail secure**: traffic stops, nothing unsafe gets through', 'A firewall usually fails closed; a fire exit door lock fails open for safety'],
         ['**Active or passive**', 'Active devices change or block traffic; passive ones only watch and alert', 'IPS is active; IDS is passive'],
         ['**Inline or tap/monitor**', 'Inline sits in the traffic path; a tap or a switch\'s mirror port gives a monitor a copy. Moving a device inline makes every packet depend on it: a single point of failure that also adds delay, so plan its failure mode, a bypass or a second unit', 'An IPS must be inline; an IDS or a sensor can use a tap'],
       ],

@@ -31,7 +31,7 @@ import { mcq } from './dsl';
 import { LESSON_META, TRACK_ORDER, lessonBySlug, lessonsForCard, trackLessons } from './lesson-index';
 import { LESSON_BODIES, getLesson, lessonsByObjective, tryLinks } from './lessons';
 import { LAB_SOURCES, handsOn } from './hands-on';
-import { RETIRED_TOPICS } from './retired-topics';
+import { RETIRED_LESSONS, RETIRED_TOPICS } from './retired-topics';
 import { isHandsOn, lessonMinutes, lessonParts, partObjectives } from './parts';
 import { OBJECTIVE_OUTLINES } from '../../../content/objectives';
 import { ObjectiveTopic, abbreviations, buildObjectives, collectText, mentions, normalize as normalizeText, topicNames } from '../../../utils/coverage';
@@ -162,7 +162,7 @@ describe('lesson list', () => {
   });
 
   it('never lets a capstone outrank the lesson a card belongs to', () => {
-    const capstones = ['web-request', 'build-network'];
+    const capstones = ['web-request'];
     for (const l of LESSON_META.filter(m => !capstones.includes(m.slug))) {
       for (const card of l.related.slice(0, l.focus)) {
         expect(capstones).withContext(`${card.name} in ${l.slug}`).not.toContain(lessonsForCard(card.kind, card.name)[0].slug);
@@ -482,6 +482,11 @@ describe('lesson objectives', () => {
       }
     }
     expect(problems).toEqual([]);
+    // Lessons that were taken out send old links to a lesson that is still here.
+    for (const [old, slug] of Object.entries(RETIRED_LESSONS)) {
+      expect(LESSON_BODIES[old]).withContext(old).toBeUndefined();
+      expect(LESSON_BODIES[slug]).withContext(`${old} goes to ${slug}`).toBeDefined();
+    }
     // Old links and saved work follow RETIRED_TOPICS, so it must name exactly the modules that hold each source's parts.
     expect(Object.keys(RETIRED_TOPICS).sort()).toEqual(Object.keys(LAB_SOURCES).sort());
     for (const [source, list] of Object.entries(RETIRED_TOPICS)) {

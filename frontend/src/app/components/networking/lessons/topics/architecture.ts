@@ -10,7 +10,7 @@ export const ARCHITECTURE: LessonBody = {
     'Connect branch sites and home workers with SD-WAN, SASE and UTM, and choose whether a device fails open or closed',
   ],
   blocks: [
-    recap('From topic 19: every asset needs an owner and a support end date. From Networking lesson 11: systems that cannot be patched go on their own **segment**. From topic 9: recovery is measured against an **RTO**. This topic is where those systems run.'),
+    recap('From topic 19: every asset needs an owner and a support end date. From the 3.1 module: systems that cannot be patched go on their own **segment**. From topic 9: recovery is measured against an **RTO**. This topic is where those systems run.'),
     words(
       ['On-premises', 'In your own building, on hardware you buy, power and look after'],
       ['IaaS', 'Infrastructure as a service: you rent virtual machines and look after everything from the operating system up'],
